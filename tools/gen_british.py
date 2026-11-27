@@ -90,7 +90,7 @@ def british_top(kind, x0, y0, rows):
             else:
                 g.px[(x, y)] = plaid(x, y, 4)
     # 披肩：肩膀到胸口 6 排，較亮的格紋；下緣米白滾邊（最後一排）；左右各多 1 格的披肩角（第 5、6 排）
-    CAPE = 6
+    CAPE = 7    # 披肩長度（2026-11-27 使用者要求再往下一排：原本 6）
     for y in range(CAPE):
         e = g.row_ext(y)
         if not e:
