@@ -273,6 +273,9 @@ def hat_pixels(kind, cx, top):
     return out
 
 
+HAND_TOP = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hand', 'uk_top_human.png')   # 使用者手改的外套圖（整張 RGBA sheet）；改圖直接改這個檔再重跑 gen_assets.py
+
+
 def british_sheets():
     fns = {'top': british_top, 'bottom': british_bottom}
     out = {n: Img(gs.SHEET_W, gs.SHEET_H) for n in list(fns) + ['hat']}
@@ -292,4 +295,7 @@ def british_sheets():
                         continue
                     for col in cols:
                         out[nm].px[row * gs.CELL + y][col * gs.CELL + px] = c
+    if os.path.exists(HAND_TOP):      # 使用者手改過的人類英倫外套（2026-11-27，走路格的披肩角往內縮 1 格）：整張換成他改的（矮人、巨人由它縮放而來）；之後改外套直接改這個檔
+        from gen_wmage import _read_rgba
+        out['top'] = _read_rgba(HAND_TOP)
     return out
