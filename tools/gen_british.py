@@ -213,17 +213,17 @@ def _head_box(kind, step):
 
 def hat_pixels(kind, cx, top):
     """八角報童帽：帽帶（3 排，緊貼頭）＋蓬起的格紋圓頂（帽帶上面 6 排，比頭寬 1～2 格）＋頂上小釦；帽舌：正面小片、側面往前伸 4 格。"""
-    center = {'front': cx, 'back': cx, 'left': cx + 1.5}[kind]
+    center = {'front': cx, 'back': cx, 'left': cx + 2.5}[kind]   # 側面：往後腦勺（右）多挪 1 格，帽子才蓋住後面的頭髮（2026-11-27 使用者要求帽子寬一點）
     band_y = top + 5                          # 帽帶第一排（共 3 排：top+5、top+6、top+7，剛好壓在眉毛上方）
     sil = {}
-    HW_BAND = 10.0                            # 帽帶半寬（頭約 9）
+    HW_BAND = 12.0                            # 帽帶半寬（頭約 9、頭髮更寬；原本 10，2026-11-27 使用者要求寬一點）
     for i in range(3):
         for x in range(round(center - HW_BAND), round(center + HW_BAND) + 1):
             sil[(x, band_y + i)] = ('band', i, x - center, HW_BAND)
     CROWN = 9
     for r in range(CROWN):                    # 圓頂：由下（r=CROWN-1，最寬）往上收，上緣微圓
         t = (r + 1) / CROWN
-        hw = 3.5 + 8.0 * (t ** 0.62)
+        hw = 4.0 + 9.5 * (t ** 0.62)
         for x in range(round(center - hw), round(center + hw) + 1):
             sil[(x, band_y - CROWN + r)] = ('crown', r, x - center, hw)
     peak = {}
@@ -233,7 +233,7 @@ def hat_pixels(kind, cx, top):
             for x in range(round(center - hw), round(center + hw) + 1):
                 peak[(x, band_y + 3 + i)] = i
     elif kind == 'left':                      # 側面帽舌：從帽帶往前（左）伸出 5 格，2～3 排
-        for i, ln in enumerate((6, 5, 3)):
+        for i, ln in enumerate((8, 7, 5)):
             for x in range(round(center - HW_BAND) - ln + 4, round(center - HW_BAND) + 5):
                 peak[(x, band_y + 1 + i)] = i
     for p in peak:
@@ -257,11 +257,11 @@ def hat_pixels(kind, cx, top):
             out[(round(center) + dx, band_y - CROWN)] = TWEED[1]
     # 金扣：正面＝帽帶左側、側面＝帽帶靠近帽舌處；背面＝帽帶後方的小扣環
     if kind == 'front':
-        fx = round(center - 7)
+        fx = round(center - 9)
         for (dx, dy, c) in ((0, 0, GOLD['l']), (1, 0, GOLD['m']), (0, 1, GOLD['m'])):
             out[(fx + dx, band_y + 1 + dy)] = c
     elif kind == 'left':
-        fx = round(center - 6)
+        fx = round(center - 8)
         for (dx, dy, c) in ((0, 0, GOLD['l']), (1, 0, GOLD['m']), (0, 1, GOLD['m']), (1, 1, GOLD['d'])):
             out[(fx + dx, band_y + dy)] = c
     else:
