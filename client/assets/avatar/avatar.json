@@ -2684,6 +2684,11 @@
        "name": "英倫報童帽",
        "hairFromHat": true,
        "hairCutDy": 0,
+       "hairCutDyByRow": {
+        "9": -1,
+        "10": -2,
+        "11": -1
+       },
        "sheets": {
         "hat": "human2_u_hat.png"
        }
@@ -3730,6 +3735,11 @@
        "name": "英倫報童帽",
        "hairFromHat": true,
        "hairCutDy": 0,
+       "hairCutDyByRow": {
+        "9": -1,
+        "10": -2,
+        "11": -1
+       },
        "sheets": {
         "hat": "human2_u_hat.png"
        }
@@ -4779,6 +4789,11 @@
        "name": "英倫報童帽",
        "hairFromHat": true,
        "hairCutDy": 0,
+       "hairCutDyByRow": {
+        "9": -1,
+        "10": -2,
+        "11": -1
+       },
        "sheets": {
         "hat": "human2_u_hat.png"
        }
@@ -5826,6 +5841,11 @@
        "name": "英倫報童帽",
        "hairFromHat": true,
        "hairCutDy": 0,
+       "hairCutDyByRow": {
+        "9": -1,
+        "10": -2,
+        "11": -1
+       },
        "sheets": {
         "hat": "dwarf2_u_hat.png"
        }
@@ -6874,6 +6894,11 @@
        "name": "英倫報童帽",
        "hairFromHat": true,
        "hairCutDy": 0,
+       "hairCutDyByRow": {
+        "9": -1,
+        "10": -2,
+        "11": -1
+       },
        "sheets": {
         "hat": "giant2_u_hat.png"
        }

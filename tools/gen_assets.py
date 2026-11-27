@@ -888,7 +888,7 @@ def school_outfit_styles(prefix):
              dict(id="wm_hat", name="白魔法師帽", hairFromHat=True, hairCutDy=-2, sheets={"hat": f"{prefix}_w_hat.png"}),
              dict(id="sage_hat", name="賢者貝雷帽", hairFromHat=True, hairCutDy=-8, hairCutDyByRow={9: -16, 10: -16}, sheets={"hat": f"{prefix}_s_hat.png"}),
              dict(id="bard_hat", name="吟遊詩人帽", hairFromHat=True, hairCutDy=-1, sheets={"hat": f"{prefix}_d_hat.png"}),
-             dict(id="uk_cap", name="英倫報童帽", hairFromHat=True, hairCutDy=0, sheets={"hat": f"{prefix}_u_hat.png"}),
+             dict(id="uk_cap", name="英倫報童帽", hairFromHat=True, hairCutDy=0, hairCutDyByRow={9: -1, 10: -2, 11: -1}, sheets={"hat": f"{prefix}_u_hat.png"}),
              dict(id="knight_helm", name="騎士頭盔", hideHair=True, sheets={"hat": f"{prefix}_k_hat.png"}),
              dict(id="dragoon_helm", name="龍騎士角盔", hideHair=True, sheets={"hat": f"{prefix}_g_hat.png"}),
              dict(id="warrior_helm", name="戰士角盔", hideHair=True, sheets={"hat": f"{prefix}_r_hat.png"})])
