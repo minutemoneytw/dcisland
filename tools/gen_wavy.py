@@ -2,7 +2,7 @@
 蝴蝶結以下才是波浪捲；有側分瀏海；分成兩層）。
 
 兩層（客戶端的疊法是 body → bottom → shoes → top → hairbg → face → hair → hat）：
-  hair（臉上面）：頭頂圓頂、側分瀏海、蝴蝶結與花、側面耳前垂在臉旁的那一束；
+  hair（臉上面）：頭頂圓頂、中間的瀏海、蝴蝶結、側面耳前垂在臉旁的那一束；
   hairbg（臉下面）：後面的頭髮（兩側往下垂的長髮、後腦到腰的整片）——上半平順、蝴蝶結以下（第 21 排起）才是一波一波的捲髮。
 全部用程式畫（先畫輪廓，再依規則上明暗，最後疊蝴蝶結與花）；蝴蝶結與花的顏色不在髮色表裡，換髮色時不會跟著變。
 wavy_hair_sheets(sheets) 回 {'hair': Img, 'hairbg': Img}（832×1856，走路列；右＝左的鏡像）。
@@ -21,15 +21,21 @@ def _wave(r, phase, amp):
     return int(round(amp * math.sin(r * 0.85 + phase)))
 
 
-def _shade(sil, face, hl_zone, other=()):
+def _shade(sil, face, hl_zone, other=(), origin=None):
     """sil＝這一層的頭髮輪廓 {(x, y)}；face＝臉的開口（邊緣畫 d 不畫 n）；other＝另一層的輪廓（邊緣不算外緣，兩層接起來不要有輪廓線）。→ {(x, y): 字母}。"""
     other = set(other)
     out = {}
     for (x, y) in sil:
         edge = any((x + dx, y + dy) not in sil and (x + dx, y + dy) not in other for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         if y < WAVE_Y:
-            c = 'd' if (x + int(round(0.6 * math.sin(y * 0.3)))) % 5 == 0 else 'm'      # 平順：直向髮絲，疏疏的暗線
-            if (x * 3 + y) % 11 == 0:
+            if origin is not None:                                                    # 平順的上半：髮絲從蝴蝶結放射出去（依離蝴蝶結的角度分條，越遠條越寬）
+                ang = math.atan2(y - origin[1], x - origin[0])
+                dist = math.hypot(x - origin[0], y - origin[1])
+                idx = int(round(ang / (2 * math.pi) * (22 + dist * 0.5)))
+                c = 'd' if idx % 3 == 0 else ('l' if idx % 3 == 1 and (x + y) % 3 == 0 else 'm')
+            else:
+                c = 'd' if (x + int(round(0.6 * math.sin(y * 0.3)))) % 5 == 0 else 'm'
+            if origin is None and (x * 3 + y) % 11 == 0:
                 c = 'l'
         else:
             ph = x + int(round(2.2 * math.sin(y * 0.75)))                                 # 捲髮：髮絲隨波浪彎，暗線較密
@@ -82,14 +88,17 @@ def front_maps():
     W, H = 34, 40
     cx = 16.5
     fr, bg, face = set(), set(), set()
-    for y in range(0, 12):                                        # 頭頂圓頂
-        hw = 9 + 6 * math.sqrt(max(0.0, 1 - ((11 - y) / 11.0) ** 2))
+    for y in range(0, 11):                                        # 頭頂圓頂（髮際線在第 8 排：兩側的額頭／太陽穴露出來，頭髮往後綁）
+        hw = 9 + 6 * math.sqrt(max(0.0, 1 - ((10 - y) / 10.0) ** 2))
         for x in range(W):
-            if abs(x - cx) <= hw:
+            if abs(x - cx) <= hw and (y <= 8 or x < 8 or x > 25):
                 fr.add((x, y))
-    for y in range(5, 21):                                        # 側分瀏海：整個額頭蓋住，下緣左低右高、髮尖參差；分線在畫面右邊
-        for x in range(8, 26):
-            lower = 15.2 - (x - 8) * 0.30 + (1 if x % 3 == 0 else 0) - (1 if x % 4 == 1 else 0)
+    for x in range(8, 26):                                        # 髮際線：兩側太陽穴多一格
+        if x < 10 or x > 23:
+            fr.add((x, 9))
+    for y in range(8, 17):                                        # 瀏海只有中間（x＝11～22）：中分偏右，下緣從兩邊往中間垂成弧形，髮尖參差
+        for x in range(11, 23):
+            lower = 15.5 - abs(x - 16.5) * 0.55 - (1 if x % 3 == 0 else 0)
             if y <= lower:
                 fr.add((x, y))
     for y in range(8, 24):                                        # 臉的開口
@@ -111,14 +120,9 @@ def front_maps():
             if y <= end - ((x * 7) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg)
-    cb = _shade(bg, face, lambda x, y: False, fr)
-    for y in range(6, 14):                                        # 瀏海分線（暗）
-        x = 19 - (y - 6) // 2
-        if (x, y) in cf and cf[(x, y)] not in 'n':
-            cf[(x, y)] = 'd'
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg, origin=(26, 8))
+    cb = _shade(bg, face, lambda x, y: False, fr, origin=(26, 8))
     _bow(cf, 26, 8)
-    _flower(cf, 24, 7)
     return _grid(cf, W, H), _grid(cb, W, H)
 
 
@@ -131,9 +135,9 @@ def side_maps():
         for x in range(W):
             if 12.5 - hw + 2 <= x <= 12.5 + hw:
                 fr.add((x, y))
-    for y in range(5, 15):                                        # 瀏海：蓋住額頭，往前（左）下垂到眼睛上方，髮尖參差
-        for x in range(0, 9):
-            lower = 13.5 - x * 0.45 + (1 if x % 2 == 0 else 0)
+    for y in range(5, 15):                                        # 瀏海（只有中間那一小撮）：前面（左）短短垂下，髮尖參差
+        for x in range(0, 7):
+            lower = 12.0 - x * 0.4 + (1 if x % 2 == 0 else 0)
             if y <= lower:
                 fr.add((x, y))
     for y in range(8, 22):
@@ -152,10 +156,9 @@ def side_maps():
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg)
-    cb = _shade(bg, face, lambda x, y: False, fr)
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(20, 12))
+    cb = _shade(bg, face, lambda x, y: False, fr, origin=(20, 12))
     _bow(cf, 20, 12)
-    _flower(cf, 15, 6)
     return _grid(cf, W, H), _grid(cb, W, H)
 
 
@@ -176,8 +179,8 @@ def back_maps():
             if y <= 37 - ((x * 5) % 4):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, set(), lambda x, y: y < 5 and x < cx - 2 and (x + y) % 2 == 0, bg)
-    cb = _shade(bg, set(), lambda x, y: False, fr)
+    cf = _shade(fr, set(), lambda x, y: False, bg, origin=(17, 10))
+    cb = _shade(bg, set(), lambda x, y: False, fr, origin=(17, 10))
     _bow(cf, 17, 10, big=True)
     return _grid(cf, W, H), _grid(cb, W, H)
 
