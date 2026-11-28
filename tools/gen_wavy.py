@@ -247,9 +247,25 @@ def side_maps():
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
     cf = _img_cells(SIDE_HAIR, SIDE_KEY)
-    for (x, y), k in list(cf.items()):                            # 第 14 排起（垂在臉旁／背後的部分）：直髮絲（上半的頭頂照使用者畫的弧線）
-        if y >= 14 and k in ('m', 'd', 'l'):
-            cf[(x, y)] = 'd' if x % 4 == 0 else ('l' if x % 4 == 2 and y % 3 == 0 else 'm')
+    for _ in range(1):                                            # 使用者選的右圖：深色髮絲／橫線往下、往右各加粗 1 格，斜接處補格連起來；第 16 排起（垂下的部分）改畫直髮絲
+        thick = dict(cf)
+        for (x, y), k in cf.items():
+            if k == 'd' and y < 16:
+                for dx, dy in ((0, 1), (1, 0)):
+                    if cf.get((x + dx, y + dy)) in ('m', 'l'):
+                        thick[(x + dx, y + dy)] = 'd'
+        cf = thick
+        for _r in range(2):
+            nxt = dict(cf)
+            for (x, y), k in cf.items():
+                if k == 'd' and y < 16:
+                    for dx in (-1, 1):
+                        if cf.get((x + dx, y + 1)) == 'd' and cf.get((x + dx, y)) != 'd' and cf.get((x, y + 1)) != 'd' and cf.get((x + dx, y)) in ('m', 'l'):
+                            nxt[(x + dx, y)] = 'd'
+            cf = nxt
+        for (x, y), k in list(cf.items()):
+            if y >= 16 and k in ('m', 'd', 'l'):
+                cf[(x, y)] = 'd' if x % 4 == 0 else ('l' if x % 4 == 2 and y % 3 == 0 else 'm')
     fr = set(cf)
     fr, bg = _split(fr, bg)
     ck = _shade(bg, face, lambda x, y: False, fr, origin=(3, -8))     # 側面：後面的長髮整片在身體後面（hairbk）
