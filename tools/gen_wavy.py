@@ -194,28 +194,71 @@ def side_maps():
     return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
 
 
+# 背面：使用者手畫的兩張圖（2026-11-28）——BACK_TOP＝頭頂圓頂＋蝴蝶結（hair 層）、BACK_LONG＝後面的長髮（hairbg 層）
+BACK_TOP = [
+    "..........AAAAAAAAAA..........",
+    "........AABBCDDDBBCDAA........",
+    "......AADDBBDDDBBBDDDDAA......",
+    ".....ADCDDBBDCDBBDDDDDBBA.....",
+    "...AABCDDDBBCDDBBDDDDBBBBAA...",
+    "...ABBDDCDDBDDDBDCDDBBBCDDA...",
+    "..ADBBBCDDDBBCDBCDDBBDCDDCDA..",
+    ".ADDDBBBEEEEBDDBDDEEEEDDDDDDA.",
+    ".ACDDDBEEFFGEEDBEEGFFEEDDDDDA.",
+    "ACDDDDEFFFFGGEEEEGGFFFFEBBBBBA",
+    "ADDDDDEGGGGGGEGFEGGGGGGEBBBBBA",
+    "ADDDDCEGGGGGGEEEEGGGGGGEBBBBBA",
+    "ADDDCDBEEGGGEEGGEEGGGEEDDCDDCA",
+    "ADDCDBBBEEEEEGEEGEEEEEDDCDDCDA",
+    "...........EGEEEEGE...........",
+    "..........EGEE..EEGE..........",
+    ".........EGGE....EGGE.........",
+    "........EGGE......EGGE........",
+    "........EGGE......EGGE........",
+    ".........EE........EE.........",
+]
+BACK_TOP_KEY = {'A': 'n', 'B': 'd', 'C': 'l', 'D': 'm', 'E': 'q', 'F': 'R', 'G': 'r'}
+BACK_LONG = [
+    "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
+    "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
+    "..ABBCBBBBCBBBBCCBBBBCBBBBCBBA..",
+    "..ABBCBBBBCBBBBCCBBBBCBBBBCBBA..",
+    ".ABBCBDBBCBDBBCBBCBBDBCBBDBCBBA.",
+    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
+    "ABBCBBBBCBBBBCBBBBCBBBBCBBBBCBBA",
+    "ABBCBBBBCBBBBCBBBBCBBBBCBBBBCBBA",
+    "ABBBCBBBBCBBBBCBBCBBBBCBBBBCBBBA",
+    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
+    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
+    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
+    "...ABBCBBBBCBBBCCBBBCBBBBCBBA...",
+    "...ABBCBBBBCBBBCCBBBCBBBBCBBA...",
+    "..ABBCBBBBCBBBCBBCBBBCBBBBCBBA..",
+    "..ABBCBBBBCBBBCBBCBBBCBBBBCBBA..",
+    ".ABBCBBBBCBBBCBBBBCBBBCBBBBCBBA.",
+    ".ABBCBBBBCBBBCBBBBCBBBCBBBBCBBA.",
+    "ADBBCBDBBCBDBBBBBBBBDBCBBDBCBBDA",
+    "ABBBCBBBBCBBBBBBBBBBBBCBBBBCBBBA",
+    "AABBCABBBABBBABBBBABBBABBBACBBAA",
+    "A.ACA.ABA.ABA.ABBA.ABA.ABA.ACA.A",
+    "..AA..AA..AA..ABBA..AA..AA..AA..",
+    "..A...A...A...A..A...A...A...A..",
+]
+BACK_LONG_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l'}
+
+
 def back_maps():
     W, H = 34, 40
-    cx = 16.5
-    fr, bg = set(), set()
-    for y in range(0, 14):
-        hw = 15.5 * math.sqrt(max(0.0, 1 - ((13.2 - y) / 13.8) ** 2))
-        for x in range(W):
-            if abs(x - cx) <= hw:
-                fr.add((x, y))
-    for y in range(11, 38):
-        if y < WAVE_Y:
-            lo = 2 + (2 if y < 14 else 0); hi = 31 - (2 if y < 14 else 0)
-        else:                                                         # 背面幾乎是直髮：外緣只有很小的圓瓣，髮尾往內收成圓角
-            lo = int(round(16.5 - _w(y, 14.6) - _lobe(y, 0.0, 1.0, 8.0))); hi = int(round(16.5 + _w(y, 14.6) + _lobe(y, 4.0, 1.0, 8.0)))
-        for x in range(lo, hi + 1):
-            if y <= 37 - ((x * 5) % 4):
-                bg.add((x, y))
-    fr, bg = _split(fr, bg)
-    cf = _shade(fr, set(), lambda x, y: False, bg, origin=(17, 10))
-    cb = _shade(bg, set(), lambda x, y: False, fr, origin=(17, 10))
-    _bow(cf, 17, 10, big=True)
-    return _grid(cf, W, H), _grid(cb, W, H), _grid({}, W, H)
+    top, lng = {}, {}
+    for y, line in enumerate(BACK_TOP):
+        for x, ch in enumerate(line):
+            if ch != '.':
+                top[(x + 2, y)] = BACK_TOP_KEY[ch]
+    for y, line in enumerate(BACK_LONG):
+        for x, ch in enumerate(line):
+            if ch != '.':
+                lng[(x + 1, y + 11)] = BACK_LONG_KEY[ch]
+    return _grid(top, W, H), _grid(lng, W, H), _grid({}, W, H)
 
 
 def wavy_hair_sheets(sheets):
