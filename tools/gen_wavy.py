@@ -19,7 +19,7 @@ WAVE_Y = 21          # 這一排起（圖的第幾排）是波浪捲髮，以上
 
 
 def _wave(r, phase, amp):
-    return int(round(amp * math.sin(r * 0.85 + phase)))
+    return int(round(amp * math.sin(r * 0.42 + phase)))                      # 波長約 15 排（原本 7 排太碎）
 
 
 def _shade(sil, face, hl_zone, other=(), origin=None):
@@ -39,8 +39,8 @@ def _shade(sil, face, hl_zone, other=(), origin=None):
             if origin is None and (x * 3 + y) % 11 == 0:
                 c = 'l'
         else:
-            ph = x + int(round(2.2 * math.sin(y * 0.75)))                                 # 捲髮：髮絲隨波浪彎，暗線較密
-            c = 'd' if ph % 4 == 0 else ('l' if ph % 4 == 2 and y % 3 == 0 else 'm')
+            ph = x + int(round(3.0 * math.sin(y * 0.42)))                                 # 捲髮：髮絲隨大波浪彎（波大一點、暗線疏一點）
+            c = 'd' if ph % 6 == 0 else ('l' if ph % 6 == 3 and y % 3 == 0 else 'm')
         if hl_zone(x, y):
             c = 'h' if (x + y) % 3 == 0 else 'l'
         if edge:
@@ -97,17 +97,26 @@ def front_maps():
     for x in range(8, 26):                                        # 髮際線：兩側太陽穴多一格
         if x < 10 or x > 23:
             fr.add((x, 9))
-    for y in range(8, 17):                                        # 瀏海只有中間（x＝11～22）：中分偏右，下緣從兩邊往中間垂成弧形，髮尖參差
-        for x in range(11, 23):
-            lower = 15.5 - abs(x - 16.5) * 0.55 - (1 if x % 3 == 0 else 0)
+    bangs = set()
+    for y in range(8, 18):                                        # 瀏海：左右各一片往外（太陽穴方向）斜垂＋中間一搓；中間與兩側之間留縫露出額頭
+        for x in range(8, 26):
+            if x <= 12:
+                lower = 9 + (13 - x) * 1.1 - (1 if x % 2 == 0 else 0)            # 左片：越外面垂得越低
+            elif x >= 21:
+                lower = 9 + (x - 20) * 1.1 - (1 if x % 2 == 1 else 0)            # 右片
+            elif 14 <= x <= 19:
+                lower = 14.5 - abs(x - 16.5) * 0.9 - (1 if x % 3 == 0 else 0)    # 中間一搓
+            else:
+                continue
             if y <= lower:
-                fr.add((x, y))
+                bangs.add((x, y))
+    fr |= bangs
     for y in range(8, 24):                                        # 臉的開口
         for x in range(8, 26):
             if (x, y) not in fr:
                 face.add((x, y))
     for y in range(9, 38):                                        # 兩側長髮（臉旁往下垂，上半平順、WAVE_Y 起捲）
-        amp = 0.5 if y < WAVE_Y else 1.7
+        amp = 0.5 if y < WAVE_Y else 2.6
         lo = 1 + _wave(y, 0.0, amp) + (2 if y < 14 else 0)
         hi = 32 + _wave(y, 1.6, amp) - (2 if y < 14 else 0)
         lo_in, hi_in = 8, 25
@@ -123,15 +132,17 @@ def front_maps():
     fr, bg = _split(fr, bg)
     bk = set()                                                    # 頭與脖子後面的頭髮（在身體後面，只有身體蓋不住的地方看得到）
     for y in range(8, 37):
-        amp = 0.5 if y < WAVE_Y else 1.7
+        amp = 0.5 if y < WAVE_Y else 2.6
         lo = 3 + _wave(y, 0.4, amp) + (1 if y > 30 else 0)
         hi = 30 + _wave(y, 2.0, amp) - (1 if y > 30 else 0)
         for x in range(lo, hi + 1):
             if y <= 36 - ((x * 3) % 3) and (x, y) not in fr and (x, y) not in bg:
                 bk.add((x, y))
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg | bk, origin=(26, 8))
-    cb = _shade(bg, face, lambda x, y: False, fr | bk, origin=(26, 8))
-    ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(26, 8))
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg | bk, origin=(16.5, -4))    # 髮絲從後面的蝴蝶結往外：正面看＝從頭頂中央往前、往兩側
+    for (x, y) in bangs:                                            # 瀏海不要深色髮線：只用中間色與亮色
+        cf[(x, y)] = 'l' if (x + y) % 4 == 0 else 'm'
+    cb = _shade(bg, face, lambda x, y: False, fr | bk, origin=(16.5, -4))
+    ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(16.5, -4))
     return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)                 # 正面看不到蝴蝶結（綁在後腦）
 
 
@@ -144,11 +155,12 @@ def side_maps():
         for x in range(W):
             if 12.5 - hw + 2 <= x <= 12.5 + hw:
                 fr.add((x, y))
-    for y in range(5, 15):                                        # 瀏海（只有中間那一小撮）：前面（左）短短垂下，髮尖參差
+    sbangs = set()
+    for y in range(5, 15):                                        # 瀏海：前面（左）短短垂下，髮尖參差
         for x in range(0, 7):
             lower = 12.0 - x * 0.4 + (1 if x % 2 == 0 else 0)
             if y <= lower:
-                fr.add((x, y))
+                fr.add((x, y)); sbangs.add((x, y))
     for y in range(8, 22):
         for x in range(0, 8):
             if (x, y) not in fr:
@@ -158,15 +170,17 @@ def side_maps():
             if x - 8 <= (27 - y) // 4:
                 fr.add((x, y))
     for y in range(9, 38):                                        # 後面的長髮（耳後垂到腰）
-        amp = 0.6 if y < WAVE_Y else 1.8
+        amp = 0.6 if y < WAVE_Y else 2.8
         lo = 11 + (3 if y > 20 else 0) - _wave(y, 0.3, amp * 0.7)
         hi = 25 + _wave(y, 1.2, amp) - (((y - 24) // 4) if y > 24 else 0)
         for x in range(max(0, lo), hi + 1):
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(24, 11))
-    ck = _shade(bg, face, lambda x, y: False, fr, origin=(24, 11))     # 側面：後面的長髮整片在身體後面（hairbk）
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(-80, 12))   # 側面沒有放射中心：髮絲幾乎平行，從額前往後腦的蝴蝶結流
+    for (x, y) in sbangs:
+        cf[(x, y)] = 'l' if (x + y) % 4 == 0 else 'm'
+    ck = _shade(bg, face, lambda x, y: False, fr, origin=(-80, 12))     # 側面：後面的長髮整片在身體後面（hairbk）
     _bow(cf, 25, 11)                                                          # 蝴蝶結在頭的後面（後腦上方，露在頭的輪廓外）
     return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
 
@@ -181,7 +195,7 @@ def back_maps():
             if abs(x - cx) <= hw:
                 fr.add((x, y))
     for y in range(11, 38):
-        amp = 0.5 if y < WAVE_Y else 1.7
+        amp = 0.5 if y < WAVE_Y else 2.6
         lo = 1 + _wave(y, 0.0, amp) + (1 if y > 28 else 0) + (2 if y < 14 else 0)
         hi = 32 + _wave(y, 1.6, amp) - (1 if y > 28 else 0) - (2 if y < 14 else 0)
         for x in range(lo, hi + 1):
