@@ -2998,12 +2998,14 @@ function chibiSprite(race, look, fi, sleep) {   // sleep：睡姿用——body �
         g.drawImage(ear, idleSx, sy + cut, cw, ch - cut, 0, cut, cw, ch - cut);
       }
     }
-    if (n === 'hairbg' && hts?.sheets?.hairbg) {   // 帽子有一部分畫在頭髮後面（甜心小圓帽的背面／右側）：種族自己的 hairbg（貓尾巴）先畫，帽子再畫上去
-      let tail = S.charImgs[own.sheets.hairbg];
-      if (tail && idleSx + cw <= tail.width && sy + ch <= tail.height) {
-        for (const r of rules) if (r.hex && r.layers.includes('hairbg')) tail = dyeSheet(tail, r.colors, r.hex);
-        g.drawImage(tail, idleSx, sy, cw, ch, 0, 0, cw, ch);
+    if (n === 'hairbg') {   // 後面的東西（畫在臉與前髮下面）：種族自己的 hairbg（貓尾巴）→ 髮型的 hairbg（長髮的後半）→ 帽子的 hairbg（背面／朝右時在頭髮下面的帽子），依序疊
+      for (const nm of [own.sheets.hairbg, hs?.sheets?.hairbg, hts?.sheets?.hairbg]) {
+        let im = nm && S.charImgs[nm];
+        if (!im || idleSx + cw > im.width || sy + ch > im.height) continue;
+        for (const r of rules) if (r.hex && r.layers.includes('hairbg')) im = dyeSheet(im, r.colors, r.hex);
+        g.drawImage(im, idleSx, sy, cw, ch, 0, 0, cw, ch);
       }
+      continue;
     }
     let img = S.charImgs[hts?.sheets?.[n] || hs?.sheets?.[n] || ts?.sheets?.[n] || bs?.sheets?.[n] || ss?.sheets?.[n] || fs?.sheets?.[n] || own.sheets[ln]];
     const lsx = (n === 'body' || n === 'bottom' || n === 'shoes') ? sx : idleSx;

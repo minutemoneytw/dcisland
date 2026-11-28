@@ -2415,7 +2415,8 @@
        "id": "h2_wavy",
        "name": "波浪長髮（蝴蝶結）",
        "sheets": {
-        "hair": "human2_hair_wavy.png"
+        "hair": "human2_hair_wavy.png",
+        "hairbg": "human2_hairbg_wavy.png"
        }
       },
       {
@@ -2787,7 +2788,8 @@
      {
       "slot": "hair",
       "layers": [
-       "hair"
+       "hair",
+       "hairbg"
       ],
       "colors": [
        "#7482b2",
@@ -3659,7 +3661,8 @@
        "id": "h2_wavy",
        "name": "波浪長髮（蝴蝶結）",
        "sheets": {
-        "hair": "human2_hair_wavy.png"
+        "hair": "human2_hair_wavy.png",
+        "hairbg": "human2_hairbg_wavy.png"
        }
       },
       {
@@ -4031,7 +4034,8 @@
      {
       "slot": "hair",
       "layers": [
-       "hair"
+       "hair",
+       "hairbg"
       ],
       "colors": [
        "#7482b2",
@@ -4906,7 +4910,8 @@
        "id": "h2_wavy",
        "name": "波浪長髮（蝴蝶結）",
        "sheets": {
-        "hair": "human2_hair_wavy.png"
+        "hair": "human2_hair_wavy.png",
+        "hairbg": "human2_hairbg_wavy.png"
        }
       },
       {
@@ -6151,7 +6156,8 @@
        "id": "h2_wavy",
        "name": "波浪長髮（蝴蝶結）",
        "sheets": {
-        "hair": "dwarf2_hair_wavy.png"
+        "hair": "dwarf2_hair_wavy.png",
+        "hairbg": "dwarf2_hairbg_wavy.png"
        }
       },
       {
@@ -6523,7 +6529,8 @@
      {
       "slot": "hair",
       "layers": [
-       "hair"
+       "hair",
+       "hairbg"
       ],
       "colors": [
        "#7482b2",
@@ -7397,7 +7404,8 @@
        "id": "h2_wavy",
        "name": "波浪長髮（蝴蝶結）",
        "sheets": {
-        "hair": "giant2_hair_wavy.png"
+        "hair": "giant2_hair_wavy.png",
+        "hairbg": "giant2_hairbg_wavy.png"
        }
       },
       {
@@ -7769,7 +7777,8 @@
      {
       "slot": "hair",
       "layers": [
-       "hair"
+       "hair",
+       "hairbg"
       ],
       "colors": [
        "#7482b2",

@@ -658,9 +658,9 @@ SCHOOL_PONY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOO
 SCHOOL_TWIN_HAIR = gen_school.twin_hair_sheet(SCHOOL_SHEETS)   # 雙馬尾（綠色參考圖）
 SCHOOL_TWIN_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_TWIN_HAIR})['hair']
 SCHOOL_TWIN_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_TWIN_HAIR})['hair']
-SCHOOL_WAVY_HAIR = gen_wavy.wavy_hair_sheet(SCHOOL_SHEETS)   # 波浪長髮＋蝴蝶結＋花（2026-11-28，使用者給的角色設定圖）
-SCHOOL_WAVY_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_WAVY_HAIR})['hair']
-SCHOOL_WAVY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_WAVY_HAIR})['hair']
+SCHOOL_WAVY_HAIR = gen_wavy.wavy_hair_sheets(SCHOOL_SHEETS)   # 波浪長髮＋蝴蝶結＋花（2026-11-28，使用者給的角色設定圖）：兩層——hair（臉上面的前髮、蝴蝶結、花）＋hairbg（臉下面的後面頭髮）
+SCHOOL_WAVY_HAIR_DWARF = gen_school.shrink_sheets(SCHOOL_WAVY_HAIR)
+SCHOOL_WAVY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, **SCHOOL_WAVY_HAIR})
 SCHOOL_OIL_HAIR = gen_school.oil_hair_sheet(SCHOOL_SHEETS)   # 油頭（灰髮參考圖）
 SCHOOL_OIL_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_OIL_HAIR})['hair']
 SCHOOL_OIL_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_OIL_HAIR})['hair']
@@ -942,6 +942,9 @@ def school_outfit_styles(prefix):
              dict(id="warrior_helm", name="戰士角盔", hideHair=True, sheets={"hat": f"{prefix}_r_hat.png"}),
              dict(id="street_beanie", name="街頭毛帽", hairFromHat=True, hairCutDy=-7, hairCutDyByRow={"11": 0}, sheets={"hat": f"{prefix}_t_hat.png"}),   # 帽子圖最低的是耳邊名牌（帽沿下 7 排），切線扣回毛帽下緣
              dict(id="sweet_hat", name="甜心小圓帽", sheets={"hat": f"{prefix}_p_hat.png", "hairbg": f"{prefix}_p_hairbg.png"})])
+def _hair_bg(rules):
+    """髮色換色規則連 hairbg 層一起套（髮型的後半——波浪長髮——畫在 hairbg 層）。"""
+    return [dict(r, layers=list(dict.fromkeys(list(r["layers"]) + ["hairbg"]))) if r["slot"] == "hair" else r for r in rules]
 def school_dye_elf():
     """妖精的換色規則：膚色那條連耳朵（hat 層，皮膚色＋棕色外圈）一起換。"""
     out = []
@@ -951,14 +954,14 @@ def school_dye_elf():
             extra = ["#%02x%02x%02x" % c for c in sorted(ear) if "#%02x%02x%02x" % c not in r["colors"]]
             r = dict(r, layers=["body", "hair", "top", "hat", "bodyz"], colors=r["colors"] + extra)
         out.append(r)
-    return out
+    return _hair_bg(out)
 def school_hair_styles(prefix):
     return [dict(id="h2_puff", name="蓬蓬短髮", sheets={"hair": f"{prefix}_hair_puff.png"}),   # 第一個＝預設（2026-11-25 使用者定）
             dict(id="h2_bob", name="鮑伯", sheets={}), dict(id="h2_long", name="中長髮", sheets={"hair": f"{prefix}_hair_long.png"}),
             dict(id="h2_flip", name="外翹髮", sheets={"hair": f"{prefix}_hair_flip.png"}),
             dict(id="h2_pony", name="馬尾", sheets={"hair": f"{prefix}_hair_pony.png"}),
             dict(id="h2_twin", name="雙馬尾", sheets={"hair": f"{prefix}_hair_twin.png"}),
-            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png"}),
+            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png"}),
             dict(id="h2_oil", name="油頭", sheets={"hair": f"{prefix}_hair_oil.png"})]
 SCHOOL_EAR_SHEETS = gen_school.build_sheets(ears=True)   # 新妖精：同一個人，多一層 hat（正面、側面的尖耳，蓋在頭髮上面）
 
@@ -970,7 +973,7 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
     dict(id="human2", name="人類", scale=1.0, nameH=66, own=dict(
         sheets={n: f"human2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("human2"), **school_outfit_styles("human2")),
-        dye=gen_school.dye_rules(SCHOOL_SHEETS) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         # 武器掛點（64×64 格子座標；本體在格子 x 18～45、y 2～62）：暫時估的，之後逐把校正
         anchors=dict(back=[27, 36], backView=[37, 36], waist=[28, 46], hand=dict(down=[42, 44], up=[42, 44], side=[31, 44])))),
     # 新妖精（2026-11-22，使用者定案：以新人類加上妖精耳朵）：圖層共用 human2_*，另加 elf2_hat 一層尖耳（正面、側面；背面的髮型蓋住耳朵）
@@ -991,7 +994,7 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
     dict(id="dwarf2", name="矮人", scale=1.0, nameH=58, own=dict(
         sheets={n: f"dwarf2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("dwarf2"), **school_outfit_styles("dwarf2")),
-        dye=gen_school.dye_rules(SCHOOL_SHEETS) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 41], backView=[37, 41], waist=[28, 49], hand=dict(down=[42, 47], up=[42, 47], side=[31, 47])))),   # 2026-11-24 階段 D：人類的掛點（背 36／腰 46／手 44）依新的 DWARF_DROP 往下移（掛點下面被拿掉的排數：5／3／3）
     # 新巨人（2026-11-23，使用者要求：比新人類壯又高）：新人類每格軀幹 +4 排、小腿 +4 排（身高 68 排＝比新人類高的量跟矮人比新人類矮的量一樣）、脖子以下加寬（gen_school.giant_sheets），頭不變；
     # 格子 96×96（own.cell），邏輯上的 64×64 格放在格子的 (ox, oy)＝(16, 32)（腳底在格子第 94 列＝邏輯格第 62 列，引擎照邏輯格對腳底，影子不用改）。
@@ -1000,7 +1003,7 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
         cell=gen_school.GIANT_CELL, ox=gen_school.GIANT_OX, oy=gen_school.GIANT_OY,
         sheets={n: f"giant2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("giant2"), **school_outfit_styles("giant2")),
-        dye=gen_school.dye_rules(SCHOOL_SHEETS) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 30], backView=[37, 30], waist=[28, 42], hand=dict(down=[42, 40], up=[42, 40], side=[31, 40])))),   # 2026-11-24 階段 D：依新的 GIANT_TORSO／GIANT_LEGS 往上移（掛點下面多出的排數：6／4／4）
 ]
 
@@ -4826,9 +4829,9 @@ def main():
     save_chibi_layer(SCHOOL_TWIN_HAIR, "human2_hair_twin.png", sub)   # 雙馬尾
     save_chibi_layer(SCHOOL_TWIN_HAIR_DWARF, "dwarf2_hair_twin.png", sub)
     save_chibi_layer(SCHOOL_TWIN_HAIR_GIANT, "giant2_hair_twin.png", sub)
-    save_chibi_layer(SCHOOL_WAVY_HAIR, "human2_hair_wavy.png", sub)   # 波浪長髮＋蝴蝶結
-    save_chibi_layer(SCHOOL_WAVY_HAIR_DWARF, "dwarf2_hair_wavy.png", sub)
-    save_chibi_layer(SCHOOL_WAVY_HAIR_GIANT, "giant2_hair_wavy.png", sub)
+    for pre, wv in (("human2", SCHOOL_WAVY_HAIR), ("dwarf2", SCHOOL_WAVY_HAIR_DWARF), ("giant2", SCHOOL_WAVY_HAIR_GIANT)):   # 波浪長髮＋蝴蝶結（兩層）
+        save_chibi_layer(wv['hair'], f"{pre}_hair_wavy.png", sub)
+        save_chibi_layer(wv['hairbg'], f"{pre}_hairbg_wavy.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR, "human2_hair_oil.png", sub)   # 油頭
     save_chibi_layer(SCHOOL_OIL_HAIR_DWARF, "dwarf2_hair_oil.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR_GIANT, "giant2_hair_oil.png", sub)
