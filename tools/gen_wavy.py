@@ -258,6 +258,9 @@ def back_maps():
         for x, ch in enumerate(line):
             if ch != '.':
                 lng[(x + 1, y + 11)] = BACK_LONG_KEY[ch]
+    for x in range(10, 25):                                       # 臉層（背面第 24 排有幾格下巴）會蓋住 hairbg 的頭髮、露出一條深色橫線：這排在 hair 層補同樣的頭髮蓋掉
+        if (x, 24) in lng and (x, 24) not in top:
+            top[(x, 24)] = lng[(x, 24)]
     return _grid(top, W, H), _grid(lng, W, H), _grid({}, W, H)
 
 
