@@ -18,6 +18,17 @@ EXTRA = {'q': (66, 22, 40), 'r': (112, 40, 62), 'R': (156, 66, 90), 'w': (252, 2
 WAVE_Y = 21          # 這一排起（圖的第幾排）是波浪捲髮，以上是平順的
 
 
+def _lobe(y, phase, amp, period=6.0):
+    """原圖的捲髮外緣：一個一個往外凸的小圓瓣（扇形、瓣與瓣之間是小凹口）——|sin| 形，週期 period 排、凸出 amp 格。"""
+    return int(round(amp * abs(math.sin((y + phase) * math.pi / period))))
+
+
+def _w(y, wmax=15.0):
+    """下半部（WAVE_Y 起）的外緣半寬：從耳旁往下慢慢鼓出（第 28 排左右最寬）、髮尾往內收。"""
+    t = (y - WAVE_Y) / float(37 - WAVE_Y)
+    return wmax - 1.0 + 1.6 * math.sin(min(1.0, max(0.0, t)) * math.pi * 0.85) - (1.5 * t * t)
+
+
 def _wave(r, phase, amp):
     return int(round(amp * math.sin(r * 0.42 + phase)))                      # 波長約 15 排（原本 7 排太碎）
 
@@ -39,8 +50,8 @@ def _shade(sil, face, hl_zone, other=(), origin=None):
             if origin is None and (x * 3 + y) % 11 == 0:
                 c = 'l'
         else:
-            ph = x + int(round(3.0 * math.sin(y * 0.42)))                                 # 捲髮：髮絲隨大波浪彎（波大一點、暗線疏一點）
-            c = 'd' if ph % 6 == 0 else ('l' if ph % 6 == 3 and y % 3 == 0 else 'm')
+            ph = x + int(round(0.8 * math.sin(y * 0.52)))                                 # 下半：髮絲大致是直的、順著外緣的圓瓣微微彎
+            c = 'd' if ph % 5 == 0 else ('l' if ph % 5 == 2 and y % 4 == 0 else 'm')
         if hl_zone(x, y):
             c = 'h' if (x + y) % 3 == 0 else 'l'
         if edge:
@@ -116,9 +127,10 @@ def front_maps():
             if (x, y) not in fr:
                 face.add((x, y))
     for y in range(9, 38):                                        # 兩側長髮（臉旁往下垂，上半平順、WAVE_Y 起捲）
-        amp = 0.5 if y < WAVE_Y else 2.6
-        lo = 1 + _wave(y, 0.0, amp) + (2 if y < 14 else 0)
-        hi = 32 + _wave(y, 1.6, amp) - (2 if y < 14 else 0)
+        if y < WAVE_Y:
+            lo = 2 + (2 if y < 14 else 0); hi = 31 - (2 if y < 14 else 0)
+        else:
+            lo = int(round(16.5 - _w(y) - _lobe(y, 0.0, 2.0))); hi = int(round(16.5 + _w(y) + _lobe(y, 3.0, 2.0)))
         lo_in, hi_in = 8, 25
         if y >= 26:
             lo_in, hi_in = 7 + (y - 26) // 3, 26 - (y - 26) // 3
@@ -132,9 +144,7 @@ def front_maps():
     fr, bg = _split(fr, bg)
     bk = set()                                                    # 頭與脖子後面的頭髮（在身體後面，只有身體蓋不住的地方看得到）
     for y in range(8, 37):
-        amp = 0.5 if y < WAVE_Y else 2.6
-        lo = 3 + _wave(y, 0.4, amp) + (1 if y > 30 else 0)
-        hi = 30 + _wave(y, 2.0, amp) - (1 if y > 30 else 0)
+        lo = int(round(16.5 - (13.0 if y < WAVE_Y else _w(y, 13.5)))); hi = int(round(16.5 + (13.0 if y < WAVE_Y else _w(y, 13.5))))
         for x in range(lo, hi + 1):
             if y <= 36 - ((x * 3) % 3) and (x, y) not in fr and (x, y) not in bg:
                 bk.add((x, y))
@@ -170,9 +180,8 @@ def side_maps():
             if x - 8 <= (27 - y) // 4:
                 fr.add((x, y))
     for y in range(9, 38):                                        # 後面的長髮（耳後垂到腰）
-        amp = 0.6 if y < WAVE_Y else 2.8
-        lo = 11 + (3 if y > 20 else 0) - _wave(y, 0.3, amp * 0.7)
-        hi = 25 + _wave(y, 1.2, amp) - (((y - 24) // 4) if y > 24 else 0)
+        lo = 11 + (3 if y > 20 else 0)
+        hi = 25 + (0 if y < WAVE_Y else _lobe(y, 1.0, 1.5, 7.0) - (y - 28 if y > 28 else 0) // 2)
         for x in range(max(0, lo), hi + 1):
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
@@ -195,9 +204,10 @@ def back_maps():
             if abs(x - cx) <= hw:
                 fr.add((x, y))
     for y in range(11, 38):
-        amp = 0.5 if y < WAVE_Y else 2.6
-        lo = 1 + _wave(y, 0.0, amp) + (1 if y > 28 else 0) + (2 if y < 14 else 0)
-        hi = 32 + _wave(y, 1.6, amp) - (1 if y > 28 else 0) - (2 if y < 14 else 0)
+        if y < WAVE_Y:
+            lo = 2 + (2 if y < 14 else 0); hi = 31 - (2 if y < 14 else 0)
+        else:                                                         # 背面幾乎是直髮：外緣只有很小的圓瓣，髮尾往內收成圓角
+            lo = int(round(16.5 - _w(y, 14.6) - _lobe(y, 0.0, 1.0, 8.0))); hi = int(round(16.5 + _w(y, 14.6) + _lobe(y, 4.0, 1.0, 8.0)))
         for x in range(lo, hi + 1):
             if y <= 37 - ((x * 5) % 4):
                 bg.add((x, y))
