@@ -624,6 +624,7 @@ import gen_sit   # 側面坐姿格（腿層 sheet 的第 9 欄，tools/gen_sit.p
 import gen_knight   # 騎士套裝（tools/gen_knight.py：頭盔／鎧甲／腿甲／靴，幾何沿用男式西裝）
 import gen_british   # 英倫風格外觀（tools/gen_british.py：報童帽／格紋披肩外套／長褲／皮靴，幾何沿用男式西裝）
 import gen_bard   # 吟遊詩人套裝（tools/gen_bard.py：帽子／斗篷／長褲／靴子，幾何沿用男式西裝）
+import gen_wavy   # 波浪長髮＋蝴蝶結髮型（tools/gen_wavy.py，程式畫）
 import gen_street   # 街頭寬鬆風格外觀套裝（tools/gen_street.py：毛帽／寬鬆夾克／工作寬褲／厚底球鞋）
 import gen_sweet   # 甜美風格外觀套裝（tools/gen_sweet.py：小圓帽／罩衫洋裝／層疊裙＋長襪／蝴蝶結靴）
 import gen_warrior   # 戰士套裝（tools/gen_warrior.py：角盔／鎧甲／腿甲／靴子，同龍騎士的做法）
@@ -657,6 +658,9 @@ SCHOOL_PONY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOO
 SCHOOL_TWIN_HAIR = gen_school.twin_hair_sheet(SCHOOL_SHEETS)   # 雙馬尾（綠色參考圖）
 SCHOOL_TWIN_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_TWIN_HAIR})['hair']
 SCHOOL_TWIN_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_TWIN_HAIR})['hair']
+SCHOOL_WAVY_HAIR = gen_wavy.wavy_hair_sheet(SCHOOL_SHEETS)   # 波浪長髮＋蝴蝶結＋花（2026-11-28，使用者給的角色設定圖）
+SCHOOL_WAVY_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_WAVY_HAIR})['hair']
+SCHOOL_WAVY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_WAVY_HAIR})['hair']
 SCHOOL_OIL_HAIR = gen_school.oil_hair_sheet(SCHOOL_SHEETS)   # 油頭（灰髮參考圖）
 SCHOOL_OIL_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_OIL_HAIR})['hair']
 SCHOOL_OIL_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_OIL_HAIR})['hair']
@@ -954,6 +958,7 @@ def school_hair_styles(prefix):
             dict(id="h2_flip", name="外翹髮", sheets={"hair": f"{prefix}_hair_flip.png"}),
             dict(id="h2_pony", name="馬尾", sheets={"hair": f"{prefix}_hair_pony.png"}),
             dict(id="h2_twin", name="雙馬尾", sheets={"hair": f"{prefix}_hair_twin.png"}),
+            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png"}),
             dict(id="h2_oil", name="油頭", sheets={"hair": f"{prefix}_hair_oil.png"})]
 SCHOOL_EAR_SHEETS = gen_school.build_sheets(ears=True)   # 新妖精：同一個人，多一層 hat（正面、側面的尖耳，蓋在頭髮上面）
 
@@ -4821,6 +4826,9 @@ def main():
     save_chibi_layer(SCHOOL_TWIN_HAIR, "human2_hair_twin.png", sub)   # 雙馬尾
     save_chibi_layer(SCHOOL_TWIN_HAIR_DWARF, "dwarf2_hair_twin.png", sub)
     save_chibi_layer(SCHOOL_TWIN_HAIR_GIANT, "giant2_hair_twin.png", sub)
+    save_chibi_layer(SCHOOL_WAVY_HAIR, "human2_hair_wavy.png", sub)   # 波浪長髮＋蝴蝶結
+    save_chibi_layer(SCHOOL_WAVY_HAIR_DWARF, "dwarf2_hair_wavy.png", sub)
+    save_chibi_layer(SCHOOL_WAVY_HAIR_GIANT, "giant2_hair_wavy.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR, "human2_hair_oil.png", sub)   # 油頭
     save_chibi_layer(SCHOOL_OIL_HAIR_DWARF, "dwarf2_hair_oil.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR_GIANT, "giant2_hair_oil.png", sub)
