@@ -3,7 +3,7 @@
 
 三層（客戶端的疊法是 hairbk → body → bottom → shoes → top → hairbg → face → hair → hat）：
   hairbk（身體後面）：頭與脖子後面的頭髮——正面時是頭後面往下的一片（只有身體蓋不住的地方看得到）、側面時是整片後面的長髮（垂在背後，被身體擋住一部分）；
-  hair（臉上面）：頭頂圓頂、中間的瀏海、蝴蝶結、側面耳前垂在臉旁的那一束；
+  hair（臉上面）：頭頂圓頂、中間的瀏海、蝴蝶結（只有側面與背面看得到）、側面耳前垂在臉旁的那一束；
   hairbg（臉下面）：後面的頭髮（兩側往下垂的長髮、後腦到腰的整片）——上半平順、蝴蝶結以下（第 21 排起）才是一波一波的捲髮。
 全部用程式畫（先畫輪廓，再依規則上明暗，最後疊蝴蝶結與花）；蝴蝶結與花的顏色不在髮色表裡，換髮色時不會跟著變。
 wavy_hair_sheets(sheets) 回 {'hair': Img, 'hairbg': Img, 'hairbk': Img}（832×1856，走路列；右＝左的鏡像）。
@@ -89,8 +89,8 @@ def front_maps():
     W, H = 34, 40
     cx = 16.5
     fr, bg, face = set(), set(), set()
-    for y in range(0, 11):                                        # 頭頂圓頂（髮際線在第 8 排：兩側的額頭／太陽穴露出來，頭髮往後綁）
-        hw = 9 + 6 * math.sqrt(max(0.0, 1 - ((10 - y) / 10.0) ** 2))
+    for y in range(0, 11):                                        # 頭頂圓頂（髮際線在第 8 排：兩側的額頭／太陽穴露出來，頭髮往後綁）；頂端窄的橢圓，才圓
+        hw = 15.3 * math.sqrt(max(0.0, 1 - ((10.2 - y) / 10.7) ** 2))
         for x in range(W):
             if abs(x - cx) <= hw and (y <= 8 or x < 8 or x > 25):
                 fr.add((x, y))
@@ -132,16 +132,15 @@ def front_maps():
     cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg | bk, origin=(26, 8))
     cb = _shade(bg, face, lambda x, y: False, fr | bk, origin=(26, 8))
     ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(26, 8))
-    _bow(cf, 26, 8)
-    return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)
+    return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)                 # 正面看不到蝴蝶結（綁在後腦）
 
 
 def side_maps():
     """臉朝左：x＝0 是頭前緣。"""
     W, H = 32, 40
     fr, bg, face = set(), set(), set()
-    for y in range(0, 12):                                        # 頭頂圓頂
-        hw = 11 + 3 * math.sqrt(max(0.0, 1 - ((11 - y) / 11.0) ** 2))
+    for y in range(0, 12):                                        # 頭頂圓頂（頂端窄的橢圓）
+        hw = 14.2 * math.sqrt(max(0.0, 1 - ((11.2 - y) / 11.8) ** 2))
         for x in range(W):
             if 12.5 - hw + 2 <= x <= 12.5 + hw:
                 fr.add((x, y))
@@ -166,9 +165,9 @@ def side_maps():
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(20, 12))
-    ck = _shade(bg, face, lambda x, y: False, fr, origin=(20, 12))     # 側面：後面的長髮整片在身體後面（hairbk）
-    _bow(cf, 20, 12)
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(24, 11))
+    ck = _shade(bg, face, lambda x, y: False, fr, origin=(24, 11))     # 側面：後面的長髮整片在身體後面（hairbk）
+    _bow(cf, 25, 11)                                                          # 蝴蝶結在頭的後面（後腦上方，露在頭的輪廓外）
     return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
 
 
@@ -177,7 +176,7 @@ def back_maps():
     cx = 16.5
     fr, bg = set(), set()
     for y in range(0, 14):
-        hw = 9 + 6 * math.sqrt(max(0.0, 1 - ((13 - y) / 13.0) ** 2))
+        hw = 15.5 * math.sqrt(max(0.0, 1 - ((13.2 - y) / 13.8) ** 2))
         for x in range(W):
             if abs(x - cx) <= hw:
                 fr.add((x, y))
