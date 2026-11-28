@@ -1,11 +1,12 @@
 """波浪長髮＋蝴蝶結髮型（髮型款式 h2_wavy）的像素資料（2026-11-28，使用者給的角色設定圖；同日再依指正重畫：上面是綁到後面的平順頭髮、蝴蝶結綁在那裡，
 蝴蝶結以下才是波浪捲；有側分瀏海；分成兩層）。
 
-兩層（客戶端的疊法是 body → bottom → shoes → top → hairbg → face → hair → hat）：
+三層（客戶端的疊法是 hairbk → body → bottom → shoes → top → hairbg → face → hair → hat）：
+  hairbk（身體後面）：頭與脖子後面的頭髮——正面時是頭後面往下的一片（只有身體蓋不住的地方看得到）、側面時是整片後面的長髮（垂在背後，被身體擋住一部分）；
   hair（臉上面）：頭頂圓頂、中間的瀏海、蝴蝶結、側面耳前垂在臉旁的那一束；
   hairbg（臉下面）：後面的頭髮（兩側往下垂的長髮、後腦到腰的整片）——上半平順、蝴蝶結以下（第 21 排起）才是一波一波的捲髮。
 全部用程式畫（先畫輪廓，再依規則上明暗，最後疊蝴蝶結與花）；蝴蝶結與花的顏色不在髮色表裡，換髮色時不會跟著變。
-wavy_hair_sheets(sheets) 回 {'hair': Img, 'hairbg': Img}（832×1856，走路列；右＝左的鏡像）。
+wavy_hair_sheets(sheets) 回 {'hair': Img, 'hairbg': Img, 'hairbk': Img}（832×1856，走路列；右＝左的鏡像）。
 """
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -120,10 +121,19 @@ def front_maps():
             if y <= end - ((x * 7) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg, origin=(26, 8))
-    cb = _shade(bg, face, lambda x, y: False, fr, origin=(26, 8))
+    bk = set()                                                    # 頭與脖子後面的頭髮（在身體後面，只有身體蓋不住的地方看得到）
+    for y in range(8, 37):
+        amp = 0.5 if y < WAVE_Y else 1.7
+        lo = 3 + _wave(y, 0.4, amp) + (1 if y > 30 else 0)
+        hi = 30 + _wave(y, 2.0, amp) - (1 if y > 30 else 0)
+        for x in range(lo, hi + 1):
+            if y <= 36 - ((x * 3) % 3) and (x, y) not in fr and (x, y) not in bg:
+                bk.add((x, y))
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < cx - 2 and (x + y) % 2 == 0, bg | bk, origin=(26, 8))
+    cb = _shade(bg, face, lambda x, y: False, fr | bk, origin=(26, 8))
+    ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(26, 8))
     _bow(cf, 26, 8)
-    return _grid(cf, W, H), _grid(cb, W, H)
+    return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)
 
 
 def side_maps():
@@ -157,9 +167,9 @@ def side_maps():
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
     cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(20, 12))
-    cb = _shade(bg, face, lambda x, y: False, fr, origin=(20, 12))
+    ck = _shade(bg, face, lambda x, y: False, fr, origin=(20, 12))     # 側面：後面的長髮整片在身體後面（hairbk）
     _bow(cf, 20, 12)
-    return _grid(cf, W, H), _grid(cb, W, H)
+    return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
 
 
 def back_maps():
@@ -182,17 +192,17 @@ def back_maps():
     cf = _shade(fr, set(), lambda x, y: False, bg, origin=(17, 10))
     cb = _shade(bg, set(), lambda x, y: False, fr, origin=(17, 10))
     _bow(cf, 17, 10, big=True)
-    return _grid(cf, W, H), _grid(cb, W, H)
+    return _grid(cf, W, H), _grid(cb, W, H), _grid({}, W, H)
 
 
 def wavy_hair_sheets(sheets):
-    """回傳 {'hair': Img, 'hairbg': Img}（對位同 gs.hair_style_sheet：圖的髮頂放在頭頂上方 5 排、正面／背面置中、側面左緣在頭前緣）。"""
+    """回傳 {'hair': Img, 'hairbg': Img, 'hairbk': Img}（對位同 gs.hair_style_sheet：圖的髮頂放在頭頂上方 5 排、正面／背面置中、側面左緣在頭前緣）。"""
     maps = {'down': front_maps(), 'up': back_maps(), 'left': side_maps()}
     body = sheets['body']
-    outs = {'hair': Img(gs.SHEET_W, gs.SHEET_H), 'hairbg': Img(gs.SHEET_W, gs.SHEET_H)}
+    outs = {'hair': Img(gs.SHEET_W, gs.SHEET_H), 'hairbg': Img(gs.SHEET_W, gs.SHEET_H), 'hairbk': Img(gs.SHEET_W, gs.SHEET_H)}
     for d, row in gs.WALK_ROW.items():
         src_d = 'left' if d == 'right' else d
-        for li, name in enumerate(('hair', 'hairbg')):
+        for li, name in enumerate(('hair', 'hairbg', 'hairbk')):
             mp = maps[src_d][li]
             for col in range(9):
                 x0, y0 = col * gs.CELL, row * gs.CELL

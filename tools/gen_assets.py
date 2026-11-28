@@ -658,7 +658,7 @@ SCHOOL_PONY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOO
 SCHOOL_TWIN_HAIR = gen_school.twin_hair_sheet(SCHOOL_SHEETS)   # 雙馬尾（綠色參考圖）
 SCHOOL_TWIN_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_TWIN_HAIR})['hair']
 SCHOOL_TWIN_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_TWIN_HAIR})['hair']
-SCHOOL_WAVY_HAIR = gen_wavy.wavy_hair_sheets(SCHOOL_SHEETS)   # 波浪長髮＋蝴蝶結＋花（2026-11-28，使用者給的角色設定圖）：兩層——hair（臉上面的前髮、蝴蝶結、花）＋hairbg（臉下面的後面頭髮）
+SCHOOL_WAVY_HAIR = gen_wavy.wavy_hair_sheets(SCHOOL_SHEETS)   # 波浪長髮＋蝴蝶結（2026-11-28，使用者給的角色設定圖）：三層——hair（臉上面的前髮、蝴蝶結）＋hairbg（臉下面的後面頭髮）＋hairbk（身體後面的頭髮）
 SCHOOL_WAVY_HAIR_DWARF = gen_school.shrink_sheets(SCHOOL_WAVY_HAIR)
 SCHOOL_WAVY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, **SCHOOL_WAVY_HAIR})
 SCHOOL_OIL_HAIR = gen_school.oil_hair_sheet(SCHOOL_SHEETS)   # 油頭（灰髮參考圖）
@@ -944,7 +944,7 @@ def school_outfit_styles(prefix):
              dict(id="sweet_hat", name="甜心小圓帽", sheets={"hat": f"{prefix}_p_hat.png", "hairbg": f"{prefix}_p_hairbg.png"})])
 def _hair_bg(rules):
     """髮色換色規則連 hairbg 層一起套（髮型的後半——波浪長髮——畫在 hairbg 層）。"""
-    return [dict(r, layers=list(dict.fromkeys(list(r["layers"]) + ["hairbg"]))) if r["slot"] == "hair" else r for r in rules]
+    return [dict(r, layers=list(dict.fromkeys(list(r["layers"]) + ["hairbg", "hairbk"]))) if r["slot"] == "hair" else r for r in rules]
 def school_dye_elf():
     """妖精的換色規則：膚色那條連耳朵（hat 層，皮膚色＋棕色外圈）一起換。"""
     out = []
@@ -961,7 +961,7 @@ def school_hair_styles(prefix):
             dict(id="h2_flip", name="外翹髮", sheets={"hair": f"{prefix}_hair_flip.png"}),
             dict(id="h2_pony", name="馬尾", sheets={"hair": f"{prefix}_hair_pony.png"}),
             dict(id="h2_twin", name="雙馬尾", sheets={"hair": f"{prefix}_hair_twin.png"}),
-            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png"}),
+            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png", "hairbk": f"{prefix}_hairbk_wavy.png"}),
             dict(id="h2_oil", name="油頭", sheets={"hair": f"{prefix}_hair_oil.png"})]
 SCHOOL_EAR_SHEETS = gen_school.build_sheets(ears=True)   # 新妖精：同一個人，多一層 hat（正面、側面的尖耳，蓋在頭髮上面）
 
@@ -987,7 +987,7 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
     dict(id="cat2", name="貓族", scale=1.0, nameH=66, own=dict(
         sheets={**{n: f"human2_{n}.png" for n in SCHOOL_LAYERS}, "hat": "cat2_hat.png", "hairbg": "cat2_hairbg.png"}, outline=None,
         styles=dict(hair=school_hair_styles("human2"), **school_outfit_styles("human2")),
-        dye=[dict(r, layers=["hair", "hat", "hairbg"]) if r["slot"] == "hair" else r for r in gen_school.dye_rules(SCHOOL_SHEETS)] + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=[dict(r, layers=["hair", "hat", "hairbg", "hairbk"]) if r["slot"] == "hair" else r for r in gen_school.dye_rules(SCHOOL_SHEETS)] + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 36], backView=[37, 36], waist=[28, 46], hand=dict(down=[42, 44], up=[42, 44], side=[31, 44])))),
     # 新矮人（2026-11-23，使用者要求：偏小孩體型）：新人類拿掉軀幹 4 排、小腿 4 排（gen_school.DWARF_DROP），頭不變，身高 52 排；圖層 dwarf2_<圖層>.png。
     # 武器掛點＝新人類的位置往下移（拿掉的排數在掛點下面的那幾排，4 排），暫時估的
@@ -4832,6 +4832,7 @@ def main():
     for pre, wv in (("human2", SCHOOL_WAVY_HAIR), ("dwarf2", SCHOOL_WAVY_HAIR_DWARF), ("giant2", SCHOOL_WAVY_HAIR_GIANT)):   # 波浪長髮＋蝴蝶結（兩層）
         save_chibi_layer(wv['hair'], f"{pre}_hair_wavy.png", sub)
         save_chibi_layer(wv['hairbg'], f"{pre}_hairbg_wavy.png", sub)
+        save_chibi_layer(wv['hairbk'], f"{pre}_hairbk_wavy.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR, "human2_hair_oil.png", sub)   # 油頭
     save_chibi_layer(SCHOOL_OIL_HAIR_DWARF, "dwarf2_hair_oil.png", sub)
     save_chibi_layer(SCHOOL_OIL_HAIR_GIANT, "giant2_hair_oil.png", sub)

@@ -2962,7 +2962,7 @@ function cellBottomRow(img, sx, sy, w, h) {
 // 沒有這一格（攻擊、釣魚、坐姿以外的動作）就用 map 條目的退回幀（待機）。武器、服裝選項、換色都還沒做（之後階段）。
 // 新風格（整套自製圖層）的種族定義；不是新風格回 null。掛點（背／腰／手）因為身形不同，用 own.anchors 覆寫（依面向 down／up／side 各給一組）
 const ownRaceOf = id => { const rs = S.avatar?.races, r = (id && rs?.find(r => r.id === id)) || rs?.[0]; return r?.own ? r : null; };   // 舊種族（human／elf／cat／lalafell／giant／chibi）已刪除：找不到的 id 一律當第一個種族（人類）
-const CHIBI_ORDER = ['body', 'bottom', 'shoes', 'top', 'hairbg', 'face', 'hair', 'hat'];
+const CHIBI_ORDER = ['hairbk', 'body', 'bottom', 'shoes', 'top', 'hairbg', 'face', 'hair', 'hat'];
 // 新風格的換色：own.dye＝[{slot, layers, colors}]（slot 對應 look 的 hair／top／bottom／shoe／hat 的色碼；colors 第一個是主色，其餘依明暗比例跟著變，見 dyeSheet）
 const CHIBI_DYE_FIELD = { hair: 'hairC', top: 'topC', bottom: 'botC', shoe: 'shoeC', hat: 'hatC', eye: 'eyeC' };   // eye＝眼睛顏色（外貌頁的眼睛換色鈕，存在 S.me.eyeC）
 // 款式：own.styles.hair／top＝[{id, name, sheets:{圖層: 檔名}}]（第一個是預設，sheets 空＝用基本圖層）；look.hair／look.top 是款式 id 才算，否則用預設
