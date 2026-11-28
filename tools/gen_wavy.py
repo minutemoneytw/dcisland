@@ -109,14 +109,14 @@ def front_maps():
         if x < 10 or x > 23:
             fr.add((x, 9))
     bangs = set()
-    for y in range(8, 18):                                        # 瀏海：左右各一片往外（太陽穴方向）斜垂＋中間一搓；中間與兩側之間留縫露出額頭
+    for y in range(8, 20):                                        # 瀏海：左右各一片往外（太陽穴方向）斜垂＋中間一搓；中間與兩側之間留縫露出額頭
         for x in range(8, 26):
             if x <= 12:
-                lower = 9 + (13 - x) * 1.1 - (1 if x % 2 == 0 else 0)            # 左片：越外面垂得越低
+                lower = 11 + (13 - x) * 1.1 - (1 if x % 2 == 0 else 0)            # 左片：越外面垂得越低
             elif x >= 21:
-                lower = 9 + (x - 20) * 1.1 - (1 if x % 2 == 1 else 0)            # 右片
+                lower = 11 + (x - 20) * 1.1 - (1 if x % 2 == 1 else 0)            # 右片
             elif 14 <= x <= 19:
-                lower = 14.5 - abs(x - 16.5) * 0.9 - (1 if x % 3 == 0 else 0)    # 中間一搓
+                lower = 16.5 - abs(x - 16.5) * 0.9 - (1 if x % 3 == 0 else 0)    # 中間一搓
             else:
                 continue
             if y <= lower:
@@ -179,6 +179,9 @@ def side_maps():
         for x in range(8, 11):
             if x - 8 <= (27 - y) // 4:
                 fr.add((x, y))
+    for y in range(9, 26):                                        # 後腦：頭的後半（耳以後）整片被頭髮蓋住，不露頭皮（原圖側面是整頭包住、只留臉）
+        for x in range(8, 24 if y < 22 else 23 - (y - 21)):
+            fr.add((x, y))
     for y in range(9, 38):                                        # 後面的長髮（耳後垂到腰）
         lo = 11 + (3 if y > 20 else 0)
         hi = 25 + (0 if y < WAVE_Y else _lobe(y, 1.0, 1.5, 7.0) - (y - 28 if y > 28 else 0) // 2)
@@ -186,10 +189,10 @@ def side_maps():
             if y <= 37 - ((x * 5) % 3):
                 bg.add((x, y))
     fr, bg = _split(fr, bg)
-    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(-80, 12))   # 側面沒有放射中心：髮絲幾乎平行，從額前往後腦的蝴蝶結流
+    cf = _shade(fr, face, lambda x, y: y < 6 and x < 12 and (x + y) % 2 == 0, bg, origin=(3, -8))   # 側面沒有放射中心：髮絲幾乎平行，從額前往後腦的蝴蝶結流
     for (x, y) in sbangs:
         cf[(x, y)] = 'l' if (x + y) % 4 == 0 else 'm'
-    ck = _shade(bg, face, lambda x, y: False, fr, origin=(-80, 12))     # 側面：後面的長髮整片在身體後面（hairbk）
+    ck = _shade(bg, face, lambda x, y: False, fr, origin=(3, -8))     # 側面：後面的長髮整片在身體後面（hairbk）
     _bow(cf, 25, 11)                                                          # 蝴蝶結在頭的後面（後腦上方，露在頭的輪廓外）
     return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
 
@@ -205,17 +208,14 @@ BACK_TOP = [
     "..ADBBBCDDDBBCDBCDDBBDCDDCDA..",
     ".ADDDBBBEEEEBDDBDDEEEEDDDDDDA.",
     ".ACDDDBEEFFGEEDBEEGFFEEDDDDDA.",
-    "ACDDDDEFFFFGGEEEEGGFFFFEBBBBBA",
-    "ADDDDDEGGGGGGEGFEGGGGGGEBBBBBA",
-    "ADDDDCEGGGGGGEEEEGGGGGGEBBBBBA",
-    "ADDDCDBEEGGGEEGGEEGGGEEDDCDDCA",
-    "ADDCDBBBEEEEEGEEGEEEEEDDCDDCDA",
-    "...........EGEEEEGE...........",
-    "..........EGEE..EEGE..........",
-    ".........EGGE....EGGE.........",
-    "........EGGE......EGGE........",
-    "........EGGE......EGGE........",
-    ".........EE........EE.........",
+    "ABBBDDEFFFFGGEEEEGGFFFFEBBBBBA",
+    "ABBBBBEGGGGGGEGFEGGGGGGEBBBBBA",
+    "ABBBBBEGGGGGGEEEEGGGGGGEBBBBBA",
+    "ADDDCDDEEGGGEEGGEEGGGEEDDCDDCA",
+    "ADDCDDDDEEEEEGDBGEEEEEDDCDDCDA",
+    "............EG..GE............",
+    "...........EG....GE...........",
+    "...........EG....GE...........",
 ]
 BACK_TOP_KEY = {'A': 'n', 'B': 'd', 'C': 'l', 'D': 'm', 'E': 'q', 'F': 'R', 'G': 'r'}
 BACK_LONG = [
