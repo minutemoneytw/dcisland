@@ -815,7 +815,11 @@ def tbl_rk(v):
     return v if isinstance(v, str) and _TBL_RK_RE.match(v) else None
 
 def tbl_can_hold(t, s):
-    return t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette") and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
+    if t["game"] == "planet":   # 星球合成單人局：盤面在客戶端，重連就接著打（t["phase"] 對機台一直是 lobby，改看座位的 st）；對戰邀請／對戰中不保留
+        base = s.get("st") == "solo"
+    else:
+        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette")
+    return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
 
 def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
     """want＝'seat'（有空位且還沒開局才會入座，否則自動觀戰）或 'spec'（使用者自己選觀戰：沒滿人也可以）。rk＝回座代碼（斷線保留座位用）。"""
@@ -5211,7 +5215,7 @@ def ar_seat(t, cab):
             return i, s
     return -1, None
 
-def ar_join(t, cid, name, want, uid, cab):
+def ar_join(t, cid, name, want, uid, cab, rk=None):
     """走到第 cab 台：那台空著且想入座就坐那台，否則觀戰；已經在這桌觀戰的人也可以藉此坐上空機台。"""
     role, i = tbl_find(t, cid)
     if role == "seat":
@@ -5220,7 +5224,7 @@ def ar_join(t, cid, name, want, uid, cab):
     if want != "spec" and free:
         if role == "spec":
             t["specs"].pop(i)
-        t["seats"].append({"cid": cid, "name": name, "uid": uid, "ready": False, "hand": [], "out": False, "cab": cab,
+        t["seats"].append({"cid": cid, "name": name, "uid": uid, "rk": rk, "ready": False, "hand": [], "out": False, "cab": cab,
                            "st": "idle", "sc": 0, "ln": 0, "dead": False, "last": None})
         tbl_log(t, f"{name} 坐上了 {cab + 1} 號機")
     elif role is None:
@@ -8574,7 +8578,7 @@ class Room:
                 tid = str(msg.get("id") or "")
                 rk = tbl_rk(msg.get("rk"))
                 t = self.tables.get(tid) if rk and TABLE_DEFS.get(terr, {}).get(tid) else None
-                s = next((x for x in t["seats"] if x.get("gone") and x.get("rk") == rk), None) if t and t["phase"] == "playing" else None
+                s = next((x for x in t["seats"] if x.get("gone") and x.get("rk") == rk), None) if t and (t["phase"] == "playing" or t["game"] == "planet") else None
                 if not s:
                     return [(cid, {"t": "table", "id": tid, "v": None})], None, None
                 if c.get("table") and c["table"] != tid:
@@ -8597,7 +8601,7 @@ class Room:
                 t = self.tables.setdefault(tid, tbl_new(tid, game))
                 name = str((c.get("state") or {}).get("name") or (c.get("user") or {}).get("name") or f"玩家{cid}")[:12]
                 if game in CAB_GAMES:   # 俄羅斯方塊／星球合成：坐哪一台由 cab 決定
-                    ar_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), msg.get("cab"))
+                    ar_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), msg.get("cab"), tbl_rk(msg.get("rk")))
                 else:
                     tbl_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), tbl_rk(msg.get("rk")))
                 if game in ("mary", "slots"):

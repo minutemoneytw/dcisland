@@ -590,7 +590,7 @@ function tblResetSeats(t) {
 // 與 tools/dev_server.py 的同名邏輯同一套，改規則兩邊一起改。
 const TBL_HOLD_MS = 20000, TBL_RK_RE = /^[A-Za-z0-9_-]{16,48}$/;
 const tblRk = v => (typeof v === "string" && TBL_RK_RE.test(v) ? v : null);
-const tblCanHold = (t, s) => t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
+const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
 function tblJoin(t, cid, name, want, uid, rk) {
   if (tblFind(t, cid)[0]) return;
   const mx = GAME_LIMITS[t.game][1];
@@ -3446,13 +3446,13 @@ const AR_MSGS = new Set(["solo", "link", "lmode", "ljoin", "lno", "lquit", "lsta
 const arInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function arSeat(t, cab) { const i = t.seats.findIndex(s => s.cab === cab); return [i, i >= 0 ? t.seats[i] : null]; }
 // 走到第 cab 台：那台空著且想入座就坐那台，否則觀戰；已經在這桌觀戰的人也可以藉此坐上空機台
-function arJoin(t, cid, name, want, uid, cab) {
+function arJoin(t, cid, name, want, uid, cab, rk) {
   const [role, i] = tblFind(t, cid);
   if (role === "seat") return;
   const free = arInt(cab, 0, CAB_GAMES[t.game] - 1) && !arSeat(t, cab)[1];
   if (want !== "spec" && free) {
     if (role === "spec") t.specs.splice(i, 1);
-    t.seats.push({ cid, name, uid: uid || null, ready: false, hand: [], out: false, cab, st: "idle", sc: 0, ln: 0, dead: false, last: null });
+    t.seats.push({ cid, name, uid: uid || null, rk: rk || null, ready: false, hand: [], out: false, cab, st: "idle", sc: 0, ln: 0, dead: false, last: null });
     tblLog(t, `${name} 坐上了 ${cab + 1} 號機`);
   } else if (!role) { t.specs.push({ cid, name, uid: uid || null }); tblLog(t, `${name} 來觀戰`); }
 }
@@ -5565,7 +5565,7 @@ export class Island {
     if (a === "rejoin") {   // 斷線後連回來：用回座代碼接回保留中的座位；接不回去（過期／這一局已結束）回 v:null 讓客戶端關掉牌桌
       const tid = String(msg.id || ""), rk = tblRk(msg.rk), game = (TABLE_DEFS[terr] || {})[tid];
       const t = game && rk ? await this.getTable(tid) : null;
-      const s = t && t.phase === "playing" ? t.seats.find(x => x.gone && x.rk === rk) : null;
+      const s = t && (t.phase === "playing" || t.game === "planet") ? t.seats.find(x => x.gone && x.rk === rk) : null;   // 星球合成機台的 t.phase 一直是 lobby，靠 gone＋rk 找座位
       if (!s) { ws.send(JSON.stringify({ t: "table", id: tid, v: null })); return; }
       if (att.table && att.table !== tid) await this.tableLeave(ws);
       if (t.pacCid === s.cid) t.pacCid = att.id;   // 豆豆迷宮：桌主指定的豆豆是記連線編號的，跟著換
@@ -5586,7 +5586,7 @@ export class Island {
       if (!t) return;   // 桌子載入失敗（例如列島建國的牌庫讀不到）
       const cur = ws.deserializeAttachment() || {};
       const pname = String((att.state && att.state.name) || (att.user && att.user.name) || `玩家${att.id}`).slice(0, 12);
-      if (CAB_GAMES[game]) arJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, msg.cab);   // 俄羅斯方塊：坐哪一台由 cab 決定
+      if (CAB_GAMES[game]) arJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
       else tblJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, tblRk(msg.rk));
       if (game === "mary" || game === "slots") await this.maInitChips(t, att.id, msg.chips);
       else if (CASINO_GAMES.has(game)) await this.bjAfterSeat(t, att.id, msg.chips);   // 21 點：入座帶籌碼、第一個人入座就開桌
