@@ -99,24 +99,54 @@ def _split(sil_front, sil_bg):
 # 正面前髮（hair 層）與側面整個頭髮（hair 層，含蝴蝶結）：使用者手畫的圖（2026-11-29）
 FRONT_HAIR = [
     "..........AAAAAAAAAA..........",
-    ".......AAABCDDDBDDCBAAA.......",
-    ".....AADCDCBCDCBDDDDBBBAA.....",
-    "....ACDCDCBCDCDBBDDCDDBBBA....",
-    "...ACDCDCBCDCDDBBDDDDCDBBBA...",
-    "..ACDCDCCCBCDDCBBBDDCDDCBBBA..",
-    ".ABDDDDCDBBDDCDDBBDDDDCDDCBBA.",
-    "ABBDDDCDDBBDDDDCBBBDDDDDCDDBBA",
-    "ABBDDDCDDDCDDDCDDDBDDDCDDDCDDA",
-    "ABBDDDDDDCDDDCDDDCDDDCDDDCDDCA",
-    "AADDDDDDCDD.CDDDCD.DCDDDDDDCDA",
-    "......DCDDD.DDDCDD.CDDDC......",
-    "......CDDD..DDCDDD..DDCD......",
-    "......DDDC..DCDDDC..DCDD......",
-    "......DD....CDDDCD....DD......",
-    "......DC......DC......DC......",
-    "..............CD..............",
+    ".......AAACDBBBCBBDCAAA.......",
+    ".....AABDBDCDBDCBBBBCCCAA.....",
+    "....ADBDBDCDBDBCCBBDBBCCCA....",
+    "...ADBDBDCDBDBBCCBBBBDBCCCA...",
+    "..ADBDBDDDCDBBDCCCBBDBBDCCCA..",
+    ".ACBBBBDBCCBBDBBCCBBBBDBBDCCA.",
+    "ACCBBBDBBCCBBBBDCCCBBBBBDBBCCA",
+    "ACCBBBDBCCDBBBDBBBCCBBDBBBDBBA",
+    "ACCBBBCCCDBBBDBBBDBCCCBBBDBBDA",
+    "AABBCCBBDBBBDBBBDBBBDCCCBBBDBA",
+    "......BDBBB.BBBDBB.DBBBD......",
+    "......DBBB..BBDBBB..BBDB......",
+    "......BBBD..BDBBBD..BDBB......",
+    "......BB....DBBBDB....BB......",
+    "......BD......BD......BD......",
+    "..............DB..............",
 ]
-FRONT_KEY = {'A': 'n', 'B': 'd', 'C': 'l', 'D': 'm'}
+FRONT_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l'}
+FRONT_SIDE = [
+    "....ACCD..................CCCC....",
+    "....ACCB..................BBCC....",
+    "....ABBB..................BBBB....",
+    "...AABBB..................BBBBA...",
+    "...ACBBB..................BBBBA...",
+    "...ACBBB..................BBBBA...",
+    "...ACBBB..................BBBBA...",
+    "...ACCBB..................BBBBA...",
+    "...ACCBB..................BBBBA...",
+    "...ACCBB..................BBBBA...",
+    "AABBBBCB..................CBBBA...",
+    "ACBBBBCB..................CBBBBAA.",
+    ".ABBBCBB..................BBBBCBBA",
+    "..ABBCBD..................BDBBCBDA",
+    ".ABBBCBB..................BBBBCBBA",
+    "ABBBCBB....................BBCBBBA",
+    "BBBBCBB....................BBCBBA.",
+    "BDBBCBD....................BBCBDBA",
+    "ABBBBCBB..................BBBBCBBB",
+    ".ABBBCBB..................BBBBCBBB",
+    "ABBBBCBB..................BBBBCBBA",
+    "ACBDBBCBD................BCBDBBCA.",
+    "ACBBBBCBB................BCBBBBA..",
+    "ACBBBBCBB................BCBBBBCA.",
+    ".AABBCBBBB..............BCBBBBCBAA",
+    "...A.AB.AB..............BA.DA.CA..",
+    "...A..A..A..............A..A..A...",
+]
+FRONT_SIDE_OY = 7                                                 # 正面兩側垂下的長髮（hairbg 層，使用者手畫）：頂端藏在頭頂圓頂下面
 SIDE_HAIR = [
     "...........AAAAAA..............",
     "........AAABBCCBBAAA...........",
@@ -202,6 +232,8 @@ def front_maps():
     cf = _img_cells(FRONT_HAIR, FRONT_KEY, 2, 0)
     fr = set(cf)
     face = set((x, y) for y in range(8, 24) for x in range(8, 26) if (x, y) not in fr)
+    side_cells = _img_cells(FRONT_SIDE, FRONT_KEY, 0, FRONT_SIDE_OY)
+    bg = set(side_cells)
     fr, bg = _split(fr, bg)
     bk = set()                                                    # 頭與脖子後面的頭髮（在身體後面，只有身體蓋不住的地方看得到）
     for y in range(8, 37):
@@ -209,7 +241,7 @@ def front_maps():
         for x in range(lo, hi + 1):
             if y <= 36 - ((x * 3) % 3) and (x, y) not in fr and (x, y) not in bg:
                 bk.add((x, y))
-    cb = _shade(bg, face, lambda x, y: False, fr | bk, origin=(16.5, -4))
+    cb = {c: side_cells[c] for c in bg}
     ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(16.5, -4))
     return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)                 # 正面看不到蝴蝶結（綁在後腦）
 
@@ -296,18 +328,18 @@ BACK_TOP_KEY = {'A': 'n', 'B': 'd', 'C': 'l', 'D': 'm', 'E': 'q', 'F': 'R', 'G':
 BACK_LONG = [
     "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
     "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
-    "..ABBCBBBBCBBBBCCBBBBCBBBBCBBA..",
-    "..ABBCBBBBCBBBBCCBBBBCBBBBCBBA..",
-    ".ABBCBDBBCBDBBCBBCBBDBCBBDBCBBA.",
-    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
-    "ABBCBBBBCBBBBCBBBBCBBBBCBBBBCBBA",
-    "ABBCBBBBCBBBBCBBBBCBBBBCBBBBCBBA",
-    "ABBBCBBBBCBBBBCBBCBBBBCBBBBCBBBA",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
+    "..ABBCBDBBCBDBBBBBBDBCBBDBCBBA..",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
     ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
     ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
-    ".ABBCBBBBCBBBBCBBCBBBBCBBBBCBBA.",
-    "...ABBCBBBBCBBBCCBBBCBBBBCBBA...",
-    "...ABBCBBBBCBBBCCBBBCBBBBCBBA...",
+    ".ABBBCBBBBCBBBBBBBBBBCBBBBCBBBA.",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
+    "..ABBCBBBBCBBBBBBBBBBCBBBBCBBA..",
+    "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
+    "...ABBCBBBBCBBBBBBBBCBBBBCBBA...",
     "..ABBCBBBBCBBBCBBCBBBCBBBBCBBA..",
     "..ABBCBBBBCBBBCBBCBBBCBBBBCBBA..",
     ".ABBCBBBBCBBBCBBBBCBBBCBBBBCBBA.",
