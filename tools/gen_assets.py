@@ -961,7 +961,7 @@ def school_hair_styles(prefix):
             dict(id="h2_flip", name="外翹髮", sheets={"hair": f"{prefix}_hair_flip.png"}),
             dict(id="h2_pony", name="馬尾", sheets={"hair": f"{prefix}_hair_pony.png"}),
             dict(id="h2_twin", name="雙馬尾", sheets={"hair": f"{prefix}_hair_twin.png"}),
-            dict(id="h2_wavy", name="波浪長髮（蝴蝶結）", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png", "hairbk": f"{prefix}_hairbk_wavy.png"}),
+            dict(id="h2_wavy", name="公主頭", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png", "hairbk": f"{prefix}_hairbk_wavy.png"}),
             dict(id="h2_oil", name="油頭", sheets={"hair": f"{prefix}_hair_oil.png"})]
 SCHOOL_EAR_SHEETS = gen_school.build_sheets(ears=True)   # 新妖精：同一個人，多一層 hat（正面、側面的尖耳，蓋在頭髮上面）
 
