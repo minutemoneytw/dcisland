@@ -2416,7 +2416,7 @@ def table_blackjack():
     return cv
 
 def table_slots():
-    """吃角子老虎機（32×48，畫 scale 2＝2×3 格）：深青藍機身、上方金色招牌「7」、中間三個轉輪視窗（櫻桃／7／BAR 的色塊）、右側拉霸桿、下方投幣口。"""
+    """吃角子老虎機（32×48，畫 scale 2＝2×3 格）：深青藍機身、上方金色招牌「7」、中間三個轉輪視窗（各三格色塊，3×3）、右側拉霸桿、下方投幣口。"""
     cv = Canvas(32, 48)
     body = hx("#2a6a8a"); dark = shade(body, .6); lite = shade(body, 1.3); gold = hx("#e8c060")
     cv.rect(2, 0, 29, 47, body)
@@ -2429,9 +2429,10 @@ def table_slots():
     for k in range(3):
         x = 6 + k * 7
         cv.rect(x, 14, x + 5, 27, hx("#f4f0e4")); cv.rect(x, 14, x, 27, hx("#c8c0a8")); cv.rect(x + 5, 14, x + 5, 27, hx("#c8c0a8"))
-        cc = ("#e04848", "#3cb45a", "#f0c020")[k]
-        cv.ellipse(x + 2.5, 21, 2, 3, hx(cc)); cv.set(x + 2, 19, shade(hx(cc), 1.5))
-    cv.hline(5, 26, 21, hx("#e03030"))                           # 中線
+        for row, col in enumerate(("#e04848", "#3cb45a", "#f0c020")):   # 每條轉輪三格
+            cv.ellipse(x + 2.5, 17 + row * 4, 1.3, 1.15, hx(col))
+    for y in (17, 21, 25):                                       # 三條橫線的位置（畫在視窗左緣，不蓋住色塊）
+        cv.set(5, y, hx("#e03030"))
     cv.rect(5, 30, 26, 31, dark)
     for k, bc in enumerate(("#f0c020", "#3cb45a", "#e04848")):   # 下面一排鈕
         cv.ellipse(10 + k * 6, 35, 1.8, 1.8, hx(bc)); cv.set(10 + k * 6 - 1, 34, shade(hx(bc), 1.4))

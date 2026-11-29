@@ -6100,24 +6100,62 @@ def bj_view(t, cid, v):
     return v
 
 
-# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24，使用者要求：放在小瑪莉左邊）----
-# 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰），標準流程：入座→按「準備」→ sl_start（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
-# 三個轉輪各自獨立加權抽（SL_WEIGHT）；三個一樣照 SL_TRIPLE 賠（含本金總賠率），左邊兩個一樣、第三個不同照 SL_PAIR 賠；其餘 0。
-# 籌碼：拉霸時原子扣款（登入者 CHIPS_DB、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。回收率約 93%。
-# 與 worker/src/index.js 的 sl* 同一套，改規則兩邊一起改。
-SL_WEIGHT = {"chicken": 28, "bunny": 22, "frog": 18, "slime_grass": 14, "goblin_grass": 10, "gold_dragon": 8}
-SL_TRIPLE = {"chicken": 5, "bunny": 8, "frog": 15, "slime_grass": 30, "goblin_grass": 60, "gold_dragon": 200}
-SL_PAIR = {"chicken": 1, "bunny": 2, "frog": 3, "slime_grass": 4, "goblin_grass": 6, "gold_dragon": 12}
-SL_BETS = [10, 50, 100, 500, 1000, 5000]
+# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-29 改成 3×3 八線）----
+# 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰）。入座就自動開局→sl_start（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
+# 三條轉輪各有一條長 30 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽一個停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
+# 八條線：橫三（上／中／下）、直三（左直／中直／右直＝同一條輪帶連續三格）、斜二（↘／↗）。同一條線不同圖案賠率不同。
+# 直排停點（三條輪一樣）：咕咕雞 4、跳跳兔 2、其餘每種 1。線注＝總注÷8（SL_BETS 都整除）。任一條三格同一圖案賠 SL_LINE×線注。
+# 九格相同另外再賠 SL_FULL×總注。回收率正好 93%（總注 8、27000 停點派彩合計 200880）。
+# 籌碼：拉霸時原子扣款（登入者 CHIPS_DB、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。
+# 與 worker/src/index.js 的 sl* 同一套，改條帶或賠率兩邊一起改（回收率會跟著變）。
+SL_CODE = {"C": "chicken", "B": "bunny", "F": "frog", "S": "slime_grass", "G": "goblin_grass", "D": "gold_dragon"}
+SL_RAW = (
+    "CCCCCCFBBBBCFFFBSSSCGGGBDDDCSB",   # 左：雞 9、兔 7、蛙 4、史萊姆 4、哥布林 3、龍 3；直排停點 4／2／1／1／1／1
+    "CCCCCCGBBBBCFFFBSSSDGGGCCDDDSB",   # 中：9、6、3、4、4、4；直排停點同上
+    "BBBBCFFFSCCCCCCGSSSDGGGCCDDDBC",   # 右：10、5、3、4、4、4；直排停點同上
+)
+SL_STRIPS = [tuple(SL_CODE[c] for c in raw) for raw in SL_RAW]
+SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "gold_dragon"]
+SL_NM = {"chicken": "咕咕雞", "bunny": "跳跳兔", "frog": "大肚蛙", "slime_grass": "史萊姆", "goblin_grass": "哥布林", "gold_dragon": "黃金肥龍"}
+SL_LINE = {"chicken": 1, "bunny": 3, "frog": 5, "slime_grass": 8, "goblin_grass": 12, "gold_dragon": 30}   # ×線注。總注 80 時一條實拿 10／30／50／80／120／300
+SL_FULL = {"chicken": 2, "bunny": 4, "frog": 10, "slime_grass": 20, "goblin_grass": 40, "gold_dragon": 350}   # 九格相同，額外 ×總注。連同八條線實際 3／7／15／28／52／380 ×總注
+SL_BETS = [8, 40, 80, 400, 800, 4000]
+SL_LINES = (
+    {"name": "上線", "cells": ((0, 0), (1, 0), (2, 0))},
+    {"name": "中線", "cells": ((0, 1), (1, 1), (2, 1))},
+    {"name": "下線", "cells": ((0, 2), (1, 2), (2, 2))},
+    {"name": "左直", "cells": ((0, 0), (0, 1), (0, 2))},
+    {"name": "中直", "cells": ((1, 0), (1, 1), (1, 2))},
+    {"name": "右直", "cells": ((2, 0), (2, 1), (2, 2))},
+    {"name": "斜線↘", "cells": ((0, 0), (1, 1), (2, 2))},
+    {"name": "斜線↗", "cells": ((0, 2), (1, 1), (2, 0))},
+)
 
 
-def sl_roll():
-    r = random.random() * sum(SL_WEIGHT.values())
-    for sym, w in SL_WEIGHT.items():
-        r -= w
-        if r < 0:
-            return sym
-    return "chicken"
+def sl_window(strip, stop):
+    n = len(strip)
+    return [strip[(stop + k) % n] for k in range(3)]
+
+
+def sl_roll_grid():
+    stops = [random.randrange(len(strip)) for strip in SL_STRIPS]
+    return stops, [sl_window(SL_STRIPS[r], stop) for r, stop in enumerate(stops)]
+
+
+def sl_score(grid, bet):
+    """八條線的線獎相加，九格相同再加在上面。bet 是 8 的倍數，賠率是整數，結果是整數籌碼。"""
+    n, hits, pay = len(SL_LINES), [], 0
+    line_bet = bet // n
+    for i, ln in enumerate(SL_LINES):
+        cells = ln["cells"]
+        a, b, c = (grid[reel][row] for reel, row in cells)
+        if a == b == c:
+            p = line_bet * SL_LINE[a]
+            pay += p
+            hits.append({"i": i, "sym": a, "pay": p})
+    sym = grid[0][0]
+    full = bet * SL_FULL[sym] if all(s == sym for col in grid for s in col) else 0
+    return pay + full, hits, full
 
 
 def sl_start(t):
@@ -6129,16 +6167,8 @@ def sl_start(t):
     tbl_log(t, f"{t['seats'][0]['name']} 開始吃角子老虎機（莊家：{o['name']}）")
 
 
-def sl_pay(reels, bet):
-    a, b, c = reels
-    if a == b == c:
-        return bet * SL_TRIPLE[a]
-    if a == b:
-        return bet * SL_PAIR[a]
-    return 0
-
-
 def sl_spin(t, i, msg):
+    """拉一次。phase 維持 playing：不離座、不回大廳，籌碼夠就可以再拉。"""
     s, g = t["seats"][i], t["g"]
     if t["phase"] != "playing" or not g:
         return False, None
@@ -6147,12 +6177,15 @@ def sl_spin(t, i, msg):
         return False, "押注格式不對"
     if not bj_spend(s, bet):
         return False, "籌碼不足"
-    reels = [sl_roll(), sl_roll(), sl_roll()]
-    pay = sl_pay(reels, bet)
+    stops, grid = sl_roll_grid()
+    pay, hits, full = sl_score(grid, bet)
     bj_credit(s, pay)
     g["seq"] += 1
-    g["last"] = {"reels": reels, "bet": bet, "pay": pay}
-    tbl_log(t, f"{s['name']} 拉霸 {bet}：{'贏 ' + str(pay) if pay else '沒中'}")
+    g["last"] = {"stops": stops, "grid": grid, "bet": bet, "pay": pay, "hits": hits, "full": full}
+    bits = [f"{SL_LINES[h['i']]['name']} {SL_NM[h['sym']]} +{h['pay']}" for h in hits]
+    if full:
+        bits.append(f"九格相同 +{full}")
+    tbl_log(t, f"{s['name']} 拉霸 {bet}：{'、'.join(bits)}（共 {pay}）" if bits else f"{s['name']} 拉霸 {bet}：沒中")
     return True, None
 
 
@@ -6169,7 +6202,8 @@ def sl_view(t, cid, v):
     g = t["g"]
     role, i = ("spec", -1) if cid == SCR_CID else tbl_find(t, cid)
     v["sl"] = {"owner": g["owner"] if g else None, "seq": g["seq"] if g else 0, "last": g["last"] if g else None, "bets": SL_BETS,
-               "syms": list(SL_WEIGHT), "triple": SL_TRIPLE, "pair": SL_PAIR,
+               "syms": SL_SYMS, "strips": [list(s) for s in SL_STRIPS], "line": SL_LINE, "full": SL_FULL,
+               "lines": [{"name": ln["name"], "cells": [list(c) for c in ln["cells"]]} for ln in SL_LINES],
                "chips": max(0, int(t["seats"][i].get("chips") or 0)) if role == "seat" else None}
     return v
 

@@ -4037,19 +4037,54 @@ function bjView(t, cid, v) {
   return v;
 }
 
-// ---- 吃角子老虎機（第 97 桌 t97，2026-11-24，使用者要求：放在小瑪莉左邊）----
-// 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰），標準流程：入座→按「準備」→ slStart（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
-// 三個轉輪各自獨立加權抽（SL_WEIGHT）；三個一樣照 SL_TRIPLE 賠（含本金總賠率），左邊兩個一樣、第三個不同照 SL_PAIR 賠；其餘 0。
-// 籌碼：拉霸時原子扣款（登入者 Registry、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。回收率約 93%。
-// 與 tools/dev_server.py 的 sl_* 同一套，改規則兩邊一起改。
-const SL_WEIGHT = { chicken: 28, bunny: 22, frog: 18, slime_grass: 14, goblin_grass: 10, gold_dragon: 8 };
-const SL_TRIPLE = { chicken: 5, bunny: 8, frog: 15, slime_grass: 30, goblin_grass: 60, gold_dragon: 200 };
-const SL_PAIR = { chicken: 1, bunny: 2, frog: 3, slime_grass: 4, goblin_grass: 6, gold_dragon: 12 };
-const SL_BETS = [10, 50, 100, 500, 1000, 5000];
-function slRoll() {
-  let r = Math.random() * Object.values(SL_WEIGHT).reduce((a, w) => a + w, 0);
-  for (const [sym, w] of Object.entries(SL_WEIGHT)) { r -= w; if (r < 0) return sym; }
-  return "chicken";
+// ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-29 改成 3×3 八線）----
+// 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰）。入座就自動開局→slStart（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
+// 三條轉輪各有一條長 30 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽一個停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
+// 八條線：橫三、直三（同一條輪帶連續三格）、斜二。cells 是 [輪, 列]。同一條線不同圖案賠率不同。
+// 直排停點（三條輪一樣）：咕咕雞 4、跳跳兔 2、其餘每種 1。線注＝總注÷8。任一條三格同一圖案賠 SL_LINE×線注。
+// 九格相同另外再賠 SL_FULL×總注。回收率正好 93%（總注 8、27000 停點派彩合計 200880）。
+// 籌碼：拉霸時原子扣款（登入者 Registry、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。
+// 與 tools/dev_server.py 的 sl_* 同一套，改條帶或賠率兩邊一起改（回收率會跟著變）。
+const SL_CODE = { C: "chicken", B: "bunny", F: "frog", S: "slime_grass", G: "goblin_grass", D: "gold_dragon" };
+const SL_RAW = [
+  "CCCCCCFBBBBCFFFBSSSCGGGBDDDCSB",   // 左：雞 9、兔 7、蛙 4、史萊姆 4、哥布林 3、龍 3；直排停點 4／2／1／1／1／1
+  "CCCCCCGBBBBCFFFBSSSDGGGCCDDDSB",   // 中：9、6、3、4、4、4；直排停點同上
+  "BBBBCFFFSCCCCCCGSSSDGGGCCDDDBC",   // 右：10、5、3、4、4、4；直排停點同上
+];
+const SL_STRIPS = SL_RAW.map(s => [...s].map(c => SL_CODE[c]));
+const SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "gold_dragon"];
+const SL_NM = { chicken: "咕咕雞", bunny: "跳跳兔", frog: "大肚蛙", slime_grass: "史萊姆", goblin_grass: "哥布林", gold_dragon: "黃金肥龍" };
+const SL_LINE = { chicken: 1, bunny: 3, frog: 5, slime_grass: 8, goblin_grass: 12, gold_dragon: 30 };   // ×線注。總注 80 時一條實拿 10／30／50／80／120／300
+const SL_FULL = { chicken: 2, bunny: 4, frog: 10, slime_grass: 20, goblin_grass: 40, gold_dragon: 350 };   // 九格相同，額外 ×總注
+const SL_BETS = [8, 40, 80, 400, 800, 4000];
+const SL_LINES = [
+  { name: "上線", cells: [[0, 0], [1, 0], [2, 0]] },
+  { name: "中線", cells: [[0, 1], [1, 1], [2, 1]] },
+  { name: "下線", cells: [[0, 2], [1, 2], [2, 2]] },
+  { name: "左直", cells: [[0, 0], [0, 1], [0, 2]] },
+  { name: "中直", cells: [[1, 0], [1, 1], [1, 2]] },
+  { name: "右直", cells: [[2, 0], [2, 1], [2, 2]] },
+  { name: "斜線↘", cells: [[0, 0], [1, 1], [2, 2]] },
+  { name: "斜線↗", cells: [[0, 2], [1, 1], [2, 0]] },
+];
+function slWindow(strip, stop) {
+  const n = strip.length;
+  return [0, 1, 2].map(k => strip[(stop + k) % n]);
+}
+function slRollGrid() {
+  const stops = SL_STRIPS.map(strip => Math.floor(Math.random() * strip.length));
+  return { stops, grid: stops.map((stop, r) => slWindow(SL_STRIPS[r], stop)) };
+}
+function slScore(grid, bet) {   // 八條線的線獎相加，九格相同再加在上面。bet 是 8 的倍數，線注與賠率都是整數
+  const n = SL_LINES.length, hits = [], lineBet = Math.floor(bet / n);
+  let pay = 0;
+  SL_LINES.forEach((ln, i) => {
+    const [a, b, c] = ln.cells.map(([reel, row]) => grid[reel][row]);
+    if (a === b && b === c) { const p = lineBet * SL_LINE[a]; pay += p; hits.push({ i, sym: a, pay: p }); }
+  });
+  const sym = grid[0][0];
+  const full = grid.every(col => col.every(s => s === sym)) ? bet * SL_FULL[sym] : 0;
+  return { pay: pay + full, hits, full };
 }
 function slStart(t) {
   const o = MARY_OWNERS[Math.floor(Math.random() * MARY_OWNERS.length)];
@@ -4058,7 +4093,6 @@ function slStart(t) {
   for (const s of t.seats) { s.ready = false; s.left = false; s.spent = 0; s.paid = 0; }
   tblLog(t, `${t.seats[0].name} 開始吃角子老虎機（莊家：${o.name}）`);
 }
-function slPay(reels, bet) { const [a, b, c] = reels; return a === b && b === c ? bet * SL_TRIPLE[a] : a === b ? bet * SL_PAIR[a] : 0; }
 function slLeave(t, i) {
   const s = t.seats[i], g = t.g || {};
   const loss = Math.max(0, (s.spent || 0) - (s.paid || 0)), owner = g.owner || null;
@@ -4068,7 +4102,7 @@ function slLeave(t, i) {
 }
 function slView(t, cid, v) {
   const g = t.g, [role, i] = cid === SCR_CID ? ["spec", -1] : tblFind(t, cid);
-  v.sl = { owner: g ? g.owner : null, seq: g ? g.seq : 0, last: g ? g.last : null, bets: SL_BETS, syms: Object.keys(SL_WEIGHT), triple: SL_TRIPLE, pair: SL_PAIR,
+  v.sl = { owner: g ? g.owner : null, seq: g ? g.seq : 0, last: g ? g.last : null, bets: SL_BETS, syms: SL_SYMS, strips: SL_STRIPS, line: SL_LINE, full: SL_FULL, lines: SL_LINES,
            chips: role === "seat" ? Math.max(0, Math.floor(t.seats[i].chips || 0)) : null };
   return v;
 }
@@ -5288,17 +5322,19 @@ export class Island {
     await this.bjFlush(t);
     return r;
   }
-  async slSpin(t, i, msg) {   // 吃角子老虎機：拉霸（扣款→開三個轉輪→贏的錢馬上入帳）
+  async slSpin(t, i, msg) {   // 吃角子老虎機：拉一次（扣款→開三個轉輪→贏的錢馬上入帳）。不改 phase、不離座，籌碼夠就可以再拉
     const s = t.seats[i], g = t.g;
     if (t.phase !== "playing" || !g) return [false, null];
     const bet = msg.bet;
     if (!SL_BETS.includes(bet)) return [false, "押注格式不對"];
     if (!(await this.bjSpend(s, bet))) return [false, "籌碼不足"];
     if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, bet); return [false, null]; }   // 等扣款期間座位沒了
-    const reels = [slRoll(), slRoll(), slRoll()], pay = slPay(reels, bet);
-    bjCredit(t, s, pay);
-    g.seq++; g.last = { reels, bet, pay };
-    tblLog(t, `${s.name} 拉霸 ${bet}：${pay ? "贏 " + pay : "沒中"}`);
+    const { stops, grid } = slRollGrid(), scored = slScore(grid, bet);
+    bjCredit(t, s, scored.pay);
+    g.seq++; g.last = { stops, grid, bet, pay: scored.pay, hits: scored.hits, full: scored.full };
+    const bits = scored.hits.map(h => `${SL_LINES[h.i].name} ${SL_NM[h.sym]} +${h.pay}`);
+    if (scored.full) bits.push(`九格相同 +${scored.full}`);
+    tblLog(t, bits.length ? `${s.name} 拉霸 ${bet}：${bits.join("、")}（共 ${scored.pay}）` : `${s.name} 拉霸 ${bet}：沒中`);
     await this.bjFlush(t);
     return [true, null];
   }

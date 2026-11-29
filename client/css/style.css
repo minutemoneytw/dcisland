@@ -793,10 +793,36 @@ body {
 .bj-btns .ff-btn:disabled { opacity: .45; cursor: default; }
 
 /* 吃角子老虎機與輪盤（2026-11-24） */
-.sl-reels { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
-.sl-reel { width: 96px; height: 96px; background: #f4f0e4; border: 3px solid #7a6a50; image-rendering: pixelated; }
+.sl-stage { display: flex; align-items: center; justify-content: center; gap: 22px; margin: 8px auto 4px; max-width: 100%; }
+.sl-reels { position: relative; display: flex; justify-content: center; gap: 12px; padding: 14px; width: fit-content; max-width: 100%; background: #1a1a28; border: 3px solid #7a6a50; flex: 0 0 auto; }
+.sl-reel { width: auto; height: auto; max-width: 100%; background: #f4f0e4; image-rendering: pixelated; }
+.sl-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.sl-start {
+  flex: 0 0 auto; width: 124px; height: 124px; border-radius: 50%; cursor: pointer;
+  font-family: inherit; font-size: 22px; font-weight: 900; letter-spacing: 1px; color: #fff;
+  text-shadow: 0 2px 0 #6a100c;
+  background: radial-gradient(circle at 36% 30%, #ff8a82 0%, #f0261c 42%, #c40808 72%, #8a0606 100%);
+  border: 5px solid #ffd4ce;
+  box-shadow: 0 0 0 6px #5a1210, 0 8px 0 #4a0c0a, 0 12px 16px rgba(0, 0, 0, .45), inset 0 3px 0 rgba(255, 255, 255, .45);
+}
+.sl-start:hover:not(:disabled) { filter: brightness(1.08); }
+.sl-start:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 0 0 6px #5a1210, 0 2px 0 #4a0c0a, 0 4px 8px rgba(0, 0, 0, .4), inset 0 3px 6px rgba(0, 0, 0, .35); }
+.sl-start.busy, .sl-start:disabled.busy { transform: translateY(6px); filter: brightness(.72); cursor: not-allowed; box-shadow: 0 0 0 6px #3a1210, 0 2px 0 #2a0808, inset 0 4px 8px rgba(0, 0, 0, .45); }
+.sl-start.broke, .sl-start:disabled.broke { filter: grayscale(.55) brightness(.7); cursor: not-allowed; box-shadow: 0 0 0 6px #3a3030, 0 8px 0 #2a2222; }
+.sl-meter { text-align: center; margin: 4px 0 8px; font-size: 14px; color: #e8dcc0; }
 .sl-win { color: #ffe08a; font-weight: bold; }
-.sl-pay { font-size: 11px; line-height: 1.5; margin-top: 6px; }
+.rules-table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 13px; }
+.rules-table th, .rules-table td { padding: 4px 8px; border-bottom: 1px solid rgba(224, 160, 32, .28); text-align: left; }
+.rules-table th { color: #e0a020; font-size: 12px; }
+.rules-table td.n { text-align: right; color: #ffe08a; font-variant-numeric: tabular-nums; }
+.rules-table tr.rare td { color: #ffd36a; font-weight: bold; }
+.sl-lines { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 4px 0 8px; }
+.sl-ln { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #c8b898; }
+.sl-ln.hot { color: #ff2a2a; font-weight: bold; }
+.sl-mini { display: grid; grid-template-columns: repeat(3, 7px); gap: 2px; }
+.sl-mini i { width: 7px; height: 7px; background: #3a3428; display: block; }
+.sl-mini i.on { background: #e0a020; }
+.sl-ln.hot .sl-mini i.on { background: #ff2a2a; }
 .bj-btns .ff-btn.active, .table-btns .ff-btn.active { border-color: #ffe08a; color: #ffe08a; }
 .ro-top { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0; }
 .ro-ball { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; color: #fff; border: 3px solid #d8b050; }
