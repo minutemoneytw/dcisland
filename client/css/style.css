@@ -188,7 +188,9 @@ body {
 .gear-lb { flex: 0 0 28px; font-size: 11px; color: var(--text-dim); line-height: 24px; }
 .gear-name { flex: 1; min-width: 0; font-size: 12px; line-height: 24px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gear-name.glam { color: #f0dc9a; }
-.gear-row .ff-btn { flex: 0 0 auto; }
+.gear-row .ff-btn { flex: 0 0 auto; width: 46px; padding-left: 0; padding-right: 0; text-align: center; }   /* 外觀鈕等寬 */
+.gear-row .dye-btn { flex: 0 0 66px; width: 66px; justify-content: center; }   /* 換色鈕等寬（含雙色塊），靠右對齊 */
+.gear-ph { flex: 0 0 66px; width: 66px; }   /* 沒有換色鈕的列（武器、釣竿）的佔位，外觀鈕才會跟其他列對齊 */
 #glamBox { left: 10px; top: calc(var(--stage-top) + 10px); transform: none; width: 300px;   /* 放左邊：中間的角色要看得到換上去的樣子 */ max-height: 440px; display: flex; flex-direction: column; z-index: 32; }
 #glamBox.hidden { display: none !important; }
 #glamList { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 2px 0 8px; }

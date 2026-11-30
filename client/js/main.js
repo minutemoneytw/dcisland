@@ -14433,7 +14433,7 @@ function buildAvatarPanel() {
       b.append(document.createTextNode('換色'));
       b.onclick = () => toggleColor(slot, cur);
       row.appendChild(b);
-    }
+    } else { const ph = document.createElement('div'); ph.className = 'gear-ph'; row.appendChild(ph); }
     box.appendChild(row);
   }
 }
