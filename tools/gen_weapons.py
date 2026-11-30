@@ -301,6 +301,69 @@ def dagger_tip():
     return cv
 
 
+def rod():
+    """釣竿（2026-11-30，使用者：武器重畫了，釣竿也重畫）：9×50，竿尖在上、握把在下（握把離圖底 3 格處是轉軸，同其他武器）。
+    竹節竿身（上細下粗、每 8 排一節深色節）、右側導線環（越往竿尖越小）、灰色捲線器、軟木握把＋金屬尾蓋。"""
+    cv = W(9, 50)
+    cx = 3
+    BAM = ramp((120, 84, 46), (226, 190, 128), 5)
+    for y in range(0, 50):
+        hw = 0 if y < 17 else 1 if y < 33 else 1
+        wd = 0 if y < 17 else (1 if y < 31 else 1)
+        lo, hi = cx - (0 if y < 17 else 1), cx + (0 if y < 17 else 1)
+        if y < 17:
+            lo = hi = cx
+        for x in range(lo, hi + 1):
+            cv.set(x, y, BAM[2])
+        cv.set(lo, y, BAM[3])
+        if hi > lo:
+            cv.set(hi, y, BAM[1])
+    for y in (8, 16, 24, 32, 40):                                # 竹節：深色一排
+        for x in range(cx - 1, cx + 2):
+            if cv.filled(x, y):
+                cv.set(x, y, BAM[0])
+    cv.set(cx, 0, (236, 228, 208, 255))                          # 竿尖線圈（淺米色）
+    for y, w in ((4, 1), (12, 1), (21, 2), (29, 2)):             # 導線環：竿身右側的小環（越往竿尖越小）
+        cv.set(cx + 1 + (1 if y > 17 else 0), y, STEEL[4])
+        if w == 2:
+            cv.set(cx + 2 + 1, y, STEEL[3]); cv.set(cx + 3, y + 1, STEEL[2])
+    cv.rect(cx - 1, 34, cx + 1, 36, STEEL[2]); cv.set(cx - 1, 34, STEEL[4])    # 捲線器：竿身後面一圈灰色金屬、右邊突出一塊
+    cv.rect(cx + 2, 34, cx + 4, 37, STEEL[3]); cv.set(cx + 2, 34, STEEL[5]); cv.rect(cx + 4, 34, cx + 4, 37, STEEL[1]); cv.set(cx + 3, 35, GOLD[3])
+    for i, y in enumerate(range(39, 47)):                        # 軟木握把：兩色交替
+        c = (190, 146, 98, 255) if i % 2 == 0 else (150, 108, 70, 255)
+        cv.rect(cx - 1, y, cx + 1, y, c); cv.set(cx - 1, y, (214, 172, 120, 255) if i % 2 == 0 else (176, 134, 90, 255))
+    cv.rect(cx - 1, 47, cx + 1, 48, STEEL[2]); cv.set(cx - 1, 47, STEEL[4])    # 握把尾蓋
+    cv.set(cx, 49, STEEL[1])
+    cv.outline()
+    return cv
+
+
+def rod_side():
+    """釣竿（側面，背在背上朝左右走時畫這張）：竿身一樣細，導線環變成小凸點、捲線器變成薄薄一片圓盤。"""
+    cv = W(7, 50)
+    cx = 3
+    BAM = ramp((120, 84, 46), (226, 190, 128), 5)
+    for y in range(0, 50):
+        lo, hi = (cx, cx) if y < 17 else (cx - 1, cx + 1)
+        for x in range(lo, hi + 1):
+            cv.set(x, y, BAM[2])
+        cv.set(lo, y, BAM[3])
+        if hi > lo:
+            cv.set(hi, y, BAM[1])
+    for y in (8, 16, 24, 32, 40):
+        for x in range(cx - 1, cx + 2):
+            if cv.filled(x, y):
+                cv.set(x, y, BAM[0])
+    cv.set(cx, 0, (236, 228, 208, 255))
+    cv.rect(cx - 1, 34, cx + 1, 37, STEEL[3]); cv.rect(cx - 1, 34, cx - 1, 37, STEEL[5]); cv.rect(cx + 1, 34, cx + 1, 37, STEEL[1])
+    for i, y in enumerate(range(39, 47)):
+        c = (190, 146, 98, 255) if i % 2 == 0 else (150, 108, 70, 255)
+        cv.rect(cx - 1, y, cx + 1, y, c); cv.set(cx - 1, y, (214, 172, 120, 255) if i % 2 == 0 else (176, 134, 90, 255))
+    cv.rect(cx - 1, 47, cx + 1, 48, STEEL[2]); cv.set(cx - 1, 47, STEEL[4]); cv.set(cx, 49, STEEL[1])
+    cv.outline()
+    return cv
+
+
 def lance():
     """長槍（龍騎士）：13×70，槍尖在上；葉形槍頭、紅色槍纓、藍紫色槍桿與銀色箍。"""
     cv = W(13, 70)
@@ -498,7 +561,7 @@ def harpbow_side():
     return cv
 
 
-ALL = dict(sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
+ALL = dict(rod=rod, rod_side=rod_side, sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
            lance_side=lance_side, harpbow_side=harpbow_side,
            sword=sword, sword_sheath=sword_sheath, waraxe=waraxe, staff=staff, scepter=scepter, dagger=dagger, lance=lance, harpbow=harpbow)
 

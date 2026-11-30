@@ -9830,6 +9830,7 @@
    "name": "釣竿",
    "type": "rod",
    "sprite": "weapon_rod.png",
+   "sideSprite": "weapon_rod_side.png",
    "carry": "back",
    "fishing": true,
    "lpc": {

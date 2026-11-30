@@ -4760,7 +4760,8 @@ def main():
     save(gen_weapons.staff(), "weapon_staff.png", "avatar")
     for nm in ("sword_sheath", "waraxe", "daggers", "scepter", "harpbow", "lance", "staff"):   # 側面版（掛著、朝左右走時畫這張；2026-11-27 使用者要求每把武器正面＋側面）
         save(getattr(gen_weapons, {"daggers": "dagger"}.get(nm, nm) + "_side")(), f"weapon_{nm}_side.png", "avatar")
-    save(weapon_rod(), "weapon_rod.png", "avatar")
+    save(gen_weapons.rod(), "weapon_rod.png", "avatar")   # 2026-11-30 釣竿重畫（gen_weapons.rod；舊 weapon_rod() 不再用）
+    save(gen_weapons.rod_side(), "weapon_rod_side.png", "avatar")
     print("== 釣魚：魚類圖鑑 ==")
     for t, fid, name, rar, size, draw in FISH_TABLE:
         save(draw(), f"{fid}.png", "fish")
@@ -4973,7 +4974,7 @@ def main():
             dict(id="scepter", name="咒杖", type="scepter", sprite="weapon_scepter.png", sideSprite="weapon_scepter_side.png", ranged=dict(range=400, cast=0.8, dmg=6, gap=0, slide=0.4, lvMul=3, splash=70),
                  lpc=dict(bg="char_weapon_s_bg.png", fg="char_weapon_s_fg.png",   # LPC S 形杖（s）；只有突刺
                           over=dict(thrust=dict(size=192, bg="char_weapon_s_thrust_bg.png", fg="char_weapon_s_thrust_fg.png")))),   # gap：詠唱放完到下一次能開始的間隔（秒）；沒寫＝ATK_CD（0.45）。咒杖 gap=0＝連續施放，間隔就是詠唱時間
-            dict(id="rod", name="釣竿", type="rod", sprite="weapon_rod.png", carry="back", fishing=True,   # fishing：拿著時左鍵／F 是釣魚，不能攻擊
+            dict(id="rod", name="釣竿", type="rod", sprite="weapon_rod.png", sideSprite="weapon_rod_side.png", carry="back", fishing=True,   # fishing：拿著時左鍵／F 是釣魚，不能攻擊
                  # 釣魚中改畫 LPC 釣竿（人物圖層，四方向）；沒在釣魚時照舊背著小圖。tips＝每格竿尖（釣線從這裡拉到浮標）
                  lpc=dict(fishOnly=True, over=dict(rod=dict(size=128, bg="char_weapon_rod_fish_bg.png", fg="char_weapon_rod_fish_fg.png")),
                           tips=rod_tips("external/img2pixel/lpc/weapon_rod_fish_bg.png", "external/img2pixel/lpc/weapon_rod_fish_fg.png"))),

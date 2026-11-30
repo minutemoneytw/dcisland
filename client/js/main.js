@@ -3071,6 +3071,7 @@ const ROD_CAST = .5;
 const ROD_FLY = [.25, .65];   // 拋竿動畫：第幾秒開始甩出浮標（釣竿第 4 格往前揮）、第幾秒落水
 function rodFrameNow(p) {
   const f = p.fish; if (!f || p.npc) return null;
+  if (ownRaceOf(p === S.players[0] ? S.me.race : p.look?.race)) return null;   // 新風格人物沒有 LPC 釣魚幀：不借 LPC 的釣竿格與竿尖（會變成沒畫竿子、釣線從頭頂拉出來），改畫小圖釣竿＋身體位移的半動畫（2026-11-30）
   const wid = p === S.players[0] ? S.me.weapon : p.weapon;
   if (!S.avatar.weapons.find(w => w.id === wid)?.lpc?.fishOnly) return null;
   const since = S.t - (f.c0 ?? f.t ?? S.t);
@@ -3941,10 +3942,12 @@ function drawPersonBase(p, wi, nameColor) {
     if (pet) { ctx.save(); ctx.filter = 'grayscale(1) brightness(.92)'; }
     const ghost = ffx?.includes('fghost');   // 吃喝的透明化：整個人半透明
     if (ghost) ctx.globalAlpha = .35;
-    p.rodJit = p.fish?.ph === 'reel' && rodFrameNow(p) != null ? Math.round(Math.sin(S.t * 30)) : 0;   // 拉竿：竿子往後拉住、整個人左右抖 1px（原本拉竿時竿尖抖動的感覺）
+    p.rodJit = p.fish?.ph === 'reel' && !p.npc ? Math.round(Math.sin(S.t * 30)) : 0;   // 拉竿：竿子往後拉住、整個人左右抖 1px（原本拉竿時竿尖抖動的感覺）
     // 側面坐姿（sit_left／sit_right）：整個人往椅背方向挪（使用者微調 2026-11-25，單位＝2px 一格）：人類／妖精／貓族 2 格、矮人 4 格、巨人 1；朝左的人往左、朝右的人往右（往面向的方向挪；使用者說第一版往椅背挪「反了」）
     const sitD8 = d8Of(p), sitDx = pose === 'sit' && !p.fish && (sitD8 === 'left' || sitD8 === 'right') && sitReal(p) ? (SIT_BACK_SHIFT[race] ?? 2) * 2 * (sitD8 === 'left' ? -1 : 1) : 0;   // 只有側面（朝左／朝右）；正面、背面不挪（原本也被套到，偏了 4px）
-    ctx.save(); ctx.translate(p.x + p.rodJit + sitDx, p.y - p.z);
+    p.rodOff = [0, 0];
+    if (p.fish && !p.npc && wi && !pose) { const L = rodLean(p.fish), v = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[face4(p)] || [0, 0]; p.rodOff = [L * v[0], L * v[1]]; }   // 釣魚半動畫：身體沿面向前傾／後仰 1px
+    ctx.save(); ctx.translate(p.x + p.rodJit + sitDx + p.rodOff[0], p.y - p.z + p.rodOff[1]);
     // 武器（背在背上／掛在腰間；揮擊時畫在身前）；坐著時不拿；釣魚時釣竿拋向前方
     const fish = wi && (!pose || (pose === 'sit' && p.fish)) && p.fish ? p.fish : null;
     const carry = wi && !pose && !fish && !(p.swing > 0) && !p.cast;   // 不拿在手上（詠唱中高舉法杖）
@@ -4750,8 +4753,21 @@ function drawTug(p, g, headY) {
   ctx.restore();
 }
 // 釣竿拋出去的姿勢角度（正值＝竿尖往面向那側前傾）：等魚前傾、上鉤被往下拉、拉扯時往後上方甩
+// 半動畫（2026-11-30，使用者要求：新人類沒有釣魚幀，用竿子動作＋身體小位移表現）：拋竿先往後揚（竿尖朝後）、再往前甩到定位，等魚輕晃，上鉤抖，拉竿往後甩
 function rodAngle(f) {
-  return f.ph === 'reel' ? -.25 + Math.sin(S.t * 30) * .12 : f.ph === 'bite' ? 1 + Math.sin(S.t * 40) * .08 : .8;
+  if (f.ph === 'reel') return -.25 + Math.sin(S.t * 30) * .12;
+  if (f.ph === 'bite') return 1 + Math.sin(S.t * 40) * .08;
+  const since = S.t - (f.c0 ?? f.t ?? S.t);
+  if (since < ROD_FLY[0]) return .15 - (since / ROD_FLY[0]) * 1.05;   // 往後揚：.15 → -.9
+  if (since < ROD_FLY[1]) { const q = (since - ROD_FLY[0]) / (ROD_FLY[1] - ROD_FLY[0]); return -.9 + 1.8 * (1 - (1 - q) * (1 - q)); }   // 往前甩：-.9 → .9（先快後慢）
+  return .8 + Math.sin(S.t * 2.2) * .04;   // 等魚：輕輕晃
+}
+// 釣魚時身體跟著竿子前傾／後仰（沿面向方向位移，單位 px）：往後揚 -1、甩出去 +1、等魚 0、上鉤 +1（被拉向水面）、拉竿 -1（後仰；左右抖另外有 rodJit）
+function rodLean(f) {
+  if (f.ph === 'reel') return -1;
+  if (f.ph === 'bite') return 1;
+  const since = S.t - (f.c0 ?? f.t ?? S.t);
+  return since < ROD_FLY[0] ? -1 : since < ROD_FLY[1] ? 1 : 0;
 }
 // 詠唱中：雙手高舉法杖過頭，杖頂的寶珠隨進度聚光（ctx 已 translate 到角色腳底並依 dir 翻轉）
 function drawStaffRaise(wi, q) {
@@ -4787,7 +4803,7 @@ function drawLineAndBobber(p, wi, f, tip) {
   if (tip) { tx = tip.x; ty = tip.y; }
   else {
     const a = rodAngle(f), L = (wi.height - 3) * (wi.wscale || 2) - 2, dir = p.dir < 0 ? -1 : 1;
-    tx = p.x + dir * (charAnch.hand[0] + L * Math.sin(a)); ty = p.y - p.z + charAnch.hand[1] - L * Math.cos(a);
+    tx = p.x + (p.rodOff?.[0] || 0) + dir * (charAnch.hand[0] + L * Math.sin(a)); ty = p.y - p.z + (p.rodOff?.[1] || 0) + charAnch.hand[1] - L * Math.cos(a);
   }
   let bx = f.x, by = f.y;
   const since = S.t - (f.t ?? S.t);
