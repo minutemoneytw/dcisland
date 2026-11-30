@@ -1190,6 +1190,12 @@ WEAPON_GLOWS = [   # (後綴, 名稱, 主色, 光暈色, 解鎖條件, 提示)
     ("gold", "金黃輝光", "#f2c230", (255, 228, 130), dict(type="titles", ids=["legend"]), "取得稱號《傳奇》（參與擊倒草島的黃金肥龍）"),
     ("pink", "粉金輝光", "#e8b43a", (255, 130, 200), dict(type="titles", ids=["perfect"]), "取得稱號《完美》（參與擊倒機械島的壓力山大）"),   # 金色武器＋粉紅光暈（2026-11-09，使用者要求）
 ]
+ROD_GLAMS = [   # 造型釣竿（2026-11-30，使用者要求）：(後綴, 名稱, 解鎖稱號, 提示)；「裝備與外觀」的釣竿列選，type 同釣竿
+    ("firefly", "螢火蟲釣竿", "fish_expert", "取得稱號《捕魚專家》"),
+    ("copper", "銅釣竿", "taigong", "取得稱號《魚太公》"),
+    ("silver", "銀釣竿", "yanbo", "取得稱號《煙波釣徒》"),
+    ("gold", "金釣竿", "fishing_king", "取得稱號《釣場之王》"),
+]
 GLOW_JOB_WEAPONS = ["sword", "waraxe", "staff", "tome", "daggers", "lance", "harpbow", "scepter"]
 
 def glow_image(src_name, dst_name, color, halo, cell):
@@ -4762,6 +4768,9 @@ def main():
         save(getattr(gen_weapons, {"daggers": "dagger"}.get(nm, nm) + "_side")(), f"weapon_{nm}_side.png", "avatar")
     save(gen_weapons.rod(), "weapon_rod.png", "avatar")   # 2026-11-30 釣竿重畫（gen_weapons.rod；舊 weapon_rod() 不再用）
     save(gen_weapons.rod_side(), "weapon_rod_side.png", "avatar")
+    for _k in ROD_GLAMS:   # 造型釣竿（稱號獎勵）：正面＋側面
+        save(gen_weapons.rod_style(_k[0]), f"weapon_rod_{_k[0]}.png", "avatar")
+        save(gen_weapons.rod_style(_k[0], True), f"weapon_rod_{_k[0]}_side.png", "avatar")
     print("== 釣魚：魚類圖鑑 ==")
     for t, fid, name, rar, size, draw in FISH_TABLE:
         save(draw(), f"{fid}.png", "fish")
@@ -4978,6 +4987,8 @@ def main():
                  # 釣魚中改畫 LPC 釣竿（人物圖層，四方向）；沒在釣魚時照舊背著小圖。tips＝每格竿尖（釣線從這裡拉到浮標）
                  lpc=dict(fishOnly=True, over=dict(rod=dict(size=128, bg="char_weapon_rod_fish_bg.png", fg="char_weapon_rod_fish_fg.png")),
                           tips=rod_tips("external/img2pixel/lpc/weapon_rod_fish_bg.png", "external/img2pixel/lpc/weapon_rod_fish_fg.png"))),
+            *[dict(id=f"rod_{k}", name=n, type="rod", glam=True, sprite=f"weapon_rod_{k}.png", sideSprite=f"weapon_rod_{k}_side.png", carry="back",
+                   unlock=dict(type="titles", ids=[t]), hint=h) for k, n, t, h in ROD_GLAMS],
             # 武器外觀（glam）：只換樣子，玩法照職業武器；type 要和職業武器相同才能選
         ]),
     ))

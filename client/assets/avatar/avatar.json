@@ -10063,6 +10063,70 @@
    }
   },
   {
+   "id": "rod_firefly",
+   "name": "螢火蟲釣竿",
+   "type": "rod",
+   "glam": true,
+   "sprite": "weapon_rod_firefly.png",
+   "sideSprite": "weapon_rod_firefly_side.png",
+   "carry": "back",
+   "unlock": {
+    "type": "titles",
+    "ids": [
+     "fish_expert"
+    ]
+   },
+   "hint": "取得稱號《捕魚專家》"
+  },
+  {
+   "id": "rod_copper",
+   "name": "銅釣竿",
+   "type": "rod",
+   "glam": true,
+   "sprite": "weapon_rod_copper.png",
+   "sideSprite": "weapon_rod_copper_side.png",
+   "carry": "back",
+   "unlock": {
+    "type": "titles",
+    "ids": [
+     "taigong"
+    ]
+   },
+   "hint": "取得稱號《魚太公》"
+  },
+  {
+   "id": "rod_silver",
+   "name": "銀釣竿",
+   "type": "rod",
+   "glam": true,
+   "sprite": "weapon_rod_silver.png",
+   "sideSprite": "weapon_rod_silver_side.png",
+   "carry": "back",
+   "unlock": {
+    "type": "titles",
+    "ids": [
+     "yanbo"
+    ]
+   },
+   "hint": "取得稱號《煙波釣徒》"
+  },
+  {
+   "id": "rod_gold",
+   "name": "金釣竿",
+   "type": "rod",
+   "glam": true,
+   "sprite": "weapon_rod_gold.png",
+   "sideSprite": "weapon_rod_gold_side.png",
+   "carry": "back",
+   "unlock": {
+    "type": "titles",
+    "ids": [
+     "fishing_king"
+    ]
+   },
+   "hint": "取得稱號《釣場之王》"
+  },
+  {
    "id": "sword_sky",
    "name": "長劍・天藍輝光",
    "type": "sword",

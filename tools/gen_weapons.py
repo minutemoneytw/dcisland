@@ -364,6 +364,68 @@ def rod_side():
     return cv
 
 
+_BAM = ramp((120, 84, 46), (226, 190, 128), 5)       # rod() 竹節竿身用的色階（造型釣竿靠它找出要換色的像素）
+# 造型釣竿（2026-11-30，稱號獎勵）：kind → (竿身色階 5 級, 金屬件色階 6 級, 光暈色, 一圈光暈的透明度 (近, 遠), 竿身要不要換成金屬)
+ROD_STYLES = dict(
+    firefly=(ramp((34, 52, 40), (126, 170, 112), 5), ramp((70, 90, 84), (210, 235, 210), 6), (190, 255, 110), (0, 0), False),
+    copper=(ramp((104, 52, 28), (244, 164, 108), 5), ramp((104, 52, 28), (250, 190, 140), 6), (255, 170, 110), (80, 34), True),
+    silver=(ramp((92, 100, 122), (250, 252, 255), 5), ramp((92, 100, 122), (255, 255, 255), 6), (200, 226, 255), (80, 34), True),
+    gold=(ramp((128, 84, 18), (255, 240, 150), 5), ramp((128, 84, 18), (255, 246, 190), 6), (255, 226, 110), (96, 42), True),
+)
+PAD_X, PAD_TOP = 5, 6          # 光暈的留白：左右各 5、上面 6（下面不留，轉軸＝離圖底 3 格的位置才不會跑掉）
+
+
+def rod_style(kind, side=False):
+    """造型釣竿：照 rod()／rod_side() 換色＋加光暈。firefly＝深綠竿身、竿尖一顆螢火蟲似的黃綠光點（光暈只在竿尖）；
+    copper／silver／gold＝竿身與金屬件換成該金屬，整支外面一圈微光，竿身亮處幾顆閃光點。"""
+    base = rod_side() if side else rod()
+    body, metal, halo, (a1, a2), whole = ROD_STYLES[kind]
+    cork = {(190, 146, 98, 255), (150, 108, 70, 255), (214, 172, 120, 255), (176, 134, 90, 255)}
+    mp = {_BAM[i]: body[i] for i in range(5)}
+    for i in range(6):
+        mp[STEEL[i]] = metal[i]
+    cv = W(base.w + 2 * PAD_X, base.h + PAD_TOP)
+    solid = set()
+    for y in range(base.h):
+        for x in range(base.w):
+            c = base.get(x, y)
+            if c[3] == 0:
+                continue
+            if c in cork and kind != 'firefly':
+                pass
+            elif c in mp:
+                c = mp[c]
+            cv.set(x + PAD_X, y + PAD_TOP, c); solid.add((x + PAD_X, y + PAD_TOP))
+    cx = 3 + PAD_X
+    if kind == 'firefly':
+        # 竿尖的螢火蟲光：中心一顆亮黃綠、外面兩圈漸淡，再往外是大範圍的柔光；竿身亮處點幾顆小光點
+        ty = PAD_TOP
+        for yy in range(ty - 5, ty + 6):
+            for xx in range(cx - 5, cx + 6):
+                if (xx, yy) in solid or not (0 <= yy < cv.h):
+                    continue
+                d = math.hypot(xx - cx, yy - ty)
+                if d <= 5:
+                    cv.set(xx, yy, halo + (int(150 * (1 - d / 5.2) ** 1.6),))
+        for (dx, dy), col in (((0, 0), (255, 255, 205, 255)), ((-1, 0), (214, 255, 120, 255)), ((1, 0), (214, 255, 120, 255)), ((0, -1), (214, 255, 120, 255)), ((0, 1), (170, 235, 90, 255))):
+            cv.set(cx + dx, ty + dy, col); solid.add((cx + dx, ty + dy))
+        for dy in (14, 26, 38):                                  # 竿身上停著的小螢火蟲
+            cv.set(cx + 2, ty + dy, (214, 255, 130, 255)); cv.set(cx + 3, ty + dy, halo + (90,))
+    else:
+        for (x, y) in sorted(solid):                            # 微光：實心像素外一圈、兩圈
+            for dy in range(-2, 3):
+                for dx in range(-2, 3):
+                    nx, ny = x + dx, y + dy
+                    if (nx, ny) in solid or not (0 <= nx < cv.w and 0 <= ny < cv.h):
+                        continue
+                    a = a1 if max(abs(dx), abs(dy)) == 1 else a2
+                    if cv.get(nx, ny)[3] < a:
+                        cv.set(nx, ny, halo + (a,))
+        for dy in (10, 20, 30):                                  # 竿身亮處的閃光點
+            cv.set(cx - (0 if dy < 17 else 1), PAD_TOP + dy, (255, 255, 255, 255))
+    return cv
+
+
 def lance():
     """長槍（龍騎士）：13×70，槍尖在上；葉形槍頭、紅色槍纓、藍紫色槍桿與銀色箍。"""
     cv = W(13, 70)
@@ -561,7 +623,7 @@ def harpbow_side():
     return cv
 
 
-ALL = dict(rod=rod, rod_side=rod_side, sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
+ALL = dict(rod=rod, rod_side=rod_side, rod_firefly=lambda: rod_style('firefly'), rod_copper=lambda: rod_style('copper'), rod_silver=lambda: rod_style('silver'), rod_gold=lambda: rod_style('gold'), sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
            lance_side=lance_side, harpbow_side=harpbow_side,
            sword=sword, sword_sheath=sword_sheath, waraxe=waraxe, staff=staff, scepter=scepter, dagger=dagger, lance=lance, harpbow=harpbow)
 

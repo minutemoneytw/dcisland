@@ -14185,14 +14185,19 @@ function swatchOrder(colors) {
 // 部位：帽子／上衣／褲子／武器。裝備＝職業固定的一套（jobs.json 的 gear／weapon）；外觀（avatar.json 標 glam 的那些）每個職業各記一套，
 // 某部位有選外觀就顯示外觀、沒選就顯示裝備。換色（帽子／上衣／褲子）也是每個職業各記一套，套在該部位顯示中的那件。
 // 存檔：S.me.wardrobe[職業 id] = { glam: {hat, top, bottom, weapon}, color: {hat, top, bottom} }（色碼 '#rrggbb'，沒有＝原色）
-const SLOTS = [['hat', '帽子'], ['top', '上衣'], ['bottom', '褲子'], ['shoe', '鞋子'], ['weapon', '武器']];
-const slotList = s => s === 'hat' ? S.avatar.hats : s === 'top' ? S.avatar.tops : s === 'bottom' ? S.avatar.bottoms : s === 'shoe' ? S.avatar.shoes : S.avatar.weapons;
-const allGlams = () => SLOTS.flatMap(([s]) => (slotList(s) || []).filter(it => it.glam));
+// 釣竿（'rod'，2026-11-30）是第六個部位：釣竿所有職業共用，所以外觀存在 wardrobe(ROD_JOB) 這一份（不分職業）；glam 清單是 avatar.json 裡 type 'rod' 的外觀（稱號獎勵）
+const SLOTS = [['hat', '帽子'], ['top', '上衣'], ['bottom', '褲子'], ['shoe', '鞋子'], ['weapon', '武器'], ['rod', '釣竿']];
+const ROD_JOB = '*';
+const slotJob = (slot, job) => slot === 'rod' ? ROD_JOB : job;
+const slotList = s => s === 'hat' ? S.avatar.hats : s === 'top' ? S.avatar.tops : s === 'bottom' ? S.avatar.bottoms : s === 'shoe' ? S.avatar.shoes : S.avatar.weapons;   // 武器與釣竿都在 weapons 裡
+const allGlams = () => [...new Set(SLOTS.flatMap(([s]) => (slotList(s) || []).filter(it => it.glam)))];
 const glamUnlocked = it => !it.unlock || titleMet(it.unlock);
 const jobWeaponDef = (job = S.me.job) => S.avatar.weapons.find(w => w.id === JOBS[job]?.weapon) || null;
 // 這件外觀能不能給這個職業的這個部位用（不管解鎖）：要標 glam、jobs 沒限定或包含這個職業；武器還要和職業武器同類型
 function glamFits(slot, it, job = S.me.job) {
-  if (!it?.glam || (it.jobs && !it.jobs.includes(job))) return false;
+  if (!it?.glam) return false;
+  if (slot === 'rod') return it.type === 'rod';   // 釣竿外觀：不分職業
+  if (it.jobs && !it.jobs.includes(job)) return false;
   return slot !== 'weapon' || it.type === jobWeaponDef(job)?.type;
 }
 // 預設外觀（2026-11-23 使用者定）：新人類系列現在整套衣服是「外觀」（2026-11-25 預設改男式西裝外套／西裝褲／皮鞋；女式西裝仍可在外觀選），
@@ -14212,6 +14217,10 @@ function wardrobe(job = S.me.job) {
 }
 // 某部位現在顯示哪一件（外觀優先；外觀失效＝沒解鎖／不適用就退回裝備）
 function shownItem(slot, job = S.me.job) {
+  if (slot === 'rod') {   // 釣竿：選了而且解鎖的外觀，否則原本的釣竿
+    const g = wardrobe(ROD_JOB).glam.rod, it = g && lookItem(slotList('rod'), g);
+    return it && glamFits('rod', it) && glamUnlocked(it) ? it : lookItem(slotList('rod'), 'rod');
+  }
   const g = wardrobe(job).glam[slot], it = g && lookItem(slotList(slot), g);
   if (it && glamFits(slot, it, job) && glamUnlocked(it)) return it;
   if (slot === 'weapon') return jobWeaponDef(job);
@@ -14222,7 +14231,7 @@ function shownItem(slot, job = S.me.job) {
 }
 // 自己的顯示造型（畫自己、送給同島的人都用這個；外觀與裝備在這裡就決定好，別人只看結果）
 function myLook() {
-  const c = wardrobe().color, w = shownItem('weapon');
+  const c = wardrobe().color, held = S.me.weapon === 'rod', w = shownItem(held ? 'rod' : 'weapon');   // 拿著釣竿時，wlook 帶釣竿外觀（別人看到的也是）
   const own = ownRaceOf(S.me.race);   // 新風格：髮型／服裝款式放進 look.hair／look.top（款式 id，同步不用改伺服器）
   const ownHair = own && chibiStyleOf(own.own, 'hair', S.me.cHair)?.id;
   return { skin: S.me.skin, hair: ownHair || S.me.hair, race: own?.id || 'human2',
@@ -14230,7 +14239,7 @@ function myLook() {
            shoe: shownItem('shoe')?.id || null,
            hairC: S.me.hairC || null, eyeC: S.me.eyeC || null,   // 調色盤自訂的髮色／眼睛顏色（null＝用選的那一色）
            hatC: c.hat || null, topC: c.top || null, botC: c.bottom || null, shoeC: c.shoe || null,
-           wlook: w && w.id !== JOBS[S.me.job]?.weapon ? w.id : null,
+           wlook: w && w.id !== (held ? 'rod' : JOBS[S.me.job]?.weapon) ? w.id : null,
            shirt: 0, pants: 0 };   // shirt／pants：給舊客戶端的顏色編號（舊版只認這兩個）
 }
 
@@ -14319,7 +14328,7 @@ function buildAvatarPanel() {
   for (const [slot, label] of SLOTS) {
     const row = document.createElement('div'); row.className = 'gear-row';
     const lb = document.createElement('div'); lb.className = 'gear-lb'; lb.textContent = label; row.appendChild(lb);
-    const gearIt = slot === 'weapon' ? jobWeaponDef() : lookItem(slotList(slot), jd?.gear?.[slot]);
+    const gearIt = slot === 'weapon' ? jobWeaponDef() : slot === 'rod' ? lookItem(slotList('rod'), 'rod') : lookItem(slotList(slot), jd?.gear?.[slot]);
     const cur = shownItem(slot), isGlam = cur && gearIt && cur.id !== gearIt.id;
     const nm = document.createElement('div'); nm.className = 'gear-name' + (isGlam ? ' glam' : '');
     nm.textContent = cur ? cur.name : '（無）';
@@ -14328,7 +14337,7 @@ function buildAvatarPanel() {
     const gb = document.createElement('button'); gb.className = 'ff-btn small'; gb.textContent = '外觀';
     gb.onclick = () => { if (S.glamOpen && glamSlot === slot) closeGlams(); else openGlams(slot); };   // 同一個部位再點一次＝關閉；點別的部位＝切過去
     row.appendChild(gb);
-    if (slot !== 'weapon') {   // 換色：顯示中的那件有可染色的顏色才能換
+    if (slot !== 'weapon' && slot !== 'rod') {   // 換色：顯示中的那件有可染色的顏色才能換
       const b = document.createElement('button'); b.className = 'ff-btn small dye-btn';
       const dye = dyeList(cur);
       b.disabled = !dye;
@@ -14348,11 +14357,11 @@ function openGlams(slot) { glamSlot = slot; S.glamOpen = true; buildGlams(); $('
 function closeGlams() { S.glamOpen = false; glamSlot = null; $('glamBox').classList.add('hidden'); }
 function buildGlams() {
   const slot = glamSlot; if (!slot) return;
-  const label = SLOTS.find(x => x[0] === slot)[1], jd = JOBS[S.me.job], wr = wardrobe();
-  const gearIt = slot === 'weapon' ? jobWeaponDef() : lookItem(slotList(slot), jd?.gear?.[slot]);
+  const label = SLOTS.find(x => x[0] === slot)[1], jd = JOBS[S.me.job], wr = wardrobe(slotJob(slot, S.me.job));
+  const gearIt = slot === 'weapon' ? jobWeaponDef() : slot === 'rod' ? lookItem(slotList('rod'), 'rod') : lookItem(slotList(slot), jd?.gear?.[slot]);
   const list = (slotList(slot) || []).filter(it => glamFits(slot, it)), cur = shownItem(slot);
   $('glamTitle').textContent = `${label}外觀`;
-  $('glamHint').textContent = `${jd?.name || ''}：已解鎖 ${list.filter(glamUnlocked).length}／${list.length}` + (slot === 'weapon' ? ' · 武器外觀只能選同類型的樣子' : '');
+  $('glamHint').textContent = `${slot === 'rod' ? '所有職業共用' : jd?.name || ''}：已解鎖 ${list.filter(glamUnlocked).length}／${list.length}` + (slot === 'weapon' ? ' · 武器外觀只能選同類型的樣子' : '');
   const box = $('glamList'); box.innerHTML = '';
   const row = (id, name, desc, ok) => {
     const o = document.createElement('div');
