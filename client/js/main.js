@@ -3018,7 +3018,7 @@ function chibiSprite(race, look, fi, sleep) {   // sleep：睡姿用——body �
   const sty = { top: ts, bottom: bs, shoe: ss, hat: hts };
   for (const r of [...rules]) {   // 雙換色：第二個顏色換「主色以外最大塊的配色」（accentDye）；沒選第二色或這件沒有第二塊就不加
     const hex2 = look?.[CHIBI_DYE_FIELD[r.slot + '2']], st = sty[r.slot];
-    if (!hex2 || !st || !r.layers?.length) continue;
+    if (!hex2 || !st || r.style !== st.id || !r.layers?.length) continue;   // 只吃這件自己的規則（沒寫 style 的是預設衣服的通用規則，主色清單不是這件的）
     const d2 = accentDye(race, r.slot, st, r.layers[0], r.colors);
     if (d2) rules.push({ ...r, colors: d2, hex: hex2 });
   }
