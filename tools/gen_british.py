@@ -298,4 +298,34 @@ def british_sheets():
     if os.path.exists(HAND_TOP):      # 使用者手改過的人類英倫外套（2026-11-27，走路格的披肩角往內縮 1 格）：整張換成他改的（矮人、巨人由它縮放而來）；之後改外套直接改這個檔
         from gen_wmage import _read_rgba
         out['top'] = _read_rgba(HAND_TOP)
+        fix_front_walk3_hand(out['top'])
     return out
+
+
+_SK = {(255, 232, 210), (222, 178, 160), (179, 152, 148)}
+
+
+def fix_front_walk3_hand(img):
+    """正面走路第 3 格（sheet 的 down 列、第 5／6 欄）：原圖左手是一把張開的手指（一條條深淺膚色夾著袖子），看起來是碎的（2026-11-30，使用者要求跟農夫套裝一樣修）。
+    改成一隻乾淨的手（3 寬 4 高：淺膚色、右緣與下緣一階陰影，手腕上一排米白袖口）；身體中間那幾格露出來的皮膚（原本是另一隻手的指節）補成背心的酒紅。座標＝格內 (x, y)。"""
+    row = 10
+    for col in (5, 6):
+        def at(x, y):
+            return img.px[row * 64 + y][col * 64 + x]
+        def put(x, y, c):
+            img.px[row * 64 + y][col * 64 + x] = None if c is None else tuple(c) + (255,)
+        for y in range(38, 43):                                     # 清掉左手的碎手指（x 20～25）
+            for x in range(20, 26):
+                c = at(x, y)
+                if c is not None and tuple(c[:3]) in _SK:
+                    put(x, y, None)
+        for x in range(23, 26):
+            put(x, 37, CREAM['m'])                                    # 手腕袖口
+        for y in range(38, 42):
+            for x in range(23, 26):
+                put(x, y, _SKIN_COL['m'] if (x == 25 or y == 41) else _SKIN_COL['l'])
+        for y in range(38, 45):                                       # 身體中間的皮膚（x 29～34）→ 背心酒紅
+            for x in range(29, 35):
+                c = at(x, y)
+                if c is not None and tuple(c[:3]) in _SK:
+                    put(x, y, VEST['m'] if y < 42 else TWEED[2])

@@ -2493,6 +2493,13 @@
        }
       },
       {
+       "id": "farmer_shirt",
+       "name": "農夫襯衫吊帶褲",
+       "sheets": {
+        "top": "human2_f_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -2584,6 +2591,13 @@
        }
       },
       {
+       "id": "farmer_pants",
+       "name": "農夫工作褲",
+       "sheets": {
+        "bottom": "human2_f_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -2672,6 +2686,13 @@
        "name": "街頭厚底球鞋",
        "sheets": {
         "shoes": "human2_t_shoes.png"
+       }
+      },
+      {
+       "id": "farmer_boots",
+       "name": "農夫短靴",
+       "sheets": {
+        "shoes": "human2_f_shoes.png"
        }
       },
       {
@@ -2778,6 +2799,15 @@
        },
        "sheets": {
         "hat": "human2_t_hat.png"
+       }
+      },
+      {
+       "id": "farmer_hat",
+       "name": "農夫草帽",
+       "hairFromHat": true,
+       "hairCutDy": 0,
+       "sheets": {
+        "hat": "human2_f_hat.png"
        }
       },
       {
@@ -3399,6 +3429,70 @@
      },
      {
       "slot": "top",
+      "style": "farmer_shirt",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#be973e",
+       "#805818",
+       "#956d25",
+       "#a98231",
+       "#d3ac4b",
+       "#e7c157",
+       "#fcd664"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "farmer_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#375592",
+       "#16285c",
+       "#21376e",
+       "#2c4680",
+       "#4264a4",
+       "#4d73b6",
+       "#5882c8"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "farmer_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#6f4a31",
+       "#2e1c14",
+       "#442b1e",
+       "#593b27",
+       "#85593b",
+       "#9a6944",
+       "#b0784e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "farmer_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#b7954d",
+       "#78541e",
+       "#8d6a2e",
+       "#a27f3d",
+       "#ccab5d",
+       "#e1c06c",
+       "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -3746,6 +3840,13 @@
        }
       },
       {
+       "id": "farmer_shirt",
+       "name": "農夫襯衫吊帶褲",
+       "sheets": {
+        "top": "human2_f_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -3837,6 +3938,13 @@
        }
       },
       {
+       "id": "farmer_pants",
+       "name": "農夫工作褲",
+       "sheets": {
+        "bottom": "human2_f_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -3925,6 +4033,13 @@
        "name": "街頭厚底球鞋",
        "sheets": {
         "shoes": "human2_t_shoes.png"
+       }
+      },
+      {
+       "id": "farmer_boots",
+       "name": "農夫短靴",
+       "sheets": {
+        "shoes": "human2_f_shoes.png"
        }
       },
       {
@@ -4031,6 +4146,15 @@
        },
        "sheets": {
         "hat": "human2_t_hat.png"
+       }
+      },
+      {
+       "id": "farmer_hat",
+       "name": "農夫草帽",
+       "hairFromHat": true,
+       "hairCutDy": 0,
+       "sheets": {
+        "hat": "human2_f_hat.png"
        }
       },
       {
@@ -4654,6 +4778,70 @@
      },
      {
       "slot": "top",
+      "style": "farmer_shirt",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#be973e",
+       "#805818",
+       "#956d25",
+       "#a98231",
+       "#d3ac4b",
+       "#e7c157",
+       "#fcd664"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "farmer_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#375592",
+       "#16285c",
+       "#21376e",
+       "#2c4680",
+       "#4264a4",
+       "#4d73b6",
+       "#5882c8"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "farmer_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#6f4a31",
+       "#2e1c14",
+       "#442b1e",
+       "#593b27",
+       "#85593b",
+       "#9a6944",
+       "#b0784e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "farmer_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#b7954d",
+       "#78541e",
+       "#8d6a2e",
+       "#a27f3d",
+       "#ccab5d",
+       "#e1c06c",
+       "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5002,6 +5190,13 @@
        }
       },
       {
+       "id": "farmer_shirt",
+       "name": "農夫襯衫吊帶褲",
+       "sheets": {
+        "top": "human2_f_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -5093,6 +5288,13 @@
        }
       },
       {
+       "id": "farmer_pants",
+       "name": "農夫工作褲",
+       "sheets": {
+        "bottom": "human2_f_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -5181,6 +5383,13 @@
        "name": "街頭厚底球鞋",
        "sheets": {
         "shoes": "human2_t_shoes.png"
+       }
+      },
+      {
+       "id": "farmer_boots",
+       "name": "農夫短靴",
+       "sheets": {
+        "shoes": "human2_f_shoes.png"
        }
       },
       {
@@ -5287,6 +5496,15 @@
        },
        "sheets": {
         "hat": "human2_t_hat.png"
+       }
+      },
+      {
+       "id": "farmer_hat",
+       "name": "農夫草帽",
+       "hairFromHat": true,
+       "hairCutDy": 0,
+       "sheets": {
+        "hat": "human2_f_hat.png"
        }
       },
       {
@@ -5909,6 +6127,70 @@
      },
      {
       "slot": "top",
+      "style": "farmer_shirt",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#be973e",
+       "#805818",
+       "#956d25",
+       "#a98231",
+       "#d3ac4b",
+       "#e7c157",
+       "#fcd664"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "farmer_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#375592",
+       "#16285c",
+       "#21376e",
+       "#2c4680",
+       "#4264a4",
+       "#4d73b6",
+       "#5882c8"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "farmer_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#6f4a31",
+       "#2e1c14",
+       "#442b1e",
+       "#593b27",
+       "#85593b",
+       "#9a6944",
+       "#b0784e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "farmer_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#b7954d",
+       "#78541e",
+       "#8d6a2e",
+       "#a27f3d",
+       "#ccab5d",
+       "#e1c06c",
+       "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -6255,6 +6537,13 @@
        }
       },
       {
+       "id": "farmer_shirt",
+       "name": "農夫襯衫吊帶褲",
+       "sheets": {
+        "top": "dwarf2_f_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -6346,6 +6635,13 @@
        }
       },
       {
+       "id": "farmer_pants",
+       "name": "農夫工作褲",
+       "sheets": {
+        "bottom": "dwarf2_f_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -6434,6 +6730,13 @@
        "name": "街頭厚底球鞋",
        "sheets": {
         "shoes": "dwarf2_t_shoes.png"
+       }
+      },
+      {
+       "id": "farmer_boots",
+       "name": "農夫短靴",
+       "sheets": {
+        "shoes": "dwarf2_f_shoes.png"
        }
       },
       {
@@ -6540,6 +6843,15 @@
        },
        "sheets": {
         "hat": "dwarf2_t_hat.png"
+       }
+      },
+      {
+       "id": "farmer_hat",
+       "name": "農夫草帽",
+       "hairFromHat": true,
+       "hairCutDy": 0,
+       "sheets": {
+        "hat": "dwarf2_f_hat.png"
        }
       },
       {
@@ -7161,6 +7473,70 @@
      },
      {
       "slot": "top",
+      "style": "farmer_shirt",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#be973e",
+       "#805818",
+       "#956d25",
+       "#a98231",
+       "#d3ac4b",
+       "#e7c157",
+       "#fcd664"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "farmer_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#375592",
+       "#16285c",
+       "#21376e",
+       "#2c4680",
+       "#4264a4",
+       "#4d73b6",
+       "#5882c8"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "farmer_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#6f4a31",
+       "#2e1c14",
+       "#442b1e",
+       "#593b27",
+       "#85593b",
+       "#9a6944",
+       "#b0784e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "farmer_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#b7954d",
+       "#78541e",
+       "#8d6a2e",
+       "#a27f3d",
+       "#ccab5d",
+       "#e1c06c",
+       "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -7510,6 +7886,13 @@
        }
       },
       {
+       "id": "farmer_shirt",
+       "name": "農夫襯衫吊帶褲",
+       "sheets": {
+        "top": "giant2_f_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -7601,6 +7984,13 @@
        }
       },
       {
+       "id": "farmer_pants",
+       "name": "農夫工作褲",
+       "sheets": {
+        "bottom": "giant2_f_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -7689,6 +8079,13 @@
        "name": "街頭厚底球鞋",
        "sheets": {
         "shoes": "giant2_t_shoes.png"
+       }
+      },
+      {
+       "id": "farmer_boots",
+       "name": "農夫短靴",
+       "sheets": {
+        "shoes": "giant2_f_shoes.png"
        }
       },
       {
@@ -7795,6 +8192,15 @@
        },
        "sheets": {
         "hat": "giant2_t_hat.png"
+       }
+      },
+      {
+       "id": "farmer_hat",
+       "name": "農夫草帽",
+       "hairFromHat": true,
+       "hairCutDy": 0,
+       "sheets": {
+        "hat": "giant2_f_hat.png"
        }
       },
       {
@@ -8416,6 +8822,70 @@
      },
      {
       "slot": "top",
+      "style": "farmer_shirt",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#be973e",
+       "#805818",
+       "#956d25",
+       "#a98231",
+       "#d3ac4b",
+       "#e7c157",
+       "#fcd664"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "farmer_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#375592",
+       "#16285c",
+       "#21376e",
+       "#2c4680",
+       "#4264a4",
+       "#4d73b6",
+       "#5882c8"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "farmer_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#6f4a31",
+       "#2e1c14",
+       "#442b1e",
+       "#593b27",
+       "#85593b",
+       "#9a6944",
+       "#b0784e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "farmer_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#b7954d",
+       "#78541e",
+       "#8d6a2e",
+       "#a27f3d",
+       "#ccab5d",
+       "#e1c06c",
+       "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -8749,6 +9219,20 @@
    ]
   },
   {
+   "id": "farmer_shirt",
+   "name": "農夫襯衫吊帶褲",
+   "glam": true,
+   "dye": [
+    "#be973e",
+    "#805818",
+    "#956d25",
+    "#a98231",
+    "#d3ac4b",
+    "#e7c157",
+    "#fcd664"
+   ]
+  },
+  {
    "id": "bard_garb",
    "name": "吟遊詩人斗篷",
    "keepGear": true,
@@ -9051,6 +9535,20 @@
    ]
   },
   {
+   "id": "farmer_pants",
+   "name": "農夫工作褲",
+   "glam": true,
+   "dye": [
+    "#375592",
+    "#16285c",
+    "#21376e",
+    "#2c4680",
+    "#4264a4",
+    "#4d73b6",
+    "#5882c8"
+   ]
+  },
+  {
    "id": "bard_pants",
    "name": "吟遊詩人長褲",
    "keepGear": true,
@@ -9283,6 +9781,20 @@
    ]
   },
   {
+   "id": "farmer_boots",
+   "name": "農夫短靴",
+   "glam": true,
+   "dye": [
+    "#6f4a31",
+    "#2e1c14",
+    "#442b1e",
+    "#593b27",
+    "#85593b",
+    "#9a6944",
+    "#b0784e"
+   ]
+  },
+  {
    "id": "bard_boots",
    "name": "吟遊詩人靴",
    "keepGear": true,
@@ -9469,6 +9981,21 @@
     "#534949",
     "#605352",
     "#6c5e5c"
+   ]
+  },
+  {
+   "id": "farmer_hat",
+   "name": "農夫草帽",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#b7954d",
+    "#78541e",
+    "#8d6a2e",
+    "#a27f3d",
+    "#ccab5d",
+    "#e1c06c",
+    "#f6d67c"
    ]
   },
   {
