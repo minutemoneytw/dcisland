@@ -4049,7 +4049,7 @@ function tfRelay(t, cid, msg, scrOut) {
 // 與 tools/dev_server.py 的 bj_* 同一套，改規則兩邊一起改。
 const BJ_MAX_BET = 10000, BJ_BET_MS = 15000, BJ_TURN_MS = 20000, BJ_RESULT_MS = 7000;
 // 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "roulette"]);
+const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "roulette", "mahjong"]);
 const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "pinball", "breakout", "bubble", "g2048", "crowd"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 const CASINO_GAMES = new Set(["blackjack", "roulette"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
 const BJ_MSGS = new Set(["bbet", "bclr", "bok", "bhit", "bstand", "bdbl"]);

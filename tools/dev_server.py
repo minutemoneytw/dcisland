@@ -5937,7 +5937,7 @@ def ma_leave(t, i):
 BJ_MAX_BET = 10000
 BJ_BET_MS, BJ_TURN_MS, BJ_RESULT_MS = 15000, 20000, 7000
 # 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "roulette"}
+SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "roulette", "mahjong"}
 SINGLE_AUTO_GAMES = {"mary", "slots", "pinball", "breakout", "bubble", "g2048", "crowd"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 CASINO_GAMES = {"blackjack", "roulette"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
 BJ_MSGS = {"bbet", "bclr", "bok", "bhit", "bstand", "bdbl"}
