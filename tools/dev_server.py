@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # DC島 本機開發伺服器（行為要與正式站 worker/src/index.js 保持一致）
 # 1) 服務 client/ 靜態檔
@@ -16,6 +16,11 @@ CLIENT = os.path.join(HERE, "..", "client")
 CONFIG = os.path.join(HERE, "dev_config.json")
 PORT = 8787
 LOG_RING_MAX = 200
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+from mahjong_table import (  # noqa: E402
+    MJ_MSGS, mj_act, mj_tick, mj_view, mj_leave_replace, mj_ensure_opts, mj_host_idx, mj_attach_look,
+)
 
 
 def _log_ts():
@@ -219,7 +224,7 @@ NAME_MAX = 24
 # 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號（Worker 存 Registry 的 gstats:<uid>，這裡只存記憶體 GSTATS）。各遊戲結算時在 result["gs"]
 # （依「結算後留下的座位」順序，與 result["xp"] 同；None＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器照著記進 GSTATS 並把整份送給本人；
 # result["gs"] 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）。與 worker 的 gsMk／tableStats 同一套
-GS_GAMES = {"oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary"}
+GS_GAMES = {"oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"}
 GS_CAP, GS_KEYS_MAX = 1000000, 24
 GSTATS = {}
 
@@ -853,8 +858,8 @@ def floor_to_list(floor):
 # ============ 和平島：遊戲桌（第一桌：抽鬼牌；2026-11-08，使用者要求）============
 # 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 # 與 worker/src/index.js 的 TABLE_DEFS／om* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
-TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）
-GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "roulette": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)
+TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
+GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "roulette": (1, 8), "mahjong": (1, 4)}           # 遊戲 → (開局最少人數, 入座上限)；麻將 1～4 人，開局由桌長按開始、空位補電腦
 TBL_TYP_CD = 0.2                              # 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（秒）
 TBL_POS_CD = 0.06                           # 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（秒，約 16 次／秒上限；客戶端實際約 8 次／秒）
 TBL_CD = 0.1                                # 每條連線兩次牌桌操作的最短間隔（秒）
@@ -935,8 +940,8 @@ def tbl_can_hold(t, s):
     if t["game"] == "planet":   # 星球合成單人局：盤面在客戶端，重連就接著打（t["phase"] 對機台一直是 lobby，改看座位的 st）；對戰邀請／對戰中不保留
         base = s.get("st") == "solo"
     else:
-        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette")
-    return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
+        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette", "mahjong")
+    return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手
 
 def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
     """want＝'seat'（有空位且還沒開局才會入座，否則自動觀戰）或 'spec'（使用者自己選觀戰：沒滿人也可以）。rk＝回座代碼（斷線保留座位用）。"""
@@ -975,6 +980,12 @@ def tbl_leave(t, cid, room=None):
             return
         if t["phase"] == "playing" and t["game"] == "purify":   # 淨土守護戰：離開者手牌收回、人偶移出，其餘人繼續（沒人了就清桌）
             pg_leave(t, i, int(time.time() * 1000))
+            return
+        if t["phase"] == "playing" and t["game"] == "mahjong":   # 麻將：離開改電腦接手；沒有真人就關桌
+            r = mj_leave_replace(t, i, room=room, log_fn=tbl_log)
+            if r == "close":
+                t["seats"] = []
+                tbl_reset_seats(t)
             return
         if t["phase"] == "playing" and t["game"] == "bigtwo":   # 大老二：離開者手牌作廢，其餘人繼續（剩不到 2 人就結束）
             bt_leave(t, i, int(time.time() * 1000))
@@ -1039,6 +1050,8 @@ def tbl_ready(t, cid, v):
     role, i = tbl_find(t, cid)
     if role != "seat" or t["phase"] != "lobby" or t["game"] in CAB_GAMES or t["game"] in CASINO_GAMES:
         return
+    if t["game"] == "mahjong":
+        return  # 麻將由桌長 mjstart 開局，不用全員準備
     t["seats"][i]["ready"] = bool(v)
     tbl_check_start(t)
 
@@ -7088,7 +7101,7 @@ def hk_end(t, cid, msg):
         return
     hk_finish(t, sa, sb, "" if sa >= HK_GOALS or sb >= HK_GOALS else "時間到")
 
-GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "roulette": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）
+GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "roulette": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）；麻將改由桌長 mjstart 開局（可 1 人＋電腦）
 
 SCR_CID = "__screen__"   # 大螢幕轉播用的虛擬連線編號（tbl_view 把它當觀戰者）
 SCR_CTL_CD_MS = 5000       # 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
@@ -7234,6 +7247,8 @@ def tbl_view(t, cid):
         pg_view(t, cid, v)
     elif g and t["game"] == "bigtwo":   # 大老二：桌面上最後一手、連續 pass 數、期限；手牌走共通的 hand／hands（觀戰者看得到每個人的牌）
         bt_view(t, cid, v)
+    elif t["game"] == "mahjong":   # 麻將：明星三缺一風畫面資料（手牌只給本人、宣告選項、底／一台／模式）
+        mj_view(t, cid, v)
     elif g and t["game"] == "kingdom":   # 列島建國：整個盤面公開（市場、資源、各人的王國），只有自己保留的牌看得到內容
         kg_view(t, cid, v)
     elif g and t["game"] == "blokus":   # Blokus：棋盤（400 個字元：0 空／1～4 顏色）、各座位顏色、每人用掉的方塊、最後一手、期限（sn＝伺服器現在時間，客戶端對時用）；全部公開
@@ -8768,6 +8783,40 @@ class Room:
             v = local_chips
             s["chips"] = max(0, min(CHIPS_MAX, int(v))) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else 0
 
+    def mj_flush(self, t, out):
+        """把麻將結算產生的登入者籌碼增減原子寫入 CHIPS_DB，並推送最新餘額給玩家。"""
+        g = t.get("g")
+        if not isinstance(g, dict):
+            return
+        credits = g.get("mj_credits")
+        if not credits:
+            return
+        g["mj_credits"] = []
+        m_st = g.get("match")
+        for c in credits:
+            uid = c.get("uid")
+            delta = int(c.get("delta") or 0)
+            if not uid or delta == 0:
+                continue
+            before = chips_get(uid)
+            if delta > 0:
+                after = chips_change(uid, add=delta)
+            else:
+                spend = min(before, -delta)
+                after = chips_change(uid, spend=spend) if spend > 0 else before
+                if after is None:
+                    after = chips_get(uid)
+            self.log_chips({"uid": uid, "name": c.get("name")}, before, after - before, after, "mahjong", {"table": t["id"]})
+            si = c.get("seat")
+            if isinstance(si, int) and 0 <= si < len(t["seats"]) and t["seats"][si].get("uid") == uid:
+                t["seats"][si]["chips"] = after
+            if isinstance(m_st, dict) and isinstance(si, int) and 0 <= si < len(m_st.get("seats") or []):
+                if m_st["seats"][si].get("uid") == uid:
+                    m_st["seats"][si]["chips"] = after
+            cid = c.get("cid")
+            if cid is not None and cid in self.clients:
+                out.append((cid, {"t": "chips", "chips": after, "k": "mahjong"}))
+
     def single_auto_start(self, t, cid):
         """小瑪莉／吃角子老虎機：坐上位子就自動準備、開局（單人機台，反正要操作才會開始）。"""
         s = next((x for x in t["seats"] if x.get("cid") == cid), None)
@@ -9061,6 +9110,14 @@ class Room:
                     self.ma_init_chips(t, cid, msg.get("chips"))   # 小瑪莉／吃角子老虎機：入座就把籌碼餘額帶上機台（登入者讀 CHIPS_DB；訪客用 client 帶的本機餘額）
                 elif game in CASINO_GAMES:
                     self.bj_after_seat(t, cid, msg.get("chips"))   # 21 點：入座帶籌碼、第一個人入座就開桌
+                elif game == "mahjong":
+                    self.ma_init_chips(t, cid, msg.get("chips"))   # 麻將：入座帶島上籌碼；開局由桌長開始、空位補電腦
+                    mj_ensure_opts(t)
+                    mj_attach_look(t, cid, room=self, look=msg.get("look"))
+                    if mj_host_idx(t) < 0:
+                        pass
+                    else:
+                        t["g"]["host"] = mj_host_idx(t)
                 if game in SINGLE_AUTO_GAMES:
                     self.single_auto_start(t, cid)   # 單人機台入座就開局（2026-11-24 使用者定：不用再按「準備」）
                 c["table"], c["table_terr"] = tid, terr
@@ -9187,6 +9244,10 @@ class Room:
                             self.ma_init_chips(t, cid, msg.get("chips"))   # 小瑪莉：觀戰轉入座也要補上籌碼
                         elif t["game"] in CASINO_GAMES:
                             self.bj_after_seat(t, cid, msg.get("chips"))   # 21 點：觀戰轉入座
+                        elif t["game"] == "mahjong":
+                            self.ma_init_chips(t, cid, msg.get("chips"))
+                            mj_attach_look(t, cid, room=self, look=msg.get("look"))
+                            mj_ensure_opts(t)["host"] = mj_host_idx(t)
                         if t["game"] in SINGLE_AUTO_GAMES:
                             self.single_auto_start(t, cid)   # 單人機台入座就開局
                     elif a == "stand":
@@ -9216,6 +9277,17 @@ class Room:
                             return out, None, None
                     elif a in ("kt", "kr", "kb", "kx", "kk", "kp"):   # 列島建國：拿資源／保留／建造／交易／封鎖／跳過
                         if not kg_act(t, cid, msg, now_ms):
+                            return out, None, None
+                    elif t["game"] == "mahjong" and (a in MJ_MSGS or a == "timeout"):
+                        tick_ch = False
+                        if t["phase"] == "playing":
+                            tick_ch = mj_tick(t, now_ms, room=self, log_fn=tbl_log)
+                        changed, err = mj_act(t, cid, a, msg, now_ms, room=self, log_fn=tbl_log)
+                        self.mj_flush(t, out)
+                        if err:
+                            out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
+                            return out, None, None
+                        if not changed and not tick_ch:
                             return out, None, None
                     elif a == "timeout":   # UNO／Blokus：回合限時到了（伺服器核對時鐘）
                         if t["game"] == "purify":

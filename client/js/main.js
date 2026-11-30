@@ -1,5 +1,6 @@
 // DC島 — 遊戲本體（世界生成、移動、繪圖、戰鬥、動物、裝飾、造型、UI）。多人同步在 net.js，連線時以伺服器（Worker／dev_server）為準
 import { initPets, addPet, removePet, stepPets, petEntries, syncRemotePets, stepRemotePets, remotePetEntries, petList, petDef, petLeftMs, petIconStyle, petAtPoint, petPat } from './pets.js';   // 扭蛋寵物跟隨（2026-11-19）
+import { buildMahjong, mjStopTimers, mjBind } from './mahjong.js';   // 麻將桌（t26）
 const CELL = 32, COLS = 108, ROWS = 72;   // 島放大：鏡頭跟隨（2026-11-09 前七座島半徑 ×1.5：88×56 → 108×72，島心 (43.5,27.5) → (53.5,35.5)；舊家具座標不遷移）
 const ISLAND_AREA = 2.25;   // 前七座島的面積倍數（半徑 1.5 倍）：野生動物數量照這個放大，素材（點綴物）本來就是每格機率，自動跟著多
 const VIEW_W = 29 * 32, VIEW_H = 17 * 32;
@@ -5196,7 +5197,7 @@ function openTable(tb) {
   if (!gameDef(tb.game)) return;
   for (const k of Object.keys(keys)) keys[k] = false;   // 放開所有按住的鍵（畫面蓋住後收不到 keyup，不然回來還在跑）
   S.mouseHeld = false;
-  S.tableOpen = true; S.tableId = tb.id; S.tableView = null; S.gmStep = null; S.bk = null; S.tg = null; S.kg = null; S.gamePlayed = false; S.tableLocalLog = [];
+  S.tableOpen = true; S.tableId = tb.id; S.tableView = null; S.gmStep = null; S.bk = null; S.tg = null; S.kg = null; S.mj = null; S.gamePlayed = false; S.tableLocalLog = [];
   const inf = S.tblInfo?.[tb.id];
   S.tableCab = tb.cab ?? -1; S.ar = null; S.arOpp = {}; S.plSpec = {};   // 俄羅斯方塊：4 台共用一張桌，坐哪一台由 cab 決定
   if (tb.cab != null ? !inf?.cabs?.[tb.cab] : (!inf || (!inf.play && inf.n < inf.max))) S.tableChoice = true;   // 還有位子（街機：這台空著）：先讓玩家選「入座」或「觀戰」（沒滿人也可以選觀戰）
@@ -5205,7 +5206,7 @@ function openTable(tb) {
 }
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
@@ -5406,6 +5407,45 @@ function cardEl(c) {   // 牌面：c＝'S7'／'H13'／'JK'；null＝牌背
   e.textContent = SUIT_SYM[c[0]] + ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' }[r] || r);
   return e;
 }
+mjBind({   // 麻將模組掛鉤（畫面在 mahjong.js；S／重建／離桌在這裡）
+  tbl: m => S.net?.tbl?.(m),
+  rebuild: () => buildTable(),
+  leave: () => leaveTable(),
+  rules: () => rulesToggle('rules'),
+  toast,
+  logLines: tableLogLines,
+  getUI: () => (S.mj ||= { sel: null, selKey: null, riichi: false, listen: false, menu: false, autoPass: false, autoTsumogiri: false }),
+  getView: () => S.tableView,
+  getChips: () => S.chips,
+  getLook: () => myLook(),
+  sfxEnabled: () => S.profile.sfx !== false,
+  setChips: n => {
+    const nv = Math.floor(n);
+    if (nv === S.chips) return;
+    S.chips = nv; chipsSave();
+    if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel();
+  },
+  // 明星三缺一頭像：用島上角色／NPC look 畫正面待機幀（裁上頭與肩）
+  paintLook: (host, look, opts = {}) => {
+    const L = look || (opts.you ? myLook() : null);
+    if (!L || !S.avatar?.frames) return;
+    const fi = (S.avatar.frames.states?.down_idle || [0])[0];
+    const src = charSprite(L, fi);
+    if (!src) return;
+    const size = 96;
+    const out = document.createElement('canvas');
+    out.width = size; out.height = size;
+    const g = out.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    const sw = src.width, sh = Math.floor(src.height * 0.58);
+    const sc = size / Math.max(sw, sh);
+    const dw = Math.floor(sw * sc), dh = Math.floor(sh * sc);
+    g.drawImage(src, 0, 0, sw, sh, Math.floor((size - dw) / 2), Math.floor((size - dh) / 2) + 6, dw, dh);
+    out.className = 'mj-av-canvas';
+    out.style.width = '100%'; out.style.height = '100%';
+    host.appendChild(out);
+  },
+});
 function buildTable() {
   const box = $('tableBody'), keep = typingKeepWrap();
   if (keep) { for (const c of [...box.children]) if (c !== keep) c.remove(); } else box.innerHTML = '';   // 中文打字比賽中：留著輸入框那一塊，其餘照常重畫
@@ -5429,7 +5469,7 @@ function buildTable() {
     const bs = mk('div', 'table-btns');
     for (const [label, role] of [['入座', 'seat'], ['觀戰', 'spec']]) {
       const b = mk('button', 'ff-btn', label);
-      b.onclick = () => { S.tableChoice = false; S.net?.tbl?.({ a: 'join', id: S.tableId, role, cab: S.tableCab, chips: S.chips }); buildTable(); };   // 小瑪莉：訪客把本機籌碼帶上機台（登入者伺服器不理這個欄位）
+      b.onclick = () => { S.tableChoice = false; S.net?.tbl?.({ a: 'join', id: S.tableId, role, cab: S.tableCab, chips: S.chips, look: myLook() }); buildTable(); };   // 小瑪莉：訪客把本機籌碼帶上機台；麻將帶 look 給座位頭像
       bs.appendChild(b);
     }
     const lv = mk('button', 'ff-btn small', '離開（Esc）'); lv.onclick = () => leaveTable(); bs.appendChild(lv);
@@ -5441,6 +5481,7 @@ function buildTable() {
   if (tb?.game === 'gomoku') { buildGomoku(box, v, mk); return; }   // 五子棋有自己的畫面（棋盤）
   if (tb?.game === 'purify') { buildPurify(box, v, mk, gd); return; }   // 淨土守護戰有自己的畫面（5×5 的島、手牌、行動）
   if (tb?.game === 'bigtwo') { buildBigTwo(box, v, mk, gd); return; }   // 大老二有自己的畫面（桌面最後一手＋手牌選牌）
+  if (tb?.game === 'mahjong') { buildMahjong(box, v, mk, gd); return; }   // 麻將有自己的畫面（大廳設定＋明星三缺一風桌面）
   if (tb?.game === 'kingdom') { buildKingdom(box, v, mk, gd); return; }   // 列島建國有自己的畫面（市場、事件、目標、各人的王國）
   if (tb?.game === 'trigon') { buildTrigon(box, v, mk, gd); return; }   // Blokus Trigon有自己的畫面（三角格棋盤＋方塊托盤）
   if (tb?.game === 'blokus') { buildBlokus(box, v, mk, gd); return; }   // Blokus有自己的畫面（棋盤＋方塊托盤）

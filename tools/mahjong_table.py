@@ -1,0 +1,619 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""和平島麻將桌 — 把 MahjongMatch 接到牌桌協定（dev_server 用）。
+
+Worker 版對應 worker/src/mahjong.js＋index.js 的 mj* 函式；改規則兩邊一起改。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import time
+from copy import deepcopy
+
+from mahjong_core import (
+    JP_HOST_SCORING_DOC,
+    MJ_ACTION_MS,
+    MJ_BOT_MS,
+    MJ_TURN_MS,
+    MahjongMatch,
+    TILE_NAMES,
+    WINDS,
+    majority_yes,
+)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+NPCS_PATH = os.path.join(HERE, "..", "client", "assets", "npcs", "npcs.json")
+
+# 開桌預設
+MJ_DEFAULT_BASE = 500
+MJ_DEFAULT_UNIT = 100
+MJ_DEFAULT_MODE = "tw16"
+MJ_BOT_CHIPS = 25000
+MJ_HOST_MODES = ("tw16", "jp13")
+
+# 電腦座位用的 NPC 造型池（和平島幾乎沒 NPC，借各島）
+_NPC_POOL = None
+
+
+def mj_npc_pool():
+    global _NPC_POOL
+    if _NPC_POOL is not None:
+        return _NPC_POOL
+    pool = []
+    try:
+        with open(NPCS_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+        for terr, npcs in (data.get("terrains") or {}).items():
+            for n in npcs:
+                if n.get("guide"):
+                    continue
+                pool.append({"name": n["name"], "look": n.get("look"), "terr": terr})
+    except Exception:
+        pool = []
+    if not pool:
+        pool = [
+            {"name": "阿福", "look": {"race": "human2", "skin": "light"}},
+            {"name": "小跳", "look": {"race": "dwarf2", "skin": "light"}},
+            {"name": "海風", "look": {"race": "human2", "skin": "tan"}},
+            {"name": "夜貓", "look": {"race": "cat2", "skin": "light"}},
+            {"name": "鐵匠", "look": {"race": "giant2", "skin": "tan"}},
+            {"name": "採菇人", "look": {"race": "dwarf2", "skin": "light"}},
+        ]
+    _NPC_POOL = pool
+    return pool
+
+
+def mj_pick_bots(n, used_names=None):
+    used = set(used_names or [])
+    pool = [p for p in mj_npc_pool() if p["name"] not in used]
+    random.shuffle(pool)
+    out = []
+    for i in range(n):
+        if i < len(pool):
+            p = pool[i]
+            out.append({"name": f"電腦・{p['name']}", "look": p.get("look"), "bot": True, "chips": MJ_BOT_CHIPS})
+        else:
+            out.append({"name": f"電腦・{WINDS[i]}", "look": None, "bot": True, "chips": MJ_BOT_CHIPS})
+    return out
+
+
+def mj_ensure_opts(t):
+    g = t.get("g")
+    if not isinstance(g, dict):
+        g = {}
+        t["g"] = g
+    g.setdefault("mode", MJ_DEFAULT_MODE)
+    g.setdefault("base", MJ_DEFAULT_BASE)
+    g.setdefault("unit", MJ_DEFAULT_UNIT)
+    g.setdefault("host", 0)  # 桌長座位（入座順序第一位真人）
+    g.setdefault("vote", None)
+    g.setdefault("match", None)  # MahjongMatch.to_state()
+    return g
+
+
+def mj_match(t):
+    g = mj_ensure_opts(t)
+    st = g.get("match")
+    if not st:
+        return None
+    return MahjongMatch.from_state(st)
+
+
+def mj_save(t, m: MahjongMatch):
+    g = mj_ensure_opts(t)
+    g["match"] = m.to_state()
+    g["mode"], g["base"], g["unit"] = m.mode, m.base, m.unit
+
+
+def mj_host_idx(t):
+    """第一位非 bot 座位＝桌長；若全是 bot 回 -1。"""
+    for i, s in enumerate(t["seats"]):
+        if not s.get("bot"):
+            return i
+    return -1
+
+
+def mj_attach_look(t, cid, room=None, look=None):
+    """把玩家島上造型寫進座位（開局／畫面用）。優先用訊息帶的 look，否則從連線 state.look 取。"""
+    role, i = _find(t, cid)
+    if role != "seat":
+        return
+    L = look if isinstance(look, dict) else None
+    if L is None and room is not None:
+        clients = getattr(room, "clients", None)
+        if isinstance(clients, dict):
+            c = clients.get(cid) or {}
+            st = c.get("state") if isinstance(c, dict) else None
+            if isinstance(st, dict) and isinstance(st.get("look"), dict):
+                L = st["look"]
+    if L is not None:
+        t["seats"][i]["look"] = L
+
+
+def mj_set_opts(t, cid, msg):
+    """桌長設 13/16、底、一台。"""
+    role, i = _find(t, cid)
+    if role != "seat" or t["phase"] != "lobby":
+        return False
+    if i != mj_host_idx(t) and i != 0:
+        return False
+    g = mj_ensure_opts(t)
+    mode = msg.get("mode")
+    if mode in MJ_HOST_MODES:
+        g["mode"] = mode
+    if isinstance(msg.get("base"), int) and 1 <= msg["base"] <= 100000:
+        g["base"] = msg["base"]
+    if isinstance(msg.get("unit"), int) and 1 <= msg["unit"] <= 100000:
+        g["unit"] = msg["unit"]
+    return True
+
+
+def mj_start(t, room=None, log_fn=None):
+    """桌長開局：空位補電腦，檢查真人籌碼 > 0，發第一圈。"""
+    if t["phase"] != "lobby" or not t["seats"]:
+        return False, "目前無法開局"
+    host = mj_host_idx(t)
+    if host < 0:
+        return False, "桌內沒有真人玩家"
+    for s in t["seats"]:
+        if not s.get("bot") and int(s.get("chips") or 0) <= 0:
+            return False, f"{s.get('name') or '玩家'} 籌碼不足，無法開局"
+    g = mj_ensure_opts(t)
+    # 補滿 4 人
+    need = 4 - len(t["seats"])
+    if need > 0:
+        bots = mj_pick_bots(need, [s["name"] for s in t["seats"]])
+        for b in bots:
+            t["seats"].append({
+                "cid": None, "name": b["name"], "uid": None, "rk": None,
+                "ready": True, "hand": [], "out": False, "bot": True,
+                "look": b.get("look"), "chips": MJ_BOT_CHIPS,
+            })
+            if log_fn:
+                log_fn(t, f"{b['name']} 入座（電腦）")
+    while len(t["seats"]) > 4:
+        t["seats"].pop()
+
+    players = []
+    for s in t["seats"]:
+        chips = int(s.get("chips") or 0)
+        if s.get("bot"):
+            chips = MJ_BOT_CHIPS
+            s["chips"] = chips
+        players.append({
+            "name": s["name"], "bot": bool(s.get("bot")), "look": s.get("look"),
+            "cid": s.get("cid"), "uid": s.get("uid"), "chips": max(0, chips),
+        })
+
+    m = MahjongMatch.new_match(g["mode"], g["base"], g["unit"], players)
+    m.start_hand()
+    t["phase"] = "playing"
+    t["result"] = None
+    t["turn"] = m.turn
+    g["host"] = host
+    g["vote"] = None
+    g["mj_credits"] = []
+    mj_save(t, m)
+    mode_name = "16張台麻" if m.mode == "tw16" else "13張日麻"
+    if log_fn:
+        log_fn(t, f"開局！{mode_name}、底 {m.base}、一台 {m.unit}")
+    if room and hasattr(room, "log"):
+        room.log("game", "start", {"table": t["id"], "game": "mahjong", "mode": m.mode, "base": m.base, "unit": m.unit,
+                                   "players": [s["name"] for s in t["seats"]]})
+    return True, None
+
+
+def mj_sync_seats_from_match(t, m: MahjongMatch):
+    """把手牌張數／籌碼從 match 同步回 table seats（相容 tbl_view）。"""
+    for i, s in enumerate(t["seats"]):
+        if i >= len(m.seats):
+            break
+        ms = m.seats[i]
+        s["hand"] = list(ms["hand"]) if not ms.get("bot") else []
+        s["_mj_hand"] = list(ms["hand"])
+        s["chips"] = ms["chips"]
+        s["bot"] = bool(ms.get("bot"))
+        s["name"] = ms["name"]
+        if ms.get("look") is not None:
+            s["look"] = ms["look"]
+        s["out"] = False
+    t["turn"] = m.turn
+
+
+def mj_after(t, m, room=None, log_fn=None):
+    mj_save(t, m)
+    mj_sync_seats_from_match(t, m)
+    if m.phase in ("settle", "over") and m.hand_result and not m.hand_result.get("_settled"):
+        mj_on_hand_end(t, m, room=room, log_fn=log_fn)
+
+
+def mj_on_hand_end(t, m, room=None, log_fn=None):
+    """一局結束：寫 log、將登入者籌碼變動放進 mj_credits（由伺服器原子結算）、破產結束或停留 settle 展示。"""
+    g = mj_ensure_opts(t)
+    hr = m.hand_result or {}
+    hr["_settled"] = True
+    pay = hr.get("pay") or {}
+    credits = g.setdefault("mj_credits", [])
+    for i, s in enumerate(t["seats"]):
+        if i < len(m.seats):
+            s["chips"] = m.seats[i]["chips"]
+            delta = int(pay.get(i, pay.get(str(i), 0)) or 0)
+            if not s.get("bot") and s.get("uid") and delta != 0:
+                credits.append({
+                    "seat": i,
+                    "uid": s["uid"],
+                    "cid": s.get("cid"),
+                    "name": s.get("name"),
+                    "delta": delta,
+                })
+    if room and hasattr(room, "log"):
+        room.log("mahjong", "settle", {
+            "table": t["id"], "mode": m.mode,
+            "result": {k: hr.get(k) for k in ("type", "winner", "loser", "tsumo", "tai", "han", "fu", "fans", "yaku", "pay", "match_over", "tenpai") if k in hr or hr.get(k) is not None},
+            "chips": {i: m.seats[i]["chips"] for i in range(4)},
+        })
+    if log_fn:
+        if hr.get("type") == "draw":
+            log_fn(t, "流局")
+        else:
+            w = hr.get("winner")
+            wname = m.seats[w]["name"] if isinstance(w, int) and 0 <= w < 4 else "玩家"
+            if hr.get("tsumo"):
+                log_fn(t, f"{wname} 自摸！（{hr.get('tai', 0)} 台）")
+            else:
+                l = hr.get("loser")
+                lname = m.seats[l]["name"] if isinstance(l, int) and 0 <= l < 4 else ""
+                log_fn(t, f"{wname} 榮和 {lname}！（{hr.get('tai', 0)} 台）")
+
+    if m.match_over or m.phase == "over" or any(m.seats[i]["chips"] <= 0 for i in range(4)):
+        mj_end_match(t, m, reason="bankrupt" if any(m.seats[i]["chips"] <= 0 for i in range(4)) else "over", room=room, log_fn=log_fn)
+        return
+
+    # 停在 settle 展示結算（等待所有真人按「下一局」或倒數結束後由 mj_tick 開下一局）
+    mj_save(t, m)
+    mj_sync_seats_from_match(t, m)
+
+
+def mj_end_match(t, m, reason="over", room=None, log_fn=None):
+    """整場結束：清掉 bot 座位、回大廳。"""
+    chips = [{"name": m.seats[i]["name"], "chips": m.seats[i]["chips"], "bot": m.seats[i]["bot"]} for i in range(4)]
+    t["result"] = {
+        "text": "有人籌碼歸零，對局結束" if reason == "bankrupt" else ("投票提前結束" if reason == "vote" else "對局結束"),
+        "reason": reason,
+        "players": chips,
+        "mj": m.hand_result,
+    }
+    humans = [s for s in t["seats"] if not s.get("bot")]
+    for s in humans:
+        s["ready"] = False
+        s["hand"] = []
+        s["out"] = False
+    t["seats"] = humans
+    t["phase"] = "lobby"
+    t["turn"] = -1
+    g = mj_ensure_opts(t)
+    g["match"] = None
+    g["vote"] = None
+    g["host"] = mj_host_idx(t) if humans else 0
+    if log_fn:
+        log_fn(t, t["result"]["text"])
+    if room and hasattr(room, "log"):
+        room.log("game", "settle", {"table": t["id"], "game": "mahjong", "reason": reason, "players": chips})
+
+
+def mj_leave_replace(t, seat_i, room=None, log_fn=None):
+    """中途離開：該位改電腦；若是桌長則下一位真人接手；沒有真人則關桌。"""
+    m = mj_match(t)
+    if not m or t["phase"] != "playing":
+        return "pop"
+    s = t["seats"][seat_i]
+    was_host = seat_i == mj_ensure_opts(t).get("host", 0) or seat_i == mj_host_idx(t)
+    bots = mj_pick_bots(1, [x["name"] for x in t["seats"]])
+    profile = bots[0]
+    profile["cid"] = None
+    m.replace_with_bot(seat_i, profile)
+    s["bot"] = True
+    s["cid"] = None
+    s["uid"] = None
+    s["rk"] = None
+    s["name"] = profile["name"]
+    s["look"] = profile.get("look")
+    if log_fn:
+        log_fn(t, f"{s['name']} 接手（原玩家離開）")
+    if room and hasattr(room, "log"):
+        room.log("mahjong", "bot_replace", {"table": t["id"], "seat": seat_i, "name": s["name"]})
+
+    humans = [i for i, x in enumerate(m.seats) if not x.get("bot")]
+    if not humans:
+        mj_end_match(t, m, reason="no_human", room=room, log_fn=log_fn)
+        t["seats"] = []
+        return "close"
+    if was_host:
+        new_host = humans[0]
+        mj_ensure_opts(t)["host"] = new_host
+        if log_fn:
+            log_fn(t, f"{t['seats'][new_host]['name']} 成為桌長")
+    mj_save(t, m)
+    mj_sync_seats_from_match(t, m)
+    return "bot"
+
+
+def mj_vote_start(t, cid, room=None, log_fn=None):
+    m = mj_match(t)
+    if not m or t["phase"] != "playing":
+        return False
+    host = mj_ensure_opts(t).get("host", mj_host_idx(t))
+    role, i = _find(t, cid)
+    if role != "seat" or i != host:
+        return False
+    humans = [k for k, s in enumerate(m.seats) if not s.get("bot")]
+    vote = {"by": i, "yes": [i], "no": [], "need": humans, "deadline": int(time.time() * 1000) + 30000}
+    m.vote = vote
+    mj_ensure_opts(t)["vote"] = vote
+    # 只有一人（對電腦）：自動通過
+    if len(humans) <= 1:
+        mj_end_match(t, m, reason="vote", room=room, log_fn=log_fn)
+        return True
+    mj_save(t, m)
+    if log_fn:
+        log_fn(t, f"{m.seats[i]['name']} 發起提前結束投票")
+    return True
+
+
+def mj_vote(t, cid, yes, room=None, log_fn=None):
+    m = mj_match(t)
+    if not m or not m.vote:
+        return False
+    role, i = _find(t, cid)
+    if role != "seat" or m.seats[i].get("bot"):
+        return False
+    vote = m.vote
+    if i in vote.get("yes", []) or i in vote.get("no", []):
+        return False
+    (vote.setdefault("yes", []) if yes else vote.setdefault("no", [])).append(i)
+    humans = [k for k, s in enumerate(m.seats) if not s.get("bot")]
+    if majority_yes(len(vote["yes"]), len(humans)):
+        if room and hasattr(room, "log"):
+            room.log("mahjong", "vote", {"table": t["id"], "yes": vote["yes"], "result": "end"})
+        mj_end_match(t, m, reason="vote", room=room, log_fn=log_fn)
+        return True
+    if len(vote["yes"]) + len(vote["no"]) >= len(humans):
+        m.vote = None
+        mj_ensure_opts(t)["vote"] = None
+        if log_fn:
+            log_fn(t, "提前結束投票未通過")
+    mj_save(t, m)
+    return True
+
+
+def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
+    """處理麻將相關 tbl 動作。回傳 (changed, err)。"""
+    mj_ensure_opts(t)
+
+    if a == "mjopt":
+        return mj_set_opts(t, cid, msg), None
+    if a == "mjstart":
+        role, i = _find(t, cid)
+        if role != "seat" or t["phase"] != "lobby":
+            return False, None
+        if i != mj_host_idx(t):
+            return False, "只有桌長可以開局"
+        ok, err = mj_start(t, room=room, log_fn=log_fn)
+        return ok, err
+
+    m = mj_match(t)
+    if a == "mjvote":
+        return mj_vote_start(t, cid, room=room, log_fn=log_fn), None
+    if a == "mjyes":
+        return mj_vote(t, cid, True, room=room, log_fn=log_fn), None
+    if a == "mjno":
+        return mj_vote(t, cid, False, room=room, log_fn=log_fn), None
+
+    if not m or t["phase"] != "playing":
+        return False, None
+
+    role, i = _find(t, cid)
+    if role != "seat":
+        return False, None
+    if m.seats[i].get("bot"):
+        return False, None
+
+    # 先跑 bot／逾時
+    mj_tick(t, now_ms, room=room, log_fn=log_fn)
+    m = mj_match(t)
+    if not m or t["phase"] != "playing":
+        return True, None
+
+    if a == "mjnext":
+        if m.phase != "settle" or m.match_over:
+            return False, None
+        if i not in m.settle_ready:
+            m.settle_ready.append(i)
+        humans = [k for k, s in enumerate(m.seats) if not s.get("bot")]
+        if all(h in m.settle_ready for h in humans):
+            m.start_hand()
+            if log_fn:
+                log_fn(t, "下一局開始")
+        mj_save(t, m)
+        mj_sync_seats_from_match(t, m)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "mjdisc":
+        tile = msg.get("tile")
+        riichi = bool(msg.get("riichi"))
+        listen = bool(msg.get("listen"))
+        if m.phase != "discard" or m.turn != i:
+            return False, "還沒輪到你打牌"
+        r = m.discard(i, tile, riichi=riichi, listen=listen)
+        if not r.get("ok"):
+            return False, r.get("error") or "無法打牌"
+        if not r.get("claims_open"):
+            if m.phase == "draw":
+                m.draw(m.turn)
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "mjclaim":
+        action = msg.get("act") or msg.get("action")
+        tiles = msg.get("tiles")
+        if action not in ("hu", "pong", "kong", "chow", "pass"):
+            return False, None
+        r = m.claim(i, action, tiles)
+        if not r.get("ok"):
+            return False, r.get("error")
+        if r.get("result") in ("pass", "chow", "pong", "kong", "hu"):
+            if m.phase == "draw":
+                m.draw(m.turn)
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "mjhu":
+        if m.phase != "discard" or m.turn != i:
+            return False, "無法自摸"
+        r = m.tsumo_hu(i)
+        if not r.get("ok"):
+            return False, r.get("error") or "無法自摸"
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "mjkong":
+        tile = msg.get("tile")
+        kind = msg.get("kind") or "ankong"
+        if m.phase != "discard" or m.turn != i:
+            return False, None
+        r = m.ankong(i, tile) if kind == "ankong" else m.kakang(i, tile)
+        if not r.get("ok"):
+            return False, r.get("error")
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "timeout":
+        r = m.timeout(now_ms) or m.tick_bot(now_ms)
+        if not r:
+            return False, None
+        if m.phase == "draw":
+            m.draw(m.turn)
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    return False, None
+
+
+def mj_tick(t, now_ms, room=None, log_fn=None):
+    """推進 bot、宣告逾時、結算展示倒數與投票逾時。"""
+    m = mj_match(t)
+    if not m or t["phase"] != "playing":
+        return False
+    prev_bot = dict(m._bot_act_at)
+    changed = False
+
+    # 投票逾時自動取消
+    if m.vote and m.vote.get("deadline") and now_ms >= m.vote["deadline"]:
+        m.vote = None
+        mj_ensure_opts(t)["vote"] = None
+        if log_fn:
+            log_fn(t, "提前結束投票逾時取消")
+        changed = True
+
+    # 結算展示倒數結束 → 自動開下一局
+    if m.phase == "settle" and not m.match_over and m.settle_deadline and now_ms >= m.settle_deadline:
+        m.start_hand()
+        if log_fn:
+            log_fn(t, "下一局開始")
+        changed = True
+
+    for _ in range(12):
+        r = m.tick_bot(now_ms)
+        if not r:
+            break
+        changed = True
+        if m.phase == "draw":
+            m.draw(m.turn)
+        if m.phase in ("settle", "over"):
+            break
+    if changed:
+        mj_after(t, m, room=room, log_fn=log_fn)
+        return True
+    if dict(m._bot_act_at) != prev_bot:
+        mj_save(t, m)
+    return False
+
+
+def mj_view(t, cid, v):
+    """附加 v['mj'] 公開畫面。"""
+    g = mj_ensure_opts(t)
+    role, i = _find(t, cid)
+    host_idx = mj_host_idx(t) if t["phase"] == "lobby" else g.get("host", 0)
+    v["mj"] = {
+        "mode": g.get("mode"),
+        "base": g.get("base"),
+        "unit": g.get("unit"),
+        "host": host_idx if host_idx >= 0 else 0,
+        "names": TILE_NAMES,
+        "winds": WINDS,
+        "doc": JP_HOST_SCORING_DOC if g.get("mode") == "jp13" else None,
+        "scoringDoc": JP_HOST_SCORING_DOC,
+        "sn": int(time.time() * 1000),
+    }
+    m = mj_match(t)
+    if not m:
+        for k, s in enumerate(t["seats"]):
+            v["seats"][k]["bot"] = bool(s.get("bot"))
+            v["seats"][k]["chips"] = s.get("chips")
+            v["seats"][k]["look"] = s.get("look")
+        v["canStart"] = role == "seat" and i == mj_host_idx(t) and len(t["seats"]) >= 1
+        return
+    viewer = i if role == "seat" else -1
+    pv = m.public_view(viewer if viewer >= 0 else 0)
+    if viewer < 0:
+        for s in pv["seats"]:
+            s.pop("hand", None)
+            s.pop("drawn", None)
+            s.pop("furiten", None)
+        pv["can_tsumo"] = False
+        pv["can_ankong"] = []
+        pv["can_kakang"] = []
+        pv["riichi_discards"] = []
+        pv["listen_discards"] = []
+        pv["discard_waits"] = {}
+        pv["discard_wait_no_yaku"] = {}
+        pv["waits"] = []
+        pv["wait_no_yaku"] = []
+    v["mj"].update(pv)
+    v["mj"]["host"] = g.get("host", 0)
+    for k, s in enumerate(t["seats"]):
+        if k < len(v["seats"]):
+            v["seats"][k]["bot"] = bool(m.seats[k].get("bot"))
+            v["seats"][k]["chips"] = m.seats[k]["chips"]
+            v["seats"][k]["look"] = m.seats[k].get("look")
+            v["seats"][k]["n"] = len(m.seats[k]["hand"])
+            v["seats"][k]["riichi"] = m.seats[k].get("riichi")
+            v["seats"][k]["listen"] = m.seats[k].get("listen")
+    if role == "seat" and viewer >= 0:
+        v["hand"] = list(m.seats[viewer]["hand"])
+    v["turn"] = m.turn
+    v["phase"] = "playing" if t["phase"] == "playing" else t["phase"]
+    bot_turn = m.phase == "discard" and bool(m.seats[m.turn].get("bot"))
+    v["mj"]["poll"] = m.phase in ("claim", "draw", "settle") or bot_turn or bool(m.vote)
+
+
+def _find(t, cid):
+    for i, s in enumerate(t["seats"]):
+        if s.get("cid") == cid:
+            return "seat", i
+    for i, s in enumerate(t["specs"]):
+        if s.get("cid") == cid:
+            return "spec", i
+    return None, -1
+
+
+MJ_MSGS = {"mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjvote", "mjyes", "mjno", "mjnext"}

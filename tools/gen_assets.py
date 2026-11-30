@@ -1938,6 +1938,7 @@ TABLES_BY_TERRAIN = {
               dict(id="t16", game="hockey", cell=[54, 21], w=4, h=2.5),
               dict(id="t9", game="zhtyping", cell=tbl_cell(4, 0), w=3, h=2),   # (4,0) 中文打字競賽（2026-11-11，使用者要求；原本在第 3 欄）
               dict(id="t7", game="typing", cell=tbl_cell(4, 1), w=3, h=2),     # (4,1) 英文打字競賽（2026-11-10，使用者要求）
+              dict(id="t26", game="mahjong", cell=tbl_cell(4, 2), w=3, h=2),  # (4,2) 麻將（2026-11-30，使用者要求：1～4 人、缺人補電腦、16張台麻／13張日麻）
               # 俄羅斯方塊（2026-11-13，使用者要求）：場地上方一排 4 台，造型一樣、配色不同，間距約一個人（1 格）。
               # 4 台共用同一張邏輯桌 t13（伺服器的 TABLE_DEFS 只有 t13），cab＝第幾台（0～3），img＝這台的圖（配色）
               *[dict(id="t13", game="arcade", cab=k, img=f"arcade_{k}.png", cell=[48 + k * 3, 14.5], w=2, h=3) for k in range(4)],
@@ -2425,6 +2426,28 @@ def table_pinball():
     for y in (34, 37, 40):
         cv.hline(18, 25, y, dark)                                         # 下半身的散熱孔
     cv.hline(7, 29, 46, dark); cv.hline(7, 29, 47, dark)
+    cv.outline()
+    return cv
+
+def table_mahjong():
+    """麻將桌（48×32，畫 scale 2＝3×2 格）：深綠絨布方桌、金邊、中央幾張牌與籌碼。"""
+    cv = Canvas(48, 32)
+    wood, felt = hx("#4a3020"), hx("#1a5a38")
+    cv.rect(0, 4, 47, 27, wood); cv.rect(0, 4, 47, 5, shade(wood, 1.3))
+    cv.rect(3, 7, 44, 24, felt); cv.rect(3, 7, 44, 8, shade(felt, .8))
+    gold = hx("#d8b050")
+    cv.rect(5, 9, 42, 22, shade(felt, 1.15))
+    cv.hline(6, 41, 9, gold); cv.hline(6, 41, 22, gold)
+    cv.vline(6, 9, 22, gold); cv.vline(41, 9, 22, gold)
+    # 中央三張牌（萬筒索示意）
+    for x, col in ((16, "#1e1e24"), (22, "#d83a3a"), (28, "#2a8a4a")):
+        cv.rect(x, 12, x + 5, 19, hx("#f6f2e6"))
+        cv.rect(x, 12, x + 5, 12, hx("#1a1612")); cv.rect(x, 19, x + 5, 19, hx("#1a1612"))
+        cv.vline(x, 12, 19, hx("#1a1612")); cv.vline(x + 5, 12, 19, hx("#1a1612"))
+        cv.rect(x + 2, 14, x + 3, 17, hx(col))
+    for x, y, c in ((34, 14, "#d83a3a"), (37, 15, "#2f66d8"), (35, 17, "#1e1e24")):
+        cv.ellipse(x + 2, y + 2, 2.5, 1.8, hx(c))
+    cv.rect(2, 26, 5, 31, shade(wood, .75)); cv.rect(42, 26, 45, 31, shade(wood, .75))
     cv.outline()
     return cv
 
@@ -4783,6 +4806,7 @@ def main():
     save(table_pinball(), "table_pinball.png", "games")
     save(table_mary(), "table_mary.png", "games")
     save(table_blackjack(), "table_blackjack.png", "games")
+    save(table_mahjong(), "table_mahjong.png", "games")
     save(table_slots(), "table_slots.png", "games")
     save(table_roulette(), "table_roulette.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
