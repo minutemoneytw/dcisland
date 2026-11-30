@@ -3193,9 +3193,36 @@ function weaponImgFor(wid, wlook, raceId) {
   if (lpcWeaponFor(wid, wlook, raceId) && !lpcWeaponFor(wid, wlook, raceId).lpc.fishOnly) return null;   // LPC 武器畫在人物圖層裡（charSprite），不另外畫小圖（釣竿例外：沒在釣魚時背小圖）
   if (wlook && wlook !== wid) {
     const ws = S.avatar.weapons, g = ws.find(w => w.id === wlook), base = ws.find(w => w.id === wid);
-    if (g?.glam && base && g.type === base.type && S.weaponImgs[wlook]) return S.weaponImgs[wlook];
+    if (g?.glam && base && g.type === base.type && S.weaponImgs[wlook]) return pulseOf(S.weaponImgs[wlook]);
   }
-  return S.weaponImgs[wid];
+  return pulseOf(S.weaponImgs[wid]);
+}
+// 會忽明忽暗的武器（avatar.json 的 pulse，例如螢火蟲釣竿）：載入時預先做好幾張光暈亮度不同的圖（pulseFrames），畫的時候依時間挑一張
+const PULSE_N = 8;
+function pulseOf(im) { return im?.pulseFrames ? im.pulseFrames[Math.floor((.5 + .5 * Math.sin(S.t * 3.4 + (im.pulsePh || 0))) ** 1.5 * (PULSE_N - 1) + .5)] : im; }
+function makePulseFrames(im) {   // 半透明的像素（光暈）乘上亮度倍率；實心像素不動
+  const mk = src => {
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    return { c, g, d, base: new Uint8ClampedArray(d.data) };
+  };
+  const bodies = [im, im.sideImg, im.carryImg, im.rearImg].map(x => x && mk(x));
+  const frames = [];
+  for (let i = 0; i < PULSE_N; i++) {
+    const k = .08 + 1.5 * i / (PULSE_N - 1);   // 最暗只剩一點點、最亮比原本再亮一些
+    const out = bodies.map(b => {
+      if (!b) return null;
+      for (let j = 3; j < b.base.length; j += 4) b.d.data[j] = b.base[j] < 255 ? Math.min(255, Math.round(b.base[j] * k)) : 255;
+      b.g.putImageData(b.d, 0, 0);
+      const c2 = document.createElement('canvas'); c2.width = b.c.width; c2.height = b.c.height; c2.getContext('2d').drawImage(b.c, 0, 0);
+      return c2;
+    });
+    const f = out[0]; f.wscale = im.wscale; f.carry = im.carry; f.hiltUp = im.hiltUp;
+    for (const [n, o, src] of [['sideImg', out[1], im.sideImg], ['carryImg', out[2], im.carryImg], ['rearImg', out[3], im.rearImg]]) if (o) { o.wscale = src.wscale; f[n] = o; }
+    frames.push(f);
+  }
+  im.pulseFrames = frames;
 }
 
 // ---- M2：遠端玩家（位置用內插，避免網路抖動造成瞬移）----
@@ -14998,6 +15025,7 @@ async function boot() {
       if (im && w.rearSprite) { const ri = await optImg(`assets/avatar/${w.rearSprite}`); if (ri) { ri.wscale = w.scale || (S.avatar.frames.scale || 2); im.rearImg = ri; } }   // 背面版（背對時畫這張：劍／短刀只剩劍柄／刀尖）
       if (im && w.sideSprite) { const si = await optImg(`assets/avatar/${w.sideSprite}`); if (si) { si.wscale = w.scale || (S.avatar.frames.scale || 2); im.sideImg = si; } }   // 側面版（掛著、朝左右走時畫這張）   // 掛著時畫另一張圖（例如劍鞘裡的劍）；沒有就用手上那張
       if (im) im.wscale = w.scale || (S.avatar.frames.scale || 2);   // 畫幾倍：新 64px 模組預設與人物同倍率（1），舊 placeholder 標 scale: 2
+      if (im && w.pulse) makePulseFrames(im);
       S.weaponImgs[w.id] = im;
     }),
     ...Object.values(S.fishDB.terrains).flat().map(async f => S.fishImgs[f.id] = await optImg(`assets/fish/${f.sprite}`)),

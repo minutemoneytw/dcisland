@@ -10067,6 +10067,7 @@
    "name": "螢火蟲釣竿",
    "type": "rod",
    "glam": true,
+   "pulse": true,
    "sprite": "weapon_rod_firefly.png",
    "sideSprite": "weapon_rod_firefly_side.png",
    "carry": "back",

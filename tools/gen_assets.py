@@ -4987,7 +4987,7 @@ def main():
                  # 釣魚中改畫 LPC 釣竿（人物圖層，四方向）；沒在釣魚時照舊背著小圖。tips＝每格竿尖（釣線從這裡拉到浮標）
                  lpc=dict(fishOnly=True, over=dict(rod=dict(size=128, bg="char_weapon_rod_fish_bg.png", fg="char_weapon_rod_fish_fg.png")),
                           tips=rod_tips("external/img2pixel/lpc/weapon_rod_fish_bg.png", "external/img2pixel/lpc/weapon_rod_fish_fg.png"))),
-            *[dict(id=f"rod_{k}", name=n, type="rod", glam=True, sprite=f"weapon_rod_{k}.png", sideSprite=f"weapon_rod_{k}_side.png", carry="back",
+            *[dict(id=f"rod_{k}", name=n, type="rod", glam=True, **(dict(pulse=True) if k == "firefly" else {}), sprite=f"weapon_rod_{k}.png", sideSprite=f"weapon_rod_{k}_side.png", carry="back",
                    unlock=dict(type="titles", ids=[t]), hint=h) for k, n, t, h in ROD_GLAMS],
             # 武器外觀（glam）：只換樣子，玩法照職業武器；type 要和職業武器相同才能選
         ]),
