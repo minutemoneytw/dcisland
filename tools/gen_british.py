@@ -313,7 +313,7 @@ def fix_front_walk3_hand(img):
         def at(x, y):
             return img.px[row * 64 + y][col * 64 + x]
         def put(x, y, c):
-            img.px[row * 64 + y][col * 64 + x] = None if c is None else tuple(c) + (255,)
+            img.px[row * 64 + y][col * 64 + x] = None if c is None else tuple(c[:3])   # 像素是 (r,g,b)：多一個 255 會變成 4 個值，save_chibi_layer 再補一個 alpha 就整張錯位（2026-11-30 踩到：右側外套飛走）
         for y in range(38, 43):                                     # 清掉左手的碎手指（x 20～25）
             for x in range(20, 26):
                 c = at(x, y)
