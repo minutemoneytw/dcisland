@@ -1957,7 +1957,9 @@ TABLES_BY_TERRAIN = {
               # 星球合成（2026-11-20，使用者要求：做一款類似西瓜遊戲的；再要求「兩台單人機台＋邀請對戰」）：兩台機台共用邏輯桌 t24（同俄羅斯方塊 t13 的做法，cab＝第幾台），
               # 貼東牆、面向左，在 2048 下面隔 1 格，兩台之間也隔 1 格；單人模式分數進排行榜，邀請對戰＝先合成出黑洞或對手先死就贏
               dict(id="t24", game="planet", cab=0, img="table_planet.png", cell=[83, 38], w=2, h=3),
-              dict(id="t24", game="planet", cab=1, img="table_planet2.png", cell=[83, 42], w=2, h=3)],
+              dict(id="t24", game="planet", cab=1, img="table_planet2.png", cell=[83, 42], w=2, h=3),
+              # 人海衝鋒（2026-11-30，使用者要求：Count Master 類型的單人機台）：貼東牆、面向左，在星球合成下面隔 1 格；單人、分數進排行榜
+              dict(id="t25", game="crowd", cell=[83, 46], w=2, h=3)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -2676,6 +2678,43 @@ def table_g2048():
             x = 16 + k * 3; y = 12 + r * 4; cv.rect(x, y, x + 1, y + 2, hx("#" + col))
     for y in (34, 37, 40):
         cv.hline(18, 25, y, dark)                                                     # 下半身的散熱孔
+    cv.hline(7, 29, 46, dark); cv.hline(7, 29, 47, dark)
+    cv.outline()
+    return cv
+
+def table_crowd():
+    """人海衝鋒機台（32×48，畫 scale 2＝2×3 格）：**側面、面向左邊**的街機（靠東牆擺，放在星球合成底下）——青綠色機身，左上是往前伸的發光招牌，
+    下面一道往內斜的發光螢幕、往左突出的操作台（搖桿），側板上畫著一小段跑道：兩扇閘門（藍／紅）和一群小人。"""
+    cv = Canvas(32, 48)
+    c = hx("#2fa89a"); dark = shade(c, .6); lite = shade(c, 1.3)
+    def left(y):   # 每一列機身的左緣（側面輪廓）
+        if y <= 1: return 10
+        if y <= 8: return 7
+        if y <= 10: return 10
+        if y <= 22: return round(12 - (y - 11) * 3 / 11)
+        if y <= 27: return 3
+        if y <= 29: return 6
+        if y <= 45: return 9
+        return 7
+    for y in range(48):
+        cv.hline(left(y), 28 if y < 46 else 29, y, c)
+    cv.vline(28, 0, 45, dark); cv.vline(27, 0, 45, shade(c, .8))
+    cv.hline(10, 28, 0, lite)
+    for y in range(2, 9):
+        cv.set(7, y, hx("#e0fff4")); cv.set(8, y, hx("#a8f0d8"))
+    cv.hline(9, 26, 8, dark)
+    for y in range(11, 23):
+        x = left(y); cv.set(x, y, hx("#e0fff4")); cv.set(x + 1, y, hx("#70d0b8")); cv.set(x + 2, y, hx("#10282a"))
+    cv.hline(3, 12, 23, lite); cv.hline(3, 12, 27, dark); cv.vline(3, 23, 27, lite)
+    cv.vline(7, 20, 24, hx("#e8e8f0")); cv.rect(6, 19, 8, 20, hx("#e04848"))      # 搖桿（桿＋紅色球頭）
+    cv.rect(14, 10, 26, 28, hx("#182034")); cv.rect(15, 11, 25, 27, hx("#1c3a4a"))   # 側板上的圖：跑道（深藍綠底）
+    cv.rect(15, 11, 25, 12, hx("#e05a5a")); cv.rect(15, 13, 20, 14, hx("#3b78e8"))   # 上方：關底的紅色敵人條；兩扇閘門（左藍右紅）
+    cv.rect(21, 13, 25, 14, hx("#e05a5a"))
+    cv.hline(15, 25, 19, hx("#3b78e8")); cv.hline(15, 25, 20, hx("#3b78e8"))
+    for x, y in ((19, 23), (21, 23), (20, 24), (18, 25), (22, 25), (20, 26), (19, 25), (21, 25)):   # 下方：一群小人
+        cv.set(x, y, hx("#ffe08a"))
+    for y in (34, 37, 40):
+        cv.hline(18, 25, y, dark)
     cv.hline(7, 29, 46, dark); cv.hline(7, 29, 47, dark)
     cv.outline()
     return cv
@@ -4749,6 +4788,7 @@ def main():
     save(table_breakout(), "table_breakout.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
+    save(table_crowd(), "table_crowd.png", "games")
     save(table_planet(), "table_planet.png", "games")
     save(table_planet(True), "table_planet2.png", "games")
     print("== 合成素材圖示 ==")

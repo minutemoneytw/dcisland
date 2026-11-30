@@ -5205,14 +5205,14 @@ function openTable(tb) {
 }
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
 // 使用者主動離開（離開按鈕／Esc）：我是入座玩家而且牌局進行中 → 先跳確認（離開會直接中斷這一局或放棄成績）；觀戰、還沒開局就直接離開
 // 主動中途退出機台小遊戲＝用當下的分數結算（2026-11-19 使用者要求：有的遊戲死不掉）：彈珠台／打磚塊／泡泡射手／2048 的玩法都在客戶端算，
 // 所以離開前補送一個 over（跟打完一樣的結算；伺服器不用改）。分數是 0（倒數中、還沒得分）就不結算，照一般規則這一局不算。
-const QUIT_SCORE_GAMES = ['pinball', 'breakout', 'bubble', 'g2048', 'planet'];
+const QUIT_SCORE_GAMES = ['pinball', 'breakout', 'bubble', 'g2048', 'planet', 'crowd'];
 function quitScoreNow() {
   const v = S.tableView;
   if (!v || v.phase !== 'playing' || v.role !== 'seat' || !QUIT_SCORE_GAMES.includes(v.game)) return false;
@@ -5221,6 +5221,7 @@ function quitScoreNow() {
   else if (v.game === 'breakout') { const B = S.brk; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; brkSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), lv: B.lv }); return true; } }
   else if (v.game === 'bubble') { const B = S.bub; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; B.fly = null; bubSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), lv: Math.min(999, B.lv) }); return true; } }
   else if (isPlGame(v.game)) { const B = S.pl; if (B && B.role === 'seat' && !B.over && !B.vs && B.score > 0) { B.over = true; plSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), mx: Math.max(1, Math.min(11, B.mx)) }); return true; } }
+  else if (v.game === 'crowd') { const B = S.cw; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; tblFinal({ a: 'over', sc: Math.min(CW_SCORE_MAX, Math.round(B.score)), lv: Math.max(1, Math.min(999, B.lv)) }); return true; } }
   else if (v.game === 'g2048') { const B = S.tf; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; tfSnap(B, true); tblFinal({ a: 'over', sc: Math.min(TF_SCORE_MAX_C, Math.round(B.score)), mx: Math.min(17, B.mx) }); return true; } }
   return false;
 }
@@ -5447,6 +5448,7 @@ function buildTable() {
   if (tb?.game === 'dodge') { buildDodge(box, v, mk, gd); return; }   // 躲彈幕有自己的畫面（即時場地）
   if (isPlGame(tb?.game)) { buildPlanet(box, v, mk, gd); return; }   // 星球合成有自己的畫面
   if (tb?.game === 'breakout') { buildBreakout(box, v, mk, gd); return; }   // 打磚塊有自己的畫面
+  if (tb?.game === 'crowd') { buildCrowd(box, v, mk, gd); return; }   // 人海衝鋒有自己的畫面
   if (tb?.game === 'g2048') { buildG2048(box, v, mk, gd); return; }   // 2048 有自己的畫面
   if (tb?.game === 'bubble') { buildBubble(box, v, mk, gd); return; }   // 泡泡射手有自己的畫面
   if (tb?.game === 'pinball') { buildPinball(box, v, mk, gd); return; }   // 彈珠台有自己的畫面（球檯）
@@ -6886,7 +6888,7 @@ function scrSeatTag(v, s, k) {
   if (gm === 'g2048') return `${Math.max(s.sc ?? 0, S.scrTf?.score ?? 0)} 分`;
   if (gm === 'bubble') return `${Math.max(s.sc ?? 0, S.scrBub?.score ?? 0)} 分`;
   if (isPlGame(gm)) return `${Math.max(s.sc ?? 0, S.scrPl?.[s.cab]?.score ?? 0)} 分`;   // 星球合成：大螢幕上最新的快照分數
-  if (gm === 'breakout') return `${s.sc ?? 0} 分`;
+  if (gm === 'breakout' || gm === 'crowd') return `${s.sc ?? 0} 分`;
   if (gm === 'intel') return s.out ? '出局' : '';
   return '';
 }
@@ -10730,6 +10732,212 @@ function buildG2048(box, v, mk, gd) {
   box.appendChild(log);
 }
 function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B, m); }   // 觀戰者：玩家那台的快照
+// ---- 人海衝鋒（第二十五桌 t25，2026-11-30，使用者要求：Count Master 類型的單人機台）：單人、一關接一關、關底人數對決、分數進排行榜 ----
+// 玩法全在自己這台算：關卡由 (seed, 關卡, 這關開始的人數) 決定性產生（cwLevel）；伺服器只開局（seed／t0）、收結算（分數 sc、打到第幾關 lv）。**沒有轉播**（觀戰者看不到畫面）。
+// 一群小人（人數 B.n）自動往前跑，左右移動（滑鼠／A D／← →）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
+// 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
+const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 170, CW_ROW = 230, CW_SCORE_MAX = 99999999;
+const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
+const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
+const cwApply = (n, o) => o.op === '+' ? n + o.n : o.op === '-' ? Math.max(1, n - o.n) : o.op === 'x' ? n * o.n : Math.max(1, Math.round(n / o.n));
+function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝[{z, kind:'gate', l:{op,n}, r:{op,n}} | {z, kind:'trap', saws:[x…]}]、endZ、敵人數 enemy
+  const rnd = mulberry32(((seed ^ Math.imul(lv, 0x9e3779b1)) >>> 0) || 1), rows = [], cnt = Math.min(5 + lv, 11);
+  const mkOpt = bad => {
+    const r = rnd();
+    if (bad) return r < .6 ? { op: '-', n: Math.max(2, Math.ceil(best * (.25 + .2 * rnd()))) } : { op: '/', n: 2 };   // 數字跟著「目前最好的人數」放大，人少時不會一個閘門就扣光
+    return r < .75 ? { op: '+', n: Math.max(4, Math.ceil(n0 * (.4 + .5 * rnd()))) } : { op: 'x', n: lv >= 6 && rnd() < .15 ? 3 : 2 };   // ＋的數字跟著「這關開始的人數」走（不然人數會一路滾雪球）；×只有 ×2（第 6 關起偶爾 ×3）
+  };
+  let z = CW_ROW, best = n0;
+  for (let i = 0; i < cnt; i++, z += CW_ROW) {
+    if (i >= 1 && lv >= 2 && i % 2 === 1 && rnd() < .6) {   // 陷阱列：1～2 個鋸子（第 4 關起可能兩個）
+      const k = 1 + (lv >= 4 && rnd() < .5 ? 1 : 0), saws = [];
+      for (let j = 0; j < k; j++) saws.push(Math.round(CW_X0 + 40 + rnd() * (CW_X1 - CW_X0 - 80)));
+      rows.push({ z, kind: 'trap', saws }); continue;
+    }
+    let a = mkOpt(false), b = rnd() < .5 + Math.min(.3, lv * .04) ? mkOpt(true) : mkOpt(false);
+    if (rnd() < .5) [a, b] = [b, a];
+    rows.push({ z, kind: 'gate', l: a, r: b });
+    best = Math.max(cwApply(best, a), cwApply(best, b));
+  }
+  return { rows, endZ: z + 40, enemy: Math.max(3, Math.floor(best * Math.min(1.15, .4 + .04 * lv))) };
+}
+function cwMake(v) {
+  const z = v.cw, mid = (CW_X0 + CW_X1) / 2;
+  const B = { key: z.seed + ':' + z.t0, t0: z.t0, seed: z.seed, off: z.sn - Date.now(), role: v.role === 'seat' ? 'seat' : 'spec', over: false, lv: 1, score: 0, n: 1,
+    x: mid, tx: mid, keys: { l: 0, r: 0 }, z: 0, ph: 'run', last: performance.now(), fx: [], note: null, flash: 0 };
+  cwLoad(B); return B;
+}
+function cwLoad(B) { B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.ph = 'run'; B.hit = new Set(); B.fight = null; B.dn = B.de = null; B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 }; }
+function cwStart(v) { cwStop(); S.cw = cwMake(v); S.cwRaf = requestAnimationFrame(cwFrame); }
+function cwStop() { S.cw = null; if (S.cwRaf) { cancelAnimationFrame(S.cwRaf); S.cwRaf = 0; } }
+function cwKey(e, down) {   // 人海衝鋒的按鍵：← A／→ D 左右移動（回 true＝已處理）
+  const B = S.cw, v = S.tableView; if (!B || !v || v.game !== 'crowd' || B.role !== 'seat') return false;
+  const k = e.key.toLowerCase(), l = k === 'arrowleft' || k === 'a', r = k === 'arrowright' || k === 'd';
+  if (!l && !r) return false;
+  e.preventDefault();
+  if (l) B.keys.l = down ? 1 : 0;
+  if (r) B.keys.r = down ? 1 : 0;
+  return true;
+}
+const cwRadius = n => 6 + 2.4 * Math.sqrt(Math.min(n, 400));   // 人群半徑（也是碰鋸子與閘門左右判斷的寬度）；畫面最多真的畫 CW_DRAW_MAX 個小人
+function cwFinish(B) {   // 結束：回報最終分數與打到第幾關（人數歸零或打輸關底）
+  if (B.over) return;
+  B.over = true; B.ph = 'dead';
+  tblFinal({ a: 'over', sc: Math.min(CW_SCORE_MAX, Math.round(B.score)), lv: Math.max(1, Math.min(999, B.lv)) });
+}
+function cwStep(B, dt) {
+  const now = performance.now();
+  if (B.role !== 'seat' || B.over || cwNow(B) < 0) return;
+  if (B.ph === 'run') {
+    const dir = B.keys.r - B.keys.l;
+    if (dir) B.tx = Math.max(CW_X0, Math.min(CW_X1, B.tx + dir * 420 * dt));
+    const r = cwRadius(B.n), tx = Math.max(CW_X0 + r * .6, Math.min(CW_X1 - r * .6, B.tx));
+    B.x += Math.max(-520 * dt, Math.min(520 * dt, tx - B.x));
+    const z0 = B.z; B.z += CW_SPEED * dt;
+    for (const row of B.L.rows) {   // 閘門：這一格剛好跑過去，依人群中心在左半邊還是右半邊決定穿哪一扇
+      if (row.kind !== 'gate' || row.z <= z0 || row.z > B.z) continue;
+      const o = B.x < (CW_X0 + CW_X1) / 2 ? row.l : row.r;
+      B.n = cwApply(B.n, o);
+      B.fx.push({ x: B.x, y: CW_PY - 30, t: cwSym(o), good: o.op === '+' || o.op === 'x', until: now + 900 });
+      if (B.n <= 0) { cwFinish(B); return; }
+    }
+    for (const [i, row] of B.L.rows.entries()) {   // 鋸子：碰到損失 25%（至少 3 隻）；每個鋸子只算一次
+      if (row.kind !== 'trap') continue;
+      row.saws.forEach((sx, j) => {
+        const key = i * 10 + j;
+        if (B.hit.has(key) || Math.abs(row.z - B.z) > 18 || Math.abs(sx - B.x) > 16 + cwRadius(B.n)) return;
+        B.hit.add(key);
+        const lose = Math.max(3, Math.ceil(B.n * .25)); B.n = Math.max(0, B.n - lose); B.flash = now + 350;
+        B.fx.push({ x: B.x, y: CW_PY - 30, t: `－${lose}`, good: false, until: now + 900 });
+      });
+      if (B.n <= 0) { cwFinish(B); return; }
+    }
+    if (B.z >= B.L.endZ) { B.ph = 'fight'; B.fight = { t0: now, n0: B.n, e0: B.L.enemy }; }
+  } else if (B.ph === 'fight') {   // 關底對決：雙方一對一抵消（1.6 秒的動畫）
+    const f = B.fight, p = Math.min(1, (now - f.t0) / 1600), k = Math.min(f.n0, f.e0) * p;
+    B.dn = Math.round(f.n0 - k); B.de = Math.round(f.e0 - k);
+    if (p >= 1) {
+      if (f.n0 > f.e0) { const left = f.n0 - f.e0; B.score += 150 * B.lv + left * 10; B.n = Math.min(left, 8 + 6 * (B.lv + 1)); B.ph = 'win'; f.until = now + 1800; }   // 剩下的人最多帶 8＋6×(下一關) 個進下一關（人數才不會滾雪球）；分數照實際剩下的人數算
+      else { B.n = 0; cwFinish(B); }
+    }
+  } else if (B.ph === 'win' && now > B.fight.until) { B.lv++; cwLoad(B); }
+}
+function cwFrame() {
+  const B = S.cw, v = S.tableView;
+  if (!B || !S.tableOpen || !v || v.game !== 'crowd') { S.cwRaf = 0; return; }
+  S.cwRaf = requestAnimationFrame(cwFrame);
+  const now = performance.now(), dt = Math.min(.05, (now - B.last) / 1000); B.last = now;
+  cwStep(B, dt); cwDraw(B, $('cwCanvas'), cwNow(B));
+}
+// 斜視角（透視）：世界距離 d（正＝前方）→ 畫面。地平線在 CW_HOR，玩家腳下（d＝0）在 CW_PY；越遠縮越小（s＝CW_FOC／(CW_FOC＋d)），跑道往遠方收窄
+const CW_HOR = 64, CW_FOC = 420, CW_DRAW_MAX = 400;
+const cwScale = d => CW_FOC / (CW_FOC + Math.max(-CW_FOC * .85, d));
+const cwY = s => CW_HOR + (CW_PY - CW_HOR) * s;
+function cwBlob(g, x, d, n, col, dark, label) {   // 一群小人（真的畫 n 個，最多 CW_DRAW_MAX 個；再多就一樣畫 400 個、群變寬），上方標人數；x＝世界 x、d＝距離
+  const s = cwScale(d), m = Math.min(n, CW_DRAW_MAX), r = cwRadius(n), mid = (CW_X0 + CW_X1) / 2, cx = mid + (x - mid) * s, cy = cwY(s);
+  g.fillStyle = col;
+  for (let i = 0; i < m; i++) { const a = i * 2.39996, dd = Math.sqrt((i + .5) / m) * r; g.beginPath(); g.arc(cx + Math.cos(a) * dd * s, cy + Math.sin(a) * dd * .55 * s - 5 * s, Math.max(1.4, 3.4 * s), 0, Math.PI * 2); g.fill(); }
+  if (label !== false) {
+    const fs = Math.max(11, 17 * s); g.font = `bold ${fs}px "Microsoft JhengHei"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = dark;
+    g.strokeText(String(n), cx, cy - (r * .55 + 14) * s); g.fillStyle = '#fff'; g.fillText(String(n), cx, cy - (r * .55 + 14) * s);
+  }
+}
+function cwDraw(B, cv, t) {
+  if (!cv) return;
+  const g = cv.getContext('2d'), now = performance.now(), mid = (CW_X0 + CW_X1) / 2, L = B.L, FAR = 2600;
+  const sky = g.createLinearGradient(0, 0, 0, CW_HOR + 20); sky.addColorStop(0, '#0c1a28'); sky.addColorStop(1, '#2a5468');
+  g.fillStyle = '#10202a'; g.fillRect(0, 0, CW_W, CW_H); g.fillStyle = sky; g.fillRect(0, 0, CW_W, CW_HOR + 4);
+  const sF = cwScale(FAR), sN = cwScale(-300), yF = cwY(sF), yN = cwY(sN), xl = CW_X0 - 6 - mid, xr = CW_X1 + 6 - mid;   // 跑道梯形
+  g.fillStyle = '#1b3a48'; g.beginPath(); g.moveTo(mid + xl * sF, yF); g.lineTo(mid + xr * sF, yF); g.lineTo(mid + xr * sN, yN); g.lineTo(mid + xl * sN, yN); g.closePath(); g.fill();
+  g.strokeStyle = '#4fa0b8'; g.lineWidth = 2; g.beginPath(); g.moveTo(mid + xl * sF, yF); g.lineTo(mid + xl * sN, yN); g.moveTo(mid + xr * sF, yF); g.lineTo(mid + xr * sN, yN); g.stroke();
+  g.strokeStyle = '#2c5a6c'; g.lineWidth = 1;   // 橫向格線（往下捲，有速度感）
+  for (let dd = 80 - (B.z % 80); dd < FAR; dd += 80) { const s = cwScale(dd), y = cwY(s); g.beginPath(); g.moveTo(mid + xl * s, y); g.lineTo(mid + xr * s, y); g.stroke(); }
+  g.strokeStyle = '#2c5a6c'; g.beginPath(); g.moveTo(mid, yF); g.lineTo(mid, yN); g.stroke();   // 中線
+  const items = [];   // 由遠到近畫（遠的先畫）
+  for (const row of L.rows) { const d = row.z - B.z; if (d < -120 || d > FAR) continue; items.push({ d, row }); }
+  items.push({ d: L.endZ - B.z, end: true });
+  items.sort((a, b) => b.d - a.d);
+  const e = B.ph === 'fight' ? (B.de ?? L.enemy) : B.ph === 'win' ? 0 : L.enemy;
+  for (const it of items) {
+    const s = cwScale(it.d), y = cwY(s);
+    if (it.end) {
+      g.fillStyle = '#e8c860'; g.fillRect(mid + xl * s, y - 2 * s, (xr - xl) * s, Math.max(2, 5 * s));
+      if (e > 0) cwBlob(g, mid, it.d + 70, e, '#e85a5a', '#401010');
+      continue;
+    }
+    const row = it.row;
+    if (row.kind === 'gate') {
+      for (const [side, o] of [[0, row.l], [1, row.r]]) {
+        const x0 = side ? mid : CW_X0 - 6, w = (CW_X1 - CW_X0 + 12) / 2, good = o.op === '+' || o.op === 'x', H = 70, px = mid + (x0 - mid) * s, pw = w * s;
+        g.fillStyle = good ? 'rgba(60,130,240,.55)' : 'rgba(230,70,70,.55)'; g.fillRect(px + 1, y - H * s, pw - 2, H * s);
+        g.strokeStyle = good ? '#9cc4ff' : '#ffb0b0'; g.lineWidth = Math.max(1, 2 * s); g.strokeRect(px + 1, y - H * s, pw - 2, H * s);
+        g.font = `bold ${Math.max(10, 28 * s)}px "Microsoft JhengHei"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(cwSym(o), px + pw / 2, y - H * s / 2);
+      }
+    } else row.saws.forEach(sx => {
+      const px = mid + (sx - mid) * s;
+      g.save(); g.translate(px, y - 12 * s); g.scale(1, .8); g.rotate(now / 120); g.fillStyle = '#c9ced8'; g.beginPath();
+      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = (k % 2 ? 11 : 17) * s; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      g.closePath(); g.fill(); g.fillStyle = '#6a7080'; g.beginPath(); g.arc(0, 0, 5 * s, 0, Math.PI * 2); g.fill(); g.restore();
+    });
+  }
+  const n = B.ph === 'fight' ? (B.dn ?? B.n) : B.n;
+  if (now < B.flash) { g.fillStyle = 'rgba(255,80,80,.3)'; g.fillRect(0, CW_HOR, CW_W, CW_H - CW_HOR); }
+  if (n > 0) cwBlob(g, B.x, 0, n, '#ffe08a', '#403010');
+  B.fx = B.fx.filter(f => f.until > now);
+  for (const f of B.fx) { const a = (f.until - now) / 900; g.globalAlpha = Math.min(1, a * 1.5); g.font = 'bold 26px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = f.good ? '#8cf0a0' : '#ff8c8c'; g.fillText(f.t, mid + (f.x - mid), f.y - (1 - a) * 40); g.globalAlpha = 1; }
+  g.fillStyle = 'rgba(8,16,22,.7)'; g.fillRect(0, 0, CW_W, 34);
+  g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'bold 16px "Microsoft JhengHei"'; g.fillStyle = '#ffe08a'; g.fillText(`第 ${B.lv} 關　${Math.round(B.score)} 分`, 12, 17);
+  g.textAlign = 'right'; g.font = '12px "Microsoft JhengHei"'; g.fillStyle = '#b8d0dc'; g.fillText(B.role === 'seat' ? '←→／A D／滑鼠移動' : '觀戰中', CW_W - 10, 17);
+  let msg = null;
+  if (t < 0) msg = String(Math.ceil(-t)); else if (B.over) msg = '遊戲結束'; else if (B.ph === 'win') msg = '過關！'; else if (B.note && B.note.until > now) msg = B.note.t;
+  if (msg) { g.fillStyle = 'rgba(16,24,30,.55)'; g.fillRect(0, CW_H / 2 - 36, CW_W, 56); g.font = 'bold 28px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(msg, CW_W / 2, CW_H / 2 - 8); }
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+}
+function buildCrowd(box, v, mk, gd) {
+  const playing = v.phase === 'playing', z = v.cw;
+  if (playing && z && v.role === 'seat' && (!S.cw || S.cw.key !== z.seed + ':' + z.t0)) cwStart(v);
+  if (!playing || v.role !== 'seat') cwStop();
+  const B = S.cw;
+  let status;
+  if (playing && B) status = '人海衝鋒：左右移動穿過閘門、閃開鋸子，跑道盡頭人數比敵人多才過關';
+  else if (playing) status = '遊戲進行中（觀戰看不到畫面）';
+  else status = v.seats.length < v.min ? '等待玩家入座（單人）' : '按「準備」就開始（分數進排行榜）';
+  box.appendChild(mk('div', 'table-status' + (playing && B ? ' mine' : ''), status));
+  const r = v.result;
+  if (r && !playing) box.appendChild(mk('div', 'table-result', r.text));
+  if (!playing) boardBlock(box, v, mk, sc => `${sc} 分`);
+  if (!playing) {
+    const row = mk('div', 'table-seats');
+    v.seats.forEach(s => {
+      const seat = mk('div', 'table-seat' + (s.you ? ' you' : '') + (s.left ? ' out' : ''));
+      seat.appendChild(mk('div', 'table-name', s.name + (s.you ? '（你）' : '')));
+      seat.appendChild(mk('div', 'table-tag', s.ready ? '已準備' : '未準備'));
+      row.appendChild(seat);
+    });
+    for (let i = v.seats.length; i < v.max; i++) row.appendChild(mk('div', 'table-seat empty', '空位'));
+    box.appendChild(row);
+  } else if (v.role === 'seat') {
+    const wrap = mk('div', 'pb-wrap'), cv = document.createElement('canvas');
+    cv.id = 'cwCanvas'; cv.width = CW_W; cv.height = CW_H; cv.className = 'tf-canvas'; cv.style.touchAction = 'none';
+    const moveTo = e => { const B2 = S.cw; if (!B2 || B2.role !== 'seat') return; const rc = cv.getBoundingClientRect(); B2.tx = (e.clientX - rc.left) / rc.width * CW_W; };
+    cv.onpointermove = moveTo;
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); moveTo(e); };
+    wrap.appendChild(cv); box.appendChild(wrap);
+  }
+  const btns = mk('div', 'table-btns');
+  if (v.role === 'seat' && !playing) {
+    const me = v.seats[v.me], b = mk('button', 'ff-btn', me.ready ? '取消準備' : '準備');
+    b.onclick = () => S.net?.tbl?.({ a: 'ready', v: !me.ready }); btns.appendChild(b);
+    const st = mk('button', 'ff-btn small', '改為觀戰'); st.onclick = () => S.net?.tbl?.({ a: 'stand' }); btns.appendChild(st);
+  } else if (v.role === 'spec' && !playing && v.seats.length < v.max) {
+    const b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b);
+  }
+  box.appendChild(btns);
+  if (v.specs) box.appendChild(mk('div', 'table-tag', `${v.specs} 人觀戰中`));
+  const log = mk('div', 'table-log');
+  for (const l of tableLogLines(v)) log.appendChild(mk('div', l.startsWith('你獲得') ? 'table-xp' : null, l));
+  box.appendChild(log);
+}
 // 大螢幕：2048——盤面縮小畫在左邊（同一個 tfDraw，只吃快照），右邊座位欄是分數
 function scrG2048(g, v, MX, MY, MW, MH) {
   const key = v.tf.seed + ':' + v.tf.t0;
@@ -14648,6 +14856,7 @@ addEventListener('keydown', e => {
     else if (S.brk && brkKey(e, true)) { /* 打磚塊：← → 空白 */ }
     else if (S.pl && plKey(e, true)) { /* 星球合成：← → 空白 */ }
     else if (S.tf && tfKey(e, true)) { /* 2048：方向鍵／WASD */ }
+    else if (S.cw && cwKey(e, true)) { /* 人海衝鋒：← → ／ A D */ }
     else if (S.bub && bubKey(e, true)) { /* 泡泡射手：← → 空白 */ }
     else if (S.hk && hkKey(e, true)) { /* 空氣曲棍球：方向鍵／WASD */ }
     else if (S.ty) typingKey(e);   // 英文打字競賽：英文字母
@@ -14691,7 +14900,7 @@ addEventListener('keydown', e => {
   if ((k === '1' || k === '2') && !e.repeat) tryJobSkill(+k - 1);   // 1／2：職業技能
   if (k === 'shift' && !e.repeat) toggleSprint();   // Shift：切換疾走／步行（與右下角虛擬按鍵同一個開關）
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; arKeyUp(e.key.toLowerCase()); if (S.pb) pbKey(e, false); if (S.brk) brkKey(e, false); if (S.pl) plKey(e, false); if (S.bub) bubKey(e, false); if (S.hk) hkKey(e, false); if (e.key.toLowerCase() === 'f') S.holdSkipF = false; if (S.dg && DG_KEYS[e.key.toLowerCase()]) S.dg.keys[DG_KEYS[e.key.toLowerCase()]] = false; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; arKeyUp(e.key.toLowerCase()); if (S.pb) pbKey(e, false); if (S.brk) brkKey(e, false); if (S.pl) plKey(e, false); if (S.bub) bubKey(e, false); if (S.cw) cwKey(e, false); if (S.hk) hkKey(e, false); if (e.key.toLowerCase() === 'f') S.holdSkipF = false; if (S.dg && DG_KEYS[e.key.toLowerCase()]) S.dg.keys[DG_KEYS[e.key.toLowerCase()]] = false; });
 // ---------------- 疾走虛擬按鍵（畫面右下角）----------------
 // 圓形＋跑步像素小人；點擊或按 Shift 切換疾走／步行（2026-11-06 使用者要求：點擊後持續生效，再點擊或再按 Shift 切回步行）
 function toggleSprint() {
