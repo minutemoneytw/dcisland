@@ -2973,11 +2973,16 @@ const chibiStyleOf = (own, kind, id) => (own.styles?.[kind] || []).find(x => x.i
 const ACCENT_MIN = 40, ACCENT_CACHE = new Map(), SKIN_SETS = new Map();
 const packRGB = (r, g, b) => (r << 16) | (g << 8) | b;
 const rgbHex = k => '#' + [(k >> 16) & 255, (k >> 8) & 255, k & 255].map(v => v.toString(16).padStart(2, '0')).join('');
-function sheetColors(img) {   // 整張圖的不透明顏色 → 像素數
+function sheetColors(img) {   // 整張圖的不透明顏色 → [像素數, 貼著透明邊（上下左右有透明格）的像素數]
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
-  const p = g.getImageData(0, 0, c.width, c.height).data, cnt = new Map();
-  for (let i = 0; i < p.length; i += 4) if (p[i + 3] >= 16) { const k = packRGB(p[i], p[i + 1], p[i + 2]); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  const W = c.width, H = c.height, p = g.getImageData(0, 0, W, H).data, cnt = new Map();
+  const solid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && p[(y * W + x) * 4 + 3] >= 16;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; if (p[i + 3] < 16) continue;
+    const k = packRGB(p[i], p[i + 1], p[i + 2]), e = !(solid(x - 1, y) && solid(x + 1, y) && solid(x, y - 1) && solid(x, y + 1));
+    const o = cnt.get(k); if (o) { o[0]++; if (e) o[1]++; } else cnt.set(k, [1, e ? 1 : 0]);
+  }
   return cnt;
 }
 function accentDye(race, slot, st, layer, primary) {
@@ -2989,7 +2994,8 @@ function accentDye(race, slot, st, layer, primary) {
   let skin = SKIN_SETS.get(race.id);
   if (!skin) { const b = S.charImgs[race.own.sheets.body]; if (!b) return null; skin = new Set(sheetColors(b).keys()); SKIN_SETS.set(race.id, skin); }
   const prim = new Set((primary || []).map(h => { const [r, g, b] = hexRGB(h); return packRGB(r, g, b); }));
-  const cand = [...sheetColors(img)].filter(([k]) => !prim.has(k) && !skin.has(k) && lum([k >> 16, (k >> 8) & 255, k & 255]) >= 45);
+  // 去掉輪廓色：這個顏色一半以上的像素貼著透明邊（甜心小圓帽的深棕外框就是最多像素的非主色，不能當副色）
+  const cand = [...sheetColors(img)].filter(([k, [n, e]]) => !prim.has(k) && !skin.has(k) && e * 2 < n && lum([k >> 16, (k >> 8) & 255, k & 255]) >= 45).map(([k, [n]]) => [k, n]);
   let res = null;
   const main = cand.filter(([k]) => lum([k >> 16, (k >> 8) & 255, k & 255]) <= 235).sort((a, b) => b[1] - a[1])[0];
   if (main) {
