@@ -4,8 +4,9 @@
 # 1) 服務 client/ 靜態檔
 # 2) /api/config   -> 從 dev_config.json 讀 client_id
 # 3) /api/token    -> 用 code+secret 向 Discord 兌換 access_token（secret 只在本機/伺服器端）
-# 4) /api/log      -> 前端信標（錯誤／步驟）印到主控台
-# 5) /ws           -> 多人同步（島、島主、遊戲桌；跨島的玩家資料本機只存記憶體）
+# 4) /api/log        -> 前端信標（錯誤／步驟）→ 結構化 JSON 日誌
+# 5) /api/admin/logs -> 管理員查詢單一島的最近日誌（環形緩衝 200 筆）與吃角子老虎機暗池狀態
+# 6) /ws             -> 多人同步（島、島主、遊戲桌；跨島的玩家資料本機只存記憶體）
 # 用法: python tools/dev_server.py  （純本機不需要憑證；要測真 Discord 身分才填 tools/dev_config.json）
 import json, math, os, re, sys, base64, hashlib, hmac, struct, threading, time, random, traceback
 import subprocess, urllib.request, urllib.parse, urllib.error, http.server, socketserver
@@ -14,6 +15,86 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CLIENT = os.path.join(HERE, "..", "client")
 CONFIG = os.path.join(HERE, "dev_config.json")
 PORT = 8787
+LOG_RING_MAX = 200
+
+
+def _log_ts():
+    now_ms = int(time.time() * 1000)
+    sec, ms = divmod(now_ms, 1000)
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(sec)) + f".{ms:03d}Z"
+
+
+def game_log(category, event, data=None, ring=None, ring_lock=None):
+    """統一結構化 JSON 日誌（與 worker/src/index.js 的 gameLog 同格式）。"""
+    src = dict(data) if isinstance(data, dict) else {}
+    room = src.pop("room", None)
+    uid = src.pop("uid", None)
+    name = src.pop("name", None)
+    entry = {
+        "ts": _log_ts(),
+        "cat": str(category),
+        "ev": str(event),
+        "room": None if room is None else str(room),
+        "uid": None if uid is None else str(uid),
+        "name": None if name is None else str(name),
+    }
+    entry.update(src)
+    if ring is not None:
+        if ring_lock is not None:
+            with ring_lock:
+                ring.append(entry)
+                if len(ring) > LOG_RING_MAX:
+                    del ring[:len(ring) - LOG_RING_MAX]
+        else:
+            ring.append(entry)
+            if len(ring) > LOG_RING_MAX:
+                del ring[:len(ring) - LOG_RING_MAX]
+    print(json.dumps(entry, ensure_ascii=False, separators=(",", ":")), file=sys.stderr, flush=True)
+    return entry
+
+
+gameLog = game_log
+
+
+def extract_session_token(headers):
+    auth = headers.get("Authorization") or ""
+    if auth.lower().startswith("bearer "):
+        return auth[7:].strip()
+    return (headers.get("X-Session") or "").strip()
+
+
+def client_actor(c):
+    if not c:
+        return {"uid": None, "name": None}
+    user = c.get("user") or {}
+    st = c.get("state") or {}
+    return {
+        "uid": user.get("id"),
+        "name": st.get("name") or c.get("nick") or user.get("name"),
+    }
+
+
+def seat_actor(s):
+    if not s:
+        return {"uid": None, "name": None}
+    return {"uid": s.get("uid"), "name": s.get("name")}
+
+
+def outfit_changes(prev, cur):
+    if not prev or not cur:
+        return None
+    ch = {}
+    for k in ("job", "weapon", "title"):
+        if prev.get(k) != cur.get(k):
+            ch[k] = cur.get(k)
+    if (prev.get("pets") or []) != (cur.get("pets") or []):
+        ch["pets"] = cur.get("pets") or []
+    pl, cl = prev.get("look") or {}, cur.get("look") or {}
+    for k, v in cl.items():
+        if pl.get(k) != v:
+            ch[k] = v
+    return ch or None
+
 
 def config():
     if not os.path.exists(CONFIG):
@@ -22,14 +103,14 @@ def config():
         return json.load(f)
 
 # ---- 身分憑證（與 worker/src/index.js 相同格式）----
-# 密鑰：dev_config.json 的 session_secret；沒填就每次啟動隨機產生（重啟後舊憑證失效，開發用夠了）
+# 密鑰：dev_config.json 的 session_secret；沒填就讀環境變數 SESSION_SECRET 或每次啟動隨機產生（重啟後舊憑證失效，開發用夠了）
 SESSION_TTL = 12 * 3600
 _SESSION_SECRET = None
 
 def session_secret():
     global _SESSION_SECRET
     if _SESSION_SECRET is None:
-        _SESSION_SECRET = (config().get("session_secret") or os.urandom(16).hex()).encode()
+        _SESSION_SECRET = (config().get("session_secret") or os.environ.get("SESSION_SECRET") or os.urandom(16).hex()).encode()
     return _SESSION_SECRET
 
 def _b64u(b):
@@ -62,13 +143,30 @@ def verify_session(token):
     except Exception:
         return None
 
+def _configured_admin_ids():
+    ids = []
+    cfg_ids = config().get("admin_ids")
+    if isinstance(cfg_ids, list):
+        ids.extend(str(i).strip() for i in cfg_ids if str(i).strip())
+    elif isinstance(cfg_ids, str):
+        ids.extend(s.strip() for s in cfg_ids.split(",") if s.strip())
+    env_ids = os.environ.get("ADMIN_IDS") or ""
+    if env_ids:
+        ids.extend(s.strip() for s in env_ids.split(",") if s.strip())
+    return ids
+
 def is_admin(user):
     """管理員：dev_config.json 的 admin_ids（Discord 使用者 ID 清單）。
     ⚠️ 沒設定 admin_ids 時，本機開發讓所有人（含訪客）都是管理員，方便測試；正式版（Worker）沒設就沒有管理員。"""
     ids = config().get("admin_ids")
-    if ids is None:
+    if ids is None and not os.environ.get("ADMIN_IDS"):
         return True
-    return bool(user) and str(user["id"]) in [str(i) for i in ids]
+    return bool(user) and str(user["id"]) in _configured_admin_ids()
+
+def is_strict_admin(user):
+    """管理員查詢 API 用（與 Worker 的 isAdminId 一致）：未設定 ADMIN_IDS／admin_ids 或未驗證一律拒絕（403）。"""
+    ids = _configured_admin_ids()
+    return bool(ids and user and str(user.get("id")) in ids)
 
 def discord_me(access_token):
     """用 access_token 問 Discord 這是誰。失敗回 None（名字可之後再補）。"""
@@ -80,7 +178,7 @@ def discord_me(access_token):
         with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode())
     except Exception as e:
-        print(f"[me] {e}", file=sys.stderr, flush=True)
+        game_log("err", "oauth_me_error", {"err": str(e)})
         return None
 
 def exchange_code(code, cfg):
@@ -387,7 +485,7 @@ def chips_change(uid, add=0, spend=0):
         return chips
 
 
-def xp_grant(c, d, k, nochips=False):
+def xp_grant(c, d, k, nochips=False, room=None):
     """記一次 XP（登入者）：累加進 XP_DB、更新連線的 xp／state.lvl、回給本人（不廣播）。d>0 時同步加碼籌碼（加到多少送多少）。
     nochips＝這筆 XP 不回饋籌碼（小瑪莉的「兌換」：真把籌碼換成 XP，不然兌換＝領出＋免費 XP）。"""
     user = c.get("user")
@@ -401,14 +499,29 @@ def xp_grant(c, d, k, nochips=False):
             XP_DB[user["id"]] = nv
     c["xp"] = nv
     c["xp_known"] = True
+    chips_before = chips_after = chips_delta = 0
     if gain > 0:
-        chips_change(user["id"], add=gain * CHIPS_PER_XP)
+        chips_before = chips_get(user["id"])
+        chips_after = chips_change(user["id"], add=gain * CHIPS_PER_XP)
+        chips_delta = chips_after - chips_before
     if c.get("state"):
         c["state"]["lvl"] = xp_info(nv)["lv"]   # 自己的名牌與之後的 p 廣播即時跟上
+    actor = client_actor(c)
+    xp_ev = {**actor, "before": old, "delta": d, "after": nv, "reason": k}
+    if nochips:
+        xp_ev["nochips"] = True
+    if room is not None:
+        room.log("econ", "xp", xp_ev)
+        if chips_delta != 0:
+            room.log_chips(actor, chips_before, chips_delta, chips_after, "xp:" + k)
+    else:
+        game_log("econ", "xp", xp_ev)
+        if chips_delta != 0:
+            game_log("econ", "chips", {**actor, "before": chips_before, "delta": chips_delta, "after": chips_after, "reason": "xp:" + k})
     with c.get("send") or threading.Lock():
         ws_send(c["sock"], json.dumps({"t": "xp", "xp": nv, "d": d, "k": k}))
         if gain > 0:
-            ws_send(c["sock"], json.dumps({"t": "chips", "chips": chips_get(user["id"]), "k": k}))   # 籌碼同步加碼的結果（client 的 onNetChips）
+            ws_send(c["sock"], json.dumps({"t": "chips", "chips": chips_after, "k": k}))   # 籌碼同步加碼的結果（client 的 onNetChips）
     return True
 
 
@@ -833,7 +946,7 @@ def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
         t["specs"].append({"cid": cid, "name": name, "uid": uid, "rk": rk})
         tbl_log(t, f"{name} 來觀戰")
 
-def tbl_leave(t, cid):
+def tbl_leave(t, cid, room=None):
     role, i = tbl_find(t, cid)
     if role == "spec":
         t["specs"].pop(i)
@@ -850,9 +963,9 @@ def tbl_leave(t, cid):
         if t["game"] == "slots":   # 吃角子老虎機：虧損換島主經驗值，最後一人離開就回大廳
             return sl_leave(t, i)
         if t["game"] == "roulette":   # 輪盤：同 21 點（下注階段退注、開球後離座放棄）
-            return ro_leave(t, i)
+            return ro_leave(t, i, room=room)
         if t["game"] == "blackjack":   # 21 點：下注階段退注、發牌後離座＝放棄（算虧損）；回傳值由呼叫端入帳，最後一人離開就回大廳
-            return bj_leave(t, i)
+            return bj_leave(t, i, room=room)
         if t["phase"] == "playing" and t["game"] == "trigon":   # Blokus Trigon：離開不中斷，棋子留在棋盤上、之後跳過
             tg_leave(t, i, int(time.time() * 1000))
             return
@@ -5758,7 +5871,7 @@ def mary_jp_set(v):
     MARY_JP = v
     return v
 
-def ma_dbl(t, i, msg):
+def ma_dbl(t, i, msg, room=None):
     """猜大小：抽 1～13，8～13 大、1～6 小，猜對獎池翻倍、猜錯歸零（7 兩邊都不算＝莊家贏）。回 [changed, err文字]。"""
     s, g = t["seats"][i], t["g"]
     if t["phase"] != "playing" or not g or g["pot"] <= 0:
@@ -5766,6 +5879,8 @@ def ma_dbl(t, i, msg):
     card = random.randint(1, 13)
     big = msg.get("big") == 1
     win = card >= 8 if big else card <= 6
+    pot_before = g["pot"]
+    lost = 0
     if win:
         g["pot"] *= 2
         tbl_log(t, f"{s['name']} 猜{'大' if big else '小'}（開 {card}）猜對，獎池翻倍到 {g['pot']}")
@@ -5775,6 +5890,12 @@ def ma_dbl(t, i, msg):
         g["jp"] = mary_jp_add(lost)   # 輸掉的獎池全額進入累積獎池（2026-11-19 使用者定：三同 40 萬賭輸了，池裡要多 40 萬）
         g["pot"] = 0
     g["dcard"], g["seq"] = card, g["seq"] + 1
+    if room is not None:
+        room.log("mary", "guess", {
+            **seat_actor(s), "table": t.get("id"), "pick": "big" if big else "small",
+            "card": card, "win": win, "potBefore": pot_before, "potAfter": g["pot"],
+            "lost": lost, "jp": g["jp"],
+        })
     return True, None
 
 def ma_leave(t, i):
@@ -5856,35 +5977,45 @@ def bj_seat_new(s, t):
     bj_reset_seat(s, "" if t["g"]["stage"] == "bet" else "wait")
 
 
-def bj_credit(s, pay):
+def bj_credit(s, pay, room=None, reason="win", tid=None):
     """結算入帳：登入者走 CHIPS_DB、訪客加在座位的 session 餘額。"""
     if pay <= 0:
         return
     s["paid"] += pay
     if s.get("uid"):
+        before = chips_get(s["uid"])
         s["chips"] = chips_change(s["uid"], add=pay)
     else:
-        s["chips"] = min(CHIPS_MAX, (s.get("chips") or 0) + pay)
+        before = s.get("chips") or 0
+        s["chips"] = min(CHIPS_MAX, before + pay)
+    after = s["chips"]
+    if room is not None and after != before:
+        room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
 
 
-def bj_spend(s, n):
+def bj_spend(s, n, room=None, reason="bet", tid=None):
     """下注／雙倍的扣款：成功回 True。登入者原子扣 CHIPS_DB、訪客扣座位餘額。"""
     if n <= 0:
         return False
     if s.get("uid"):
+        before = chips_get(s["uid"])
         r = chips_change(s["uid"], spend=n)
         if r is None:
             return False
         s["chips"] = r
     else:
-        if (s.get("chips") or 0) < n:
+        before = s.get("chips") or 0
+        if before < n:
             return False
-        s["chips"] -= n
+        s["chips"] = before - n
+    after = s["chips"]
     s["spent"] += n
+    if room is not None:
+        room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
     return True
 
 
-def bj_bet(t, i, amount):
+def bj_bet(t, i, amount, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet":
         return False, "現在不能下注"
@@ -5892,14 +6023,14 @@ def bj_bet(t, i, amount):
         return False, "押注格式不對"
     if s["bet"] + amount > BJ_MAX_BET:
         return False, f"單局最多押 {BJ_MAX_BET}"
-    if not bj_spend(s, amount):
+    if not bj_spend(s, amount, room=room, reason="bj_bet", tid=t.get("id")):
         return False, "籌碼不足"
     s["bet"] += amount
     s["ok"] = False   # 改了注要重新按確定
     return True, None
 
 
-def bj_refund(s):
+def bj_refund(s, room=None, reason="bj_clear", tid=None):
     """下注階段把已下的注退回（清空／離座）：不算虧損。"""
     n = s.get("bet", 0)
     if n <= 0:
@@ -5907,31 +6038,36 @@ def bj_refund(s):
     s["spent"] -= n
     s["bet"], s["ok"] = 0, False
     if s.get("uid"):
+        before = chips_get(s["uid"])
         s["chips"] = chips_change(s["uid"], add=n)
     else:
-        s["chips"] = min(CHIPS_MAX, (s.get("chips") or 0) + n)
+        before = s.get("chips") or 0
+        s["chips"] = min(CHIPS_MAX, before + n)
+    after = s["chips"]
+    if room is not None and after != before:
+        room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
     return n
 
 
-def bj_clear(t, i):
+def bj_clear(t, i, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet" or s["bet"] <= 0:
         return False, None
-    bj_refund(s)
+    bj_refund(s, room=room, reason="bj_clear", tid=t.get("id"))
     return True, None
 
 
-def bj_ok(t, i, now):
+def bj_ok(t, i, now, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet" or s["bet"] <= 0 or s["ok"]:
         return False, None
     s["ok"] = True
     if all(x["bet"] > 0 and x["ok"] for x in t["seats"]):   # 全員下好注並確定：提早發牌
-        bj_deal(t, now)
+        bj_deal(t, now, room=room)
     return True, None
 
 
-def bj_deal(t, now):
+def bj_deal(t, now, room=None):
     """發牌：下了注的人開局，其他人這局觀望。莊家一張明牌一張暗牌（g["dealer"][1] 在結算前不送給客戶端）。"""
     g = t["g"]
     act = [s for s in t["seats"] if s["bet"] > 0]
@@ -5956,13 +6092,13 @@ def bj_deal(t, now):
         for s in act:
             if s["st"] == "play":
                 s["st"] = "stand"
-        bj_dealer(t, now)
+        bj_dealer(t, now, room=room)
         return
     g["turn"] = -1
-    bj_advance(t, 0, now)
+    bj_advance(t, 0, now, room=room)
 
 
-def bj_advance(t, start, now):
+def bj_advance(t, start, now, room=None):
     """輪到座位順序中從 start 起第一個還要動作的人；沒有就換莊家補牌結算。"""
     g = t["g"]
     for k in range(start, len(t["seats"])):
@@ -5970,10 +6106,10 @@ def bj_advance(t, start, now):
             g["turn"], g["dl"] = k, now + BJ_TURN_MS
             return
     g["turn"] = -1
-    bj_dealer(t, now)
+    bj_dealer(t, now, room=room)
 
 
-def bj_dealer(t, now):
+def bj_dealer(t, now, room=None):
     """莊家亮牌補牌（17 點含軟 17 停牌）並結算所有人。"""
     g = t["g"]
     act = [s for s in t["seats"] if s["st"] in ("stand", "bj", "bust")]
@@ -5994,10 +6130,12 @@ def bj_dealer(t, now):
             s["res"], s["pay"] = "win", s["bet"] * 2
         else:
             s["res"], s["pay"] = "push", s["bet"]
-        bj_credit(s, s["pay"])
+        bj_credit(s, s["pay"], room=room, reason="bj_win", tid=t.get("id"))
     g["stage"], g["turn"], g["dl"] = "result", -1, now + BJ_RESULT_MS
     won = [s for s in act if s["pay"] > s["bet"]]
     tbl_log(t, f"莊家 {dt if dt <= 21 else '爆牌'}：{len(won)} 人贏、{sum(1 for s in act if s['res'] == 'push')} 人平手、{sum(1 for s in act if s['res'] == 'lose')} 人輸")
+    if room is not None:
+        room.log_casino_settle(t)
 
 
 def bj_draw(t, s):
@@ -6005,7 +6143,7 @@ def bj_draw(t, s):
     return bj_total(s["cards"])[0]
 
 
-def bj_act(t, i, a, now):
+def bj_act(t, i, a, now, room=None):
     """要牌／停牌／雙倍：只有輪到自己時。回 (changed, err文字)。"""
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "play" or g["turn"] != i or s["st"] != "play":
@@ -6022,7 +6160,7 @@ def bj_act(t, i, a, now):
         if len(s["cards"]) != 2:
             return False, "只有頭兩張牌可以雙倍"
         n = s["bet"]
-        if not bj_spend(s, n):
+        if not bj_spend(s, n, room=room, reason="bj_double", tid=t.get("id")):
             return False, "籌碼不足，不能雙倍"
         s["bet"] += n
         s["dbl"] = True
@@ -6030,41 +6168,41 @@ def bj_act(t, i, a, now):
     else:
         return False, None
     if s["st"] != "play":
-        bj_advance(t, i + 1, now)
+        bj_advance(t, i + 1, now, room=room)
     return True, None
 
 
-def bj_timeout(t, now):
+def bj_timeout(t, now, room=None):
     """逾時（客戶端每秒送 timeout，這裡核對時鐘）：下注逾時＝發牌、輪到的人逾時＝自動停牌、結果顯示完＝下一局。回是否有變化。"""
     g = t.get("g")
     if t["game"] != "blackjack" or t["phase"] != "playing" or not g or now < g["dl"]:
         return False
     if g["stage"] == "bet":
-        bj_deal(t, now)
+        bj_deal(t, now, room=room)
     elif g["stage"] == "play":
         i = g["turn"]
         if 0 <= i < len(t["seats"]):
             t["seats"][i]["st"] = "stand"
             tbl_log(t, f"{t['seats'][i]['name']} 逾時，自動停牌")
-            bj_advance(t, i + 1, now)
+            bj_advance(t, i + 1, now, room=room)
         else:
-            bj_advance(t, 0, now)
+            bj_advance(t, 0, now, room=room)
     else:
         bj_new_round(t, now)
     return True
 
 
-def bj_msg(t, i, a, msg, now):
+def bj_msg(t, i, a, msg, now, room=None):
     if a == "bbet":
-        return bj_bet(t, i, msg.get("n"))
+        return bj_bet(t, i, msg.get("n"), room=room)
     if a == "bclr":
-        return bj_clear(t, i)
+        return bj_clear(t, i, room=room)
     if a == "bok":
-        return bj_ok(t, i, now)
-    return bj_act(t, i, a, now)
+        return bj_ok(t, i, now, room=room)
+    return bj_act(t, i, a, now, room=room)
 
 
-def bj_leave(t, i):
+def bj_leave(t, i, room=None):
     """21 點離座：下注階段退注、發牌後的注放棄（算虧損）；輪到的人離開換下一位。回 {"uid", "pot", "owner", "loss"}（pot＝要退給登入者的注，由呼叫端入帳）。"""
     s, g = t["seats"][i], t["g"] or {}
     now = int(time.time() * 1000)
@@ -6083,9 +6221,9 @@ def bj_leave(t, i):
         if g.get("turn", -1) > i:
             g["turn"] -= 1
         if turn_was:
-            bj_advance(t, i, now)
+            bj_advance(t, i, now, room=room)
         elif g.get("stage") == "bet" and all(x["bet"] > 0 and x["ok"] for x in t["seats"]):
-            bj_deal(t, now)
+            bj_deal(t, now, room=room)
     return {"uid": s.get("uid"), "pot": refund, "owner": owner, "loss": loss}
 
 
@@ -6295,14 +6433,28 @@ def sl_spin(t, i, msg, room=None):
     bet = msg.get("bet")
     if bet not in SL_BETS or isinstance(bet, bool):
         return False, "押注格式不對"
-    if not bj_spend(s, bet):
+    if not bj_spend(s, bet, room=room, reason="slots_bet", tid=t.get("id")):
         return False, "籌碼不足"
     pool = sl_pool_of(room) if room is not None else None
-    stops, grid = sl_release_roll(bet, pool["releaseLeft"]) if pool and pool["releaseLeft"] > 0 else sl_roll_grid()
+    pool_before = pool["pool"] if pool is not None else 0
+    rel_before = pool["releaseLeft"] if pool is not None else 0
+    was_rel = rel_before > 0
+    stops, grid = sl_release_roll(bet, pool["releaseLeft"]) if was_rel else sl_roll_grid()
     pay, hits, full = sl_score(grid, bet)
-    bj_credit(s, pay)
+    bj_credit(s, pay, room=room, reason="slots_win", tid=t.get("id"))
     if pool is not None:
         sl_apply_pool(pool, bet, pay)
+        room.log("slots", "spin", {
+            **seat_actor(s), "table": t.get("id"), "bet": bet, "win": pay, "lines": len(hits),
+            "full": full, "stops": list(stops), "mode": "release" if was_rel else "normal",
+            "poolBefore": pool_before, "poolAfter": pool["pool"],
+            "releaseBefore": rel_before, "releaseAfter": pool["releaseLeft"],
+            "nextTrigger": pool["nextTrigger"],
+        })
+        if not was_rel and pool["releaseLeft"] > 0:
+            room.log("slots", "pool_trigger", {**seat_actor(s), "table": t.get("id"), "pool": pool["pool"], "releaseLeft": pool["releaseLeft"], "nextTrigger": pool["nextTrigger"]})
+        elif was_rel and pool["releaseLeft"] <= 0:
+            room.log("slots", "pool_end", {**seat_actor(s), "table": t.get("id"), "pool": pool["pool"], "nextTrigger": pool["nextTrigger"]})
     g["seq"] += 1
     g["last"] = {"stops": stops, "grid": grid, "bet": bet, "pay": pay, "hits": hits, "full": full}
     bits = [f"{SL_LINES[h['i']]['name']} {SL_NM[h['sym']]} +{h['pay']}" for h in hits]
@@ -6383,18 +6535,23 @@ def ro_seat_new(s, t):
     ro_reset_seat(s)
 
 
-def ro_give(s, n):
+def ro_give(s, n, room=None, reason="ro_clear", tid=None):
     """下注階段退注（清空／離座）：不算虧損。"""
     if n <= 0:
         return
     s["spent"] -= n
     if s.get("uid"):
+        before = chips_get(s["uid"])
         s["chips"] = chips_change(s["uid"], add=n)
     else:
-        s["chips"] = min(CHIPS_MAX, (s.get("chips") or 0) + n)
+        before = s.get("chips") or 0
+        s["chips"] = min(CHIPS_MAX, before + n)
+    after = s["chips"]
+    if room is not None and after != before:
+        room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
 
 
-def ro_place(t, i, key, amount):
+def ro_place(t, i, key, amount, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet":
         return False, "現在不能下注"
@@ -6404,7 +6561,7 @@ def ro_place(t, i, key, amount):
         return False, f"單格最多押 {RO_MAX_SPOT}"
     if s["bet"] + amount > RO_MAX_TOTAL:
         return False, f"一局最多押 {RO_MAX_TOTAL}"
-    if not bj_spend(s, amount):
+    if not bj_spend(s, amount, room=room, reason="ro_bet", tid=t.get("id")):
         return False, "籌碼不足"
     s["bets"][key] = s["bets"].get(key, 0) + amount
     s["bet"] += amount
@@ -6412,17 +6569,17 @@ def ro_place(t, i, key, amount):
     return True, None
 
 
-def ro_clear(t, i):
+def ro_clear(t, i, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet" or s["bet"] <= 0:
         return False, None
     n = s["bet"]
     s["bets"], s["bet"], s["ok"] = {}, 0, False
-    ro_give(s, n)
+    ro_give(s, n, room=room, reason="ro_clear", tid=t.get("id"))
     return True, None
 
 
-def ro_repeat(t, i):
+def ro_repeat(t, i, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet":
         return False, None
@@ -6432,27 +6589,27 @@ def ro_repeat(t, i):
     if s["bet"] > 0:
         return False, "請先清空再重複上局"
     total = sum(last.values())
-    if not bj_spend(s, total):
+    if not bj_spend(s, total, room=room, reason="ro_repeat", tid=t.get("id")):
         return False, "籌碼不足"
     s["bets"], s["bet"], s["ok"] = dict(last), total, False
     return True, None
 
 
-def ro_ok(t, i, now):
+def ro_ok(t, i, now, room=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet" or s["ok"]:
         return False, None
     s["ok"] = True
     if all(x["ok"] for x in t["seats"]):   # 全員確定：有人下注就提早開球，沒人下注就把確定收掉繼續等
         if any(x["bet"] > 0 for x in t["seats"]):
-            ro_spin(t, now)
+            ro_spin(t, now, room=room)
         else:
             for x in t["seats"]:
                 x["ok"] = False
     return True, None
 
 
-def ro_spin(t, now):
+def ro_spin(t, now, room=None):
     """開球並結算：每人每個下注鍵照開出的號碼算賠，入帳。"""
     g = t["g"]
     n = random.randint(0, 36)
@@ -6466,19 +6623,21 @@ def ro_spin(t, now):
         s["pay"] = sum(amt * ro_mult(k, n) for k, amt in s["bets"].items())
         s["res"] = "win" if s["pay"] > s["bet"] else "push" if s["pay"] == s["bet"] else "lose"
         s["st"] = "done"
-        bj_credit(s, s["pay"])
+        bj_credit(s, s["pay"], room=room, reason="ro_win", tid=t.get("id"))
     g["stage"], g["dl"] = "result", now + RO_RESULT_MS
     col = "綠" if n == 0 else "紅" if n in RO_RED else "黑"
     tbl_log(t, f"開出 {n}（{col}）")
+    if room is not None:
+        room.log_casino_settle(t)
 
 
-def ro_timeout(t, now):
+def ro_timeout(t, now, room=None):
     g = t.get("g")
     if t["game"] != "roulette" or t["phase"] != "playing" or not g or now < g["dl"]:
         return False
     if g["stage"] == "bet":
         if any(s["bet"] > 0 for s in t["seats"]):
-            ro_spin(t, now)
+            ro_spin(t, now, room=room)
         else:
             g["dl"] = now + RO_BET_MS   # 沒人下注：再等一輪
     else:
@@ -6486,17 +6645,17 @@ def ro_timeout(t, now):
     return True
 
 
-def ro_msg(t, i, a, msg, now):
+def ro_msg(t, i, a, msg, now, room=None):
     if a == "rbet":
-        return ro_place(t, i, msg.get("k"), msg.get("n"))
+        return ro_place(t, i, msg.get("k"), msg.get("n"), room=room)
     if a == "rclr":
-        return ro_clear(t, i)
+        return ro_clear(t, i, room=room)
     if a == "rrep":
-        return ro_repeat(t, i)
-    return ro_ok(t, i, now)
+        return ro_repeat(t, i, room=room)
+    return ro_ok(t, i, now, room=room)
 
 
-def ro_leave(t, i):
+def ro_leave(t, i, room=None):
     s, g = t["seats"][i], t["g"] or {}
     now = int(time.time() * 1000)
     refund = 0
@@ -6509,7 +6668,7 @@ def ro_leave(t, i):
     if not t["seats"]:
         tbl_reset_seats(t)
     elif g and g.get("stage") == "bet" and all(x["ok"] for x in t["seats"]) and any(x["bet"] > 0 for x in t["seats"]):
-        ro_spin(t, now)
+        ro_spin(t, now, room=room)
     return {"uid": s.get("uid"), "pot": refund, "owner": owner, "loss": loss}
 
 
@@ -7089,7 +7248,10 @@ def tbl_info(t):
 
 class Room:
     """一座島＝一個房間（鍵：guild:channel）。"""
-    def __init__(self):
+    def __init__(self, name="local"):
+        self.name = str(name or "local")[:120]
+        self.logs = []              # 記憶體環形緩衝（最新 LOG_RING_MAX 筆，供 /api/admin/logs 查詢）
+        self.logs_lock = threading.Lock()
         self.lock = threading.Lock()
         self.clients = {}   # cid -> {"sock":socket, "send":Lock, "state":dict}
         self.order = 0
@@ -7121,6 +7283,79 @@ class Room:
         self._gs_pending = []           # 對局結束待記的戰績：[(連線編號, 遊戲 id, 戰績增量)]
         self.game_xp_at = {}            # 帳號 id -> 上次玩小遊戲得 XP 的時間（GAME_XP_CD）
         # 每位玩家各自在某個地形（client["terrain"]）；剛連上時為 None，等 enter
+
+    def log(self, category, event, data=None):
+        """發出一筆結構化遊戲日誌並寫進本房間的 200 筆環形緩衝。"""
+        d = {"room": self.name}
+        if isinstance(data, dict):
+            d.update(data)
+        with self.logs_lock:
+            return game_log(category, event, d, self.logs)
+
+    def log_chips(self, actor, before, delta, after, reason, extra=None):
+        """籌碼餘額變動統一走 econ/chips。"""
+        if delta == 0:
+            return
+        d = {**(actor or {}), "before": before, "delta": delta, "after": after, "reason": reason}
+        if isinstance(extra, dict):
+            d.update(extra)
+        self.log("econ", "chips", d)
+
+    def log_table_start(self, t, actor=None):
+        """牌桌開局事件（game/start）。"""
+        d = {**(actor or {}), "table": t.get("id"), "game": t["game"],
+             "players": [seat_actor(s) for s in t["seats"]]}
+        g = t.get("g")
+        if isinstance(g, dict) and g.get("owner"):
+            d["owner"] = g["owner"]
+        self.log("game", "start", d)
+
+    def log_table_settle(self, t, r):
+        """牌桌結算事件（game/settle）。"""
+        if not isinstance(r, dict):
+            return
+        d = {"table": t.get("id"), "game": t["game"], "aborted": bool(r.get("aborted")),
+             "players": [seat_actor(s) for s in t["seats"]]}
+        for k in ("winner", "winners", "score", "scores", "best", "level", "maxTile", "wave", "win", "reason", "vp", "ranks"):
+            if k in r and r[k] is not None:
+                d[k] = r[k]
+        if isinstance(r.get("xp"), list):
+            d["xp"] = r["xp"]
+        self.log("game", "settle", d)
+
+    def log_casino_settle(self, t):
+        """21 點／輪盤每局結算（game/settle）。"""
+        g = t.get("g")
+        if not g:
+            return
+        results = [{"uid": s.get("uid"), "name": s.get("name"), "bet": s.get("bet", 0), "pay": s.get("pay", 0), "res": s.get("res")}
+                   for s in t["seats"] if s.get("bet", 0) > 0]
+        d = {"table": t.get("id"), "game": t["game"], "round": g.get("round"), "owner": g.get("owner"), "results": results}
+        if t["game"] == "blackjack":
+            d["dealer"] = bj_total(g.get("dealer") or [])[0]
+        elif t["game"] == "roulette":
+            d["result"] = g.get("result")
+        self.log("game", "settle", d)
+
+    def admin_logs_snapshot(self, category=None, limit=LOG_RING_MAX):
+        """給 /api/admin/logs 用：回傳環形緩衝裡的日誌（可過濾 category／limit）＋目前吃角子老虎機暗池。"""
+        cat = str(category or "").strip() or None
+        lim = max(1, min(LOG_RING_MAX, int(limit)))
+        with self.logs_lock:
+            total = len(self.logs)
+            filtered = [e for e in self.logs if e.get("cat") == cat] if cat else list(self.logs)
+        out_logs = filtered[-lim:]
+        with self.lock:
+            pool = dict(sl_pool_of(self))
+        return {
+            "room": self.name,
+            "total": total,
+            "count": len(out_logs),
+            "limit": lim,
+            "category": cat,
+            "slpool": pool,
+            "logs": out_logs,
+        }
 
     def floor_map(self, terrain):
         return self.floor.setdefault(terrain, {})
@@ -7221,6 +7456,7 @@ class Room:
             ttl = int((tgt.get("respawn") or 60) * 1000)
             if e["hp"] <= 0:
                 e["until"] = time.time() * 1000 + ttl
+                self.log("island", "deco_break", {**client_actor(c), "terrain": terrain, "id": i, "sprite": str(msg.get("sprite")), "cell": cell})
             m[i] = e
             return terrain, {"t": "deco", "i": i, "hp": e["hp"], "ttl": ttl if e["hp"] <= 0 else 0, "by": cid}
 
@@ -7319,9 +7555,10 @@ class Room:
                     return True
         return False
 
-    def commit_furn(self, terrain, ops, admin):
-        """一批擺設操作：每個各自驗證（不合法的跳過），「清空」只有管理員能做。回傳 (applied, rejected, denied)。"""
+    def commit_furn(self, terrain, ops, admin, actor=None):
+        """一批擺設操作：每個各自驗證（不合法的跳過），「清空」只有管理員能做。回傳 (applied, rejected, denied, furn_changed, floor_changed)。"""
         applied = rejected = 0
+        placed = removed = cleared = floor_ops = 0
         denied = False
         furn_changed = floor_changed = False
         with self.lock:
@@ -7330,15 +7567,25 @@ class Room:
                     rejected += 1
                 elif op.get("t") == "floor":   # 地板層：不看身分；水上有家具的地板不能拆
                     if self.edit_floor(op, terrain):
-                        applied += 1; floor_changed = True
+                        applied += 1; floor_ops += 1; floor_changed = True
                     else:
                         rejected += 1
                 elif op.get("t") == "clear" and not admin:
                     denied = True
                 elif self.edit_furn(op, terrain):
                     applied += 1; furn_changed = True
+                    ot = op.get("t")
+                    if ot == "place":
+                        placed += 1
+                    elif ot == "remove":
+                        removed += 1
+                    elif ot == "clear":
+                        cleared += 1
                 else:
                     rejected += 1
+        if applied > 0 or denied:
+            self.log("island", "furn", {**(actor or {}), "terrain": terrain, "placed": placed, "removed": removed, "cleared": cleared,
+                                        "floor": floor_ops, "applied": applied, "rejected": rejected, "denied": denied})
         return applied, rejected, denied, furn_changed, floor_changed
 
     # ---- 島主（伺服器端同步）----
@@ -7392,7 +7639,7 @@ class Room:
         d["aggro"] = {"id": cid, "rotate_at": time.time() * 1000 + D_AGGRO_MS,
                       "claw_at": time.time() * 1000 + D_CLAW_MS}
         d["wander"] = None
-        print(f"[dragon {time.strftime('%H:%M:%S')}] {terrain} 仇恨開始 → {cid}", file=sys.stderr, flush=True)
+        self.log("island", "owner_aggro", {**client_actor(c), "terrain": terrain, "cid": cid})
         return {"t": "dragon", "ev": "aggro", "id": cid,
                 "name": (c.get("state") or {}).get("name") or "玩家"}
 
@@ -7803,6 +8050,7 @@ class Room:
                 return None
             book[kind] = now
             d[kind + "_until"] = now + D_DEBUFF_MS
+            self.log("island", "owner_debuff", {**client_actor(c), "terrain": terrain, "kind": kind})
             return terrain, {"t": "dragon", "ev": "debuff", "kind": kind, "ms": D_DEBUFF_MS, "id": cid, "name": st.get("name") or "玩家"}
 
     def dragon_hit(self, cid, msg):
@@ -7866,10 +8114,12 @@ class Room:
                 dead_gen = d["gen"]
                 award_lv = dl_lv(d["xp"])   # 獎勵按被擊倒當下的等級；xp 不清零（島主等級存一起、永不重置）
                 outs.append({"t": "dragon", "ev": "dead", "x": pos[0], "y": pos[1], "lvl": award_lv})
+                self.log("island", "owner_dead", {**client_actor(c), "terrain": terrain, "lvl": award_lv})
             elif ph == "idle" and self.dragon_maps.get(terrain) and now >= d["cooldown_until"] and (q := self._pick_quote(terrain)):
                 # 黃金肥龍：80% 台詞招式（說台詞→依序放招）
                 d["aggro"] = {"id": cid, "rotate_at": now + D_AGGRO_MS, "claw_at": now + D_CLAW_MS}
                 outs.append({"t": "dragon", "ev": "aggro", "id": cid, "name": (c.get("state") or {}).get("name") or "玩家"})
+                self.log("island", "owner_aggro", {**client_actor(c), "terrain": terrain, "cid": cid, "mode": "quote"})
                 say, _ = self._start_quote(now, terrain, q, pos)
                 outs.append(say)
                 post_cycle = D_SAY_MS / 1000 + 0.05
@@ -7885,6 +8135,7 @@ class Room:
                 d["wander_gen"] += 1
                 outs.append({"t": "dragon", "ev": "aggro", "id": cid,
                              "name": (c.get("state") or {}).get("name") or "玩家"})
+                self.log("island", "owner_aggro", {**client_actor(c), "terrain": terrain, "cid": cid, "mode": OWNER_TERRAINS.get(terrain)})
                 if says:
                     post_cycle = D_SAY_MS / 1000 + 0.1
                     outs.append({"t": "dragon", "ev": "say", "x": pos[0], "y": pos[1], "ms": D_SAY_MS})
@@ -7929,7 +8180,7 @@ class Room:
             # 擊倒獎勵：D_DROPOUT（30 秒）內打過牠、還在線沒死的所有人（與擊倒稱號「參與擊倒」同一批）
             with self.lock:
                 for ac, cc in self.aggro_candidates(time.time() * 1000, terrain):
-                    xp_grant(cc, owner_kill_xp(award_lv), "owner")
+                    xp_grant(cc, owner_kill_xp(award_lv), "owner", room=self)
                     if cc.get("user"):   # 擊倒島主紀錄跟著帳號
                         full = kills_add(cc["user"]["id"], [terrain])
                         with cc.get("send") or threading.Lock():
@@ -7981,7 +8232,7 @@ class Room:
                 d["aggro"] = {"id": cid, "rotate_at": now + D_AGGRO_MS, "claw_at": now + D_CLAW_MS}
                 if d["say_until"] and now < d["say_until"]:
                     d["atk"] = [float(st.get("x") or 0), float(st.get("y") or 0)]   # 還在說台詞：反擊目標改成挑釁者
-                print(f"[dragon {time.strftime('%H:%M:%S')}] {terrain} 挑釁 → 仇恨轉向 {cid}", file=sys.stderr, flush=True)
+                self.log("island", "owner_provoke", {**client_actor(c), "terrain": terrain, "mode": "taunt"})
                 outs.append({"t": "dragon", "ev": "aggro", "id": cid, "name": st.get("name") or "玩家"})
                 self._schedule_wander_tick(0.1, d["wander_gen"], terrain)   # 快點醒來，追殺改鎖定挑釁者
                 return outs
@@ -7992,7 +8243,7 @@ class Room:
                 d["wander"] = None
                 d["pos"] = [pos[0], pos[1]]   # 打斷散步腿：位置同步到目前插值點（同 dragon_hit 的理由）
                 d["wander_gen"] += 1
-                print(f"[dragon {time.strftime('%H:%M:%S')}] {terrain} 挑釁 → 反擊流程（鎖定 {cid}）", file=sys.stderr, flush=True)
+                self.log("island", "owner_provoke", {**client_actor(c), "terrain": terrain, "mode": "engage"})
                 outs.append({"t": "dragon", "ev": "aggro", "id": cid, "name": st.get("name") or "玩家"})
                 q = self._pick_quote(terrain)
                 if q:
@@ -8011,7 +8262,7 @@ class Room:
             elif ph == "idle" and self.dragon_maps.get(terrain):
                 # 反擊冷卻中且沒有仇恨：直接進入追殺（同 dragon_hit 的冷卻路徑）
                 d["pos"] = [pos[0], pos[1]]
-                print(f"[dragon {time.strftime('%H:%M:%S')}] {terrain} 挑釁 → 冷卻中直接進仇恨（{cid}）", file=sys.stderr, flush=True)
+                self.log("island", "owner_provoke", {**client_actor(c), "terrain": terrain, "mode": "cooldown"})
                 outs.append(self._aggro_start(cid, c, terrain))
                 self._schedule_wander_tick(0.1, d["wander_gen"], terrain)
         if post_cycle is not None:
@@ -8072,6 +8323,7 @@ class Room:
             d["wander_gen"] += 1   # 作廢舊散步 tick
             out = {"t": "dragon", "ev": "spawn", "x": pos[0], "y": pos[1], "hp": d["hp"],
                    "lvl": dl_lv(d.get("xp", 0)), "max": dragon_max_hp(d)}
+            self.log("island", "owner_spawn", {"terrain": terrain, "lvl": out["lvl"], "maxHp": out["max"]})
             if self._has_clients(terrain):
                 out2 = self._dragon_start_leg(terrain)
                 if out2:
@@ -8093,17 +8345,20 @@ class Room:
         if not terrain:
             return None
         with self.lock:
+            vc = self.clients.get(cid)
             L = self.lurkers.get(terrain)
             if L and isinstance(L.get("aggro"), dict) and L["aggro"].get("id") == cid:
                 L["lvl"] = (L["lvl"] or 1) + 1
                 L["max"] = lurker_max_hp(L)
                 L["hp"] = min(L["max"], L["hp"] + L_HP_UP)
+                self.log("island", "lurker_kill_player", {**client_actor(vc), "terrain": terrain, "mob": L["mob"], "lvl": L["lvl"]})
                 return {"t": "lurker", "ev": "hp", "hp": L["hp"], "lvl": L["lvl"], "max": L["max"]}
             d = self.dragons.get(terrain)
             if not d or d["st"] == "dead":
                 return None   # 沒有島主／已被擊倒：記不到任何人頭上
             d["xp"] = max(0, d.get("xp", 0)) + 10 + 2 * max(1, int(victim_lvl or 1))   # 擊倒玩家得 XP＝10＋2×受害者等級
             d["hp"] = min(dragon_max_hp(d), d["hp"] + DL_HP_UP)
+            self.log("island", "owner_kill_player", {**client_actor(vc), "terrain": terrain, "victimLvl": max(1, int(victim_lvl or 1)), "ownerLvl": dl_lv(d["xp"])})
             return dragon_hp_msg(d)
 
     # ---- 釣上來的敵對怪物（lurker；與 worker/src/index.js 的 spawnLurker／lurkerHit／stepLurker 同一套）----
@@ -8147,7 +8402,7 @@ class Room:
             self.lurkers[terrain] = {"mob": mob, "hp": L_HP, "max": L_HP, "lvl": 1, "pos": pos, "wander": None, "last_hit_at": now,
                                      "aggro": {"id": cid, "rotate_at": now + D_AGGRO_MS, "claw_at": now + L_CLAW_MS}}
             self.lurk_hits[cid] = (terrain, now)
-            print(f"[lurker {time.strftime('%H:%M:%S')}] {terrain} 釣到 {mob} @({pos[0]:.0f},{pos[1]:.0f})", file=sys.stderr, flush=True)
+            self.log("island", "lurker_spawn", {**client_actor(c), "terrain": terrain, "mob": mob})
             msg = {"t": "lurker", "ev": "spawn", "terrain": terrain, "mob": mob, "x": pos[0], "y": pos[1], "fx": fx, "fy": fy,
                    "hp": L_HP, "max": L_HP, "lvl": 1, "id": cid, "name": st.get("name") or "玩家"}
         self._schedule_lurker_tick(0.06, terrain)
@@ -8193,13 +8448,15 @@ class Room:
             L["hp"] -= dmg
             if L["hp"] <= 0:
                 kill_lv = L.get("lvl") or 1
+                mob_id = L.get("mob")
                 del self.lurkers[terrain]
+                self.log("island", "lurker_dead", {**client_actor(c), "terrain": terrain, "mob": mob_id, "lvl": kill_lv})
                 # 擊倒獎勵：L_DROPOUT（30 秒）內打過牠、還在線沒死的所有人（與擊倒稱號「參與擊倒」同一批；鎖內發，xp_grant 不會等房間鎖）
                 for k2, cc2 in self.clients.items():
                     h2 = self.lurk_hits.get(k2)
                     s2 = cc2.get("state")
                     if h2 and h2[0] == terrain and now - h2[1] <= L_DROPOUT and cc2.get("terrain") == terrain and s2 and not s2.get("dead"):
-                        xp_grant(cc2, lurk_kill_xp(kill_lv), "lurk")
+                        xp_grant(cc2, lurk_kill_xp(kill_lv), "lurk", room=self)
                 return terrain, {"t": "lurker", "ev": "dead", "x": pos[0], "y": pos[1], "lvl": kill_lv}
             return terrain, {"t": "lurker", "ev": "hp", "hp": L["hp"], "lvl": L["lvl"] or 1, "max": lurker_max_hp(L)}
 
@@ -8220,6 +8477,7 @@ class Room:
             if not L:
                 return
             if not self._has_clients(terrain):   # 沒人在這個地形：直接消失
+                self.log("island", "lurker_gone", {"terrain": terrain, "mob": L["mob"], "reason": "empty"})
                 del self.lurkers[terrain]
                 return
             now = time.time() * 1000
@@ -8228,6 +8486,7 @@ class Room:
             ag = L["aggro"]
             tid, tc = self.aggro_target(ag["id"], terrain)
             if now - L["last_hit_at"] > L_DROPOUT:
+                self.log("island", "lurker_gone", {"terrain": terrain, "mob": L["mob"], "reason": "timeout"})
                 del self.lurkers[terrain]; outs = [gone]
             else:
                 if tc is None or now >= ag["rotate_at"]:   # 目標死了／離開，或 5 秒到：從最近打過牠的人裡隨機換
@@ -8242,6 +8501,7 @@ class Room:
                         ag["id"] = tid; ag["rotate_at"] = now + D_AGGRO_MS
                         outs.append({"t": "lurker", "ev": "aggro", "id": tid, "name": (tc.get("state") or {}).get("name") or "玩家"})
                     elif tc is None:   # 仇恨對象沒了又沒人可換：原地消失
+                        self.log("island", "lurker_gone", {"terrain": terrain, "mob": L["mob"], "reason": "no_target"})
                         del self.lurkers[terrain]
                         outs = [gone]
                     else:
@@ -8416,6 +8676,8 @@ class Room:
     def _table_collect_xp(self, t, before):
         """這個操作結束了一局：把各入座者的 XP 記進待發清單（鎖外發；中途離開的 aborted 結果沒有 xp）。"""
         r = t.get("result")
+        if r is not None and r is not before:
+            self.log_table_settle(t, r)
         if r is not None and r is not before and not r.get("aborted") and r.get("xp"):
             for i, s in enumerate(t["seats"]):
                 if s["cid"] is not None and i < len(r["xp"]) and r["xp"][i] > 0:
@@ -8425,16 +8687,24 @@ class Room:
                 if s["cid"] is not None and i < len(r["gs"]) and r["gs"][i]:
                     self._gs_pending.append((s["cid"], t["game"], r["gs"][i]))
 
-    def _table_leave_locked(self, cid, out):
+    def _table_leave_locked(self, cid, out, reason="leave"):
         c = self.clients.get(cid)
         tid = c.pop("table", None) if c else None
         t = self.tables.get(tid) if tid else None
         if not t:
             return
+        role, idx = tbl_find(t, cid)
+        actor = seat_actor(t["seats"][idx]) if role == "seat" else client_actor(c)
         before = t.get("result")
-        cr = tbl_leave(t, cid)
+        cr = tbl_leave(t, cid, room=self)
         if cr and cr.get("pot", 0) > 0 and cr.get("uid"):
-            chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉：離座／斷線過期，獎池自動領回（登入者）
+            before_c = chips_get(cr["uid"])
+            after_c = chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉／賭桌：離座／斷線過期，獎池／下注自動退回（登入者）
+            if after_c != before_c:
+                self.log_chips(actor, before_c, after_c - before_c, after_c,
+                               "mary_leave_collect" if t["game"] == "mary" else f"{t['game']}_leave_refund", {"table": tid})
+        self.log("game", "leave", {**actor, "table": tid, "game": t["game"], "role": role or "none", "reason": reason,
+                                   "loss": (cr.get("loss") or 0) if cr else 0, "refund": (cr.get("pot") or 0) if cr else 0})
         self._table_collect_xp(t, before)
         out.append((cid, {"t": "table", "id": tid, "v": None}))
         terr = next((k for k, d in TABLE_DEFS.items() if tid in d), None)
@@ -8465,6 +8735,8 @@ class Room:
         if s and t["phase"] == "lobby":
             s["ready"] = True
             tbl_check_start(t)
+            if t["phase"] == "playing":
+                self.log_table_start(t, seat_actor(s))
 
     def bj_after_seat(self, t, cid, local_chips):
         """21 點：入座者補上籌碼；桌子還沒開就開桌（第一個人），已經開著就等下一局（下注階段可直接下注）。"""
@@ -8474,6 +8746,7 @@ class Room:
         self.ma_init_chips(t, cid, local_chips)
         if t["phase"] != "playing" or not t.get("g"):
             (bj_start if t["game"] == "blackjack" else ro_start)(t)
+            self.log_table_start(t, seat_actor(s))
         elif t["game"] == "blackjack":
             bj_seat_new(s, t)
         else:
@@ -8519,14 +8792,18 @@ class Room:
             if total <= 0:
                 return False, "先押注再開始"
             if s.get("uid"):   # 登入者：原子扣款（chips_change 內部 RLock）
+                before_c = chips_get(s["uid"])
                 after = chips_change(s["uid"], spend=total)
                 if after is None:
                     return False, "籌碼不足"
                 s["chips"] = after
+                self.log_chips(seat_actor(s), before_c, after - before_c, after, "mary_bet", {"table": t.get("id")})
             else:   # 訪客：機台上的 session 餘額
-                if (s.get("chips") or 0) < total:
+                before_c = s.get("chips") or 0
+                if before_c < total:
                     return False, "籌碼不足"
-                s["chips"] -= total
+                s["chips"] = before_c - total
+                self.log_chips(seat_actor(s), before_c, s["chips"] - before_c, s["chips"], "mary_bet", {"table": t.get("id")})
             g["spent"] += total   # 付費開獎：總注記進虧損帳（送燈的免費開獎不記）
         sym = ma_roll()   # 加權抽圖案
         ks = [x for x, v in enumerate(MA_RING) if v == sym]   # 同符號多格：隨機挑一格停（照機台手感，不然每次都停第一格）
@@ -8539,6 +8816,7 @@ class Room:
             g["lights"] = pending + add
             tbl_log(t, f"{s['name']} 的燈開出 ONCE MORE！再加送 {add} 個燈（剩 {g['lights']} 個）" if pending > 0
                     else f"{s['name']} 開出 ONCE MORE！送 {add} 個燈（免費多開 {add} 次）")
+            self.log("mary", "lights", {**seat_actor(s), "table": t.get("id"), "bet": total, "free": pending > 0, "added": add, "lightsLeft": g["lights"]})
             return True, None
         if pending > 0:
             g["lights"] = pending - 1   # 這一個燈開掉了
@@ -8553,6 +8831,10 @@ class Room:
         tbl_log(t, (f"{s['name']} 開出 {MA_NAME[sym]}！全中獎！七種怪物全中，共贏 {win}" if allwin else
                     f"{s['name']} 開出 {MA_NAME[sym]}，{bets[col]} 注贏 {win}" if win > 0 else
                     f"{s['name']} 開出 {MA_NAME[sym]}，沒押中") + tail)
+        self.log("mary", "spin", {
+            **seat_actor(s), "table": t.get("id"), "bet": total, "free": pending > 0,
+            "sym": sym, "win": win, "allwin": allwin, "pot": g["pot"], "lightsLeft": g.get("lights") or 0,
+        })
         if pending <= 0:   # 送燈的免費開獎：不累積獎池、不出勇者、不記戰績
             g["jp"] = mary_jp_add(math.floor(total * MA_JP_RATE))   # 總注 10% 累積進獎池（沒中不歸零、換玩家不歸零）
             if random.random() < MA_HERO_CHANCE:   # 勇者挑戰島主（中機率）
@@ -8573,9 +8855,11 @@ class Room:
                     else:
                         tbl_log(t, f"勇者打倒了{owner_nm}！拉霸沒有中…")
                     g["show"] = {"seq": g["seq"], "heroWin": True, "reels": reels, "triple": triple, "prize": prize}
+                    self.log("mary", "hero", {**seat_actor(s), "table": t.get("id"), "owner": g["owner"], "heroWin": True, "reels": reels, "triple": triple, "prize": prize, "pot": g["pot"], "jp": g["jp"]})
                 else:
                     g["show"] = {"seq": g["seq"], "heroWin": False, "reels": None, "triple": None, "prize": 0}
                     tbl_log(t, f"勇者現身挑戰{owner_nm}，戰敗消失…")
+                    self.log("mary", "hero", {**seat_actor(s), "table": t.get("id"), "owner": g["owner"], "heroWin": False, "prize": 0, "pot": g["pot"], "jp": g["jp"]})
             if s.get("uid"):   # 戰績（稱號用）：只記付費開獎（送燈是免費加開）
                 self._gs_pending.append((s["cid"], "mary", gs_mk({"p": 1}, {"best": win})))
         return True, None
@@ -8587,12 +8871,18 @@ class Room:
             return False, None
         pot = g["pot"]
         if s.get("uid"):
+            before_c = chips_get(s["uid"])
             s["chips"] = chips_change(s["uid"], add=pot)
         else:
-            s["chips"] = min(CHIPS_MAX, (s.get("chips") or 0) + pot)
+            before_c = s.get("chips") or 0
+            s["chips"] = min(CHIPS_MAX, before_c + pot)
+        after_c = s["chips"]
         g["pot"], g["dcard"], g["seq"] = 0, -1, g["seq"] + 1
         g["paid"] = g.get("paid", 0) + pot
         tbl_log(t, f"{s['name']} 領出 {pot} 籌碼")
+        if after_c != before_c:
+            self.log_chips(seat_actor(s), before_c, after_c - before_c, after_c, "mary_collect", {"table": t.get("id")})
+        self.log("mary", "collect", {**seat_actor(s), "table": t.get("id"), "pot": pot, "chips": after_c})
         return True, None
 
     def ma_exchange(self, t, i, c):
@@ -8608,8 +8898,9 @@ class Room:
         g["pot"], g["dcard"], g["seq"] = 0, -1, g["seq"] + 1
         g["paid"] = g.get("paid", 0) + pot   # 兌換＝把獎金拿走（變成 XP），不算虧損
         tbl_log(t, f"{s['name']} 把獎池 {pot} 籌碼兌換成 {xp} 經驗值")
+        self.log("mary", "exchange", {**seat_actor(s), "table": t.get("id"), "pot": pot, "xp": xp})
         if s.get("uid"):
-            xp_grant(c, xp, "mary", nochips=True)   # XP 記進帳號（不回饋籌碼）、回 xp 訊息演出
+            xp_grant(c, xp, "mary", nochips=True, room=self)   # XP 記進帳號（不回饋籌碼）、回 xp 訊息演出
         return True, None
 
     def table_do(self, cid, msg):
@@ -8709,6 +9000,7 @@ class Room:
                 s.pop("gone", None)
                 c["table"], c["table_terr"] = tid, terr
                 tbl_log(t, f"{s['name']} 連回來了")
+                self.log("game", "join", {**seat_actor(s), "table": tid, "game": t["game"], "role": "seat", "rejoin": True})
                 self._table_notify_locked(t, out)
                 return out, self.table_info_msg(terr), terr
             if a == "join":
@@ -8717,13 +9009,15 @@ class Room:
                 if not game:
                     return [], None, None
                 if c.get("table") and c["table"] != tid:
-                    self._table_leave_locked(cid, out)
+                    self._table_leave_locked(cid, out, "switch")
                 t = self.tables.setdefault(tid, tbl_new(tid, game))
                 name = str((c.get("state") or {}).get("name") or (c.get("user") or {}).get("name") or f"玩家{cid}")[:12]
                 if game in CAB_GAMES:   # 俄羅斯方塊／星球合成：坐哪一台由 cab 決定
                     ar_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), msg.get("cab"), tbl_rk(msg.get("rk")))
                 else:
                     tbl_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), tbl_rk(msg.get("rk")))
+                j_role, _ = tbl_find(t, cid)
+                self.log("game", "join", {**client_actor(c), "name": name, "table": tid, "game": game, "role": j_role or "none"})
                 if game in ("mary", "slots"):
                     self.ma_init_chips(t, cid, msg.get("chips"))   # 小瑪莉／吃角子老虎機：入座就把籌碼餘額帶上機台（登入者讀 CHIPS_DB；訪客用 client 帶的本機餘額）
                 elif game in CASINO_GAMES:
@@ -8737,6 +9031,7 @@ class Room:
                 if not t:
                     return [], None, None
                 before = t.get("result")
+                phase_before = t.get("phase")
                 now_ms = int(time.time() * 1000)
                 if t["game"] == "hockey" and a in ("hp", "hs"):   # 空氣曲棍球：握把位置／圓盤快照，只轉發；時間上限過了才順便結算
                     out = hk_relay(t, cid, msg)
@@ -8897,7 +9192,7 @@ class Room:
                         elif t["game"] == "planet":
                             pl_timeout(t, now_ms)
                         elif t["game"] in CASINO_GAMES:
-                            if not (bj_timeout if t["game"] == "blackjack" else ro_timeout)(t, now_ms):
+                            if not (bj_timeout if t["game"] == "blackjack" else ro_timeout)(t, now_ms, room=self):
                                 return out, None, None
                         else:
                             un_timeout(t, now_ms)
@@ -8930,7 +9225,7 @@ class Room:
                         role, i = tbl_find(t, cid)
                         if role != "seat":
                             return [], None, None
-                        changed, err = (bj_msg(t, i, a, msg, now_ms) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms) if t["game"] == "roulette" else sl_spin(t, i, msg, self))
+                        changed, err = (bj_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "roulette" else sl_spin(t, i, msg, self))
                         if err:
                             out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
                             return out, None, None
@@ -8942,7 +9237,7 @@ class Room:
                             return [], None, None
                         changed, err = (self.ma_spin(t, i, msg) if a == "mspin"
                                         else self.ma_collect(t, i) if a == "mcol"
-                                        else self.ma_exchange(t, i, c) if a == "mxp" else ma_dbl(t, i, msg))
+                                        else self.ma_exchange(t, i, c) if a == "mxp" else ma_dbl(t, i, msg, room=self))
                         if err:   # 錯誤只回給本人（tblerr）
                             out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
                             return out, None, None
@@ -8962,6 +9257,8 @@ class Room:
                         ty_check_end(t, now_ms + 300)
                     else:
                         return [], None, None
+                    if phase_before != "playing" and t.get("phase") == "playing" and not (a == "sit" and t["game"] in (CASINO_GAMES | SINGLE_AUTO_GAMES)):
+                        self.log_table_start(t, client_actor(c))
                     self._table_notify_locked(t, out)
                     self._table_collect_xp(t, before)   # 這個操作結束了對局：收集 XP（鎖外發）
             return out, self.table_info_msg(c.get("table_terr") or terr), c.get("table_terr") or terr
@@ -8974,11 +9271,18 @@ class Room:
             s = next((x for x in t["seats"] if x.get("cid") == cid and x.get("gone") == gone), None) if t else None
             if not s:
                 return [], None, None   # 已經連回來了，或這一局已經結束
+            actor = seat_actor(s)
             s.pop("gone", None)
             before = t.get("result")
-            cr = tbl_leave(t, cid)
+            cr = tbl_leave(t, cid, room=self)
             if cr and cr.get("pot", 0) > 0 and cr.get("uid"):
-                chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉：斷線保留過期，獎池自動領回（登入者）
+                before_c = chips_get(cr["uid"])
+                after_c = chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉／賭桌：斷線保留過期，獎池／下注自動退回（登入者）
+                if after_c != before_c:
+                    self.log_chips(actor, before_c, after_c - before_c, after_c,
+                                   "mary_leave_collect" if t["game"] == "mary" else f"{t['game']}_leave_refund", {"table": tid})
+            self.log("game", "leave", {**actor, "table": tid, "game": t["game"], "role": "seat", "reason": "hold_expire",
+                                       "loss": (cr.get("loss") or 0) if cr else 0, "refund": (cr.get("pot") or 0) if cr else 0})
             self._ma_owner_xp(t, cr, out)   # 小瑪莉：虧損換成入座抽到的島主的經驗值
             self._table_collect_xp(t, before)
             terr = next((k for k, d in TABLE_DEFS.items() if tid in d), None)
@@ -9004,12 +9308,13 @@ class Room:
                 c.pop("table_terr", None)
                 gone = s["gone"] = int(time.time() * 1000)
                 tbl_log(t, f"{s['name']} 斷線了，座位保留 {TBL_HOLD_MS // 1000} 秒")
+                self.log("game", "leave", {**seat_actor(s), "table": tid, "game": t["game"], "role": "seat", "reason": "disconnect_hold"})
                 self._table_notify_locked(t, out)
                 tm = threading.Timer(TBL_HOLD_MS / 1000 + .05, lambda: self.table_op(self.table_hold_expire, tid, cid, gone))
                 tm.daemon = True
                 tm.start()
                 return out, None, None
-            self._table_leave_locked(cid, out)
+            self._table_leave_locked(cid, out, "disconnect" if closing else "terrain_switch")
             c.pop("table_terr", None)
             return out, self.table_info_msg(terr), terr
 
@@ -9053,9 +9358,9 @@ class Room:
                     continue
                 self.game_xp_at[user["id"]] = now
                 try:
-                    xp_grant(c, n, "game")
-                except Exception:
-                    pass
+                    xp_grant(c, n, "game", room=self)
+                except Exception as e:
+                    self.log("err", "game_xp_error", {"cid": cid, "err": str(e)})
 
     def terrain_of(self, cid):
         with self.lock:
@@ -9105,7 +9410,7 @@ def get_room(name):
     with ROOMS_LOCK:
         r = ROOMS.get(name)
         if r is None:
-            r = ROOMS[name] = Room()
+            r = ROOMS[name] = Room(name)
         return r
 
 def recv_exact(sock, n):
@@ -9166,25 +9471,52 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def _json(self, obj, status=200):
-        body = json.dumps(obj).encode()
+        body = json.dumps(obj, ensure_ascii=False).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, X-Session, Content-Type")
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, X-Session, Content-Type")
+        self.end_headers()
+
     def do_GET(self):
-        if self.path.split("?")[0] == "/version.json":   # 本機：目前 HEAD 的前 7 碼（正式站由 CI 寫成同名靜態檔）
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+        if path == "/version.json":   # 本機：目前 HEAD 的前 7 碼（正式站由 CI 寫成同名靜態檔）
             try:
                 sha = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], cwd=HERE, capture_output=True, text=True, timeout=5).stdout.strip()
             except Exception:
                 sha = ""
             return self._json({"commit": sha})
-        if self.path == "/api/config":
+        if path == "/api/config":
             cfg = config()
             return self._json({"client_id": cfg.get("client_id", "")})
-        if self.path.split("?")[0] == "/ws":
+        if path == "/api/admin/logs":
+            token = extract_session_token(self.headers)
+            user = verify_session(token) if token else None
+            if not is_strict_admin(user):
+                game_log("admin", "denied", {"uid": user["id"] if user else None, "name": user.get("name") if user else None, "path": path})
+                return self._json({"error": "forbidden"}, 403)
+            qs = urllib.parse.parse_qs(parsed.query)
+            room_name = (qs.get("room", ["local"])[0] or "local")[:120]
+            cat = (qs.get("category") or qs.get("cat") or [""])[0].strip() or None
+            lim_raw = (qs.get("limit") or [str(LOG_RING_MAX)])[0]
+            try:
+                lim = max(1, min(LOG_RING_MAX, int(lim_raw)))
+            except (TypeError, ValueError):
+                lim = LOG_RING_MAX
+            snap = get_room(room_name).admin_logs_snapshot(category=cat, limit=lim)
+            game_log("admin", "query_logs", {"room": room_name, "uid": user["id"], "name": user.get("name"), "category": cat, "limit": lim, "count": snap["count"]})
+            return self._json(snap)
+        if path == "/ws":
             return self.handle_ws()
         return super().do_GET()
 
@@ -9206,9 +9538,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         sock = self.connection
         cid = room.add(sock)
         if cid is None:   # 島滿了：直接關閉連線，客戶端會自動退讓重連
+            room.log("conn", "full", {"online": len(room.clients)})
             self.close_connection = True
             return
-        print(f"[ws] +{cid} @{room_name}（{len(room.clients)} 人在線）", file=sys.stderr, flush=True)
+        room.log("conn", "connect", {"cid": cid, "online": len(room.clients)})
         win_sec, win_n = 0, 0
         last_hit = 0.0
         last_tbl = 0.0   # 牌桌操作的每連線限流（TBL_CD）
@@ -9281,26 +9614,32 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                 if xp_known:   # XP 只在「伺服器有紀錄」時送 init；沒有就等 xpsync 上繳
                                     ws_send(sock, json.dumps({"t": "xp", "xp": c.get("xp", 0), "d": 0, "k": "init"}))
                                 ws_send(sock, json.dumps({"t": "chips", "chips": chips_get(c["user"]["id"]), "k": "init"}))   # 籌碼餘額（老玩家第一次會按現有 XP 一次性補發）
+                        room.log("conn", "hello", {**client_actor(c), "cid": cid, "auth": bool(c["user"]), "admin": bool(c["admin"]), "xpKnown": xp_known})
                 elif t == "state":
                     c = room.clients.get(cid)
-                    st = sanitize_state(msg.get("s") if isinstance(msg.get("s"), dict) else {}, c.get("state") if c else None)
+                    prev_state = c.get("state") if c else None
+                    st = sanitize_state(msg.get("s") if isinstance(msg.get("s"), dict) else {}, prev_state)
                     # 已驗證身分的人，名字與 uid 以伺服器為準（不能冒名）；等級以伺服器存檔為準（訪客照客戶端報的，只影響名牌）
                     user = c.get("user") if c else None
                     if user:
                         st["name"], st["uid"] = c.get("nick") or str(user["name"])[:NAME_MAX], user["id"]
                         if c.get("xp_known") and isinstance(c.get("xp"), (int, float)):
                             st["lvl"] = xp_info(c["xp"])["lv"]
-                    was_dead = bool((c.get("state") or {}).get("dead")) if c else False
+                    was_dead = bool((prev_state or {}).get("dead"))
                     if c:
                         c["state"] = st
                     cur = room.terrain_of(cid)
+                    if prev_state and c:
+                        o_diff = outfit_changes(prev_state, st)
+                        if o_diff:
+                            room.log("island", "outfit", {**client_actor(c), "terrain": cur, "changes": o_diff})
                     if cur:
                         room.broadcast({"t": "p", "id": cid, "s": st}, skip=cid, terrain=cur)
                     # 倒地扣 XP（2026-11-07）：死因都是客戶端自判（state.dead），伺服器只看「本連線首次 dead」抽 10%
                     if user and c.get("xp_known") and not was_dead and st["dead"]:
                         loss = xp_death_loss(c.get("xp") or 0)
                         if loss > 0 and random.random() < .1:
-                            xp_grant(c, -loss, "death")
+                            xp_grant(c, -loss, "death", room=room)
                     # 島主／魚人擊倒玩家的等級記帳（第 3 步）：0→1 的那格才判
                     if not was_dead and st["dead"]:
                         t_now = time.time()
@@ -9328,6 +9667,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             c["state"] = {**c["state"], "name": name}
                         with c["send"]:
                             ws_send(sock, json.dumps({"t": "nick", "nick": nick}))
+                        room.log("conn", "nick", {"uid": uid, "name": name, "nick": nick})
                         board_rename(uid, name)
                         outs = []
                         with room.lock:
@@ -9347,18 +9687,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             if created:
                                 XP_DB[user["id"]] = v
                             nv = XP_DB[user["id"]]
-                        if created:
-                            chips_get(user["id"])   # 上繳建立紀錄：籌碼也按它一次性補發
+                        chips_now = chips_get(user["id"])   # 上繳建立紀錄：籌碼也按它一次性補發
+                        if created and chips_now > 0:
+                            room.log_chips(client_actor(c), 0, chips_now, chips_now, "xp_deposit")
                         c["xp"], c["xp_known"] = nv, True
                         if c.get("state"):
                             c["state"]["lvl"] = xp_info(nv)["lv"]
                         with c.get("send") or threading.Lock():
                             ws_send(sock, json.dumps({"t": "xp", "xp": nv, "d": 0, "k": "init"}))
-                            ws_send(sock, json.dumps({"t": "chips", "chips": chips_get(user["id"]), "k": "init"}))
+                            ws_send(sock, json.dumps({"t": "chips", "chips": chips_now, "k": "init"}))
                 elif t == "craft":   # 合成解鎖一筆（素材／家具／配方；客戶端自判，伺服器只存，不驗證 id 是否存在；訪客略過）
                     c = room.clients.get(cid)
                     if c and c.get("user") and msg.get("k") in CRAFT_KINDS:
                         craft_add(c["user"]["id"], {msg["k"]: [msg.get("id")]})
+                        room.log("island", "craft", {**client_actor(c), "terrain": room.terrain_of(cid), "kind": msg["k"], "id": msg.get("id")})
                 elif t == "craftsync":   # 補傳本機有、伺服器沒有的解鎖（訪客時期的進度併進帳號）；回整份 craftdb
                     c = room.clients.get(cid)
                     if c and c.get("user"):
@@ -9372,16 +9714,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         now = time.time()
                         if now - last_xp_mob >= XP_MOB_CD:
                             last_xp_mob = now
+                            cur_t = room.terrain_of(cid)
                             if msg.get("k") == "mob":
                                 # 數量照客戶端帶的（會反擊的野怪＝島主經驗 1/10，2026-11-09 使用者同意延伸）；夾 1～25，防亂報
                                 amt = min(XP_XPE_MAX, max(1, int(msg.get("n") or 1)))
-                                xp_grant(c, amt, "mob")
+                                room.log("island", "mob_kill", {**client_actor(c), "terrain": cur_t, "xp": amt})
+                                xp_grant(c, amt, "mob", room=room)
                             else:   # 和平島殺寵懲罰（2026-11-13 使用者定）：扣「掉一等」＝這級累積＋前一級需求，Lv1 扣到 0。限定和平島；扣量照 XP_DB 現值自己算
                                 with XP_DB_LOCK:
                                     i = xp_info(XP_DB.get(c["user"]["id"], 0))
                                 loss = i["cur"] + XP_NEED(i["lv"] - 1) if i["lv"] > 1 else i["cur"]
+                                room.log("island", "pet_kill", {**client_actor(c), "terrain": cur_t, "loss": loss})
                                 if loss > 0:
-                                    xp_grant(c, -loss, "petkill")
+                                    xp_grant(c, -loss, "petkill", room=room)
                 elif t == "tbl":   # 和平島遊戲桌（join／leave／ready／sit／draw）；牌局邏輯全在伺服器
                     now = time.time()
                     if msg.get("a") in ("pos", "word", "tb", "ms", "mp", "hp", "hs", "pbs", "brs", "bus", "tfs", "pls"):   # 躲彈幕的位置回報、英文打字競賽的分數回報：自己的限流，不影響 hit／finish 等操作
@@ -9417,6 +9762,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         room.send_to(cid, room.table_info_msg(v))
                         room.clients[cid]["scr_watch"] = False   # 換地形：重新走近螢幕時才會收到畫面（客戶端會送 scr_watch）
                     st = room.clients[cid]["state"]
+                    room.log("conn", "terrain" if old else "join", {**client_actor(room.clients[cid]), "cid": cid, "from": old, "to": v})
                     room.broadcast({"t": "join", "id": cid, "name": st.get("name")}, skip=cid, terrain=v)
                     if st:
                         room.broadcast({"t": "p", "id": cid, "s": st}, skip=cid, terrain=v)
@@ -9431,7 +9777,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         if res[1].get("hp", 1) <= 0:   # 打壞了：採集 +1 XP（只有打壞的這條連線；2026-11-07）
                             c4 = room.clients.get(cid)
                             if c4 and c4.get("user"):
-                                xp_grant(c4, 1, "mine")
+                                xp_grant(c4, 1, "mine", room=room)
                 elif t == "dragonMap":   # 陸地位圖（島主路徑＋擺設的水邊驗證；各客戶端島形相同，誰上傳都一樣；後上傳的覆蓋也無妨）。上傳者所在地形決定是哪座島的
                     c3 = room.clients.get(cid)
                     cur = c3.get("terrain") if c3 else None
@@ -9484,7 +9830,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                 ws_send(sock, json.dumps({"t": "commit_result", "applied": 0, "rejected": min(len(ops), MAX_OPS), "denied": False, "limited": True}))
                             continue
                         commit_tokens -= 1
-                        applied, rejected, denied, furn_changed, floor_changed = room.commit_furn(cur, ops, c.get("admin", is_admin(None)))
+                        applied, rejected, denied, furn_changed, floor_changed = room.commit_furn(cur, ops, c.get("admin", is_admin(None)), actor=client_actor(c))
                         # 與 Worker 一致：先廣播新清單，再回 commit_result（客戶端收到結果時以最新清單為準）
                         if furn_changed:
                             room.broadcast({"t": "furn", "items": list(room.furn_list(cur))}, terrain=cur)
@@ -9499,6 +9845,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         continue
                     last_sign = now
                     if room.edit_sign(cur, msg.get("cell"), msg.get("text")):
+                        c_sign = room.clients.get(cid)
+                        room.log("island", "sign", {**client_actor(c_sign), "terrain": cur, "cell": msg.get("cell"), "len": len(str(msg.get("text") or "").strip())})
                         room.broadcast({"t": "furn", "items": list(room.furn_list(cur))}, terrain=cur)
                 elif t == "event":   # 揮擊等瞬時事件
                     cur = room.terrain_of(cid)
@@ -9557,18 +9905,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     if not res.get("escaped") and user:
                         entry, is_new, is_record = dex_catch(user["id"], res["terrain"], res["id"], res["size"])
                         out.update(saved=True, entry=entry, isNew=is_new, isRecord=is_record)
-                        xp_grant(c5, 5 if is_new else 1, "first" if is_new else "fish")   # 釣到 +1、首捕 +5（2026-11-07）
+                        xp_grant(c5, 5 if is_new else 1, "first" if is_new else "fish", room=room)   # 釣到 +1、首捕 +5（2026-11-07）
+                    room.log("island", "fish", {**client_actor(c5), "terrain": cur, "escaped": bool(res.get("escaped")),
+                                                "fish": None if res.get("escaped") else res.get("id"),
+                                                "rarity": None if res.get("escaped") else res.get("rarity"),
+                                                "size": None if res.get("escaped") else res.get("size"),
+                                                "isNew": bool(out.get("isNew")), "isRecord": bool(out.get("isRecord"))})
                     with (room.clients.get(cid) or {}).get("send") or threading.Lock():
                         ws_send(sock, json.dumps(out))
         except Exception as e:
-            print(f"[ws] !{cid} {e}", file=sys.stderr, flush=True)
+            room.log("err", "ws_error", {**client_actor(room.clients.get(cid)), "cid": cid, "err": str(e)})
         finally:
+            c_bye = room.clients.get(cid)
+            actor_bye = client_actor(c_bye)
             last = room.terrain_of(cid)
             room.table_op(room.table_drop, cid, True)   # 斷線：離開牌桌（牌局進行中的入座者先保留座位，過期才結束這一局）
             room.remove(cid)
             if last:
                 room.broadcast({"t": "leave", "id": cid}, terrain=last)
-            print(f"[ws] -{cid} @{room_name}（剩 {len(room.clients)} 人）", file=sys.stderr, flush=True)
+            room.log("conn", "disconnect", {**actor_bye, "cid": cid, "terrain": last, "online": len(room.clients)})
             self.close_connection = True
 
     def do_POST(self):
@@ -9578,11 +9933,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         try: body = json.loads(raw or "{}")
         except Exception: body = {}
         if self.path == "/api/log":
-            print(f"[beacon] {raw[:500]}", file=sys.stderr, flush=True)
+            if isinstance(body, dict) and body:
+                game_log("beacon", "client", body)
+            else:
+                game_log("beacon", "client", {"msg": raw[:500]})
             return self._json({"ok": True})
         if self.path == "/api/token":
             cfg = config()
             if not cfg.get("client_id") or not cfg.get("client_secret"):
+                game_log("err", "oauth_config_missing", {})
                 return self._json({"error": "dev_config.json 未設定 client_id/client_secret"}, 500)
             try:
                 tok = exchange_code(body.get("code", ""), cfg)
@@ -9599,8 +9958,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 detail = e.read().decode(errors="replace")[:300]
                 try: detail = json.loads(detail)
                 except Exception: pass
+                game_log("err", "oauth_error", {"status": e.code})
                 return self._json({"error": "discord", "status": e.code, "detail": detail}, 400)
             except Exception as e:
+                game_log("err", "oauth_error", {"err": str(e)})
                 return self._json({"error": str(e)}, 400)
         return self._json({"error": "not found"}, 404)
 
@@ -9610,11 +9971,10 @@ class Server(socketserver.ThreadingTCPServer):
 
     def handle_error(self, request, client_address):
         # 客戶端（瀏覽器/Discord）中途關閉連線很正常，不要洗版 traceback
-        import traceback
-        et = sys.exc_info()[0]
+        et, ev, _ = sys.exc_info()
         if et in (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, TimeoutError):
             return
-        traceback.print_exc()
+        game_log("err", "http_error", {"err": f"{et.__name__ if et else 'Error'}: {ev}"})
 
 if __name__ == "__main__":
     with Server(("0.0.0.0", PORT), Handler) as httpd:

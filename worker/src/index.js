@@ -1,15 +1,70 @@
 // DC島 — Cloudflare Worker 版伺服器
-//   /api/config  給前端讀 client_id
-//   /api/token   用 code 向 Discord 兌換 access_token，並順手回傳使用者名稱
-//   /api/log     開發期信標（前端錯誤/步驟）→ 進 Worker 日誌（wrangler tail 可見）
-//   /ws          WebSocket → Durable Object（一座島＝一個實例，鍵：guild:channel）
-//   其他          前端靜態檔（由 [assets] 直接服務）
+//   /api/config      給前端讀 client_id
+//   /api/token       用 code 向 Discord 兌換 access_token，並順手回傳使用者名稱
+//   /api/log         開發期信標（前端錯誤/步驟）→ 進 Worker 結構化日誌
+//   /api/admin/logs  管理員查詢單一島的最近日誌（環形緩衝 200 筆）與吃角子老虎機暗池狀態
+//   /ws              WebSocket → Durable Object（一座島＝一個實例，鍵：guild:channel）
+//   其他              前端靜態檔（由 [assets] 直接服務）
 
-const json = (obj, status = 200) =>
+const json = (obj, status = 200, extraHeaders = null) =>
   new Response(JSON.stringify(obj), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...(extraHeaders || {}) },
   });
+
+// ---- 開發者結構化 JSON 日誌（Workers Logs / wrangler tail / 管理員查詢 API 共用）----
+const LOG_RING_MAX = 200;
+
+function gameLog(category, event, data = {}, ring = null) {
+  const src = data && typeof data === "object" ? data : {};
+  const { room = null, uid = null, name = null, ...rest } = src;
+  const entry = {
+    ts: new Date().toISOString(),
+    cat: String(category),
+    ev: String(event),
+    room: room == null ? null : String(room),
+    uid: uid == null ? null : String(uid),
+    name: name == null ? null : String(name),
+    ...rest,
+  };
+  if (Array.isArray(ring)) {
+    ring.push(entry);
+    if (ring.length > LOG_RING_MAX) ring.splice(0, ring.length - LOG_RING_MAX);
+  }
+  console.log(JSON.stringify(entry));
+  return entry;
+}
+
+function extractSessionToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  if (/^bearer\s+/i.test(auth)) return auth.replace(/^bearer\s+/i, "").trim();
+  const xs = request.headers.get("X-Session") || "";
+  return xs.trim();
+}
+
+const attActor = att => ({
+  uid: att && att.user ? att.user.id : null,
+  name: (att && ((att.state && att.state.name) || att.nick || (att.user && att.user.name))) || null,
+});
+
+const seatActor = s => ({
+  uid: (s && s.uid) || null,
+  name: (s && s.name) || null,
+});
+
+function outfitChanges(prev, cur) {
+  if (!prev || !cur) return null;
+  const ch = {};
+  if (prev.job !== cur.job) ch.job = cur.job;
+  if (prev.weapon !== cur.weapon) ch.weapon = cur.weapon;
+  if (prev.title !== cur.title) ch.title = cur.title;
+  if (JSON.stringify(prev.pets || []) !== JSON.stringify(cur.pets || [])) ch.pets = cur.pets || [];
+  const pl = prev.look || {}, cl = cur.look || {};
+  for (const k of Object.keys(cl)) {
+    if (pl[k] !== cl[k]) ch[k] = cl[k];
+  }
+  return Object.keys(ch).length ? ch : null;
+}
 
 // 與 client/js/main.js 的島尺寸一致（改一邊要改另一邊）
 const COLS = 108, ROWS = 72;   // 前七座島半徑 ×1.5（2026-11-09）；要與 client/js/main.js、tools/dev_server.py 一致
@@ -465,8 +520,57 @@ export default {
 
     if (url.pathname === "/api/log") {
       const body = await request.text();
-      console.log("[beacon]", body.slice(0, 500));
+      let parsed = null;
+      try { const p = JSON.parse(body); if (p && typeof p === "object" && !Array.isArray(p)) parsed = p; } catch { /* 純文字信標 */ }
+      if (parsed) {
+        const { room = null, uid = null, name = null, ...rest } = parsed;
+        gameLog("beacon", "client", {
+          room: room || url.searchParams.get("room") || null,
+          uid,
+          name,
+          ...rest,
+          raw: body.length > 500 ? body.slice(0, 500) : undefined,
+        });
+      } else {
+        gameLog("beacon", "client", {
+          room: url.searchParams.get("room") || null,
+          msg: body.slice(0, 500),
+        });
+      }
       return json({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/logs") {
+      const cors = {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Authorization, X-Session, Content-Type",
+      };
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+      if (request.method !== "GET") return json({ error: "method not allowed" }, 405, cors);
+      const room = (url.searchParams.get("room") || "local").slice(0, 120);
+      const user = await verifySession(env, extractSessionToken(request));
+      if (!user || !isAdminId(env, user.id)) {
+        gameLog("admin", "denied", {
+          room,
+          uid: user ? user.id : null,
+          name: user ? user.name : null,
+          path: url.pathname,
+        });
+        return json({ error: "forbidden" }, 403, cors);
+      }
+      const stub = env.ISLANDS.get(env.ISLANDS.idFromName(room));
+      const doUrl = new URL(request.url);
+      doUrl.pathname = "/admin/logs";
+      doUrl.searchParams.set("room", room);
+      const doReq = new Request(doUrl.toString(), {
+        method: "GET",
+        headers: {
+          "X-Admin-Uid": String(user.id),
+          "X-Admin-Name": encodeURIComponent(String(user.name || "")),
+        },
+      });
+      return stub.fetch(doReq);
     }
 
     if (url.pathname === "/api/token" && request.method === "POST") {
@@ -491,6 +595,7 @@ async function exchangeToken(request, env) {
   let code = "";
   try { code = (await request.json()).code || ""; } catch { /* 空 body */ }
   if (!env.DISCORD_CLIENT_ID || !env.DISCORD_CLIENT_SECRET) {
+    gameLog("err", "oauth_config_missing", {});
     return json({ error: "尚未設定 DISCORD_CLIENT_ID / DISCORD_CLIENT_SECRET" }, 500);
   }
 
@@ -505,7 +610,10 @@ async function exchangeToken(request, env) {
     }),
   });
   const tok = await res.json();
-  if (!res.ok) return json({ error: "discord", status: res.status, detail: tok }, 400);
+  if (!res.ok) {
+    gameLog("err", "oauth_error", { status: res.status });
+    return json({ error: "discord", status: res.status, detail: tok }, 400);
+  }
 
   // 順手問「這是誰」，前端就不必再對外連線（也免 URL Mapping）
   let user = null;
@@ -3939,8 +4047,12 @@ function bjSeatNew(s, t) {   // 新入座的人：沒帳要記；下注階段可
 function bjCredit(t, s, pay) {   // 結算入帳：訪客直接加在座位餘額；登入者先記在 g.credits（bjFlush 送 Registry）
   if (pay <= 0) return;
   s.paid += pay;
-  if (s.uid) t.g.credits.push({ uid: s.uid, cid: s.cid, pay });
-  else s.chips = Math.min(CHIPS_MAX, (s.chips || 0) + pay);
+  if (s.uid) t.g.credits.push({ uid: s.uid, cid: s.cid, name: s.name || null, pay });
+  else {
+    const before = s.chips || 0;
+    s.chips = Math.min(CHIPS_MAX, before + pay);
+    (t.g.guestCredits || (t.g.guestCredits = [])).push({ cid: s.cid, uid: null, name: s.name || null, before, delta: s.chips - before, after: s.chips });
+  }
 }
 function bjDeal(t, now) {   // 發牌：下了注的人開局，其他人這局觀望。莊家一張明牌一張暗牌（結算前暗牌不送給客戶端）
   const g = t.g, act = t.seats.filter(s => s.bet > 0);
@@ -4636,9 +4748,11 @@ export class Island {
     this.lastDeathCredit = new Map();   // ws → 上次倒地記帳的時間（DEATH_CREDIT_MIN_MS）
     this.tables = new Map();         // 桌 id → 牌桌狀態（和平島遊戲桌；懶載入 storage，每次變動都寫回）
     this.maryJp = null;              // 小瑪莉的累積獎池（storage key `maryjp`；獨立於牌桌——最後一人離桌會刪掉整張桌，獎池不能跟著消失）
-    this.maryJpReady = state.storage.get("maryjp").then(v => { this.maryJp = v ?? MARY_JP_SEED; }).catch(() => { this.maryJp = MARY_JP_SEED; });   // 建構時先非同步載入（tblView 同步讀取，最多在最初幾毫秒顯示種子值）
+    this.maryJpReady = state.storage.get("maryjp").then(v => { this.maryJp = v ?? MARY_JP_SEED; }).catch(e => { this.maryJp = MARY_JP_SEED; this.log("err", "storage_error", { key: "maryjp", err: String(e) }); });   // 建構時先非同步載入（tblView 同步讀取，最多在最初幾毫秒顯示種子值）
     this.slPool = null;              // 吃角子老虎機暗池（storage key `slpool`；同樣獨立於牌桌，換人、重連、休眠都不歸零。不進 slView）
-    this.slPoolReady = state.storage.get("slpool").then(v => { this.slPool = slPoolNorm(v); }).catch(() => { this.slPool = slPoolNorm(null); });
+    this.slPoolReady = state.storage.get("slpool").then(v => { this.slPool = slPoolNorm(v); }).catch(e => { this.slPool = slPoolNorm(null); this.log("err", "storage_error", { key: "slpool", err: String(e) }); });
+    this.roomName = "local";         // 島名（guild:channel）；fetch 時更新並存 storage，醒來與管理員查詢都看得到
+    this.logs = [];                  // 最近 LOG_RING_MAX（200）筆結構化事件（管理員查詢 API 用）
     this.lastTbl = new Map();        // ws → 上次牌桌操作的時間（TBL_CD_MS）
     this.screen = new Map();         // 地形 → 大螢幕目前轉播的桌 id（null／沒有＝關閉；2026-11-14，所有人共用；只放記憶體）
     this.scrLast = new Map();        // 地形 → 上一次送出的螢幕訊息（內容一樣就不重送）
@@ -4660,9 +4774,69 @@ export class Island {
     this.alarmAt = null;             // 目前排著的鬧鐘時間（記憶體；醒來後重置，只用來略過重複的 setAlarm）
     this.seq = 0; this.seqCeil = 0;  // 連線編號：記憶體遞增，storage 只存「預留上限」，重啟後從上限接續，不會重複
     state.blockConcurrencyWhile(async () => {
-      this.seqCeil = (await state.storage.get("seq")) || 0;
-      this.seq = this.seqCeil;
+      try {
+        this.seqCeil = (await state.storage.get("seq")) || 0;
+        this.seq = this.seqCeil;
+        const rn = await state.storage.get("roomName");
+        if (typeof rn === "string" && rn) this.roomName = rn;
+      } catch (e) {
+        this.log("err", "storage_error", { key: "init", err: String(e) });
+      }
     });
+  }
+
+  log(category, event, data = {}) {
+    return gameLog(category, event, { room: this.roomName || "local", ...data }, this.logs);
+  }
+
+  logChips(actor, before, delta, after, reason, extra = {}) {
+    if (!delta) return;
+    this.log("econ", "chips", { ...(actor || {}), before, delta, after, reason, ...extra });
+  }
+
+  logTableStart(t, extra = {}) {
+    this.log("game", "start", {
+      table: t.id,
+      game: t.game,
+      players: t.seats.map(s => ({ uid: s.uid || null, name: s.name })),
+      ...extra,
+    });
+  }
+
+  logTableSettle(t, resBefore) {
+    const r = t.result;
+    if (!r || r === resBefore) return;
+    this.log("game", "settle", {
+      table: t.id,
+      game: t.game,
+      aborted: !!r.aborted,
+      solo: !!r.solo,
+      text: r.text || null,
+      ...(Array.isArray(r.ranking) ? { ranking: r.ranking.map(x => ({ uid: x.uid || null, name: x.name, score: x.score })) } : {}),
+      ...(Array.isArray(r.xp) ? { xp: r.xp } : {}),
+    });
+  }
+
+  logCasinoSettle(t) {
+    const g = t.g;
+    if (!g || g.stage !== "result") return;
+    if (t.game === "blackjack") {
+      this.log("game", "settle", {
+        table: t.id,
+        game: "blackjack",
+        round: g.round,
+        dealer: bjTotal(g.dealer)[0],
+        seats: t.seats.filter(s => s.bet > 0).map(s => ({ uid: s.uid || null, name: s.name, bet: s.bet, pay: s.pay, res: s.res })),
+      });
+    } else if (t.game === "roulette") {
+      this.log("game", "settle", {
+        table: t.id,
+        game: "roulette",
+        round: g.round,
+        result: g.result,
+        seats: t.seats.filter(s => s.bet > 0).map(s => ({ uid: s.uid || null, name: s.name, bet: s.bet, pay: s.pay, res: s.res })),
+      });
+    }
   }
 
   // 可破壞物件的血量/重生秒數取自前端 tools.json
@@ -4672,7 +4846,7 @@ export class Island {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/tools/tools.json"));
       this.targets = (await res.json()).targets || {};
     } catch (e) {
-      console.log("[deco] tools.json 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "tools.json", err: String(e) });
       return {};
     }
     return this.targets;
@@ -4706,7 +4880,7 @@ export class Island {
       const man = await res.json();
       this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap }]));
     } catch (e) {
-      console.log("[furn] manifest 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "furniture.json", err: String(e) });
       return new Map();          // 載入失敗就不接受擺放，下次再試
     }
     return this.furnDefs;
@@ -4720,7 +4894,7 @@ export class Island {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/skills/skills.json"));
       this.skillDefs = (await res.json()).skills || {};
     } catch (e) {
-      console.log("[skill] manifest 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "skills.json", err: String(e) });
       return {};
     }
     return this.skillDefs;
@@ -4731,7 +4905,7 @@ export class Island {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/mobs/mobs.json"));
       this.mobDefs = (await res.json()).mobs || [];
     } catch (e) {
-      console.log("[mobs] manifest 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "mobs.json", err: String(e) });
       return [];
     }
     return this.mobDefs;
@@ -4802,7 +4976,7 @@ export class Island {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/floors/floors.json"));
       this.floorDefs = new Map((await res.json()).items.map(it => [it.id, { w: it.w || 1, h: it.h || 1 }]));
     } catch (e) {
-      console.log("[floor] manifest 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "floors.json", err: String(e) });
       return new Map();
     }
     return this.floorDefs;
@@ -4819,7 +4993,7 @@ export class Island {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/fish/fish.json"));
       this.fishDB = await res.json();
     } catch (e) {
-      console.log("[fish] manifest 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "fish.json", err: String(e) });
       return { terrains: {} };
     }
     return this.fishDB;
@@ -4831,9 +5005,13 @@ export class Island {
     try {
       const stub = this.env.REGISTRY.get(this.env.REGISTRY.idFromName("global"));
       const res = await stub.fetch("https://registry" + path, { method: "POST", body: JSON.stringify(body) });
-      return res.ok ? await res.json() : null;
+      if (!res.ok) {
+        this.log("err", "registry_error", { path, status: res.status });
+        return null;
+      }
+      return await res.json();
     } catch (e) {
-      console.log("[registry]", path, String(e));
+      this.log("err", "registry_error", { path, err: String(e) });
       return null;
     }
   }
@@ -4851,6 +5029,11 @@ export class Island {
     cur.xpKnown = true;
     if (cur.state) cur.state.lvl = xpInfo(r.xp).lv;   // 自己的名牌與之後的 p 廣播即時跟上
     ws.serializeAttachment(cur);
+    const actor = attActor(cur);
+    this.log("econ", "xp", { ...actor, before: r.xpBefore ?? null, delta: d, after: r.xp, reason: k, ...(nochips ? { nochips: true } : {}) });
+    if (typeof r.chipsDelta === "number" && r.chipsDelta !== 0) {
+      this.logChips(actor, r.chipsBefore, r.chipsDelta, r.chips, "xp:" + k);
+    }
     try { ws.send(JSON.stringify({ t: "xp", xp: r.xp, d, k })); } catch { /* 對方已斷線 */ }
     if (typeof r.chips === "number") try { ws.send(JSON.stringify({ t: "chips", chips: r.chips, k })); } catch { /* 對方已斷線 */ }   // 籌碼同步加碼的結果（client 的 onNetChips）
   }
@@ -4887,6 +5070,7 @@ export class Island {
       L.lvl = (L.lvl || 1) + 1;
       L.max = lurkerMaxHp(L);
       L.hp = Math.min(L.max, L.hp + L_HP_UP);
+      this.log("island", "lurker_kill_player", { ...attActor(att), terrain, mob: L.mob, lvl: L.lvl });
       this.broadcast({ t: "lurker", ev: "hp", hp: L.hp, lvl: L.lvl, max: L.max }, null, terrain);
       return;
     }
@@ -4896,6 +5080,7 @@ export class Island {
     const vl = att.user && att.xpKnown ? Math.max(1, Math.floor((att.state && att.state.lvl) || 1)) : 1;
     d.xp = Math.max(0, (d.xp ?? 0)) + 10 + 2 * vl;
     d.hp = Math.min(dragonMaxHp(d), d.hp + DL_HP_UP);
+    this.log("island", "owner_kill_player", { ...attActor(att), terrain, victimLvl: vl, ownerLvl: dlLv(d.xp), ownerXp: d.xp });
     await this.saveDragonLazy(terrain);
     this.broadcast(dragonHpMsg(d), null, terrain);
   }
@@ -4947,11 +5132,13 @@ export class Island {
     // 極低機率釣到敵對怪物（該地形沒有其他還在的怪物時才會）：不記圖鑑，改成在浮標旁落地追殺釣到牠的人
     if (!res.escaped && lurk && !this.lurkers.has(att.terrain)
         && await this.spawnLurker(ws, att, String(db.lurker), now)) {
+      this.log("island", "fish", { cid: att.id, ...attActor(att), terrain: att.terrain, escaped: false, lurker: String(db.lurker) });
       try { ws.send(JSON.stringify({ t: "fish_result", terrain: att.terrain, lurker: String(db.lurker), saved: false })); } catch { /* 對方已斷線 */ }
       return;
     }
     const out = { t: "fish_result", ...res, saved: false };
-    const user = (ws.deserializeAttachment() || {}).user;   // 重讀：hello 可能剛驗證完
+    const curAtt = ws.deserializeAttachment() || att;   // 重讀：hello 可能剛驗證完
+    const user = curAtt.user;
     if (!res.escaped && user) {
       const r = await this.registryCall("/catch", { uid: user.id, terrain: res.terrain, id: res.id, size: res.size });
       if (r && r.entry) {
@@ -4959,6 +5146,13 @@ export class Island {
         await this.grantXp(ws, r.isNew ? 5 : 1, r.isNew ? "first" : "fish");   // 釣到 +1、圖鑑首捕 +5（2026-11-07）
       }
     }
+    this.log("island", "fish", {
+      cid: att.id,
+      ...attActor(curAtt),
+      terrain: res.terrain || att.terrain,
+      escaped: !!res.escaped,
+      ...(res.escaped ? {} : { fishId: res.id, rarity: res.rarity, size: res.size, isNew: !!out.isNew, isRecord: !!out.isRecord }),
+    });
     try { ws.send(JSON.stringify(out)); } catch { /* 對方已斷線 */ }
   }
 
@@ -4967,7 +5161,39 @@ export class Island {
   }
 
   async fetch(request) {
+    const url = new URL(request.url);
+    const room = (url.searchParams.get("room") || this.roomName || "local").slice(0, 120);
+    if (room && room !== this.roomName) {
+      this.roomName = room;
+      this.state.storage.put("roomName", room).catch(e => this.log("err", "storage_error", { key: "roomName", err: String(e) }));
+    }
+
+    if (url.pathname === "/admin/logs") {
+      await this.slPoolReady;
+      if (!this.slPool) this.slPool = slPoolNorm(null);
+      const category = (url.searchParams.get("category") || url.searchParams.get("cat") || "").trim();
+      const rawLim = Number(url.searchParams.get("limit"));
+      const limit = Number.isFinite(rawLim) && rawLim > 0 ? Math.min(LOG_RING_MAX, Math.floor(rawLim)) : LOG_RING_MAX;
+      const filtered = category ? this.logs.filter(e => e.cat === category) : this.logs;
+      const logs = filtered.slice(-limit);
+      const slpool = { pool: this.slPool.pool, nextTrigger: this.slPool.nextTrigger, releaseLeft: this.slPool.releaseLeft };
+      const adminUid = request.headers.get("X-Admin-Uid") || null;
+      let adminName = null;
+      try { const raw = request.headers.get("X-Admin-Name"); adminName = raw ? decodeURIComponent(raw) : null; } catch { adminName = null; }
+      gameLog("admin", "query_logs", { room: this.roomName, uid: adminUid, name: adminName, category: category || null, limit, count: logs.length });
+      return json({
+        room: this.roomName,
+        total: this.logs.length,
+        count: logs.length,
+        limit,
+        category: category || null,
+        slpool,
+        logs,
+      }, 200, { "Access-Control-Allow-Origin": "*" });
+    }
+
     if (this.state.getWebSockets().length >= MAX_PLAYERS) {
+      this.log("conn", "full", { online: this.state.getWebSockets().length });
       return new Response("island full", { status: 503 });
     }
     const pair = new WebSocketPair();
@@ -4983,6 +5209,7 @@ export class Island {
     server.serializeAttachment({ id: seq });
 
     this.state.acceptWebSocket(server);
+    this.log("conn", "connect", { cid: seq, online: this.state.getWebSockets().length });
 
     // 剛連上時還沒進任何地形（terrain 為空）：看不到也不被看到，等客戶端送 enter
     server.send(JSON.stringify({ t: "init", id: seq, admin: false }));
@@ -5010,6 +5237,8 @@ export class Island {
     if (old) this.broadcast({ t: "leave", id: att.id, to: v }, ws, old);
     att.terrain = v; att.scrWatch = false;   // 換地形：重新走近螢幕時才會收到大螢幕畫面（客戶端會送 scr_watch）
     ws.serializeAttachment(att);
+    if (old) this.log("conn", "terrain", { cid: att.id, ...attActor(att), from: old, to: v });
+    else this.log("conn", "join", { cid: att.id, ...attActor(att), terrain: v });
 
     const players = {};
     for (const o of this.state.getWebSockets()) {
@@ -5048,7 +5277,7 @@ export class Island {
       kgSetData(await res.json());
       return true;
     } catch (e) {
-      console.log("[kingdom] cards.json 載入失敗", String(e));
+      this.log("err", "asset_error", { asset: "kingdom/cards.json", err: String(e) });
       return false;
     }
   }
@@ -5206,12 +5435,25 @@ export class Island {
   // 某個座位（或觀戰者）離桌之後的收尾：存檔、通知同桌、更新島上的桌況、結算 XP／戰績／排行榜
   async tableKick(t, cid) {
     const resBefore = t.result;
+    const seatBefore = t.seats.find(x => x.cid === cid) || t.specs.find(x => x.cid === cid);
     const cr = tblLeave(t, cid);
-    if (cr && cr.pot > 0 && cr.uid) await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：離座／斷線過期，獎池自動領回
+    if (cr && cr.pot > 0 && cr.uid) {
+      const r = await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：離座／斷線過期，獎池自動領回
+      if (r && r.delta) this.logChips({ uid: cr.uid, name: seatBefore ? seatBefore.name : null }, r.before, r.delta, r.chips, t.game === "mary" ? "mary_leave_collect" : t.game + "_leave_refund", { table: t.id });
+    }
+    this.log("game", "leave", {
+      ...seatActor(seatBefore),
+      table: t.id,
+      game: t.game,
+      reason: "hold_expire",
+      ...(cr && cr.loss > 0 ? { loss: cr.loss } : {}),
+      ...(cr && cr.pot > 0 ? { pot: cr.pot } : {}),
+    });
     await this.maOwnerXp(t, cr);   // 小瑪莉：虧損換成入座抽到的島主的經驗值
     await this.saveTable(t);
     this.tableNotify(t);
     for (const [terr, defs] of Object.entries(TABLE_DEFS)) if (defs[t.id]) await this.tableBroadcastInfo(terr);
+    this.logTableSettle(t, resBefore);
     await this.tableXp(t, resBefore);
     await this.tableStats(t, resBefore);
     await this.tableBoard(t, resBefore);
@@ -5229,6 +5471,7 @@ export class Island {
       if (s && tblCanHold(t, s)) {
         s.gone = Date.now();
         tblLog(t, `${s.name} 斷線了，座位保留 ${TBL_HOLD_MS / 1000} 秒`);
+        this.log("game", "leave", { ...seatActor(s), table: tid, game: t.game, reason: "disconnect_hold" });
         await this.saveTable(t);
         this.tableNotify(t);
         await this.holdArm(tid, s.gone);
@@ -5236,14 +5479,27 @@ export class Island {
       }
     }
     const resBefore = t.result;
+    const seatBefore = t.seats.find(x => x.cid === att.id) || t.specs.find(x => x.cid === att.id);
     const cr = tblLeave(t, att.id);
-    if (cr && cr.pot > 0 && cr.uid) await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：主動離座，獎池自動領回
+    if (cr && cr.pot > 0 && cr.uid) {
+      const r = await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：主動離座，獎池自動領回
+      if (r && r.delta) this.logChips(attActor(att), r.before, r.delta, r.chips, t.game === "mary" ? "mary_leave_collect" : t.game + "_leave_refund", { table: tid });
+    }
+    this.log("game", "leave", {
+      ...(seatBefore ? seatActor(seatBefore) : attActor(att)),
+      table: tid,
+      game: t.game,
+      reason: closing ? "disconnect" : "leave",
+      ...(cr && cr.loss > 0 ? { loss: cr.loss } : {}),
+      ...(cr && cr.pot > 0 ? { pot: cr.pot } : {}),
+    });
     await this.maOwnerXp(t, cr);   // 小瑪莉：虧損換成入座抽到的島主的經驗值
     try { ws.send(JSON.stringify({ t: "table", id: tid, v: null })); } catch { /* 已斷線 */ }
     if (att.scrWatch) for (const [terr, defs] of Object.entries(TABLE_DEFS)) if (defs[tid]) { try { ws.send(JSON.stringify(this.scrMsg(terr))); } catch { /* 已斷線 */ } }   // 離開牌桌的人（還在看螢幕的話）：補上現在大螢幕的畫面（在牌桌裡時沒有收）
     await this.saveTable(t);
     this.tableNotify(t);
     for (const [terr, defs] of Object.entries(TABLE_DEFS)) if (defs[tid]) await this.tableBroadcastInfo(terr);
+    this.logTableSettle(t, resBefore);
     await this.tableXp(t, resBefore);   // 躲彈幕：最後一個活人離開會結束遊戲，留下的入座者照常得 XP
     await this.tableStats(t, resBefore);
     await this.tableBoard(t, resBefore);
@@ -5326,33 +5582,58 @@ export class Island {
     else if (t.game === "blackjack") bjSeatNew(s, t);
     else roSeatNew(s);
   }
-  async bjSpend(s, n) {   // 下注／雙倍的扣款：成功回 true。登入者走 Registry 原子扣款、訪客扣座位餘額
+  async bjSpend(s, n, reason = "bet", tableId = null) {   // 下注／雙倍的扣款：成功回 true。登入者走 Registry 原子扣款、訪客扣座位餘額
     if (n <= 0) return false;
+    let before = 0, after = 0;
     if (s.uid) {
       const r = await this.registryCall("/chips", { uid: s.uid, spend: n });
       if (!r || r.ok === false) return false;
+      before = r.before ?? (r.chips + n);
+      after = r.chips;
       s.chips = r.chips;
     } else {
-      if ((s.chips || 0) < n) return false;
-      s.chips -= n;
+      before = s.chips || 0;
+      if (before < n) return false;
+      s.chips = before - n;
+      after = s.chips;
     }
     s.spent = (s.spent || 0) + n;
+    this.logChips(seatActor(s), before, after - before, after, reason, tableId ? { table: tableId } : {});
     return true;
   }
-  async bjGive(s, n) {   // 退款（清空注、扣款後發現階段已變）
+  async bjGive(s, n, reason = "refund", tableId = null) {   // 退款（清空注、扣款後發現階段已變）
     if (n <= 0) return;
     s.spent -= n;
-    if (s.uid) { const r = await this.registryCall("/chips", { uid: s.uid, add: n }); if (r) s.chips = r.chips; }
-    else s.chips = Math.min(CHIPS_MAX, (s.chips || 0) + n);
+    let before = 0, after = 0;
+    if (s.uid) {
+      const r = await this.registryCall("/chips", { uid: s.uid, add: n });
+      if (r) { before = r.before ?? (r.chips - n); after = r.chips; s.chips = r.chips; }
+      else return;
+    } else {
+      before = s.chips || 0;
+      s.chips = Math.min(CHIPS_MAX, before + n);
+      after = s.chips;
+    }
+    this.logChips(seatActor(s), before, after - before, after, reason, tableId ? { table: tableId } : {});
   }
-  async bjFlush(t) {   // 把 g.credits 的登入者入帳送 Registry（結算在同步函式裡算好，這裡才做 I/O）
+  async bjFlush(t, reason = null) {   // 把 g.credits 的登入者入帳送 Registry（結算在同步函式裡算好，這裡才做 I/O）
     const g = t.g;
-    if (!g || !g.credits || !g.credits.length) return;
-    const list = g.credits; g.credits = [];
-    for (const c of list) {
-      const r = await this.registryCall("/chips", { uid: c.uid, add: c.pay });
-      const seat = r ? t.seats.find(x => x.cid === c.cid && x.uid === c.uid) : null;
-      if (seat) seat.chips = r.chips;
+    if (!g) return;
+    const rsn = reason || (t.game + "_win");
+    if (g.credits && g.credits.length) {
+      const list = g.credits; g.credits = [];
+      for (const c of list) {
+        const r = await this.registryCall("/chips", { uid: c.uid, add: c.pay });
+        const seat = r ? t.seats.find(x => x.cid === c.cid && x.uid === c.uid) : null;
+        if (seat) seat.chips = r.chips;
+        if (r && r.delta) this.logChips({ uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.before, r.delta, r.chips, rsn, { table: t.id });
+      }
+    }
+    if (g.guestCredits && g.guestCredits.length) {
+      const gl = g.guestCredits; g.guestCredits = [];
+      for (const c of gl) {
+        this.logChips({ uid: null, name: c.name }, c.before, c.delta, c.after, rsn, { table: t.id });
+      }
     }
   }
   async bjBet(t, i, amount) {
@@ -5360,8 +5641,8 @@ export class Island {
     if (!g || g.stage !== "bet") return [false, "現在不能下注"];
     if (!Number.isInteger(amount) || amount <= 0 || amount > BJ_MAX_BET) return [false, "押注格式不對"];
     if ((s.bet || 0) + amount > BJ_MAX_BET) return [false, `單局最多押 ${BJ_MAX_BET}`];
-    if (!(await this.bjSpend(s, amount))) return [false, "籌碼不足"];
-    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, amount); return [false, "這一局已經開始，注退回"]; }   // 等扣款期間階段變了（逾時發牌）
+    if (!(await this.bjSpend(s, amount, "bj_bet", t.id))) return [false, "籌碼不足"];
+    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, amount, "bj_refund", t.id); return [false, "這一局已經開始，注退回"]; }   // 等扣款期間階段變了（逾時發牌）
     s.bet = (s.bet || 0) + amount; s.ok = false;   // 改了注要重新按確定
     return [true, null];
   }
@@ -5369,7 +5650,7 @@ export class Island {
     const g = t.g, s = t.seats[i];
     if (!g || g.stage !== "bet" || !(s.bet > 0)) return [false, null];
     const n = s.bet; s.bet = 0; s.ok = false;
-    await this.bjGive(s, n);
+    await this.bjGive(s, n, "bj_clear", t.id);
     return [true, null];
   }
   async bjDouble(t, i, now) {   // 雙倍：只有輪到自己、頭兩張牌時；再下一份同額注，只拿一張牌
@@ -5377,8 +5658,8 @@ export class Island {
     if (!g || g.stage !== "play" || g.turn !== i || s.st !== "play") return [false, null];
     if (s.cards.length !== 2) return [false, "只有頭兩張牌可以雙倍"];
     const n = s.bet;
-    if (!(await this.bjSpend(s, n))) return [false, "籌碼不足，不能雙倍"];
-    if (!t.seats.includes(s) || t.g !== g || g.stage !== "play" || g.turn !== t.seats.indexOf(s) || s.st !== "play") { await this.bjGive(s, n); return [false, null]; }   // 等扣款期間輪次變了（逾時停牌）
+    if (!(await this.bjSpend(s, n, "bj_double", t.id))) return [false, "籌碼不足，不能雙倍"];
+    if (!t.seats.includes(s) || t.g !== g || g.stage !== "play" || g.turn !== t.seats.indexOf(s) || s.st !== "play") { await this.bjGive(s, n, "bj_refund", t.id); return [false, null]; }   // 等扣款期間輪次變了（逾時停牌）
     s.bet += n; s.dbl = true;
     s.st = bjDraw(t, s) > 21 ? "bust" : "stand";
     bjAdvance(t, t.seats.indexOf(s) + 1, now);
@@ -5391,7 +5672,7 @@ export class Island {
     else if (a === "bok") r = bjOk(t, i, now);
     else if (a === "bdbl") r = await this.bjDouble(t, i, now);
     else r = bjAct(t, i, a, now);
-    await this.bjFlush(t);
+    await this.bjFlush(t, "bj_win");
     return r;
   }
   async slSpin(t, i, msg) {   // 吃角子老虎機：拉一次（扣款→開三個轉輪→贏的錢馬上入帳）。不改 phase、不離座，籌碼夠就可以再拉
@@ -5399,21 +5680,46 @@ export class Island {
     if (t.phase !== "playing" || !g) return [false, null];
     const bet = msg.bet;
     if (!SL_BETS.includes(bet)) return [false, "押注格式不對"];
-    if (!(await this.bjSpend(s, bet))) return [false, "籌碼不足"];
-    if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, bet); return [false, null]; }   // 等扣款期間座位沒了
+    if (!(await this.bjSpend(s, bet, "slots_bet", t.id))) return [false, "籌碼不足"];
+    if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, bet, "slots_refund", t.id); return [false, null]; }   // 等扣款期間座位沒了
     await this.slPoolReady;
     if (!this.slPool) this.slPool = slPoolNorm(null);
     const pool = this.slPool;
-    const { stops, grid } = pool.releaseLeft > 0 ? slReleaseRoll(bet, pool.releaseLeft) : slRollGrid();
+    const poolBefore = pool.pool, relBefore = pool.releaseLeft, wasReleasing = pool.releaseLeft > 0;
+    const { stops, grid } = wasReleasing ? slReleaseRoll(bet, pool.releaseLeft) : slRollGrid();
     const scored = slScore(grid, bet);
     bjCredit(t, s, scored.pay);
     slApplyPool(pool, bet, scored.pay);
-    await this.state.storage.put("slpool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+    try {
+      await this.state.storage.put("slpool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+    } catch (e) {
+      this.log("err", "storage_error", { key: "slpool", err: String(e) });
+    }
+    this.log("slots", "spin", {
+      ...seatActor(s),
+      table: t.id,
+      bet,
+      win: scored.pay,
+      lines: scored.hits.length,
+      full: scored.full,
+      stops,
+      mode: wasReleasing ? "release" : "normal",
+      poolBefore,
+      poolAfter: pool.pool,
+      releaseBefore: relBefore,
+      releaseAfter: pool.releaseLeft,
+      nextTrigger: pool.nextTrigger,
+    });
+    if (!wasReleasing && pool.releaseLeft > 0) {
+      this.log("slots", "pool_trigger", { ...seatActor(s), table: t.id, pool: pool.pool, releaseLeft: pool.releaseLeft, nextTrigger: pool.nextTrigger });
+    } else if (wasReleasing && pool.releaseLeft <= 0) {
+      this.log("slots", "pool_end", { ...seatActor(s), table: t.id, pool: pool.pool, nextTrigger: pool.nextTrigger });
+    }
     g.seq++; g.last = { stops, grid, bet, pay: scored.pay, hits: scored.hits, full: scored.full };
     const bits = scored.hits.map(h => `${SL_LINES[h.i].name} ${SL_NM[h.sym]} +${h.pay}`);
     if (scored.full) bits.push(`九格相同 +${scored.full}`);
     tblLog(t, bits.length ? `${s.name} 拉霸 ${bet}：${bits.join("、")}（共 ${scored.pay}）` : `${s.name} 拉霸 ${bet}：沒中`);
-    await this.bjFlush(t);
+    await this.bjFlush(t, "slots_win");
     return [true, null];
   }
   async roPlace(t, i, key, amount) {
@@ -5422,8 +5728,8 @@ export class Island {
     if (!RO_KEYS.has(key) || !Number.isInteger(amount) || amount <= 0 || amount > RO_MAX_SPOT) return [false, "押注格式不對"];
     if ((s.bets[key] || 0) + amount > RO_MAX_SPOT) return [false, `單格最多押 ${RO_MAX_SPOT}`];
     if (s.bet + amount > RO_MAX_TOTAL) return [false, `一局最多押 ${RO_MAX_TOTAL}`];
-    if (!(await this.bjSpend(s, amount))) return [false, "籌碼不足"];
-    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, amount); return [false, "這一局已經開球，注退回"]; }
+    if (!(await this.bjSpend(s, amount, "ro_bet", t.id))) return [false, "籌碼不足"];
+    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, amount, "ro_refund", t.id); return [false, "這一局已經開球，注退回"]; }
     s.bets[key] = (s.bets[key] || 0) + amount; s.bet += amount; s.ok = false;
     return [true, null];
   }
@@ -5431,7 +5737,7 @@ export class Island {
     const g = t.g, s = t.seats[i];
     if (!g || g.stage !== "bet" || !(s.bet > 0)) return [false, null];
     const n = s.bet; s.bets = {}; s.bet = 0; s.ok = false;
-    await this.bjGive(s, n);
+    await this.bjGive(s, n, "ro_clear", t.id);
     return [true, null];
   }
   async roRepeat(t, i) {
@@ -5440,8 +5746,8 @@ export class Island {
     const last = s.last || {}, total = Object.values(last).reduce((a, n) => a + n, 0);
     if (!(total > 0)) return [false, "沒有上一局的押注"];
     if (s.bet > 0) return [false, "請先清空再重複上局"];
-    if (!(await this.bjSpend(s, total))) return [false, "籌碼不足"];
-    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, total); return [false, "這一局已經開球，注退回"]; }
+    if (!(await this.bjSpend(s, total, "ro_repeat", t.id))) return [false, "籌碼不足"];
+    if (!t.seats.includes(s) || t.g !== g || g.stage !== "bet") { await this.bjGive(s, total, "ro_refund", t.id); return [false, "這一局已經開球，注退回"]; }
     s.bets = { ...last }; s.bet = total; s.ok = false;
     return [true, null];
   }
@@ -5451,7 +5757,7 @@ export class Island {
     else if (a === "rclr") r = await this.roClear(t, i);
     else if (a === "rrep") r = await this.roRepeat(t, i);
     else r = roOk(t, i, now);
-    await this.bjFlush(t);
+    await this.bjFlush(t, "ro_win");
     return r;
   }
   // 小瑪莉：座位補上籌碼餘額（登入者讀 Registry；訪客用 client 帶上來的本機餘額，session 內以機台為準）
@@ -5493,9 +5799,12 @@ export class Island {
         const r = await this.registryCall("/chips", { uid: s.uid, spend: total });
         if (!r || r.ok === false) return [false, "籌碼不足"];
         s.chips = r.chips;
+        this.logChips(seatActor(s), r.before ?? (r.chips + total), r.delta ?? -total, r.chips, "mary_bet", { table: t.id });
       } else {   // 訪客：機台上的 session 餘額
-        if ((s.chips || 0) < total) return [false, "籌碼不足"];
-        s.chips -= total;
+        const before = s.chips || 0;
+        if (before < total) return [false, "籌碼不足"];
+        s.chips = before - total;
+        this.logChips(seatActor(s), before, -total, s.chips, "mary_bet", { table: t.id });
       }
       g.spent += total;   // 付費開獎：總注記進虧損帳（送燈的免費開獎不記）
     }
@@ -5506,6 +5815,8 @@ export class Island {
       const add = 1 + Math.floor(Math.random() * 5);
       g.lights = pending + add;
       tblLog(t, pending > 0 ? `${s.name} 的燈開出 ONCE MORE！再加送 ${add} 個燈（剩 ${g.lights} 個）` : `${s.name} 開出 ONCE MORE！送 ${add} 個燈（免費多開 ${add} 次）`);
+      this.log("mary", "spin", { ...seatActor(s), table: t.id, total, free: pending > 0, sym, win: 0, allwin: false, pot: g.pot, jp: g.jp, lightsBefore: pending, lightsAfter: g.lights });
+      this.log("mary", "lights", { ...seatActor(s), table: t.id, add, lightsBefore: pending, lightsAfter: g.lights });
       return [true, null];
     }
     if (pending > 0) g.lights = pending - 1;   // 這一個燈開掉了
@@ -5517,6 +5828,7 @@ export class Island {
     }
     g.pot += win; g.lastWin = win; g.allwin = allwin;
     tblLog(t, (allwin ? `${s.name} 開出 ${MARY_NAME[sym]}！全中獎！七種怪物全中，共贏 ${win}` : win > 0 ? `${s.name} 開出 ${MARY_NAME[sym]}，${bets[col]} 注贏 ${win}` : `${s.name} 開出 ${MARY_NAME[sym]}，沒押中`) + (pending > 0 ? `（燈剩 ${g.lights}）` : ""));
+    let heroEv = null;
     if (pending <= 0) {   // 送燈的免費開獎：不累積獎池、不出勇者、不記戰績
       g.jp = await this.maryJpAdd(Math.floor(total * MARY_JP_RATE));   // 總注 10% 累積進獎池（沒中不歸零、換玩家不歸零）
       if (Math.random() < MARY_HERO_CHANCE) {   // 勇者挑戰島主（中機率）
@@ -5538,12 +5850,17 @@ export class Island {
           g.show = { seq: g.seq, heroWin: false, reels: null, triple: null, prize: 0 };
           tblLog(t, `勇者現身挑戰${ownerNm}，戰敗消失…`);
         }
+        heroEv = g.show;
       }
       if (s.uid) {
         const gr = await this.registryCall("/gstats", { uid: s.uid, game: "mary", add: { p: 1 }, max: { best: win } });
         const w2 = gr && this.state.getWebSockets().find(w => (w.deserializeAttachment() || {}).id === s.cid);
         if (w2) try { w2.send(JSON.stringify({ t: "gstats", gstats: gr.gstats || {} })); } catch { /* 對方已斷線 */ }
       }
+    }
+    this.log("mary", "spin", { ...seatActor(s), table: t.id, total, free: pending > 0, sym, win, allwin, pot: g.pot, jp: g.jp, lightsBefore: pending, lightsAfter: g.lights || 0 });
+    if (heroEv) {
+      this.log("mary", "hero", { ...seatActor(s), table: t.id, owner: g.owner, heroWin: heroEv.heroWin, reels: heroEv.reels, triple: heroEv.triple, prize: heroEv.prize, pot: g.pot, jp: g.jp });
     }
     return [true, null];
   }
@@ -5556,9 +5873,15 @@ export class Island {
       const r = await this.registryCall("/chips", { uid: s.uid, add: pot });
       if (!r) return [false, null];
       s.chips = r.chips;
-    } else s.chips = Math.min(CHIPS_MAX, (s.chips || 0) + pot);
+      this.logChips(seatActor(s), r.before ?? (r.chips - pot), r.delta ?? pot, r.chips, "mary_collect", { table: t.id });
+    } else {
+      const before = s.chips || 0;
+      s.chips = Math.min(CHIPS_MAX, before + pot);
+      this.logChips(seatActor(s), before, s.chips - before, s.chips, "mary_collect", { table: t.id });
+    }
     g.pot = 0; g.dcard = -1; g.seq++; g.paid += pot;
     tblLog(t, `${s.name} 領出 ${pot} 籌碼`);
+    this.log("mary", "collect", { ...seatActor(s), table: t.id, pot, chips: s.chips });
     return [true, null];
   }
   // 小瑪莉：兌換（獎池 → 角色經驗值，1 經驗值＝CHIPS_PER_XP 籌碼）。**這筆 XP 不回饋籌碼**（真兌換，不然兌換＝領出＋免費 XP）：
@@ -5570,6 +5893,7 @@ export class Island {
     if (xp <= 0) return [false, `獎池 ${pot} 籌碼不足 ${CHIPS_PER_XP}，不能兌換`];
     g.pot = 0; g.dcard = -1; g.seq++; g.paid += pot;   // 兌換＝把獎金拿走（變成 XP），不算虧損
     tblLog(t, `${s.name} 把獎池 ${pot} 籌碼兌換成 ${xp} 經驗值`);
+    this.log("mary", "exchange", { ...seatActor(s), table: t.id, pot, xp });
     if (s.uid) await this.grantXp(ws, xp, "mary", true);   // XP 記進 Registry（不回饋籌碼）、回 xp 訊息演出
     return [true, null];
   }
@@ -5651,6 +5975,7 @@ export class Island {
       const cur = ws.deserializeAttachment() || {};
       cur.table = tid; ws.serializeAttachment(cur);
       tblLog(t, `${s.name} 連回來了`);
+      this.log("game", "join", { ...seatActor(s), table: tid, game, role: "rejoin", seats: t.seats.length });
       await this.saveTable(t);
       this.tableNotify(t);
       await this.tableBroadcastInfo(terr);
@@ -5662,15 +5987,19 @@ export class Island {
       if (att.table && att.table !== tid) await this.tableLeave(ws);
       const t = await this.getTable(tid);
       if (!t) return;   // 桌子載入失敗（例如列島建國的牌庫讀不到）
+      const wasPlaying = t.phase === "playing";
       const cur = ws.deserializeAttachment() || {};
       const pname = String((att.state && att.state.name) || (att.user && att.user.name) || `玩家${att.id}`).slice(0, 12);
-      if (CAB_GAMES[game]) arJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
-      else tblJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, tblRk(msg.rk));
+      const wantRole = msg.role === "spec" ? "spec" : "seat";
+      if (CAB_GAMES[game]) arJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
+      else tblJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, tblRk(msg.rk));
       if (game === "mary" || game === "slots") await this.maInitChips(t, att.id, msg.chips);
       else if (CASINO_GAMES.has(game)) await this.bjAfterSeat(t, att.id, msg.chips);   // 21 點：入座帶籌碼、第一個人入座就開桌
       if (SINGLE_AUTO_GAMES.has(game)) this.singleAutoStart(t, att.id);   // 單人機台入座就開局（2026-11-24 使用者定：不用再按「準備」）
         // 小瑪莉：入座就把籌碼餘額帶上機台（登入者讀 Registry；訪客用 client 帶的本機餘額）
       cur.table = tid; ws.serializeAttachment(cur);
+      this.log("game", "join", { uid: att.user ? att.user.id : null, name: pname, table: tid, game, role: wantRole, seats: t.seats.length });
+      if (!wasPlaying && t.phase === "playing") this.logTableStart(t);
       await this.saveTable(t);
       this.tableNotify(t);
       await this.tableBroadcastInfo(terr);
@@ -5688,7 +6017,7 @@ export class Island {
     if (t.game === "hockey" && (a === "hp" || a === "hs")) {   // 空氣曲棍球：握把位置／圓盤快照，只轉發（不存檔、不通知畫面）；時間上限過了才順便結算
       for (const [cid, m] of hkRelay(t, att.id, msg)) this.sendToId(cid, m);
       const resBefore = t.result;
-      if (hkTick(t, now)) { await this.saveTable(t); this.tableNotify(t); await this.tableBroadcastInfo(terr); await this.tableXp(t, resBefore); }
+      if (hkTick(t, now)) { await this.saveTable(t); this.tableNotify(t); await this.tableBroadcastInfo(terr); this.logTableSettle(t, resBefore); await this.tableXp(t, resBefore); }
       return;
     }
     if (t.game === "g2048" && a === "tfs") {   // 2048：每一步的盤面，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）
@@ -5724,7 +6053,7 @@ export class Island {
       for (const [cid, m] of mzRelay(t, att.id, msg, scrOut)) this.sendToId(cid, m);
       for (const d of scrOut) this.scrFwd(terr, t, { ...d, w: d.t, t: "sttm" });   // 大螢幕正在轉播這桌：豆豆快照／幽靈位置也轉給走近螢幕的人（w＝原本的訊息種類 tms／tmp）
       const resBefore = t.result;
-      if (mzTick(t, now)) { await this.saveTable(t); this.tableNotify(t); await this.tableBroadcastInfo(terr); await this.tableXp(t, resBefore); }
+      if (mzTick(t, now)) { await this.saveTable(t); this.tableNotify(t); await this.tableBroadcastInfo(terr); this.logTableSettle(t, resBefore); await this.tableXp(t, resBefore); }
       return;
     }
     if (a === "pos") {   // 躲彈幕：位置回報，轉發給同桌其他人（不存檔、不通知畫面、不廣播 tblinfo）
@@ -5775,6 +6104,9 @@ export class Island {
       return;
     }
     const resBefore = t.result;
+    const wasPlaying = t.phase === "playing";
+    const stageBefore = t.g ? t.g.stage : null;
+    const cabPlayBefore = CAB_GAMES[t.game] ? t.seats.filter(s => arPlaying(t, s)).length : 0;
     dgCheckEnd(t, now);   // 時間到了就先結算（下面的動作若是 finish／hit 就只是確認）
     tyCheckEnd(t, now);
     itTick(t, now);   // 秘藥情報戰：識破時間過了就生效、逾時自動處理
@@ -5799,7 +6131,7 @@ export class Island {
     else if (t.game === "pinball" && a === "over") pbOver(t, att.id, msg);   // 彈珠台：客戶端回報結束（最終分數）
     else if ((t.game === "blackjack" && (BJ_MSGS.has(a) || a === "timeout")) || (t.game === "roulette" && (RO_MSGS.has(a) || a === "timeout")) || (t.game === "slots" && a === "sspin")) {   // 21 點／輪盤／吃角子老虎機：一切都是伺服器權威；timeout＝逾時（任何人都能送，伺服器核對時鐘）
       let r;
-      if (a === "timeout") { r = [(t.game === "blackjack" ? bjTimeout : roTimeout)(t, now), null]; await this.bjFlush(t); }
+      if (a === "timeout") { r = [(t.game === "blackjack" ? bjTimeout : roTimeout)(t, now), null]; await this.bjFlush(t, t.game === "blackjack" ? "bj_win" : "ro_win"); }
       else { const [role, i] = tblFind(t, att.id); if (role !== "seat") return; r = t.game === "blackjack" ? await this.bjMsg(t, i, a, msg, now) : t.game === "roulette" ? await this.roMsg(t, i, a, msg, now) : await this.slSpin(t, i, msg); }
       const [changed, err] = r;
       if (err) { try { ws.send(JSON.stringify({ t: "tblerr", id: t.id, text: err })); } catch { /* 對方已斷線 */ } return; }
@@ -5808,10 +6140,24 @@ export class Island {
     else if (t.game === "mary" && (a === "mspin" || a === "mcol" || a === "mxp" || a === "mdbl")) {   // 小瑪莉：押注開獎／領出／兌換經驗值／猜大小（押注與結果都是伺服器權威）
       const [role, i] = tblFind(t, att.id);
       if (role !== "seat") return;
+      const potBefore = t.g ? t.g.pot : 0;
       const [changed, err, lost] = a === "mspin" ? await this.maSpin(t, i, msg) : a === "mcol" ? await this.maCollect(t, i) : a === "mxp" ? await this.maExchange(t, i, ws) : maDbl(t, i, msg);
       if (err) { try { ws.send(JSON.stringify({ t: "tblerr", id: t.id, text: err })); } catch { /* 對方已斷線 */ } return; }
       if (!changed) return;
       if (lost > 0) t.g.jp = await this.maryJpAdd(lost);   // 比大小輸掉的獎池全額進入累積獎池（2026-11-19 使用者定：三同 40 萬賭輸了，池裡要多 40 萬）
+      if (a === "mdbl") {
+        this.log("mary", "guess", {
+          ...seatActor(t.seats[i]),
+          table: t.id,
+          pick: msg.big === 1 ? "big" : "small",
+          card: t.g.dcard,
+          win: lost === 0,
+          potBefore,
+          potAfter: t.g.pot,
+          lost,
+          jp: t.g.jp,
+        });
+      }
     }
     else if (t.game === "maze" && MZ_MSGS.has(a)) { if (a === "mpac") mzSetPac(t, att.id, msg.v); else mzOver(t, att.id, msg); }   // 豆豆迷宮：桌主指定豆豆／豆豆那台回報結束
     else if (t.game === "bigtwo" && BT_MSGS.has(a)) { if (!(a === "bplay" ? btPlay(t, att.id, msg.cs, now) : btPass(t, att.id, now))) return; }   // 大老二：出牌 {cs: [牌]}／pass
@@ -5839,6 +6185,10 @@ export class Island {
     else if (a === "pick") dgPick(t, att.id, msg.n, now, msg.x, msg.y);   // 躲彈幕：我吃到道具 n（客戶端自判，伺服器驗時間／距離／先到先得並結算）
     else if (a === "finish") { dgCheckEnd(t, now + 300); tyCheckEnd(t, now + 300); }   // 躲彈幕／英文打字競賽：客戶端看時間到了請求結算（伺服器核對時鐘，沒到時間不理）
     else return;
+    if (!wasPlaying && t.phase === "playing") this.logTableStart(t);
+    else if (CAB_GAMES[t.game] && t.seats.filter(s => arPlaying(t, s)).length > cabPlayBefore) this.logTableStart(t, { action: a });
+    if (CASINO_GAMES.has(t.game) && stageBefore !== "result" && t.g && t.g.stage === "result") this.logCasinoSettle(t);
+    this.logTableSettle(t, resBefore);
     await this.saveTable(t);
     this.tableNotify(t);
     await this.tableBroadcastInfo(terr);
@@ -5864,7 +6214,14 @@ export class Island {
     try { msg = JSON.parse(message); } catch { return; }
     if (!msg || typeof msg !== "object") return;
     const att = ws.deserializeAttachment() || {};
+    try {
+      await this.handleWsMessage(ws, att, msg);
+    } catch (e) {
+      this.log("err", "ws_message_error", { cid: att.id, ...attActor(att), msgType: msg.t || null, err: String(e) });
+    }
+  }
 
+  async handleWsMessage(ws, att, msg) {
     if (msg.t === "hello") {
       // 帶簽章憑證表明身分；驗證失敗就維持訪客
       const user = await verifySession(this.env, msg.s);
@@ -5893,6 +6250,7 @@ export class Island {
       }
       if (user && cur.state) cur.state = { ...cur.state, name: cur.nick || String(user.name).slice(0, NAME_MAX), uid: user.id };
       ws.serializeAttachment(cur);
+      this.log("conn", "hello", { cid: cur.id, ...attActor(cur), auth: !!user, admin: cur.admin });
       // me 的 uid／xpKnown：客戶端據此決定 XP 記帳走伺服器（xpKnown=false 時要把本機存檔一次性上繳）
       ws.send(JSON.stringify({ t: "me", admin: cur.admin, auth: !!user, uid: user ? user.id : null, xpKnown }));
       if (user) try { ws.send(JSON.stringify({ t: "nick", nick: cur.nick || "" })); } catch { /* 對方已斷線 */ }   // 我的暱稱（客戶端據此顯示自己的名字與設定面板）
@@ -5908,7 +6266,8 @@ export class Island {
         if (gr) try { ws.send(JSON.stringify({ t: "gstats", gstats: gr.gstats || {} })); } catch { /* 對方已斷線 */ }
       }
     } else if (msg.t === "state") {
-      const s = sanitizeState(msg.s && typeof msg.s === "object" ? msg.s : {}, att.state);
+      const prevState = att.state;
+      const s = sanitizeState(msg.s && typeof msg.s === "object" ? msg.s : {}, prevState);
       // 已驗證身分的人，名字與 uid 以伺服器為準（不能冒名）；等級以伺服器存檔為準（訪客照客戶端報的，只影響名牌）
       if (att.user) {
         s.name = att.nick || String(att.user.name).slice(0, NAME_MAX);
@@ -5916,9 +6275,13 @@ export class Island {
         if (att.xpKnown && typeof att.xp === "number") s.lvl = xpInfo(att.xp).lv;
       }
       // 倒地扣 XP（2026-11-07）：死因都是客戶端自判（state.dead），伺服器只看「本連線首次 dead」抽 10%
-      const wasDead = !!(att.state && att.state.dead);
+      const wasDead = !!(prevState && prevState.dead);
       att.state = s;
       ws.serializeAttachment(att);
+      if (prevState) {
+        const ch = outfitChanges(prevState, s);
+        if (ch) this.log("island", "outfit", { cid: att.id, ...attActor(att), terrain: att.terrain || null, changes: ch });
+      }
       if (att.terrain) this.broadcast({ t: "p", id: att.id, s }, ws, att.terrain);
       if (att.user && att.xpKnown && !wasDead && s.dead) {   // 0→1 的那一格才判
         const loss = xpDeathLoss(att.xp ?? 0);
@@ -5940,6 +6303,7 @@ export class Island {
       cur.nick = nick;
       if (cur.state) cur.state = { ...cur.state, name };
       ws.serializeAttachment(cur);
+      this.log("conn", "nick", { cid: att.id, uid: att.user.id, name, nick });
       try { ws.send(JSON.stringify({ t: "nick", nick })); } catch { /* 對方已斷線 */ }
       await this.boardRename(att.user.id, name);
     } else if (msg.t === "xpsync") {   // 舊存檔一次性上繳（2026-11-07 使用者定 (a)）：伺服器沒有紀錄才收，有就回現值（冪等）
@@ -5953,6 +6317,7 @@ export class Island {
           cur.xpKnown = true;
           if (cur.state) cur.state.lvl = xpInfo(r.xp).lv;
           ws.serializeAttachment(cur);
+          if (r.created && r.chips > 0) this.logChips(attActor(cur), 0, r.chips, r.chips, "xp_deposit");
           try { ws.send(JSON.stringify({ t: "xp", xp: r.xp, d: 0, k: "init" })); } catch { /* 對方已斷線 */ }
           if (typeof r.chips === "number") try { ws.send(JSON.stringify({ t: "chips", chips: r.chips, k: "init" })); } catch { /* 對方已斷線 */ }   // 上繳建立的紀錄：籌碼也一次性補發
         }
@@ -5962,6 +6327,7 @@ export class Island {
     } else if (msg.t === "craft") {   // 合成解鎖一筆（素材／家具／配方；客戶端自判，伺服器只存，不驗證 id 是否存在；訪客略過）
       if (att.user && CRAFT_KINDS.includes(msg.k) && ID_RE.test(String(msg.id))) {
         await this.registryCall("/craft", { uid: att.user.id, add: { [msg.k]: [String(msg.id)] } });
+        this.log("island", "craft", { cid: att.id, ...attActor(att), kind: msg.k, id: String(msg.id) });
       }
     } else if (msg.t === "craftsync") {   // 補傳本機有、伺服器沒有的解鎖（訪客時期的進度併進帳號）；回整份 craftdb
       if (att.user) {
@@ -5978,6 +6344,7 @@ export class Island {
           if (msg.k === "mob") {
             // 數量照客戶端帶的（會反擊的野怪＝島主經驗 1/10，2026-11-09 使用者同意延伸）；夾 1～XP_XPE_MAX，防亂報
             const n = Math.min(XP_XPE_MAX, Math.max(1, Math.floor(Number(msg.n) || 1)));
+            this.log("island", "mob_kill", { cid: att.id, ...attActor(att), terrain: att.terrain, xp: n });
             await this.grantXp(ws, n, "mob");
           } else {   // 和平島殺寵懲罰（2026-11-13 使用者定）：扣「掉一等」＝這級累積＋前一級需求，Lv1 扣到 0。限定和平島；扣量照 Registry 現值自己算，不信任客戶端帶的數字
             if (att.terrain === "peace") {
@@ -5985,6 +6352,7 @@ export class Island {
               if (pr && typeof pr.xp === "number") {
                 const i = xpInfo(pr.xp);
                 const loss = i.lv > 1 ? i.cur + XP_NEED(i.lv - 1) : i.cur;
+                this.log("island", "pet_kill", { cid: att.id, ...attActor(att), terrain: att.terrain, loss });
                 if (loss > 0) await this.grantXp(ws, -loss, "petkill");
               }
             }
@@ -6064,7 +6432,10 @@ export class Island {
     map[i] = e;
     await this.state.storage.put("deco:" + terrain, map);
     this.broadcast({ t: "deco", i, hp: e.hp, ttl: e.hp <= 0 ? ttl : 0, by: att.id }, null, terrain);
-    if (e.hp <= 0) await this.grantXp(ws, 1, "mine");   // 採集打壞 +1 XP（只有打壞的這條連線；2026-11-07）
+    if (e.hp <= 0) {
+      this.log("island", "deco_break", { cid: att.id, ...attActor(att), terrain, idx: i, sprite: String(msg.sprite), cell });
+      await this.grantXp(ws, 1, "mine");   // 採集打壞 +1 XP（只有打壞的這條連線；2026-11-07）
+    }
   }
 
   // ---- 島主（伺服器端同步）----
@@ -6291,6 +6662,7 @@ export class Island {
       const killLv = dlLv(d.xp);   // 獎勵按被擊倒當下的等級；xp 不清零（島主等級存一起、永不重置）
       d.st = "dead"; d.hp = 0; d.pos = [pos[0], pos[1]]; d.aimTms = 0; d.deadAt = now; d.wander = null; d.aggro = null; d.quote = null; d.sayUntil = 0;
       await this.saveDragon(terrain);
+      this.log("island", "owner_dead", { cid: att.id, ...attActor(att), terrain, lvl: killLv, style: OWNER_TERRAINS[terrain] });
       this.broadcast({ t: "dragon", ev: "dead", x: pos[0], y: pos[1], lvl: killLv }, null, terrain);
       await this.rewardOwnerKill(terrain, killLv);   // Registry 的 XP 獎勵（30 秒內的參與者）
       await this.armOwnerAlarm();
@@ -6303,6 +6675,7 @@ export class Island {
       const q = await this.pickQuote(terrain);   // 黃金肥龍：80% 台詞招式（說台詞→依序放招）、20% 照樣式（龍衝）
       if (q) {
         d.aggro = { id: att.id, rotateAt: now + D_AGGRO_MS, clawAt: now + D_CLAW_MS };
+        this.log("island", "owner_aggro", { cid: att.id, ...attActor(att), terrain, hp: d.hp, lvl: dlLv(d.xp), style: "quote" });
         this.broadcast({ t: "dragon", ev: "aggro", id: att.id, name: (att.state && att.state.name) || "玩家" }, null, terrain);
         this.startQuote(now, terrain, q, pos);
         await this.saveDragon(terrain);
@@ -6316,6 +6689,7 @@ export class Island {
       d.wander = null;
       d.pos = [pos[0], pos[1]];   // 打斷散步腿：把位置同步到目前插值點（否則之後的追腿會從舊腿起點出發，client 看起來像瞬移）
       await this.saveDragon(terrain);
+      this.log("island", "owner_aggro", { cid: att.id, ...attActor(att), terrain, hp: d.hp, lvl: dlLv(d.xp), style: OWNER_TERRAINS[terrain] });
       this.broadcast({ t: "dragon", ev: "aggro", id: att.id, name: (att.state && att.state.name) || "玩家" }, null, terrain);
       if (says) this.broadcast({ t: "dragon", ev: "say", x: pos[0], y: pos[1], ms: D_SAY_MS }, null, terrain);
       else await this.startCycle(now, terrain);   // 不講台詞：直接開始預警（會自己存檔並廣播 aim/gaze）
@@ -6348,6 +6722,7 @@ export class Island {
     if (Math.hypot(Number(st.x) - pos[0], Number(st.y) - pos[1]) > D_PROVOKE_RANGE) return;   // 距離同挑釁
     book[kind] = now; this.debuffs.set(ws, book);
     if (kind === "vuln") d.vulnUntil = now + D_DEBUFF_MS; else d.weakUntil = now + D_DEBUFF_MS;
+    this.log("island", "owner_debuff", { cid: att.id, ...attActor(att), terrain, kind });
     await this.saveDragonLazy(terrain);
     this.broadcast({ t: "dragon", ev: "debuff", kind, ms: D_DEBUFF_MS, id: att.id, name: st.name || "玩家" }, null, terrain);
   }
@@ -6370,6 +6745,7 @@ export class Island {
     this.provokes.set(ws, { terrain, t: now });
     this.dragonHits.set(ws, { terrain, t: now });   // 挑釁者視同現役攻擊者：進仇恨換人的候選池、並重置脫離計時
     d.lastHitAt = now;
+    this.log("island", "owner_provoke", { cid: att.id, ...attActor(att), terrain });
     const name = (st && st.name) || "玩家";
     if (d.aggro) {   // 已在追殺別人（含說台詞中）：仇恨直接轉向挑釁者
       d.aggro = { id: att.id, rotateAt: now + D_AGGRO_MS, clawAt: now + D_CLAW_MS };
@@ -6644,7 +7020,7 @@ export class Island {
         const wake = await this.stepOwner(terrain, now);
         if (wake !== null && wake !== undefined && (next === null || wake < next)) next = wake;
       } catch (e) {
-        console.error("[dragon] stepOwner 錯誤：", terrain, e);
+        this.log("err", "alarm_error", { phase: "stepOwner", terrain, err: String(e) });
         const retry = Date.now() + 5000;   // 出錯的島也要排下一次，否則其他島回 null 時整個鬧鐘就斷了，島主停擺
         if (next === null || retry < next) next = retry;
       }
@@ -6654,15 +7030,18 @@ export class Island {
         const wake = await this.stepLurker(terrain, now);
         if (wake !== null && (next === null || wake < next)) next = wake;
       } catch (e) {
-        console.error("[lurker] stepLurker 錯誤：", terrain, e);
+        this.log("err", "alarm_error", { phase: "stepLurker", terrain, err: String(e) });
         this.lurkers.delete(terrain);   // 出錯就讓牠消失，不要卡住鬧鐘（客戶端幾秒沒收到事件會自己移除）
       }
     }
     try {   // 牌桌：保留時間過了還沒連回來的座位
       const hw = await this.holdSweep(now);
       if (hw !== null && (next === null || hw < next)) next = hw;
-    } catch (e) { console.error("[table] holdSweep 錯誤：", e); }
-    const dirtyWake = await this.flushDragons();   // 節流中沒寫的變動：到期的現在補寫，沒到期的把鬧鐘排進去
+    } catch (e) { this.log("err", "alarm_error", { phase: "holdSweep", err: String(e) }); }
+    let dirtyWake = null;
+    try {
+      dirtyWake = await this.flushDragons();   // 節流中沒寫的變動：到期的現在補寫，沒到期的把鬧鐘排進去
+    } catch (e) { this.log("err", "storage_error", { key: "dragon", err: String(e) }); }
     if (dirtyWake !== null && (next === null || dirtyWake < next)) next = dirtyWake;
     if (next !== null) await this.setOwnerAlarm(next);
   }
@@ -6675,6 +7054,7 @@ export class Island {
       const pos = map ? dragonEdge(map, Math.random() * Math.PI * 2) : [...D_CENTER];
       d.st = "idle"; d.hp = dragonMaxHp(d); d.pos = pos; d.aimTms = 0; d.wander = null; d.sayUntil = 0; d.aggro = null; d.quote = null; d.command = null;
       await this.saveDragon(terrain);
+      this.log("island", "owner_spawn", { terrain, hp: d.hp, lvl: dlLv(d.xp), style: OWNER_TERRAINS[terrain] });
       this.broadcast({ t: "dragon", ev: "spawn", x: pos[0], y: pos[1], hp: d.hp, lvl: dlLv(d.xp), max: dragonMaxHp(d) }, null, terrain);
       if (!this.hasPlayers(terrain)) return null;   // 沒人看：等 enter 恢復散步
       await this.startWanderLeg(terrain);
@@ -6695,7 +7075,7 @@ export class Island {
     if (ph === "idle") {
       if (d.aggro) {   // 仇恨中：追殺（tick 回傳下一個醒的時間）；保險：tick 出錯就清仇恨讓散步接手，不會卡死
         try { return await this.aggroTick(now, terrain); }
-        catch (e) { console.error("[dragon] aggroTick 錯誤：", terrain, e); d.aggro = null; await this.saveDragon(terrain); return now + 100; }
+        catch (e) { this.log("err", "alarm_error", { phase: "aggroTick", terrain, err: String(e) }); d.aggro = null; await this.saveDragon(terrain); return now + 100; }
       }
       if (d.aimTms) {   // 反擊循環剛結束：龍衝落在對岸（dest）清掉 aimTms 讓散步插值生效；石化之瞳／波動砲／命令留在原地
         d.aimTms = 0;
@@ -6766,6 +7146,7 @@ export class Island {
     this.lurkers.set(terrain, { mob, hp: L_HP, max: L_HP, lvl: 1, pos, wander: null, lastHitAt: now,
                                 aggro: { id: att.id, rotateAt: now + D_AGGRO_MS, clawAt: now + L_CLAW_MS } });
     this.lurkHits.set(ws, { terrain, t: now });   // 釣到牠的人視同攻擊者（仇恨換人的候選池）
+    this.log("island", "lurker_spawn", { cid: att.id, ...attActor(att), terrain, mob });
     this.broadcast({ t: "lurker", ev: "spawn", terrain, mob, x: pos[0], y: pos[1], fx, fy, hp: L_HP, max: L_HP, lvl: 1,
                      id: att.id, name: st.name || "玩家" }, null, terrain);
     await this.armOwnerAlarm();
@@ -6792,8 +7173,9 @@ export class Island {
     L.lastHitAt = now;
     L.hp -= sk ? sk.dmg : Math.max(1, Math.min(dlHitMax(this.playerLvlOf(att)), Math.round(Number(msg.dmg) || 1)));   // 夾值隨攻擊者等級放寬（dlHitMax）
     if (L.hp <= 0) {
-      const killLv = L.lvl || 1;
+      const killLv = L.lvl || 1, mob = L.mob;
       this.lurkers.delete(terrain);
+      this.log("island", "lurker_dead", { cid: att.id, ...attActor(att), terrain, mob, lvl: killLv });
       this.broadcast({ t: "lurker", ev: "dead", x: pos[0], y: pos[1], lvl: killLv }, null, terrain);
       await this.rewardLurkerKill(terrain, killLv);   // Registry 的 XP 獎勵（30 秒內的參與者；訪客由客戶端本機補）
       return;
@@ -6808,6 +7190,7 @@ export class Island {
     const pos = this.lurkerPos(L, now);
     const gone = () => {
       this.lurkers.delete(terrain);
+      this.log("island", "lurker_gone", { terrain, mob: L.mob, lvl: L.lvl || 1 });
       this.broadcast({ t: "lurker", ev: "gone", x: pos[0], y: pos[1] }, null, terrain);
       return null;
     };
@@ -6866,6 +7249,7 @@ export class Island {
     const floor = await this.getFloor(terrain), floorDefs = await this.getFloorDefs(), land = await this.getDragonMap(terrain);
     const ground = land ? (x, y) => !!land[y * COLS + x] || floorAt(floor, floorDefs, x, y) >= 0 : null;
     let furnApplied = 0, floorApplied = 0;
+    let placed = 0, removed = 0, cleared = 0;
     let applied = 0, rejected = 0, denied = false;
     for (const op of ops.slice(0, MAX_OPS)) {
       if (!op || typeof op !== "object") { rejected++; continue; }
@@ -6874,7 +7258,12 @@ export class Island {
         continue;
       }
       if (op.t === "clear" && !att.admin) { denied = true; continue; }
-      if (applyFurnOp(items, defs, op, ground)) { applied++; furnApplied++; } else rejected++;
+      if (applyFurnOp(items, defs, op, ground)) {
+        applied++; furnApplied++;
+        if (op.t === "place") placed++;
+        else if (op.t === "remove") removed++;
+        else if (op.t === "clear") cleared++;
+      } else rejected++;
     }
     if (furnApplied) {
       await this.state.storage.put("furn:" + terrain, items);
@@ -6883,6 +7272,9 @@ export class Island {
     if (floorApplied) {
       await this.state.storage.put("floor:" + terrain, floorToList(floor));
       this.broadcast({ t: "floor", items: floorToList(floor) }, null, terrain);
+    }
+    if (applied > 0 || denied) {
+      this.log("island", "furn", { cid: att.id, ...attActor(att), terrain, placed, removed, cleared, floor: floorApplied, applied, rejected, denied });
     }
     try { ws.send(JSON.stringify({ t: "commit_result", applied, rejected, denied })); } catch { /* 對方已斷線 */ }
   }
@@ -6903,11 +7295,16 @@ export class Island {
     const text = String(msg.text ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").slice(0, SIGN_MAX).trim();
     if (text) it.text = text; else delete it.text;
     await this.state.storage.put("furn:" + att.terrain, items);
+    this.log("island", "sign", { cid: att.id, ...attActor(att), terrain: att.terrain, cell, len: text.length });
     this.broadcast({ t: "furn", items }, null, att.terrain);
   }
 
   async webSocketClose(ws) { await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true); }   // 有人離線就把節流中的島主狀態全部寫掉（之後可能沒人了，DO 隨時會休眠）
-  async webSocketError(ws) { await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true); }
+  async webSocketError(ws, error) {
+    const att = ws.deserializeAttachment() || {};
+    this.log("err", "ws_error", { cid: att.id, ...attActor(att), terrain: att.terrain || null, err: String(error || "ws_error") });
+    await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true);
+  }
 
   leave(ws) {
     this.rate.delete(ws);
@@ -6924,6 +7321,7 @@ export class Island {
     this.lastTblPos.delete(ws);
     this.lastTblTyp.delete(ws);
     const att = ws.deserializeAttachment() || {};
+    this.log("conn", "disconnect", { cid: att.id, ...attActor(att), terrain: att.terrain || null, online: Math.max(0, this.state.getWebSockets().length - 1) });
     if (att.terrain) this.broadcast({ t: "leave", id: att.id }, ws, att.terrain);
   }
 }
@@ -7028,36 +7426,40 @@ export class Registry {
       if (cur === undefined) {
         await this.state.storage.put(xk, v);
         await this.chipsOf(uid);   // 第一次有 XP 紀錄：籌碼也按它一次性補發
-        return json({ xp: v, chips: Math.min(CHIPS_MAX, v * CHIPS_PER_XP) });
+        return json({ xp: v, chips: Math.min(CHIPS_MAX, v * CHIPS_PER_XP), created: true });
       }
-      return json({ xp: cur, chips: await this.chipsOf(uid) });
+      return json({ xp: cur, chips: await this.chipsOf(uid), created: false });
     }
     if (url.pathname === "/addxp") {     // 累加（可負＝死亡扣款）：夾在 0..XP_MAX；d>0 時同步加碼籌碼（加到多少送多少；負的不追溯扣）。
       const d = Math.max(-100000, Math.min(100000, Math.floor(Number(body.d) || 0)));
       const nochips = body.nochips === 1 || body.nochips === true;   // 小瑪莉「兌換」用：這筆 XP 不回饋籌碼（真把籌碼換成 XP）
       const xk = "xp:" + uid, ck = "chips:" + uid;
       let chips = await this.chipsOf(uid);   // 先取餘額（老玩家的遷移用的是「舊」XP，不然會跟下面的 gain 算兩次）
+      const chipsBefore = chips;
       const cur = await this.state.storage.get(xk);
-      const nv = Math.max(0, Math.min(XP_MAX, (cur === undefined ? 0 : cur) + d));
+      const xpBefore = cur === undefined ? 0 : cur;
+      const nv = Math.max(0, Math.min(XP_MAX, xpBefore + d));
       if (nv !== cur) await this.state.storage.put(xk, nv);
-      const gain = d > 0 && !nochips ? nv - (cur === undefined ? 0 : cur) : 0;   // 實際加到的 XP（已被 XP_MAX 夾住就不送籌碼）
+      const gain = d > 0 && !nochips ? nv - xpBefore : 0;   // 實際加到的 XP（已被 XP_MAX 夾住就不送籌碼）
       if (gain > 0) {
         chips = Math.min(CHIPS_MAX, chips + gain * CHIPS_PER_XP);
         await this.state.storage.put(ck, chips);
       }
-      return json(nochips ? { xp: nv } : { xp: nv, chips });
+      const chipsDelta = chips - chipsBefore;
+      return json(nochips ? { xp: nv, xpBefore } : { xp: nv, xpBefore, chips, chipsBefore, chipsDelta });
     }
     if (url.pathname === "/chips") {     // 籌碼記帳（賭博遊戲用）：add＝入帳（領出／離座退回）、spend＝原子扣款（下注；餘額不足回 ok:false 且不寫入）
       const add = Math.max(0, Math.min(CHIPS_MAX, Math.floor(Number(body.add) || 0)));
       const spend = Math.max(0, Math.min(CHIPS_MAX, Math.floor(Number(body.spend) || 0)));
-      let chips = await this.chipsOf(uid);
+      const before = await this.chipsOf(uid);
+      let chips = before;
       if (spend > 0) {
-        if (chips < spend) return json({ chips, ok: false });
+        if (chips < spend) return json({ chips, before, delta: 0, ok: false });
         chips -= spend;
       }
       chips = Math.min(CHIPS_MAX, chips + add);
       if (spend > 0 || add > 0) await this.state.storage.put("chips:" + uid, chips);
-      return json({ chips, ok: true });
+      return json({ chips, before, delta: chips - before, ok: true });
     }
     return json({ error: "not found" }, 404);
   }

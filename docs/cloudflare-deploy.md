@@ -85,8 +85,84 @@ git push                     # → GitHub Actions 自動部署（約 1 分鐘）
 
 ```bash
 npx wrangler dev --port 8790    # 本機預覽（含 Durable Object）
-npx wrangler tail               # 看雲端即時日誌（前端錯誤信標會出現在這）
+npx wrangler tail               # 看雲端即時日誌（結構化 JSON，含前端錯誤信標）
 npx wrangler deploy             # 更新正式版
+```
+
+## 開發者日誌與管理員查詢 API
+
+伺服器事件統一透過 `gameLog` 輸出單行 JSON：`{ ts, cat, ev, room, uid, name, ...事件欄位 }`（不記高頻移動／即時快照／tick 雜訊，也不記錄任何密鑰或 token）。
+
+### 1. Cloudflare Workers Logs（歷史日誌查詢）
+
+`worker/wrangler.toml` 已啟用 `[observability]`（`enabled = true`、`head_sampling_rate = 1`）。部署後可在 Cloudflare Dashboard 查詢歷史紀錄：
+
+1. 進入 **Cloudflare Dashboard → Workers & Pages → `dcisland` → Observability / Logs**。
+2. 直接依 JSON 欄位篩選，例如：
+   - 查籌碼流動：`cat = "econ"` 且 `ev = "chips"`
+   - 查吃角子老虎機與暗池觸發：`cat = "slots"`（`ev` 為 `spin`／`pool_trigger`／`pool_end`）
+   - 查小瑪莉開獎與比倍：`cat = "mary"`
+   - 查特定玩家或特定房間：`uid = "<Discord使用者ID>"` 或 `room = "<guild:channel>"`
+   - 查錯誤與前端信標：`cat = "err"` 或 `cat = "beacon"`
+
+### 2. 即時串流（`wrangler tail`）
+
+```bash
+cd worker
+npx wrangler tail --format json
+# 或搭配 jq 只看特定分類，例如只看經濟與拉霸：
+npx wrangler tail --format json | jq -r '.logs[]?.message[]? | fromjson? | select(.cat == "econ" or .cat == "slots")'
+```
+
+### 3. 本機開發伺服器（`tools/dev_server.py`）
+
+啟動 `python tools/dev_server.py` 後，所有結構化事件會以單行 JSON 直接印到 `stderr`，欄位與正式站一致：
+
+```bash
+python tools/dev_server.py 2>&1 | tee dev.log
+```
+
+### 4. 管理員專用查詢 API（`GET /api/admin/logs`）
+
+每個房間（正式站每個 `Island` DO、本機每個 `Room`）都在記憶體保留最新 **200 筆**結構化日誌，並可同時查詢該房間的吃角子老虎機暗池狀態（`slpool`；一般玩家的 `slView` 不會露出這些欄位）。
+
+- **端點**：`GET /api/admin/logs`
+- **查詢參數**：
+  - `room`（選填，預設 `local`）：房間鍵（例如 `guildId:channelId` 或本機測試用的 `local`）
+  - `category`（選填，別名 `cat`）：過濾單一分類（`conn`、`econ`、`slots`、`mary`、`game`、`island`、`beacon`、`err`）
+  - `limit`（選填，預設 `200`，範圍 `1`～`200`）：回傳最新幾筆
+- **身分驗證（僅限管理員）**：
+  - Header 帶 `Authorization: Bearer <session>` 或 `X-Session: <session>`（`<session>` 為 `/api/token` 簽發的 HMAC 憑證）。
+  - 正式站驗證 `SESSION_SECRET` 與 `ADMIN_IDS`；本機驗證 `dev_config.json` 的 `session_secret`／`admin_ids`（或環境變數 `SESSION_SECRET`／`ADMIN_IDS`）。
+  - **未帶憑證、憑證失效、非 `ADMIN_IDS` 成員，或未設定管理員名單時，一律回傳 `403 {"error":"forbidden"}`**。
+- **呼叫範例**：
+
+```bash
+# 正式站：查指定房間最新 50 筆拉霸日誌與暗池狀態
+curl -sS \
+  -H "Authorization: Bearer <你的session憑證>" \
+  "https://dcisland.less78518.workers.dev/api/admin/logs?room=<guild:channel>&category=slots&limit=50"
+
+# 本機 dev_server.py：查預設房間 local 最新 20 筆
+curl -sS \
+  -H "X-Session: <本機session憑證>" \
+  "http://localhost:8787/api/admin/logs?room=local&limit=20"
+```
+
+- **回傳格式（`200 OK`）**：
+
+```json
+{
+  "room": "local",
+  "total": 42,
+  "count": 20,
+  "limit": 20,
+  "category": null,
+  "slpool": { "pool": 12000, "nextTrigger": 500000, "releaseLeft": 0 },
+  "logs": [
+    { "ts": "2026-11-30T02:00:00.000Z", "cat": "slots", "ev": "spin", "room": "local", "uid": "123", "name": "玩家", "bet": 80, "win": 30 }
+  ]
+}
 ```
 
 ## 疑難排解
@@ -94,9 +170,10 @@ npx wrangler deploy             # 更新正式版
 | 症狀 | 檢查 |
 |---|---|
 | 活動白屏 | `npx wrangler tail` 看有沒有請求進來；Portal 的根對應目標是否正確 |
-| 授權失敗 / token 400 | secret 是否設好：`npx wrangler secret list` |
-| 看不到其他人 | 是否都在同一語音頻道（房間鍵＝guild:channel）；`wrangler tail` 看 `[ws]` 連線 |
-| 前端錯誤 | 前端會把錯誤 POST 到 `/api/log`，用 `wrangler tail` 看 `[beacon]` |
+| 授權失敗 / token 400 | secret 是否設好：`npx wrangler secret list`；查 `cat:"err"`、`ev:"oauth_error"` |
+| 看不到其他人 | 是否都在同一語音頻道（房間鍵＝guild:channel）；查 `cat:"conn"` 連線與 `terrain` 切換日誌 |
+| 前端錯誤 | 前端會把錯誤 POST 到 `/api/log`，查 `cat:"beacon"`（`ev:"client"`） |
+| `/api/admin/logs` 回 403 | 確認已設定 `SESSION_SECRET` 與 `ADMIN_IDS`，且 Header 帶入有效的 `Authorization: Bearer <session>` |
 
 ## 資料
 
