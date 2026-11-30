@@ -590,7 +590,7 @@ function tblResetSeats(t) {
 // 與 tools/dev_server.py 的同名邏輯同一套，改規則兩邊一起改。
 const TBL_HOLD_MS = 20000, TBL_RK_RE = /^[A-Za-z0-9_-]{16,48}$/;
 const tblRk = v => (typeof v === "string" && TBL_RK_RE.test(v) ? v : null);
-const tblCanHold = (t, s) => t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
+const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
 function tblJoin(t, cid, name, want, uid, rk) {
   if (tblFind(t, cid)[0]) return;
   const mx = GAME_LIMITS[t.game][1];
@@ -3446,13 +3446,13 @@ const AR_MSGS = new Set(["solo", "link", "lmode", "ljoin", "lno", "lquit", "lsta
 const arInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function arSeat(t, cab) { const i = t.seats.findIndex(s => s.cab === cab); return [i, i >= 0 ? t.seats[i] : null]; }
 // 走到第 cab 台：那台空著且想入座就坐那台，否則觀戰；已經在這桌觀戰的人也可以藉此坐上空機台
-function arJoin(t, cid, name, want, uid, cab) {
+function arJoin(t, cid, name, want, uid, cab, rk) {
   const [role, i] = tblFind(t, cid);
   if (role === "seat") return;
   const free = arInt(cab, 0, CAB_GAMES[t.game] - 1) && !arSeat(t, cab)[1];
   if (want !== "spec" && free) {
     if (role === "spec") t.specs.splice(i, 1);
-    t.seats.push({ cid, name, uid: uid || null, ready: false, hand: [], out: false, cab, st: "idle", sc: 0, ln: 0, dead: false, last: null });
+    t.seats.push({ cid, name, uid: uid || null, rk: rk || null, ready: false, hand: [], out: false, cab, st: "idle", sc: 0, ln: 0, dead: false, last: null });
     tblLog(t, `${name} 坐上了 ${cab + 1} 號機`);
   } else if (!role) { t.specs.push({ cid, name, uid: uid || null }); tblLog(t, `${name} 來觀戰`); }
 }
@@ -3782,7 +3782,7 @@ const MARY_PAY = { chicken: 2, bunny: 2, frog: 5, slime_grass: 10, goblin_grass:
 const MARY_WEIGHT = { chicken: 150, bunny: 150, frog: 60, slime_grass: 30, goblin_grass: 15, zombie_night: 12, dragon_volcano: 6, gold_dragon: 3, more: 30 };   // 開獎權重（Σ456；各圖案 賠率×權重 都＝300，回收率均一約 66%、把 ONCE MORE 的免費重轉算進去約 70%，之後依試玩調）
 // 2026-11-19 使用者定：勇者挑戰島主→拉霸（三格拉霸）→累積獎池；與開到黃金肥龍的「全中獎」。數值都可調
 const MARY_HERO_CHANCE = 0.1;      // 每次付費開獎：勇者現身挑戰島主的機率（中；送燈的免費開獎不出勇者）
-const MARY_HERO_WIN = 0.4;         // 勇者出現時打倒島主的機率（中偏低）——打倒才啟動拉霸
+const MARY_HERO_WIN = 0.1;         // 勇者出現時打倒島主的機率（中偏低）——打倒才啟動拉霸
 const MARY_SLOT_MUL = 10;          // 拉霸三同 m 的獎金＝總注 × 賠率[m] × 10
 const MARY_SLOT_ODDS = { chicken: 90, bunny: 150, frog: 250, slime_grass: 400, goblin_grass: 700, zombie_night: 1200, dragon_volcano: 2000, gold_dragon: 4000 };   // 拉霸三同的出現機率（1/N，照賠率偏低到低）；三個黃金肥龍＝獨得累積獎池全額
 const MARY_JP_RATE = 0.1;          // 每次付費開獎的總注有 10% 累積進獎池（送燈的免費開獎不累積）
@@ -4037,19 +4037,124 @@ function bjView(t, cid, v) {
   return v;
 }
 
-// ---- 吃角子老虎機（第 97 桌 t97，2026-11-24，使用者要求：放在小瑪莉左邊）----
-// 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰），標準流程：入座→按「準備」→ slStart（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
-// 三個轉輪各自獨立加權抽（SL_WEIGHT）；三個一樣照 SL_TRIPLE 賠（含本金總賠率），左邊兩個一樣、第三個不同照 SL_PAIR 賠；其餘 0。
-// 籌碼：拉霸時原子扣款（登入者 Registry、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。回收率約 93%。
-// 與 tools/dev_server.py 的 sl_* 同一套，改規則兩邊一起改。
-const SL_WEIGHT = { chicken: 28, bunny: 22, frog: 18, slime_grass: 14, goblin_grass: 10, gold_dragon: 8 };
-const SL_TRIPLE = { chicken: 5, bunny: 8, frog: 15, slime_grass: 30, goblin_grass: 60, gold_dragon: 200 };
-const SL_PAIR = { chicken: 1, bunny: 2, frog: 3, slime_grass: 4, goblin_grass: 6, gold_dragon: 12 };
-const SL_BETS = [10, 50, 100, 500, 1000, 5000];
-function slRoll() {
-  let r = Math.random() * Object.values(SL_WEIGHT).reduce((a, w) => a + w, 0);
-  for (const [sym, w] of Object.entries(SL_WEIGHT)) { r -= w; if (r < 0) return sym; }
-  return "chicken";
+// ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-29 改成 3×3 八線）----
+// 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰）。入座就自動開局→slStart（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
+// 三條轉輪各有一條長 30 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽一個停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
+// 八條線：橫三、直三（同一條輪帶連續三格）、斜二。cells 是 [輪, 列]。同一條線不同圖案賠率不同。
+// 直排停點（三條輪一樣）：咕咕雞 4、跳跳兔 2、其餘每種 1。線注＝總注÷8。任一條三格同一圖案賠 SL_LINE×線注。
+// 九格相同另外再賠 SL_FULL×總注。回收率正好 93%（總注 8、27000 停點派彩合計 200880）。
+// 籌碼：拉霸時原子扣款（登入者 Registry、訪客扣座位 session 餘額），贏的錢馬上入帳（畫面上沒有獎池、沒有比倍）。
+// 暗池（純伺服器，slView 不送）：storage key `slpool`＝{pool, nextTrigger, releaseLeft}。平常均勻抽停點（基礎回收率仍是 93%），
+// 每把 pool = max(0, pool+bet-win)。pool >= nextTrigger 時吐出當下暗池的 50%～60%，分多把用真實停點吐完；結束後 pool 不歸零，下次門檻＝pool+50 萬。
+// 換玩家、重連、休眠都不歸零（不放在牌桌 t.g：最後一人離桌會刪掉整張桌）。與 tools/dev_server.py 的 sl_* 同一套，改條帶或賠率兩邊一起改。
+const SL_CODE = { C: "chicken", B: "bunny", F: "frog", S: "slime_grass", G: "goblin_grass", D: "gold_dragon" };
+const SL_RAW = [
+  "CCCCCCFBBBBCFFFBSSSCGGGBDDDCSB",   // 左：雞 9、兔 7、蛙 4、史萊姆 4、哥布林 3、龍 3；直排停點 4／2／1／1／1／1
+  "CCCCCCGBBBBCFFFBSSSDGGGCCDDDSB",   // 中：9、6、3、4、4、4；直排停點同上
+  "BBBBCFFFSCCCCCCGSSSDGGGCCDDDBC",   // 右：10、5、3、4、4、4；直排停點同上
+];
+const SL_STRIPS = SL_RAW.map(s => [...s].map(c => SL_CODE[c]));
+const SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "gold_dragon"];
+const SL_NM = { chicken: "咕咕雞", bunny: "跳跳兔", frog: "大肚蛙", slime_grass: "史萊姆", goblin_grass: "哥布林", gold_dragon: "黃金肥龍" };
+const SL_LINE = { chicken: 1, bunny: 3, frog: 5, slime_grass: 8, goblin_grass: 12, gold_dragon: 30 };   // ×線注。總注 80 時一條實拿 10／30／50／80／120／300
+const SL_FULL = { chicken: 2, bunny: 4, frog: 10, slime_grass: 20, goblin_grass: 40, gold_dragon: 350 };   // 九格相同，額外 ×總注
+const SL_BETS = [8, 40, 80, 400, 800, 4000];
+const SL_LINES = [
+  { name: "上線", cells: [[0, 0], [1, 0], [2, 0]] },
+  { name: "中線", cells: [[0, 1], [1, 1], [2, 1]] },
+  { name: "下線", cells: [[0, 2], [1, 2], [2, 2]] },
+  { name: "左直", cells: [[0, 0], [0, 1], [0, 2]] },
+  { name: "中直", cells: [[1, 0], [1, 1], [1, 2]] },
+  { name: "右直", cells: [[2, 0], [2, 1], [2, 2]] },
+  { name: "斜線↘", cells: [[0, 0], [1, 1], [2, 2]] },
+  { name: "斜線↗", cells: [[0, 2], [1, 1], [2, 0]] },
+];
+function slWindow(strip, stop) {
+  const n = strip.length;
+  return [0, 1, 2].map(k => strip[(stop + k) % n]);
+}
+const SL_POOL_SEED = 500000;
+function slRollGridRng(rng) {
+  const stops = SL_STRIPS.map(strip => Math.floor(rng() * strip.length));
+  return { stops, grid: stops.map((stop, r) => slWindow(SL_STRIPS[r], stop)) };
+}
+function slRollGrid() { return slRollGridRng(Math.random); }
+function slScore(grid, bet) {   // 八條線的線獎相加，九格相同再加在上面。bet 是 8 的倍數，線注與賠率都是整數
+  const n = SL_LINES.length, hits = [], lineBet = Math.floor(bet / n);
+  let pay = 0;
+  SL_LINES.forEach((ln, i) => {
+    const [a, b, c] = ln.cells.map(([reel, row]) => grid[reel][row]);
+    if (a === b && b === c) { const p = lineBet * SL_LINE[a]; pay += p; hits.push({ i, sym: a, pay: p }); }
+  });
+  const sym = grid[0][0];
+  const full = grid.every(col => col.every(s => s === sym)) ? bet * SL_FULL[sym] : 0;
+  return { pay: pay + full, hits, full };
+}
+function slPoolNorm(raw) {   // 舊存檔缺欄位、或不是非負整數，就補預設（pool 0、門檻 50 萬、沒在吐分）
+  const o = raw && typeof raw === "object" ? raw : {};
+  const ok = (v, pred) => Number.isInteger(v) && pred(v);
+  return {
+    pool: ok(o.pool, v => v >= 0) ? o.pool : 0,
+    nextTrigger: ok(o.nextTrigger, v => v > 0) ? o.nextTrigger : SL_POOL_SEED,
+    releaseLeft: ok(o.releaseLeft, v => v >= 0) ? o.releaseLeft : 0,
+  };
+}
+let SL_WINS = null;
+function slWins() {   // 有派彩的停點（pay8＞0）。吐分只能從這裡挑，派彩仍走 slScore
+  if (SL_WINS) return SL_WINS;
+  const wins = [], n = SL_STRIPS[0].length;
+  for (let s0 = 0; s0 < n; s0++) for (let s1 = 0; s1 < n; s1++) for (let s2 = 0; s2 < n; s2++) {
+    const grid = [0, 1, 2].map(r => slWindow(SL_STRIPS[r], [s0, s1, s2][r]));
+    const scored = slScore(grid, 8);
+    if (scored.pay > 0) wins.push({ stops: [s0, s1, s2], pay8: scored.pay, lines: scored.hits.length, full: scored.full > 0 });
+  }
+  SL_WINS = wins;
+  return wins;
+}
+function slPickWeighted(items, weights, rng) {
+  let x = rng() * weights.reduce((a, w) => a + w, 0);
+  for (let i = 0; i < items.length; i++) { x -= weights[i]; if (x <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+function slStopsGrid(stops) {
+  return { stops, grid: stops.map((stop, r) => slWindow(SL_STRIPS[r], stop)) };
+}
+function slReleaseRoll(bet, releaseLeft, rng = Math.random) {   // 約 62%～65% 改抽真實中獎停點；其餘仍均勻。目標大約 4～7 倍總注，九格同圖偶爾才出
+  const hitP = 0.62 + rng() * 0.03;
+  if (rng() >= hitP) return slRollGridRng(rng);
+  const unit = Math.floor(bet / 8), payOf = w => w.pay8 * unit, netOf = w => payOf(w) - bet;
+  // 每把目標大約 4～7 倍總注（多線或較高線獎），區間收窄才不會老抽到小獎、把吐分拖長又把池子填回去。單把不超過剩餘，也不超過約 8 倍總注
+  const target = Math.min(releaseLeft, Math.max(unit, Math.floor(bet * (4 + rng() * 3))));
+  const cap = Math.min(releaseLeft, Math.max(target, Math.floor(bet * 8)));
+  const wantFull = rng() < 0.06 && releaseLeft >= bet * 3;
+  let list = slWins().filter(w => {
+    const net = netOf(w);
+    if (!(net > 0 && net <= cap)) return false;
+    if (wantFull) return w.full;
+    if (w.full) return false;
+    return net >= target * 0.8 && net <= target * 1.25;
+  });
+  if (!list.length) list = slWins().filter(w => { const net = netOf(w); return net > 0 && net <= cap && (wantFull || !w.full); });
+  if (!list.length) list = slWins().filter(w => { const net = netOf(w); return net > 0 && net <= releaseLeft; });
+  if (!list.length) {   // 剩餘比最小的淨贏還少：挑最小的淨贏收尾，不要改抽沒中的小獎把池子填回去
+    const pos = slWins().filter(w => netOf(w) > 0);
+    if (pos.length) { const floor = Math.min(...pos.map(netOf)); list = pos.filter(w => netOf(w) <= floor * 1.5); }
+  }
+  if (!list.length) return slRollGridRng(rng);
+  const weights = list.map(w => {
+    const dist = Math.abs(payOf(w) - bet - target) / Math.max(target, 1);
+    return (1 / (0.15 + dist)) * (w.lines >= 2 ? 1.35 : 1) * (w.full ? 1.15 : 1);
+  });
+  return slStopsGrid(slPickWeighted(list, weights, rng).stops);
+}
+function slApplyPool(pool, bet, win, rng = Math.random) {   // 每把都先記 pool。吐分中淨贏才扣 releaseLeft；吐完 pool 不歸零，門檻改成 pool+50 萬
+  const was = pool.releaseLeft > 0;
+  pool.pool = Math.max(0, pool.pool + bet - win);
+  if (was) {
+    if (win > bet) pool.releaseLeft -= (win - bet);
+    if (pool.releaseLeft <= 0 || pool.pool <= 0) { pool.releaseLeft = 0; pool.nextTrigger = pool.pool + SL_POOL_SEED; }
+  } else if (pool.pool >= pool.nextTrigger) pool.releaseLeft = Math.floor(pool.pool * (0.50 + rng() * 0.10));
+  return pool;
 }
 function slStart(t) {
   const o = MARY_OWNERS[Math.floor(Math.random() * MARY_OWNERS.length)];
@@ -4058,7 +4163,6 @@ function slStart(t) {
   for (const s of t.seats) { s.ready = false; s.left = false; s.spent = 0; s.paid = 0; }
   tblLog(t, `${t.seats[0].name} 開始吃角子老虎機（莊家：${o.name}）`);
 }
-function slPay(reels, bet) { const [a, b, c] = reels; return a === b && b === c ? bet * SL_TRIPLE[a] : a === b ? bet * SL_PAIR[a] : 0; }
 function slLeave(t, i) {
   const s = t.seats[i], g = t.g || {};
   const loss = Math.max(0, (s.spent || 0) - (s.paid || 0)), owner = g.owner || null;
@@ -4066,9 +4170,9 @@ function slLeave(t, i) {
   if (!t.seats.length) tblResetSeats(t);
   return { uid: s.uid || null, pot: 0, owner, loss };
 }
-function slView(t, cid, v) {
+function slView(t, cid, v) {   // 不放暗池（pool／nextTrigger／releaseLeft）。那些只在 DO storage `slpool`
   const g = t.g, [role, i] = cid === SCR_CID ? ["spec", -1] : tblFind(t, cid);
-  v.sl = { owner: g ? g.owner : null, seq: g ? g.seq : 0, last: g ? g.last : null, bets: SL_BETS, syms: Object.keys(SL_WEIGHT), triple: SL_TRIPLE, pair: SL_PAIR,
+  v.sl = { owner: g ? g.owner : null, seq: g ? g.seq : 0, last: g ? g.last : null, bets: SL_BETS, syms: SL_SYMS, strips: SL_STRIPS, line: SL_LINE, full: SL_FULL, lines: SL_LINES,
            chips: role === "seat" ? Math.max(0, Math.floor(t.seats[i].chips || 0)) : null };
   return v;
 }
@@ -4533,6 +4637,8 @@ export class Island {
     this.tables = new Map();         // 桌 id → 牌桌狀態（和平島遊戲桌；懶載入 storage，每次變動都寫回）
     this.maryJp = null;              // 小瑪莉的累積獎池（storage key `maryjp`；獨立於牌桌——最後一人離桌會刪掉整張桌，獎池不能跟著消失）
     this.maryJpReady = state.storage.get("maryjp").then(v => { this.maryJp = v ?? MARY_JP_SEED; }).catch(() => { this.maryJp = MARY_JP_SEED; });   // 建構時先非同步載入（tblView 同步讀取，最多在最初幾毫秒顯示種子值）
+    this.slPool = null;              // 吃角子老虎機暗池（storage key `slpool`；同樣獨立於牌桌，換人、重連、休眠都不歸零。不進 slView）
+    this.slPoolReady = state.storage.get("slpool").then(v => { this.slPool = slPoolNorm(v); }).catch(() => { this.slPool = slPoolNorm(null); });
     this.lastTbl = new Map();        // ws → 上次牌桌操作的時間（TBL_CD_MS）
     this.screen = new Map();         // 地形 → 大螢幕目前轉播的桌 id（null／沒有＝關閉；2026-11-14，所有人共用；只放記憶體）
     this.scrLast = new Map();        // 地形 → 上一次送出的螢幕訊息（內容一樣就不重送）
@@ -5288,17 +5394,25 @@ export class Island {
     await this.bjFlush(t);
     return r;
   }
-  async slSpin(t, i, msg) {   // 吃角子老虎機：拉霸（扣款→開三個轉輪→贏的錢馬上入帳）
+  async slSpin(t, i, msg) {   // 吃角子老虎機：拉一次（扣款→開三個轉輪→贏的錢馬上入帳）。不改 phase、不離座，籌碼夠就可以再拉
     const s = t.seats[i], g = t.g;
     if (t.phase !== "playing" || !g) return [false, null];
     const bet = msg.bet;
     if (!SL_BETS.includes(bet)) return [false, "押注格式不對"];
     if (!(await this.bjSpend(s, bet))) return [false, "籌碼不足"];
     if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, bet); return [false, null]; }   // 等扣款期間座位沒了
-    const reels = [slRoll(), slRoll(), slRoll()], pay = slPay(reels, bet);
-    bjCredit(t, s, pay);
-    g.seq++; g.last = { reels, bet, pay };
-    tblLog(t, `${s.name} 拉霸 ${bet}：${pay ? "贏 " + pay : "沒中"}`);
+    await this.slPoolReady;
+    if (!this.slPool) this.slPool = slPoolNorm(null);
+    const pool = this.slPool;
+    const { stops, grid } = pool.releaseLeft > 0 ? slReleaseRoll(bet, pool.releaseLeft) : slRollGrid();
+    const scored = slScore(grid, bet);
+    bjCredit(t, s, scored.pay);
+    slApplyPool(pool, bet, scored.pay);
+    await this.state.storage.put("slpool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+    g.seq++; g.last = { stops, grid, bet, pay: scored.pay, hits: scored.hits, full: scored.full };
+    const bits = scored.hits.map(h => `${SL_LINES[h.i].name} ${SL_NM[h.sym]} +${h.pay}`);
+    if (scored.full) bits.push(`九格相同 +${scored.full}`);
+    tblLog(t, bits.length ? `${s.name} 拉霸 ${bet}：${bits.join("、")}（共 ${scored.pay}）` : `${s.name} 拉霸 ${bet}：沒中`);
     await this.bjFlush(t);
     return [true, null];
   }
@@ -5529,7 +5643,7 @@ export class Island {
     if (a === "rejoin") {   // 斷線後連回來：用回座代碼接回保留中的座位；接不回去（過期／這一局已結束）回 v:null 讓客戶端關掉牌桌
       const tid = String(msg.id || ""), rk = tblRk(msg.rk), game = (TABLE_DEFS[terr] || {})[tid];
       const t = game && rk ? await this.getTable(tid) : null;
-      const s = t && t.phase === "playing" ? t.seats.find(x => x.gone && x.rk === rk) : null;
+      const s = t && (t.phase === "playing" || t.game === "planet") ? t.seats.find(x => x.gone && x.rk === rk) : null;   // 星球合成機台的 t.phase 一直是 lobby，靠 gone＋rk 找座位
       if (!s) { ws.send(JSON.stringify({ t: "table", id: tid, v: null })); return; }
       if (att.table && att.table !== tid) await this.tableLeave(ws);
       if (t.pacCid === s.cid) t.pacCid = att.id;   // 豆豆迷宮：桌主指定的豆豆是記連線編號的，跟著換
@@ -5550,7 +5664,7 @@ export class Island {
       if (!t) return;   // 桌子載入失敗（例如列島建國的牌庫讀不到）
       const cur = ws.deserializeAttachment() || {};
       const pname = String((att.state && att.state.name) || (att.user && att.user.name) || `玩家${att.id}`).slice(0, 12);
-      if (CAB_GAMES[game]) arJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, msg.cab);   // 俄羅斯方塊：坐哪一台由 cab 決定
+      if (CAB_GAMES[game]) arJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
       else tblJoin(t, att.id, pname, msg.role === "spec" ? "spec" : "seat", att.user ? att.user.id : null, tblRk(msg.rk));
       if (game === "mary" || game === "slots") await this.maInitChips(t, att.id, msg.chips);
       else if (CASINO_GAMES.has(game)) await this.bjAfterSeat(t, att.id, msg.chips);   // 21 點：入座帶籌碼、第一個人入座就開桌

@@ -815,7 +815,11 @@ def tbl_rk(v):
     return v if isinstance(v, str) and _TBL_RK_RE.match(v) else None
 
 def tbl_can_hold(t, s):
-    return t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette") and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
+    if t["game"] == "planet":   # 星球合成單人局：盤面在客戶端，重連就接著打（t["phase"] 對機台一直是 lobby，改看座位的 st）；對戰邀請／對戰中不保留
+        base = s.get("st") == "solo"
+    else:
+        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette")
+    return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）
 
 def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
     """want＝'seat'（有空位且還沒開局才會入座，否則自動觀戰）或 'spec'（使用者自己選觀戰：沒滿人也可以）。rk＝回座代碼（斷線保留座位用）。"""
@@ -5211,7 +5215,7 @@ def ar_seat(t, cab):
             return i, s
     return -1, None
 
-def ar_join(t, cid, name, want, uid, cab):
+def ar_join(t, cid, name, want, uid, cab, rk=None):
     """走到第 cab 台：那台空著且想入座就坐那台，否則觀戰；已經在這桌觀戰的人也可以藉此坐上空機台。"""
     role, i = tbl_find(t, cid)
     if role == "seat":
@@ -5220,7 +5224,7 @@ def ar_join(t, cid, name, want, uid, cab):
     if want != "spec" and free:
         if role == "spec":
             t["specs"].pop(i)
-        t["seats"].append({"cid": cid, "name": name, "uid": uid, "ready": False, "hand": [], "out": False, "cab": cab,
+        t["seats"].append({"cid": cid, "name": name, "uid": uid, "rk": rk, "ready": False, "hand": [], "out": False, "cab": cab,
                            "st": "idle", "sc": 0, "ln": 0, "dead": False, "last": None})
         tbl_log(t, f"{name} 坐上了 {cab + 1} 號機")
     elif role is None:
@@ -5695,7 +5699,7 @@ MA_PAY = {"chicken": 2, "bunny": 2, "frog": 5, "slime_grass": 10, "goblin_grass"
 MA_WEIGHT = {"chicken": 150, "bunny": 150, "frog": 60, "slime_grass": 30, "goblin_grass": 15, "zombie_night": 12, "dragon_volcano": 6, "gold_dragon": 3, "more": 30}   # 開獎權重（Σ456；各圖案 賠率×權重 都＝300，回收率均一約 66%、把 ONCE MORE 的免費重轉算進去約 70%，之後依試玩調）
 # 2026-11-19 使用者定：勇者挑戰島主→拉霸（三格拉霸）→累積獎池；與開到黃金肥龍的「全中獎」。數值都可調
 MA_HERO_CHANCE = 0.1      # 每次付費開獎：勇者現身挑戰島主的機率（中；送燈的免費開獎不出勇者）
-MA_HERO_WIN = 0.4         # 勇者出現時打倒島主的機率（中偏低）——打倒才啟動拉霸
+MA_HERO_WIN = 0.1         # 勇者出現時打倒島主的機率（中偏低）——打倒才啟動拉霸
 MA_SLOT_MUL = 10          # 拉霸三同 m 的獎金＝總注 × 賠率[m] × 10
 MA_SLOT_ODDS = {"chicken": 90, "bunny": 150, "frog": 250, "slime_grass": 400, "goblin_grass": 700, "zombie_night": 1200, "dragon_volcano": 2000, "gold_dragon": 4000}   # 拉霸三同的出現機率（1/N，照賠率偏低到低）；三個黃金肥龍＝獨得累積獎池全額
 MA_JP_RATE = 0.1          # 每次付費開獎的總注有 10% 累積進獎池（送燈的免費開獎不累積）
@@ -6100,24 +6104,178 @@ def bj_view(t, cid, v):
     return v
 
 
-# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24，使用者要求：放在小瑪莉左邊）----
-# 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰），標準流程：入座→按「準備」→ sl_start（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
-# 三個轉輪各自獨立加權抽（SL_WEIGHT）；三個一樣照 SL_TRIPLE 賠（含本金總賠率），左邊兩個一樣、第三個不同照 SL_PAIR 賠；其餘 0。
-# 籌碼：拉霸時原子扣款（登入者 CHIPS_DB、訪客扣座位 session 餘額），贏的錢馬上入帳（沒有獎池、沒有比倍）。回收率約 93%。
-# 與 worker/src/index.js 的 sl* 同一套，改規則兩邊一起改。
-SL_WEIGHT = {"chicken": 28, "bunny": 22, "frog": 18, "slime_grass": 14, "goblin_grass": 10, "gold_dragon": 8}
-SL_TRIPLE = {"chicken": 5, "bunny": 8, "frog": 15, "slime_grass": 30, "goblin_grass": 60, "gold_dragon": 200}
-SL_PAIR = {"chicken": 1, "bunny": 2, "frog": 3, "slime_grass": 4, "goblin_grass": 6, "gold_dragon": 12}
-SL_BETS = [10, 50, 100, 500, 1000, 5000]
+# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-29 改成 3×3 八線）----
+# 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰）。入座就自動開局→sl_start（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
+# 三條轉輪各有一條長 30 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽一個停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
+# 八條線：橫三（上／中／下）、直三（左直／中直／右直＝同一條輪帶連續三格）、斜二（↘／↗）。同一條線不同圖案賠率不同。
+# 直排停點（三條輪一樣）：咕咕雞 4、跳跳兔 2、其餘每種 1。線注＝總注÷8（SL_BETS 都整除）。任一條三格同一圖案賠 SL_LINE×線注。
+# 九格相同另外再賠 SL_FULL×總注。回收率正好 93%（總注 8、27000 停點派彩合計 200880）。
+# 籌碼：拉霸時原子扣款（登入者 CHIPS_DB、訪客扣座位 session 餘額），贏的錢馬上入帳（畫面上沒有獎池、沒有比倍）。
+# 暗池（純伺服器，sl_view 不送）：Room.sl_pool＝{pool, nextTrigger, releaseLeft}，離開座位、換人都不歸零（本機重啟才會歸零；正式站寫 DO storage `slpool`）。
+# 平常均勻抽停點（基礎回收率仍是 93%），每把 pool = max(0, pool+bet-win)。pool >= nextTrigger 時吐出當下暗池的 50%～60%，分多把用真實停點吐完；
+# 結束後 pool 不歸零，下次門檻＝pool+50 萬。與 worker/src/index.js 的 sl* 同一套，改條帶或賠率兩邊一起改。
+SL_CODE = {"C": "chicken", "B": "bunny", "F": "frog", "S": "slime_grass", "G": "goblin_grass", "D": "gold_dragon"}
+SL_RAW = (
+    "CCCCCCFBBBBCFFFBSSSCGGGBDDDCSB",   # 左：雞 9、兔 7、蛙 4、史萊姆 4、哥布林 3、龍 3；直排停點 4／2／1／1／1／1
+    "CCCCCCGBBBBCFFFBSSSDGGGCCDDDSB",   # 中：9、6、3、4、4、4；直排停點同上
+    "BBBBCFFFSCCCCCCGSSSDGGGCCDDDBC",   # 右：10、5、3、4、4、4；直排停點同上
+)
+SL_STRIPS = [tuple(SL_CODE[c] for c in raw) for raw in SL_RAW]
+SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "gold_dragon"]
+SL_NM = {"chicken": "咕咕雞", "bunny": "跳跳兔", "frog": "大肚蛙", "slime_grass": "史萊姆", "goblin_grass": "哥布林", "gold_dragon": "黃金肥龍"}
+SL_LINE = {"chicken": 1, "bunny": 3, "frog": 5, "slime_grass": 8, "goblin_grass": 12, "gold_dragon": 30}   # ×線注。總注 80 時一條實拿 10／30／50／80／120／300
+SL_FULL = {"chicken": 2, "bunny": 4, "frog": 10, "slime_grass": 20, "goblin_grass": 40, "gold_dragon": 350}   # 九格相同，額外 ×總注。連同八條線實際 3／7／15／28／52／380 ×總注
+SL_BETS = [8, 40, 80, 400, 800, 4000]
+SL_LINES = (
+    {"name": "上線", "cells": ((0, 0), (1, 0), (2, 0))},
+    {"name": "中線", "cells": ((0, 1), (1, 1), (2, 1))},
+    {"name": "下線", "cells": ((0, 2), (1, 2), (2, 2))},
+    {"name": "左直", "cells": ((0, 0), (0, 1), (0, 2))},
+    {"name": "中直", "cells": ((1, 0), (1, 1), (1, 2))},
+    {"name": "右直", "cells": ((2, 0), (2, 1), (2, 2))},
+    {"name": "斜線↘", "cells": ((0, 0), (1, 1), (2, 2))},
+    {"name": "斜線↗", "cells": ((0, 2), (1, 1), (2, 0))},
+)
 
 
-def sl_roll():
-    r = random.random() * sum(SL_WEIGHT.values())
-    for sym, w in SL_WEIGHT.items():
-        r -= w
-        if r < 0:
-            return sym
-    return "chicken"
+def sl_window(strip, stop):
+    n = len(strip)
+    return [strip[(stop + k) % n] for k in range(3)]
+
+
+SL_POOL_SEED = 500000
+_SL_WINS = None
+
+
+def sl_roll_with(rng):
+    stops = [rng.randrange(len(strip)) for strip in SL_STRIPS]
+    return stops, [sl_window(SL_STRIPS[r], stop) for r, stop in enumerate(stops)]
+
+
+def sl_roll_grid():
+    return sl_roll_with(random)
+
+
+def sl_score(grid, bet):
+    """八條線的線獎相加，九格相同再加在上面。bet 是 8 的倍數，賠率是整數，結果是整數籌碼。"""
+    n, hits, pay = len(SL_LINES), [], 0
+    line_bet = bet // n
+    for i, ln in enumerate(SL_LINES):
+        cells = ln["cells"]
+        a, b, c = (grid[reel][row] for reel, row in cells)
+        if a == b == c:
+            p = line_bet * SL_LINE[a]
+            pay += p
+            hits.append({"i": i, "sym": a, "pay": p})
+    sym = grid[0][0]
+    full = bet * SL_FULL[sym] if all(s == sym for col in grid for s in col) else 0
+    return pay + full, hits, full
+
+
+def sl_pool_norm(raw):
+    """舊存檔缺欄位、或不是非負整數，就補預設（pool 0、門檻 50 萬、沒在吐分）。"""
+    if not isinstance(raw, dict):
+        raw = {}
+
+    def num(key, default, pred):
+        v = raw.get(key)
+        if isinstance(v, bool) or not isinstance(v, int) or not pred(v):
+            return default
+        return v
+
+    return {"pool": num("pool", 0, lambda v: v >= 0), "nextTrigger": num("nextTrigger", SL_POOL_SEED, lambda v: v > 0),
+            "releaseLeft": num("releaseLeft", 0, lambda v: v >= 0)}
+
+
+def sl_pool_of(room):
+    """房間上的暗池。不放在牌桌：最後一人離桌會把桌清掉。"""
+    p = sl_pool_norm(getattr(room, "sl_pool", None))
+    room.sl_pool = p
+    return p
+
+
+def sl_wins():
+    """有派彩的停點（pay8＞0）。吐分只能從這裡挑，派彩仍走 sl_score。"""
+    global _SL_WINS
+    if _SL_WINS is None:
+        wins, n = [], len(SL_STRIPS[0])
+        for s0 in range(n):
+            for s1 in range(n):
+                for s2 in range(n):
+                    grid = [sl_window(SL_STRIPS[r], (s0, s1, s2)[r]) for r in range(3)]
+                    pay, hits, full = sl_score(grid, 8)
+                    if pay > 0:
+                        wins.append({"stops": (s0, s1, s2), "pay8": pay, "lines": len(hits), "full": full > 0})
+        _SL_WINS = wins
+    return _SL_WINS
+
+
+def _sl_pick_weighted(items, weights, rng):
+    x = rng.random() * sum(weights)
+    for it, w in zip(items, weights):
+        x -= w
+        if x <= 0:
+            return it
+    return items[-1]
+
+
+def _sl_stops_grid(stops):
+    return list(stops), [sl_window(SL_STRIPS[r], stop) for r, stop in enumerate(stops)]
+
+
+def sl_release_roll(bet, release_left, rng=None):
+    """約 62%～65% 改抽真實中獎停點；其餘仍均勻。目標大約 4～7 倍總注，九格同圖偶爾才出。"""
+    rng = rng or random
+    hit_p = 0.62 + rng.random() * 0.03
+    if rng.random() >= hit_p:
+        return sl_roll_with(rng)
+    unit = bet // 8
+
+    def pay_of(w):
+        return w["pay8"] * unit
+
+    # 每把目標大約 4～7 倍總注（多線或較高線獎），區間收窄才不會老抽到小獎、把吐分拖長又把池子填回去。單把不超過剩餘，也不超過約 8 倍總注
+    target = min(release_left, max(unit, int(bet * (4 + rng.random() * 3))))
+    cap = min(release_left, max(target, bet * 8))
+    want_full = rng.random() < 0.06 and release_left >= bet * 3
+
+    def net_of(w):
+        return pay_of(w) - bet
+
+    wins = sl_wins()
+    lst = [w for w in wins if (net := net_of(w)) > 0 and net <= cap and (w["full"] if want_full else not w["full"]) and target * 0.8 <= net <= target * 1.25]
+    if not lst:
+        lst = [w for w in wins if (net := net_of(w)) > 0 and net <= cap and (True if want_full else not w["full"])]
+    if not lst:
+        lst = [w for w in wins if 0 < net_of(w) <= release_left]
+    if not lst:   # 剩餘比最小的淨贏還少：挑最小的淨贏收尾，不要改抽沒中的小獎把池子填回去
+        pos = [w for w in wins if net_of(w) > 0]
+        if pos:
+            floor = min(net_of(w) for w in pos)
+            lst = [w for w in pos if net_of(w) <= floor * 1.5]
+    if not lst:
+        return sl_roll_with(rng)
+    weights = []
+    for w in lst:
+        dist = abs(pay_of(w) - bet - target) / max(target, 1)
+        weights.append((1 / (0.15 + dist)) * (1.35 if w["lines"] >= 2 else 1) * (1.15 if w["full"] else 1))
+    return _sl_stops_grid(_sl_pick_weighted(lst, weights, rng)["stops"])
+
+
+def sl_apply_pool(pool, bet, win, rng=None):
+    """每把都先記 pool。吐分中淨贏才扣 releaseLeft；吐完 pool 不歸零，門檻改成 pool+50 萬。"""
+    rng = rng or random
+    was = pool["releaseLeft"] > 0
+    pool["pool"] = max(0, pool["pool"] + bet - win)
+    if was:
+        if win > bet:
+            pool["releaseLeft"] -= win - bet
+        if pool["releaseLeft"] <= 0 or pool["pool"] <= 0:
+            pool["releaseLeft"] = 0
+            pool["nextTrigger"] = pool["pool"] + SL_POOL_SEED
+    elif pool["pool"] >= pool["nextTrigger"]:
+        pool["releaseLeft"] = math.floor(pool["pool"] * (0.50 + rng.random() * 0.10))
+    return pool
 
 
 def sl_start(t):
@@ -6129,16 +6287,8 @@ def sl_start(t):
     tbl_log(t, f"{t['seats'][0]['name']} 開始吃角子老虎機（莊家：{o['name']}）")
 
 
-def sl_pay(reels, bet):
-    a, b, c = reels
-    if a == b == c:
-        return bet * SL_TRIPLE[a]
-    if a == b:
-        return bet * SL_PAIR[a]
-    return 0
-
-
-def sl_spin(t, i, msg):
+def sl_spin(t, i, msg, room=None):
+    """拉一次。phase 維持 playing：不離座、不回大廳，籌碼夠就可以再拉。暗池在房間上，不在這張桌。"""
     s, g = t["seats"][i], t["g"]
     if t["phase"] != "playing" or not g:
         return False, None
@@ -6147,12 +6297,18 @@ def sl_spin(t, i, msg):
         return False, "押注格式不對"
     if not bj_spend(s, bet):
         return False, "籌碼不足"
-    reels = [sl_roll(), sl_roll(), sl_roll()]
-    pay = sl_pay(reels, bet)
+    pool = sl_pool_of(room) if room is not None else None
+    stops, grid = sl_release_roll(bet, pool["releaseLeft"]) if pool and pool["releaseLeft"] > 0 else sl_roll_grid()
+    pay, hits, full = sl_score(grid, bet)
     bj_credit(s, pay)
+    if pool is not None:
+        sl_apply_pool(pool, bet, pay)
     g["seq"] += 1
-    g["last"] = {"reels": reels, "bet": bet, "pay": pay}
-    tbl_log(t, f"{s['name']} 拉霸 {bet}：{'贏 ' + str(pay) if pay else '沒中'}")
+    g["last"] = {"stops": stops, "grid": grid, "bet": bet, "pay": pay, "hits": hits, "full": full}
+    bits = [f"{SL_LINES[h['i']]['name']} {SL_NM[h['sym']]} +{h['pay']}" for h in hits]
+    if full:
+        bits.append(f"九格相同 +{full}")
+    tbl_log(t, f"{s['name']} 拉霸 {bet}：{'、'.join(bits)}（共 {pay}）" if bits else f"{s['name']} 拉霸 {bet}：沒中")
     return True, None
 
 
@@ -6169,7 +6325,8 @@ def sl_view(t, cid, v):
     g = t["g"]
     role, i = ("spec", -1) if cid == SCR_CID else tbl_find(t, cid)
     v["sl"] = {"owner": g["owner"] if g else None, "seq": g["seq"] if g else 0, "last": g["last"] if g else None, "bets": SL_BETS,
-               "syms": list(SL_WEIGHT), "triple": SL_TRIPLE, "pair": SL_PAIR,
+               "syms": SL_SYMS, "strips": [list(s) for s in SL_STRIPS], "line": SL_LINE, "full": SL_FULL,
+               "lines": [{"name": ln["name"], "cells": [list(c) for c in ln["cells"]]} for ln in SL_LINES],
                "chips": max(0, int(t["seats"][i].get("chips") or 0)) if role == "seat" else None}
     return v
 
@@ -6952,6 +7109,7 @@ class Room:
         self.lurk_hits = {}      # cid -> (地形, 上次打怪物的時刻 ms)
         self.lurk_seq = {}       # 地形 -> 怪物 tick 序號（只讓最新排程生效）
         self.tables = {}         # 桌 id -> 牌桌狀態（和平島的遊戲桌；只放記憶體）
+        self.sl_pool = None      # 吃角子老虎機暗池（離開座位、換人都不清；本機重啟才歸零。正式站寫 DO storage）
         self.screen = {}         # 地形 -> 大螢幕目前轉播的桌 id（None＝關閉；2026-11-14，所有人共用）
         self.scr_last = {}       # 地形 -> 上一次送出的螢幕訊息（內容一樣就不重送）
         self.scr_cd = {}         # 地形 -> 手動切台冷卻到什麼時候（毫秒；全島共用，自動換台不算）
@@ -8540,7 +8698,7 @@ class Room:
                 tid = str(msg.get("id") or "")
                 rk = tbl_rk(msg.get("rk"))
                 t = self.tables.get(tid) if rk and TABLE_DEFS.get(terr, {}).get(tid) else None
-                s = next((x for x in t["seats"] if x.get("gone") and x.get("rk") == rk), None) if t and t["phase"] == "playing" else None
+                s = next((x for x in t["seats"] if x.get("gone") and x.get("rk") == rk), None) if t and (t["phase"] == "playing" or t["game"] == "planet") else None
                 if not s:
                     return [(cid, {"t": "table", "id": tid, "v": None})], None, None
                 if c.get("table") and c["table"] != tid:
@@ -8563,7 +8721,7 @@ class Room:
                 t = self.tables.setdefault(tid, tbl_new(tid, game))
                 name = str((c.get("state") or {}).get("name") or (c.get("user") or {}).get("name") or f"玩家{cid}")[:12]
                 if game in CAB_GAMES:   # 俄羅斯方塊／星球合成：坐哪一台由 cab 決定
-                    ar_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), msg.get("cab"))
+                    ar_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), msg.get("cab"), tbl_rk(msg.get("rk")))
                 else:
                     tbl_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), tbl_rk(msg.get("rk")))
                 if game in ("mary", "slots"):
@@ -8772,7 +8930,7 @@ class Room:
                         role, i = tbl_find(t, cid)
                         if role != "seat":
                             return [], None, None
-                        changed, err = (bj_msg(t, i, a, msg, now_ms) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms) if t["game"] == "roulette" else sl_spin(t, i, msg))
+                        changed, err = (bj_msg(t, i, a, msg, now_ms) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms) if t["game"] == "roulette" else sl_spin(t, i, msg, self))
                         if err:
                             out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
                             return out, None, None

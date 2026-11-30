@@ -2962,7 +2962,7 @@ function cellBottomRow(img, sx, sy, w, h) {
 // 沒有這一格（攻擊、釣魚、坐姿以外的動作）就用 map 條目的退回幀（待機）。武器、服裝選項、換色都還沒做（之後階段）。
 // 新風格（整套自製圖層）的種族定義；不是新風格回 null。掛點（背／腰／手）因為身形不同，用 own.anchors 覆寫（依面向 down／up／side 各給一組）
 const ownRaceOf = id => { const rs = S.avatar?.races, r = (id && rs?.find(r => r.id === id)) || rs?.[0]; return r?.own ? r : null; };   // 舊種族（human／elf／cat／lalafell／giant／chibi）已刪除：找不到的 id 一律當第一個種族（人類）
-const CHIBI_ORDER = ['body', 'bottom', 'shoes', 'top', 'hairbg', 'face', 'hair', 'hat'];
+const CHIBI_ORDER = ['hairbk', 'body', 'bottom', 'shoes', 'top', 'hairbg', 'face', 'hair', 'hat'];
 // 新風格的換色：own.dye＝[{slot, layers, colors}]（slot 對應 look 的 hair／top／bottom／shoe／hat 的色碼；colors 第一個是主色，其餘依明暗比例跟著變，見 dyeSheet）
 const CHIBI_DYE_FIELD = { hair: 'hairC', top: 'topC', bottom: 'botC', shoe: 'shoeC', hat: 'hatC', eye: 'eyeC' };   // eye＝眼睛顏色（外貌頁的眼睛換色鈕，存在 S.me.eyeC）
 // 款式：own.styles.hair／top＝[{id, name, sheets:{圖層: 檔名}}]（第一個是預設，sheets 空＝用基本圖層）；look.hair／look.top 是款式 id 才算，否則用預設
@@ -2997,6 +2997,15 @@ function chibiSprite(race, look, fi, sleep) {   // sleep：睡姿用——body �
         const cut = Math.max(0, Math.min(ch, hatBottom + 1 + (hts.hairCutDyByRow?.[cr] ?? hts.hairCutDy ?? 0)));
         g.drawImage(ear, idleSx, sy + cut, cw, ch - cut, 0, cut, cw, ch - cut);
       }
+    }
+    if (n === 'hairbg') {   // 後面的東西（畫在臉與前髮下面）：種族自己的 hairbg（貓尾巴）→ 髮型的 hairbg（長髮的後半）→ 帽子的 hairbg（背面／朝右時在頭髮下面的帽子），依序疊
+      for (const nm of [own.sheets.hairbg, hs?.sheets?.hairbg, hts?.sheets?.hairbg]) {
+        let im = nm && S.charImgs[nm];
+        if (!im || idleSx + cw > im.width || sy + ch > im.height) continue;
+        for (const r of rules) if (r.hex && r.layers.includes('hairbg')) im = dyeSheet(im, r.colors, r.hex);
+        g.drawImage(im, idleSx, sy, cw, ch, 0, 0, cw, ch);
+      }
+      continue;
     }
     let img = S.charImgs[hts?.sheets?.[n] || hs?.sheets?.[n] || ts?.sheets?.[n] || bs?.sheets?.[n] || ss?.sheets?.[n] || fs?.sheets?.[n] || own.sheets[ln]];
     const lsx = (n === 'body' || n === 'bottom' || n === 'shoes') ? sx : idleSx;
@@ -5183,9 +5192,21 @@ function rulesShow(on, tab) {
     }
   } else for (const sec of g.sections) {
     const d = mk('div', 'rules-sec'); d.appendChild(mk('h4', null, sec.h));
-    const ul = mk('ul');
-    for (const t of sec.li) { const li = mk('li', /^\d+\. /.test(t) ? 'num' : null); t.split('**').forEach((part, k) => { if (k % 2) li.appendChild(mk('b', null, part)); else li.append(part); }); ul.appendChild(li); }   // **字** ＝粗體
-    d.appendChild(ul); body.appendChild(d);
+    if (sec.table) {   // 可選的表格（吃角子老虎機的六列賠率）；第一列是表頭
+      const table = mk('table', 'rules-table');
+      sec.table.forEach((row, ri) => {
+        const tr = mk('tr', ri && row[0] === '黃金肥龍' ? 'rare' : '');
+        row.forEach((cell, ci) => tr.appendChild(mk(ri ? 'td' : 'th', ci ? 'n' : '', String(cell))));
+        table.appendChild(tr);
+      });
+      d.appendChild(table);
+    }
+    if (sec.li) {
+      const ul = mk('ul');
+      for (const t of sec.li) { const li = mk('li', /^\d+\. /.test(t) ? 'num' : null); t.split('**').forEach((part, k) => { if (k % 2) li.appendChild(mk('b', null, part)); else li.append(part); }); ul.appendChild(li); }   // **字** ＝粗體
+      d.appendChild(ul);
+    }
+    body.appendChild(d);
   }
   box.classList.remove('hidden');
 }
@@ -5267,7 +5288,7 @@ function onNetTable(m) {   // 伺服器給我的牌桌畫面（v＝null：我已
 function tableXpLine(n) { (S.tableLocalLog ||= []).unshift(`你獲得 ${n} XP`); if (S.tableOpen && S.tableView) buildTable(); }
 const tableLogLines = v => [...(S.tableLocalLog || []), ...[...v.log].reverse()];
 function onNetTblInfo(info) { S.tblInfo = info || {}; }
-function onNetTblErr(m) { if (m?.id && m.id !== S.tableId) return; toast(m?.text || '操作無效', 2200); }   // 小瑪莉等機台的操作被拒（籌碼不足／沒押注…）：只提示本人
+function onNetTblErr(m) { if (m?.id && m.id !== S.tableId) return; if (S.mary) S.mary.betLock = false; if (S.sl) { S.sl.pending = false; slClearSpin(S.sl); if (S.tableOpen && S.tableView?.game === 'slots' && !S.sl.anim) buildTable(); } toast(m?.text || '操作無效', 2200); }   // 小瑪莉等機台的操作被拒（籌碼不足／沒押注…）：只提示本人；開獎沒被接受就把改注鎖放開。吃角子老虎機把拉霸按鈕還原，不要停在停用
 // 名牌後面的牌桌狀態：入座中的人顯示「入座中」（還沒開局）或「遊戲中」（牌局進行中），讓同島的人知道他們在玩（只看這座地形的桌子）
 function tableTag(p) {
   if (p.npc) return null;
@@ -5331,7 +5352,7 @@ function buildTable() {
   if (tb?.game === 'g2048') { buildG2048(box, v, mk, gd); return; }   // 2048 有自己的畫面
   if (tb?.game === 'bubble') { buildBubble(box, v, mk, gd); return; }   // 泡泡射手有自己的畫面
   if (tb?.game === 'pinball') { buildPinball(box, v, mk, gd); return; }   // 彈珠台有自己的畫面（球檯）
-  if (tb?.game === 'slots') { buildSlots(box, v, mk, gd); return; }   // 吃角子老虎機有自己的畫面（三個轉輪）
+  if (tb?.game === 'slots') { buildSlots(box, v, mk, gd); return; }   // 吃角子老虎機有自己的畫面（三輪三列）
   if (tb?.game === 'roulette') { buildRoulette(box, v, mk, gd); return; }   // 輪盤有自己的畫面（下注盤）
   if (tb?.game === 'blackjack') { buildBlackjack(box, v, mk, gd); return; }   // 21 點有自己的畫面（莊家、各人的牌、下注與操作）
   if (tb?.game === 'mary') { buildMary(box, v, mk, gd); return; }   // 小瑪莉有自己的畫面（跑馬燈＋押注）
@@ -6851,7 +6872,8 @@ function scrRender() {
   }
   // 最近兩行紀錄
   g.textAlign = 'left'; g.fillStyle = '#7f8cb0'; g.font = `11px ${SCR_FONT}`;
-  (v.log || []).slice(-2).forEach((l, q) => g.fillText(l, 10, SCR_H - 18 + q * 14, SCR_W - 20));
+  const scrLog = sc.game === 'mary' && S.scrMary?.logSnap ? S.scrMary.logSnap : (v.log || []);
+  scrLog.slice(-2).forEach((l, q) => g.fillText(l, 10, SCR_H - 18 + q * 14, SCR_W - 20));
 }
 // 轉播清單視窗
 function openScrPick() {
@@ -8631,7 +8653,8 @@ function onNetTpb(m) { const P = S.pb; if (P && P.role === 'spec') pbApplySnap(P
 // 獎池可以「兌換」成角色經驗值（1 經驗值＝100 籌碼，真兌換：XP 不回饋籌碼）——登入者由伺服器記帳，
 // 訪客的 XP 在本機（S.profile.xp），這裡直接加＋演出；離座時的虧損由伺服器換成入座抽到的島主的經驗值。
 const MARY_W = 320, MARY_H = 480;   // 機台畫面（CSS px；畫布內部再 ×2，放大不糊）
-const MARY_SHOW_MS = 5400;   // 勇者挑戰＋拉霸演出的總時長（0～1.2s 揮砍、1.2～2.2s 打倒、2.2～4.2s 拉霸轉動〔3.4s 起逐格停〕、4.2s 起亮結果）
+const MARY_SHOW_MS = 7400;   // 勇者挑戰＋拉霸演出的總時長（先對打 4 秒，之後才轉拉霸、亮結果；拉霸那段仍是原本的 3.4 秒）
+const MARY_FIGHT_S = 4;      // 勇者對島主先打滿這幾秒（人留在畫面上，進場配一段號角），之後才亮拉霸結果與開獎紀錄
 const MARY_DBL_S = 2;        // 猜大小的轉燈：左右兩個 ONCE MORE 輪流閃 2 秒才開牌（2026-11-22 使用者定：燈效停止後才扣錢／發籌碼）
 const MARY_DBL_TAIL = 1.2;   // 開牌後亮邊再脈動 1.2 秒（之後定格亮著，直到下一次開獎／領出）
 const MARY_AMTS = [10, 50, 100, 500, 1000, 5000];   // 每注金額鈕
@@ -8742,16 +8765,19 @@ function maryPaint(cvIn) {   // 畫整台小瑪莉（靜態重建與開獎動畫
   const sp2 = S.mary?.showPlay, st2 = sp2 ? (performance.now() - sp2.t0) / 1000 : 0;
   g.save(); g.beginPath(); g.rect(ix + 2, iy + 2, iw - 4, ih - 4); g.clip();       // 島主與勇者只畫在藍色區裡
   maryMob(g, owner, ix + iw / 2, iy + 46 + (ih - 46) * .58, 70, Math.floor(S.t * 6) % 6);   // 島主（幀會動；入座開局時隨機跳一位）——上方讓位給拉霸
-  if (sp2 && st2 < 2.2) {   // 勇者挑戰島主：從左邊滑進來揮砍（打倒時島主金光閃爍）
-    const hx = ix + 22 + Math.min(1, st2 / .5) * 16, hy = iy + 92;
-    const heroImg = S.charImgs?.['char_body_light.png'];
-    if (heroImg) g.drawImage(heroImg, 0, 0, 64, 64, hx - 14, hy - 22, 28, 44);
-    else { g.fillStyle = '#e8c8a8'; g.fillRect(hx - 8, hy - 16, 16, 32); }
+  if (sp2 && st2 < MARY_FIGHT_S) {   // 勇者挑戰島主：打滿 4 秒才亮結果（從左邊滑進來揮砍；打倒時島主金光閃爍）
+    const hx = ix + 28 + Math.min(1, st2 / .5) * 18, foot = iy + ih - 8;
+    const heroImg = maryHeroSprite();
+    g.imageSmoothingEnabled = false;
+    if (heroImg) {
+      const hh = 58, hw = heroImg.width * (hh / heroImg.height);
+      g.drawImage(heroImg, hx - hw * .42, foot - hh, hw, hh);
+    } else { g.fillStyle = '#e8c8a8'; g.fillRect(hx - 8, foot - 36, 16, 32); }
     g.fillStyle = '#ffffff'; g.font = 'bold 9px "Microsoft JhengHei"'; g.textAlign = 'center';
-    g.fillText('勇者', hx, hy + 12);
-    if (st2 > .5 && st2 < 1.0) {   // 揮砍特效
-      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.globalAlpha = 1 - (st2 - .5) / .5;
-      g.beginPath(); g.moveTo(hx + 26, hy - 30); g.lineTo(hx + 50, hy + 4); g.stroke();
+    g.fillText('勇者', hx, foot - 60);
+    if (st2 > .55 && st2 < 1.35) {   // 揮砍特效
+      g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.globalAlpha = 1 - (st2 - .55) / .8;
+      g.beginPath(); g.moveTo(hx + 18, foot - 48); g.lineTo(hx + 46, foot - 16); g.stroke();
       g.globalAlpha = 1;
     }
     if (sp2.heroWin && st2 >= 1.2 && Math.floor(S.t * 8) % 2 === 0) { g.fillStyle = 'rgba(255,240,160,.4)'; g.fillRect(ix + 2, iy + 40, iw - 4, ih - 42); }
@@ -8765,13 +8791,13 @@ function maryPaint(cvIn) {   // 畫整台小瑪莉（靜態重建與開獎動畫
     g.fillStyle = '#140a08'; g.fillRect(rx, ry, rw, rh);
     g.strokeStyle = '#3a2018'; g.lineWidth = 1; g.strokeRect(rx + .5, ry + .5, rw - 1, rh - 1);
     let sym;
-    if (sp2 && sp2.heroWin) sym = st2 >= 3.4 + i * .4 ? sp2.reels[i] : cols[(Math.floor(S.t * 15) + i * 3) % 8];   // 打倒島主才轉拉霸：轉動中快速跳格，依序停格（cols＝伺服器送來的 8 種圖案）
+    if (sp2 && sp2.heroWin && st2 >= MARY_FIGHT_S) sym = st2 >= MARY_FIGHT_S + 1.2 + i * .4 ? sp2.reels[i] : cols[(Math.floor(S.t * 15) + i * 3) % 8];   // 對打 4 秒後才轉拉霸：轉動中快速跳格，依序停格（cols＝伺服器送來的 8 種圖案）
     else sym = (sp2 ? sp2.reels : ma.show?.reels)?.[i] || ['chicken', 'bunny', 'frog'][i];   // 戰敗／平常：暗暗顯示上一次的結果（戰敗的 reels 是 null）
     if (!sp2) g.globalAlpha = .5;
     maryMob(g, sym, rx + rw / 2, ry + rh / 2, rh - 6);
     g.globalAlpha = 1;
   }
-  if (sp2 && sp2.triple && st2 >= 4.2 && Math.floor(S.t * 6) % 2 === 0) {   // 三同：拉霸窗外框金光閃爍
+  if (sp2 && sp2.triple && st2 >= MARY_FIGHT_S + 2.2 && Math.floor(S.t * 6) % 2 === 0) {   // 三同：拉霸窗外框金光閃爍
     g.strokeStyle = '#ffd24a'; g.lineWidth = 2; g.strokeRect(rx0 - 3.5, ry - 3.5, rw * 3 + rgap * 2 + 7, rh + 7);
   }
   g.font = 'bold 9px "Microsoft JhengHei"'; g.fillStyle = '#e8f0ff'; g.textAlign = 'right';
@@ -8872,11 +8898,70 @@ function maryPaint(cvIn) {   // 畫整台小瑪莉（靜態重建與開獎動畫
   g.fillText(v.phase === 'playing' ? (seat ? '一種圖案一注' : '觀戰中') : '入座後按「準備」開始', 298, 436);
   g.textAlign = 'left';
 }
+function marySfxCtx() { return S.profile?.sfx === false || !sfxCtx || sfxCtx.state !== 'running' ? null : sfxCtx; }   // 跟提示音同一個 AudioContext、同一個開關
+function marySfxRun() {   // 跑燈：過一格一聲短促的機械答答。方波往下掉，再疊一個更高、更短的三角波，音高每格略跳，聽起來比單音更活；仍比送燈的鈴短
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, f = 1280 + ((Math.random() * 5) | 0) * 140;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(520, t + .018);
+  g.gain.setValueAtTime(.045, t); g.gain.exponentialRampToValueAtTime(.0008, t + .026);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .03);
+  const o2 = c.createOscillator(), g2 = c.createGain();
+  o2.type = 'triangle'; o2.frequency.value = f * 1.5;
+  g2.gain.setValueAtTime(.03, t); g2.gain.exponentialRampToValueAtTime(.0008, t + .01);
+  o2.connect(g2).connect(c.destination); o2.start(t); o2.stop(t + .014);
+}
+function marySfxHero() {   // 勇者進場：一小段上行號角（鋸齒波旋律加低音），約 2 秒。不是跑燈答答、送燈鈴、猜大小木魚或拉桿
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime;
+  for (const [f, at, len] of [[349, 0, .34], [440, .3, .34], [523, .6, .4], [698, .98, .9]]) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0008, t + at); g.gain.linearRampToValueAtTime(.04, t + at + .04); g.gain.exponentialRampToValueAtTime(.0008, t + at + len);
+    o.connect(g).connect(c.destination); o.start(t + at); o.stop(t + at + len + .02);
+  }
+  const b = c.createOscillator(), bg = c.createGain();
+  b.type = 'sine'; b.frequency.value = 175;
+  bg.gain.setValueAtTime(.05, t); bg.gain.exponentialRampToValueAtTime(.0008, t + 1.9);
+  b.connect(bg).connect(c.destination); b.start(t); b.stop(t + 1.95);
+}
+function marySfxLight() {   // 送燈：較亮的一聲鈴（三角波），跟跑燈的答答分開
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'triangle'; o.frequency.value = 1568;
+  g.gain.setValueAtTime(.0008, t); g.gain.linearRampToValueAtTime(.08, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + .07);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .08);
+}
+function marySfxGuess(big) {   // 猜大小：木魚。高＝大、低＝小
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'square'; o.frequency.value = big ? 740 : 392;
+  g.gain.setValueAtTime(.035, t); g.gain.exponentialRampToValueAtTime(.0008, t + .055);
+  o.connect(g).connect(c.destination); o.start(t); o.stop(t + .06);
+}
+let maryBarBuf = null;
+function marySfxBar() {   // 中間拉桿：按下「開始」的機械拉桿（噪音往下滑，再補一聲低沉的撞擊）
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime;
+  if (!maryBarBuf) {
+    maryBarBuf = c.createBuffer(1, Math.floor(c.sampleRate * .16), c.sampleRate);
+    const d = maryBarBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  }
+  const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  n.buffer = maryBarBuf; f.type = 'bandpass'; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(160, t + .14); f.Q.value = .8;
+  g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.0008, t + .16);
+  n.connect(f).connect(g).connect(c.destination); n.start(t); n.stop(t + .16);
+  const o = c.createOscillator(), g2 = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(64, t + .1);
+  g2.gain.setValueAtTime(.1, t); g2.gain.exponentialRampToValueAtTime(.0008, t + .12);
+  o.connect(g2).connect(c.destination); o.start(t); o.stop(t + .13);
+}
 function marySpinTo(to, win, more) {   // 開獎：跑馬燈從目前位置多繞兩圈、減速停格（ease-out cubic；減速全程 4.8 秒——2026-11-18 使用者要求改成原本 2.4 秒的兩倍）
   const M = S.mary; if (!M) return;
   sfxWake();
-  const from = M.pos, laps = 2 * 28 + ((to - from) % 28 + 28) % 28;
-  M.spin = { from, to: from + laps, t0: performance.now(), dur: 4800, end: to, win, more: !!more };
+  const from = M.pos, laps = 2 * 28 + ((to - from) % 28 + 28) % 28, light = !!M.chainHold;   // 這轉開始前就在送燈鏈裡：過格改響鈴聲（開出 ONCE MORE 的那轉本身還是跑燈）
+  M.spin = { from, to: from + laps, t0: performance.now(), dur: 4800, end: to, win, more: !!more, light };
   M.lastFrame = performance.now();   // 動畫起點：避免上一段動畫的舊 lastFrame 把這段往後推
   maryArmWatchdog(M.spin.dur + 6000);
   if (!S.maryRaf) S.maryRaf = requestAnimationFrame(maryFrame);
@@ -8917,7 +9002,7 @@ function maryFrame() {
     const t = (performance.now() - M.dbl.t0) / 1000;
     if (t < MARY_DBL_S) {
       const side = Math.floor(t / .2) % 2;   // 左右輪流閃的答答聲
-      if (M.dbl.side !== side) { M.dbl.side = side; sfxTones([[side ? 640 : 520, 0, .03]]); }
+      if (M.dbl.side !== side) { M.dbl.side = side; marySfxGuess(side === 0); }   // 左邊（大）高、右邊（小）低
     } else if (!M.dbl.done) maryDblReveal();
   }
   if (M.showPlay && performance.now() - M.showPlay.t0 > MARY_SHOW_MS) {   // 勇者／拉霸演出結束：WIN 亮出總獎、解除鎖定
@@ -8931,18 +9016,22 @@ function maryFrame() {
     const prev = Math.floor(M.pos) % 28;
     M.pos = sp.from + (sp.to - sp.from) * e;
     const cur = Math.floor(M.pos) % 28;
-    if (cur !== prev) sfxTones([[500 + (cur % 5) * 70, 0, .03]]);   // 過格的答答聲（每一格一聲，減速時自然變慢）
+    if (cur !== prev) { if (sp.light) marySfxLight(); else marySfxRun(); }   // 送燈鏈裡過格響鈴，平常跑燈答答
     if (t >= 1) {
       M.spin = null; M.pos = sp.end;
-      sfxTones(sp.more ? [[520, 0, .08], [780, .08, .08], [1040, .16, .14]] : sp.win ? [[660, 0, .09], [880, .09, .09], [1180, .18, .2]] : [[220, 0, .28]]);   // ONCE MORE＝輕快三連音；開出獎＝三連升音；沒中＝低音
+      if (sp.more) marySfxLight();   // 停在 ONCE MORE：送燈鈴聲
+      else sfxTones(sp.win ? [[660, 0, .09], [880, .09, .09], [1180, .18, .2]] : [[220, 0, .28]]);   // 開出獎＝三連升音；沒中＝低音
       const ma2 = S.tableView?.ma;
-      if (M.showPending && ma2) { M.showPlay = { ...M.showPending, t0: performance.now() }; M.showPending = null; M.lastFrame = performance.now(); maryArmWatchdog(MARY_SHOW_MS + 8000); }   // 勇者／拉霸演出接著播
+      if (M.showPending && ma2) { M.showPlay = { ...M.showPending, t0: performance.now() }; M.showPending = null; M.lastFrame = performance.now(); marySfxHero(); maryArmWatchdog(MARY_SHOW_MS + 8000); }   // 勇者進場：號角接著播，拉霸等對打結束
       else if (ma2) M.potShown = ma2.pot || 0;   // 動畫停格：WIN 才跟上這一注的結果
       if (M.chainHold && ma2 && !(ma2.lights > 0)) { M.chainHold = false; M.chainEnd = ma2.seq; }   // 燈全部跑完：解除凍結、記下要顯示「送燈結束」的 seq
       maryLightsNext();   // 送燈：動畫跑完自動免費多開下一個燈
     }
   }
   maryPaint();
+  const wait = maryLogPending(M);
+  if (M.logWait && !wait) marySyncLog();   // 跑燈停了、或對打滿 4 秒：這時才把「開出／沒押中／猜大」寫進紀錄
+  M.logWait = wait;
   const dblRun = !!(S.mary?.dbl && performance.now() - S.mary.dbl.t0 < (MARY_DBL_S + MARY_DBL_TAIL) * 1000);
   if (S.mary?.spin || S.mary?.showPlay || dblRun) S.maryRaf = requestAnimationFrame(maryFrame); else S.maryRaf = 0;   // 演出播放中也要連續重畫
 }
@@ -8951,13 +9040,16 @@ function marySkip() {   // 「停止」：直接把跑馬燈跳到伺服器開�
   const M = S.mary; if (!M?.spin) return;
   const sp = M.spin;
   M.pos = sp.end; M.spin = null;
-  sfxTones(sp.more ? [[520, 0, .08], [780, .08, .08], [1040, .16, .14]] : sp.win ? [[660, 0, .09], [880, .09, .09], [1180, .18, .2]] : [[220, 0, .28]]);
+  if (sp.more) marySfxLight(); else sfxTones(sp.win ? [[660, 0, .09], [880, .09, .09], [1180, .18, .2]] : [[220, 0, .28]]);
   if (S.maryRaf) { cancelAnimationFrame(S.maryRaf); S.maryRaf = 0; }
   const ma2 = S.tableView?.ma;
-  if (M.showPending && ma2) { M.showPlay = { ...M.showPending, t0: performance.now() }; M.showPending = null; M.lastFrame = performance.now(); maryArmWatchdog(MARY_SHOW_MS + 8000); }
+  if (M.showPending && ma2) { M.showPlay = { ...M.showPending, t0: performance.now() }; M.showPending = null; M.lastFrame = performance.now(); marySfxHero(); maryArmWatchdog(MARY_SHOW_MS + 8000); }
   else if (ma2) M.potShown = ma2.pot || 0;
   if (M.chainHold && ma2 && !(ma2.lights > 0)) { M.chainHold = false; M.chainEnd = ma2.seq; }   // 燈全部跑完：解除凍結
   maryPaint();
+  const wait = maryLogPending(M);
+  if (M.logWait && !wait) marySyncLog();
+  M.logWait = wait;
   if (M.showPlay) S.maryRaf = requestAnimationFrame(maryFrame);   // 演出接著播
   maryLightsNext();   // 送燈：跳到結果也照樣接著自動多開（演出中會自動等）
 }
@@ -8972,8 +9064,15 @@ function maryLightsNext(delay = 700) {   // 送燈：這次開獎的動畫結束
     // 舊版「記下 seq 就永遠不重送」會讓丟包後整條鏈永久卡死＝機台全鎖。
     if (S.mary.lightsSeq === ma2.seq && performance.now() - (S.mary.lightsSentAt || 0) < 2500) return;
     S.mary.lightsSeq = ma2.seq; S.mary.lightsSentAt = performance.now();
-    S.net?.tbl?.({ a: 'mspin', bets: S.maryBets, light: 1 });
+    S.net?.tbl?.({ a: 'mspin', bets: maryLightBets(ma2, S.maryBets), light: 1 });   // 送伺服器這注，不送可能已被改掉的本機押注
   }, delay);
+}
+function maryLightBets(ma, local) {   // 送燈重送的押注。本機 S.maryBets 可能在開獎回來前被加注或清空；用那份會被伺服器拒（燈數與 seq 都不動），2.5 秒後再送同一包＝鏈永遠走不完、機台全鎖
+  const b = ma?.bets;
+  return Array.isArray(b) ? b : local;
+}
+function maryBetsLocked(M, ma) {   // 這注已經送出、跑馬燈還在轉、或送燈還沒完：本機不能改押注
+  return !!(M?.betLock || M?.spin || (ma?.lights > 0));
 }
 function maryChainTick(on) {   // 送燈鏈巡檢（2026-11-23）：每 2 秒叫一次 maryLightsNext(0)——丟包時靠它重送；燈跑完自動停。
   const M = S.mary; if (!M) return;   // 不用看門狗強制解鎖（那會讓燈沒跑完就亮總獎）；chainHold 只在燈真的跑完時解除。
@@ -8987,12 +9086,42 @@ function maryGlow() {   // JP 橫幅的閃爍：桌面開著時每 0.5 秒重畫
   if (!S.mary?.spin && !S.mary?.showPlay && !(S.mary?.dbl && performance.now() - S.mary.dbl.t0 < (MARY_DBL_S + MARY_DBL_TAIL) * 1000)) maryPaint();
   maryGlowTimer = setTimeout(maryGlow, 500);
 }
+function maryHeroSprite() {   // 中間對戰的勇者：玩家現在的人物（朝右站著）。舊的 char_body_light.png 已隨 LPC 換掉，那一格是空的
+  const fi = S.avatar?.frames?.states?.right_idle?.[0];
+  if (fi == null) return null;
+  const look = S.me || { race: S.avatar.races?.[0]?.id };
+  return look?.race || S.avatar.races?.[0] ? charSprite(look, fi) : null;
+}
+function maryLogPending(M) {   // 開獎紀錄先別亮：跑馬燈還沒停、比倍燈還沒停、或勇者對打的 2 秒還沒完
+  if (!M) return false;
+  if (M.spin || M.showPending) return true;
+  if (M.dbl && !M.dbl.done) return true;
+  return !!(M.showPlay && (performance.now() - M.showPlay.t0) / 1000 < MARY_FIGHT_S);
+}
+function maryLogFor(v, M) {   // 小瑪莉的紀錄。結果那幾行（開出／沒押中／猜大…）等跑燈或對打結束才併進來；入座、領出這種不在等的，到了就顯示
+  const cur = v?.log || [];
+  if (!M) return cur;
+  if (M.logSnap == null) M.logSnap = cur.slice();
+  if (!maryLogPending(M)) M.logSnap = cur.slice();
+  return M.logSnap;
+}
+function marySyncLog() {   // 跑燈或對打結束：面板上的紀錄補上這次的結果（不必整頁重建）
+  const el = document.getElementById('maryLog'), v = S.tableView, M = S.mary;
+  if (!el || !v || v.game !== 'mary' || !M) return;
+  el.replaceChildren();
+  for (const l of tableLogLines({ ...v, log: maryLogFor(v, M) })) {
+    const d = document.createElement('div');
+    if (l.startsWith('你獲得')) d.className = 'table-xp';
+    d.textContent = l;
+    el.appendChild(d);
+  }
+}
 function maryShowNote(sp, nm) {   // 勇者挑戰＋拉霸演出的字幕（照時間軸換句）
   const t = (performance.now() - sp.t0) / 1000;
-  if (!sp.heroWin) return t < 1.2 ? '勇者現身，挑戰島主！' : '勇者挑戰失敗…';
-  if (t < 1.2) return '勇者現身，挑戰島主！';
-  if (t < 2.2) return '勇者打倒了島主！拉霸啟動！';
-  if (t < 4.2) return '';   // 拉霸轉動中（畫面自己說話）
+  if (t < MARY_FIGHT_S) return '勇者現身，挑戰島主！';
+  if (!sp.heroWin) return '勇者挑戰失敗…';
+  if (t < MARY_FIGHT_S + 1) return '勇者打倒了島主！拉霸啟動！';
+  if (t < MARY_FIGHT_S + 2.2) return '';   // 拉霸轉動中（畫面自己說話）
   if (sp.triple === 'gold_dragon') return `三個黃金肥龍！獨得獎池 ${sp.prize.toLocaleString('en-US')}！`;
   if (sp.triple) return `三同 ${nm[sp.triple] || sp.triple}！贏 ${sp.prize.toLocaleString('en-US')}`;
   return '拉霸沒有中…';
@@ -9000,7 +9129,7 @@ function maryShowNote(sp, nm) {   // 勇者挑戰＋拉霸演出的字幕（照�
 function maryAddBet(i) {   // 這一欄（圖案）加一注
   const v = S.tableView, ma = v?.ma; if (!v || v.game !== 'mary' || !ma || v.role !== 'seat' || v.phase !== 'playing') return;
   if (ma.pot > 0 || S.mary?.spin) return;
-  if (ma.lights > 0) { toast('送燈中，押注不能改', 1600); return; }   // 送燈：押注維持（伺服器也會擋改注）
+  if (maryBetsLocked(S.mary, ma)) { toast(ma.lights > 0 ? '送燈中，押注不能改' : '開獎中，押注不能改', 1600); return; }   // 送燈，或「開始」已送出、結果還沒回來：押注維持（伺服器也會擋送燈改注）
   const n = (ma.cols || []).length || 8, bets = (S.maryBets ||= new Array(n).fill(0));
   const amt = S.maryBetAmt, maxBet = ma.maxBet || 10000;
   if (!amt) { toast('先點下面的金額鈕再押注', 1500); return; }   // 按「清空」會連金額一起清掉：要先重選金額
@@ -9043,16 +9172,18 @@ function maryClick(px, py, trusted = true) {   // 機台畫布的點擊：控制
       const bets = S.maryBets; if (!bets || !bets.some(x => x > 0)) { toast('先押注再開始', 1600); return; }
       const total = bets.reduce((a, b) => a + b, 0);
       if (total > Math.floor(ma.chips || 0)) { toast('籌碼不足', 1800); return; }   // 照上一次的押注重開：餘額不夠先擋（伺服器也會原子扣款擋一次）
+      if (S.mary) S.mary.betLock = true;   // 結果回來前不能改注／清空，不然送燈會拿改過的押注去重送、被拒後整條鏈鎖死
+      sfxWake(); marySfxBar();   // 中間拉桿：只有玩家按「開始」才響（送燈的免費開獎不拉）
       S.net?.tbl?.({ a: 'mspin', bets }); buildTable();   // 押注保留：再按「開始」就照這份押注直接再開
     } else if (b.id === 'collect') { if (ma.pot > 0) S.net?.tbl?.({ a: 'mcol' }); }
-    else if (b.id === 'big') { if (ma.pot > 0 && trusted) S.net?.tbl?.({ a: 'mdbl', big: 1 }); }   // 比大小只接受真人點擊：合成事件（isTrusted false）一律忽略，杜絕幽靈輸入（2026-11-19 使用者回饋）
-    else if (b.id === 'small') { if (ma.pot > 0 && trusted) S.net?.tbl?.({ a: 'mdbl', big: 0 }); }
+    else if (b.id === 'big') { if (ma.pot > 0 && trusted) { sfxWake(); marySfxGuess(true); S.net?.tbl?.({ a: 'mdbl', big: 1 }); } }   // 比大小只接受真人點擊：合成事件（isTrusted false）一律忽略，杜絕幽靈輸入（2026-11-19 使用者回饋）
+    else if (b.id === 'small') { if (ma.pot > 0 && trusted) { sfxWake(); marySfxGuess(false); S.net?.tbl?.({ a: 'mdbl', big: 0 }); } }
     return;
   }
   if (ma.pot > 0 || spin) return;   // 獎金還躺在獎池時不能再押（要先領出或比倍）
   for (const b of MARY_AMT_BTNS) {
     if (!hit(b)) continue;
-    if (b.a < 0) { if (ma.lights > 0) { toast('送燈中，押注不能改', 1600); return; } S.maryBets = null; S.maryBetAmt = null; if (S.mary) S.mary.res = -1; } else S.maryBetAmt = b.a;   // 清空連選好的金額也清掉（不然金額鈕還亮著會誤會沒清乾淨，2026-11-22 使用者回饋）
+    if (b.a < 0) { if (maryBetsLocked(S.mary, ma)) { toast(ma.lights > 0 ? '送燈中，押注不能改' : '開獎中，押注不能改', 1600); return; } S.maryBets = null; S.maryBetAmt = null; if (S.mary) S.mary.res = -1; } else S.maryBetAmt = b.a;   // 清空連選好的金額也清掉（不然金額鈕還亮著會誤會沒清乾淨，2026-11-22 使用者回饋）
     buildTable(); return;
   }
   const ci = maryColAt(px);
@@ -9150,73 +9281,166 @@ function buildBlackjack(box, v, mk, gd) {
   }
   const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) lg.appendChild(mk('div', '', l)); box.appendChild(lg);
 }
-// ── 吃角子老虎機（t97）與輪盤（t96）（2026-11-24，使用者要求：隱藏區的賭博機台）──
+// ── 吃角子老虎機（t97，2026-11-29 起是三輪三列、八條線）與輪盤（t96）（2026-11-24，使用者要求：隱藏區的賭博機台）──
 // 規則與結算全在伺服器（worker/src/index.js 的 sl*／ro*、tools/dev_server.py 的 sl_*／ro_*）；客戶端只畫 v.sl／v.ro 並送操作。動畫都用 setTimeout／setInterval，
 // 不靠 rAF（DC 的 iframe 會把 rAF 壓到幾乎停擺，小瑪莉就因此卡過）：結果早就定了，動畫只是表演，計時器一到一定收尾、解鎖。
 const SL_NM = { chicken: '咕咕雞', bunny: '跳跳兔', frog: '大肚蛙', slime_grass: '史萊姆', goblin_grass: '哥布林', gold_dragon: '黃金肥龍' };
-const SL_ANIM_MS = 2400, SL_STOP0 = 900, SL_STOP_GAP = 500;
-function slDrawReels() {   // 三個轉輪畫布：動畫中沒停的轉輪快速換圖，停了的定在結果
-  const cvs = document.querySelectorAll('canvas.sl-reel'), M = S.sl; if (!cvs.length || !M) return;
-  const now = performance.now(), syms = M.syms || Object.keys(SL_NM);
-  cvs.forEach((cv, i) => {
-    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    g.fillStyle = '#f4f0e4'; g.fillRect(0, 0, cv.width, cv.height);
-    const a = M.anim, fin = M.last?.reels?.[i];
-    let sym = fin;
-    if (a && now - a.t0 < SL_STOP0 + i * SL_STOP_GAP) sym = syms[Math.floor((now - a.t0) / 70 + i * 3) % syms.length];
-    if (sym) maryMob(g, sym, cv.width / 2, cv.height / 2, cv.width - 12, 0);
-    else { g.fillStyle = '#9a8a70'; g.font = 'bold 36px sans-serif'; g.textAlign = 'center'; g.fillText('?', cv.width / 2, cv.height / 2 + 12); }
-    g.strokeStyle = '#7a6a50'; g.lineWidth = 2; g.strokeRect(1, 1, cv.width - 2, cv.height - 2);
-  });
+const SL_TICK = 28, SL_STOP0 = 1900, SL_STOP_GAP = 500, SL_ANIM_MS = SL_STOP0 + 2 * SL_STOP_GAP;   // 圖案每 28ms 跳 7 格；三輪在 1.9／2.4／2.9 秒停下，最後一條停下才解鎖、才畫紅線
+function slCell() {   // 轉輪一格的邊長：把賠率表挪走之後，依視窗把 3×3 拉大，但整台仍要塞進面板（大約 120～200px；原本固定 78）
+  const h = window.innerHeight || 800, w = window.innerWidth || 1200;
+  const panelW = Math.min(880, w * 0.96) - 80;
+  const availH = h * 0.92 - 340;   // 扣掉標題、狀態、八條小圖、注額列與紀錄
+  return Math.max(120, Math.min(200, Math.floor(availH / 3), Math.floor(panelW / 3)));
 }
-function slFinish() {   // 動畫結束：解鎖、顯示結果與餘額（計時器收尾，不靠 rAF）
+const SL_RED = '#ff2a2a';
+function slPickBet(bets) {   // 舊的 100／5000 不在八線的注額裡：預設 80（總注÷8＝10）
+  if ((bets || []).includes(S.slBet)) return S.slBet;
+  if ((bets || []).includes(80)) return 80;
+  return (bets || [])[0] || 80;
+}
+function slFitBet(chips, bets) {   // 目前這注付不起時，改成付得起的最大一注；完全付不起回 null（人還坐著）
+  const list = (bets || []).filter(n => n <= chips);
+  if (!list.length) return null;
+  return list.includes(S.slBet) ? S.slBet : list[list.length - 1];
+}
+function slClearSpin(M) { if (!M) return; clearInterval(M.iv); M.iv = 0; clearTimeout(M.to); M.to = 0; clearTimeout(M.guard); M.guard = 0; }
+function slDrawReels() {   // 三條轉輪、每條三格：動畫中沒停的轉輪沿條帶往下滾，停了的定在伺服器的停點
+  const cvs = document.querySelectorAll('canvas.sl-reel'), M = S.sl; if (!cvs.length || !M) return;
+  const now = performance.now(), lines = M.lines || [], hits = M.last?.hits || [], a = M.anim;
+  const reelStopped = reel => !(a && now - a.t0 < SL_STOP0 + reel * SL_STOP_GAP);
+  const revealed = reelStopped(0) && reelStopped(1) && reelStopped(2);   // 三條都停了才亮中獎線（含九格相同）
+  const full = revealed && (M.last?.full || 0) > 0;
+  cvs.forEach((cv, reel) => {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+    const strip = M.strips?.[reel] || [], n = strip.length;
+    const spinning = !reelStopped(reel);
+    const top = n && M.last ? (spinning ? (Math.floor((now - a.t0) / SL_TICK) * 7 + reel * 11) % n : (M.last.stops?.[reel] || 0) % n) : 0;   // 每次跳 7 格，連續相同的圖案才不會看起來停住
+    const cell = cv.width || 120;
+    for (let row = 0; row < 3; row++) {
+      const y = row * cell;
+      const hot = revealed && M.last && (full || hits.some(h => (lines[h.i]?.cells || []).some(([rr, rw]) => rr === reel && rw === row)));
+      g.fillStyle = hot ? '#ffe7a8' : '#f4f0e4'; g.fillRect(0, y, cell, cell);
+      const sym = n && M.last ? strip[(top + row) % n] : null;
+      if (sym) maryMob(g, sym, cell / 2, y + cell / 2, cell - Math.round(cell / 5), 0);
+      else { g.fillStyle = '#9a8a70'; g.font = `bold ${Math.round(cell * .36)}px sans-serif`; g.textAlign = 'center'; g.fillText('?', cell / 2, y + cell / 2 + cell * .12); }
+      if (revealed && hits.length && !hot) { g.fillStyle = 'rgba(12, 10, 18, .55)'; g.fillRect(0, y, cell, cell); }   // 沒中的格子變暗，中獎線留亮
+      g.strokeStyle = hot ? SL_RED : '#7a6a50';
+      g.lineWidth = hot ? Math.max(4, Math.round(cell / 28)) : 2; g.strokeRect(3, y + 3, cell - 6, cell - 6);
+    }
+  });
+  const ov = document.querySelector('canvas.sl-overlay');
+  if (!ov) return;
+  const w = ov.clientWidth, h = ov.clientHeight;
+  if (w && h && (ov.width !== w || ov.height !== h)) { ov.width = w; ov.height = h; }
+  const og = ov.getContext('2d'); og.clearRect(0, 0, ov.width, ov.height);
+  if (!revealed || !hits.length) return;
+  og.lineCap = 'round'; og.lineJoin = 'round';
+  const stroke = (pts, color, width) => {
+    og.beginPath(); og.strokeStyle = color; og.lineWidth = width;
+    pts.forEach((p, i) => i ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1]));
+    og.stroke();
+  };
+  for (const hit of hits) {   // 橫、直、斜都走同一套：格子中心連起來。直排三點在同一個輪子上
+    const cells = lines[hit.i]?.cells; if (!cells) continue;
+    const pts = cells.map(([reel, row]) => {
+      const cv = cvs[reel]; if (!cv) return null;
+      return [cv.offsetLeft + cv.offsetWidth / 2, cv.offsetTop + (row + 0.5) * (cv.offsetHeight / 3)];
+    });
+    if (pts.some(p => !p)) continue;
+    const lw = Math.max(8, Math.round((cvs[0]?.width || 120) / 14));   // 格子放大，紅線跟著加粗
+    stroke(pts, 'rgba(60, 0, 0, .9)', lw + 8);
+    stroke(pts, SL_RED, lw);
+  }
+}
+function slFinish() {   // 動畫結束：解鎖、顯示結果與餘額（計時器收尾，不靠 rAF）。人不離座，拉霸按鈕留著
   const M = S.sl; if (!M) return;
-  M.anim = null; clearInterval(M.iv); M.iv = 0; clearTimeout(M.to); M.to = 0;
+  M.anim = null; M.pending = false; slClearSpin(M);
   if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
+}
+function slGiveUp() {   // 送出後一直沒有新結果：把按鈕還原，不要卡在停用
+  const M = S.sl; if (!M || M.anim || !M.pending) return;
+  M.pending = false; slClearSpin(M);
+  if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
+  toast('沒有回應，可以再拉', 1800);
+}
+function slResultText(sl, my) {   // 停輪後的一行說明：每條中獎線與九格相同各自的入帳
+  const fmt = n => Math.floor(n).toLocaleString('en-US');
+  const bits = (my.hits || []).map(h => `${sl.lines?.[h.i]?.name || ''} ${SL_NM[h.sym] || ''} +${fmt(h.pay)}`);
+  if (my.full) bits.push(`九格相同 +${fmt(my.full)}`);
+  return bits.length ? `${bits.join('、')}　共 ${fmt(my.pay)}` : '沒中';
 }
 function buildSlots(box, v, mk, gd) {
   const sl = v.sl, seat = v.role === 'seat', playing = v.phase === 'playing';
-  const M = (S.sl ||= { seq: sl ? sl.seq : 0, anim: null });
-  M.syms = sl?.syms; M.last = sl?.last || null;
-  if (playing && sl && sl.seq !== M.seq) {   // 新的一次拉霸：開始轉
-    M.seq = sl.seq;
+  const M = (S.sl ||= { seq: sl ? sl.seq : 0, anim: null, pending: false });
+  M.strips = sl?.strips; M.lines = sl?.lines; M.last = sl?.last || null;
+  if (playing && sl && sl.seq !== M.seq) {   // 新的一次拉霸：開始轉。轉完 seq 對上，按鈕回到可按，不會把這一局結束
+    M.seq = sl.seq; M.pending = false; slClearSpin(M);
     if (sl.last) {
       M.anim = { t0: performance.now() };
-      clearInterval(M.iv); clearTimeout(M.to);
-      M.iv = setInterval(slDrawReels, 70);
-      M.to = setTimeout(slFinish, SL_ANIM_MS);   // 一定收尾
+      M.iv = setInterval(slDrawReels, SL_TICK);
+      M.to = setTimeout(slFinish, SL_ANIM_MS);   // 最後一輪停下就收尾解鎖
       sfxWake(); sfxTones([[520, 0, .04], [620, .12, .04], [720, .24, .04]]);
     }
   }
-  const spinning = !!M.anim, my = sl?.last, pay = my ? my.pay : 0;
+  const spinning = !!(M.anim || M.pending), my = sl?.last, pay = my ? my.pay : 0;
+  const chipsNow = Math.floor(sl?.chips || 0);
   if (seat && typeof sl?.chips === 'number' && sl.chips !== S.chips && !xpServer()) { S.chips = Math.floor(sl.chips); chipsSave(); if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel(); }
+  if (playing && seat && !spinning) {   // 停輪後：這注付不起就改成付得起的最大一注，好讓拉霸馬上又能按
+    S.slBet = slPickBet(sl?.bets);
+    if (S.slBet > chipsNow) { const fit = slFitBet(chipsNow, sl?.bets); if (fit != null) S.slBet = fit; }
+  } else S.slBet = slPickBet(sl?.bets);
   let status;
-  if (playing && seat) status = spinning ? '轉動中…' : my ? (pay > 0 ? `${my.reels.map(s => SL_NM[s]).join('・')}　贏 ${pay.toLocaleString('en-US')}！` : `${my.reels.map(s => SL_NM[s]).join('・')}　沒中`) : '選好金額，按「拉霸」';
-  else if (playing) status = `觀戰中：${v.seats[0]?.name || '玩家'} 正在玩（餘額只有本人看得到）`;
+  if (playing && seat) status = spinning ? '轉動中…' : chipsNow <= 0 && my ? `${pay > 0 ? slResultText(sl, my) + '。' : '沒中。'}籌碼用完了，還坐在位子上` : my ? `${slResultText(sl, my)}${pay > 0 ? '　可以再拉' : '，可以再拉'}` : '選好總注，按紅色 START（八條線一起算）';
+  else if (playing) status = spinning || !my ? `觀戰中：${v.seats[0]?.name || '玩家'} 正在玩（餘額只有本人看得到）` : `觀戰中：${slResultText(sl, my)}`;
   else status = v.seats.length < v.min ? '等待玩家入座（單人機台）' : '按「準備」就開始（用籌碼下注）';
   box.appendChild(mk('div', 'table-status' + (playing && seat ? ' mine' : '') + (!spinning && pay > 0 ? ' sl-win' : ''), status));
+  const stage = mk('div', 'sl-stage');
   const row = mk('div', 'sl-reels');
-  for (let i = 0; i < 3; i++) { const cv = document.createElement('canvas'); cv.className = 'sl-reel'; cv.width = cv.height = 96; row.appendChild(cv); }
-  box.appendChild(row);
+  const cell = slCell();
+  for (let i = 0; i < 3; i++) { const cv = document.createElement('canvas'); cv.className = 'sl-reel'; cv.width = cell; cv.height = cell * 3; row.appendChild(cv); }
+  const ov = document.createElement('canvas'); ov.className = 'sl-overlay'; row.appendChild(ov);   // 中獎線畫在輪子上面，不擋點擊
+  stage.appendChild(row);
+  if (playing && seat) {   // 大紅 START 放在轉輪旁邊，不佔轉輪的高度，格子大小維持原樣
+    const broke = chipsNow < S.slBet;
+    const go = mk('button', 'sl-start' + (spinning ? ' busy' : '') + (!spinning && broke ? ' broke' : ''), 'START');
+    go.type = 'button';
+    go.disabled = spinning || broke;
+    go.title = spinning ? '轉動中' : broke ? '籌碼不足' : '拉霸';
+    go.setAttribute('aria-label', go.title);
+    go.onclick = () => {
+      if (M.anim || M.pending || chipsNow < S.slBet) { if (!M.anim && !M.pending && chipsNow < S.slBet) toast('籌碼不足', 1600); return; }
+      M.pending = true; go.disabled = true; go.classList.add('busy'); go.title = '轉動中';
+      S.net?.tbl?.({ a: 'sspin', bet: S.slBet });
+      clearTimeout(M.guard); M.guard = setTimeout(slGiveUp, SL_ANIM_MS + 2500);   // 結果沒回來也要把按鈕還原
+    };
+    stage.appendChild(go);
+  }
+  box.appendChild(stage);
   slDrawReels();
-  if (playing && seat) {
-    const shown = Math.floor(sl.chips || 0) - (spinning ? pay : 0) + (spinning && my ? my.bet : 0) * 0;   // 轉動中先不顯示這次贏的錢（扣款已在餘額裡）
-    box.appendChild(mk('div', 'table-tag bj-chips', `我的籌碼：${shown.toLocaleString('en-US')}`));
+  if (sl?.lines) {   // 八條線的小圖：亮著的格子就是那一條看的位置（含直排）
+    const lr = mk('div', 'sl-lines');
+    sl.lines.forEach((ln, i) => {
+      const hot = !spinning && (my?.hits || []).some(h => h.i === i);
+      const col = mk('div', 'sl-ln' + (hot ? ' hot' : ''));
+      const mini = mk('div', 'sl-mini');
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) mini.appendChild(mk('i', (ln.cells || []).some(([reel, row]) => reel === c && row === r) ? 'on' : ''));
+      col.appendChild(mini); col.appendChild(mk('span', '', ln.name)); lr.appendChild(col);
+    });
+    box.appendChild(lr);
+  }
+  if (playing && seat) {   // 拉霸按鈕一直留在畫面上：轉的時候停用，停下就恢復；付不起才停用，不離座、不拿掉
+    const shown = chipsNow - (spinning ? pay : 0);   // 轉動中先不顯示這次贏的錢（扣款已在餘額裡）
+    const won = spinning ? 0 : pay;
+    const fmt = n => Math.floor(n).toLocaleString('en-US');
+    box.appendChild(mk('div', 'sl-meter', `餘額 ${fmt(shown)}　　總注 ${fmt(S.slBet)}　　這次贏得 ${fmt(won)}`));
     const bs = mk('div', 'table-btns');
-    S.slBet = (sl.bets || []).includes(S.slBet) ? S.slBet : 100;
     for (const a of sl.bets || []) {
       const b = mk('button', 'ff-btn small' + (S.slBet === a ? ' active' : ''), a >= 1000 ? `${a / 1000}k` : `${a}`);
-      b.disabled = spinning; b.onclick = () => { S.slBet = a; buildTable(); };
+      b.disabled = spinning || a > chipsNow; b.onclick = () => { if (spinning || a > chipsNow) return; S.slBet = a; buildTable(); };
       bs.appendChild(b);
     }
-    const go = mk('button', 'ff-btn', '拉霸'); go.disabled = spinning || (sl.chips || 0) < S.slBet;
-    go.onclick = () => { go.disabled = true; S.net?.tbl?.({ a: 'sspin', bet: S.slBet }); };
-    bs.appendChild(go);
     box.appendChild(bs);
   }
-  const pt = mk('div', 'table-tag sl-pay');   // 賠率表（含本金總賠率）
-  pt.textContent = `三個一樣：${(sl?.syms || []).map(s => `${SL_NM[s]}×${sl.triple[s]}`).join('　')}　｜　左邊兩個一樣：${(sl?.syms || []).map(s => `${SL_NM[s]}×${sl.pair[s]}`).join('　')}`;
-  box.appendChild(pt);
   const btns = mk('div', 'table-btns');
   if (!playing) {
     if (seat) {
@@ -9354,7 +9578,8 @@ function buildMary(box, v, mk, gd) {
     else if (ma.seq !== S.mary.seq) {   // 伺服器開獎／比倍／領出／兌換了：跑馬燈轉到新的位置（押注保留，再按「開始」照上一次的押注直接再開）
       const spun = ma.last >= 0 && ma.dcard < 0 && ma.rseq === ma.seq;   // 開獎（rseq＝最後一次開獎的 seq，開到同一格也算）才算結果：領出／兌換／比倍也會 ++seq 但不會更新 rseq
       const gambled = !spun && ma.dcard >= 0;   // 比倍：伺服器只在猜大小時把 dcard 設成開出的牌（開獎／領出／兌換都清成 -1）
-      S.mary.seq = ma.seq; S.mary.last = ma.last;
+      S.mary.seq = ma.seq; S.mary.last = ma.last; S.mary.betLock = false;   // 這次開獎的回應到了：改注鎖解開（送燈中仍由 lights 擋住）
+      if (spun && ma.lights > 0 && Array.isArray(ma.bets)) S.maryBets = ma.bets.slice();   // 送燈的押注以伺服器這注為準（回來前若改過本機押注，這裡拉回來）
       if (spun) S.mary.res = ma.seq;
       if (spun) marySpinTo(ma.last, ma.pot > 0, ma.ring[ma.last] === 'more');   // 只有真的開獎才跑跑馬燈（領出／兌換／比倍不再自動多跑一次：2026-11-19 使用者回饋）
       if (spun && ma.lights > 0) maryChainTick(true);   // 還有燈＝鏈進行中：巡檢每 2 秒確認鏈有在跑，丟包會重送（2026-11-23）
@@ -9403,8 +9628,8 @@ function buildMary(box, v, mk, gd) {
   }
   box.appendChild(btns);
   if (v.specs) box.appendChild(mk('div', 'table-tag', `${v.specs} 人觀戰中`));
-  const log = mk('div', 'table-log');
-  for (const l of tableLogLines(v)) log.appendChild(mk('div', l.startsWith('你獲得') ? 'table-xp' : null, l));
+  const log = mk('div', 'table-log'); log.id = 'maryLog';
+  for (const l of tableLogLines({ ...v, log: maryLogFor(v, S.mary) })) log.appendChild(mk('div', l.startsWith('你獲得') ? 'table-xp' : null, l));   // 跑燈、對打、比倍轉燈沒結束前，先不印這一注的開出／沒押中／猜大
   box.appendChild(log);
   if (gd?.rules) box.appendChild(mk('div', 'table-rules', gd.rules));
 }
@@ -10420,8 +10645,9 @@ function scrG2048(g, v, MX, MY, MW, MH) {
 // 大螢幕：小瑪莉（2026-11-23，使用者要求）——不用改伺服器：螢幕收到的 scr 畫面（tblView 的 SCR_CID 版）本來就帶 v.ma（獎池／押注／開獎格／勇者演出，只有籌碼餘額不送）。
 // 機台畫面直接重用 maryPaint（暫時把 S.mary／S.tableView／S.maryBets 換成螢幕自己的，畫完換回來）畫到離屏畫布再縮小；
 // 跑馬燈與勇者演出的動畫狀態是螢幕自己維護的一份（scrMaryTick，簡化版的 maryFrame：不出聲音、不處理比倍轉燈與送燈鏈，比倍只直接顯示結果）。
-function scrMaryTick(M, ma) {
+function scrMaryTick(M, ma, log) {
   const now = performance.now();
+  const lines = log || [];
   if (M.seq == null || ma.seq < M.seq) {   // 剛開螢幕、或換了一場（seq 重來）：直接停在目前狀態，不補播
     Object.assign(M, { seq: ma.seq, pos: ma.last >= 0 ? ma.last : 0, spin: null, showPlay: null, showPending: null, showSeq: ma.show ? ma.show.seq : 0, res: ma.rseq === ma.seq ? ma.seq : -1, last: ma.last,
       potShown: ma.pot || 0, jpShown: ma.jp || 0, jpSeen: ma.jp || 0, chainHold: false, chainFlash: false, chainEnd: 0, chainPot: 0, dbl: null, lastFrame: now });
@@ -10450,11 +10676,13 @@ function scrMaryTick(M, ma) {
   }
   if (M.chainHold && !M.spin && !(ma.lights > 0)) { M.chainHold = false; M.chainEnd = ma.seq; }
   M.lastFrame = now;
+  if (!maryLogPending(M)) M.logSnap = lines.slice();   // 跑燈與對打沒結束前，大螢幕底下那兩行先維持上一筆紀錄
+  else if (M.logSnap == null) M.logSnap = lines.slice();
 }
 function scrMary(g, v, MX, MY, MW, MH) {
   const ma = v.ma; if (!ma || !ma.ring) return;
   const M = (S.scrMary ||= { seq: null });
-  scrMaryTick(M, ma);
+  scrMaryTick(M, ma, v.log);
   const cvm = (S.scrMaryCv ||= Object.assign(document.createElement('canvas'), { width: MARY_W * 2, height: MARY_H * 2 })), sv = [S.mary, S.tableView, S.maryBets];
   S.mary = M; S.tableView = { ...v, role: 'spec' }; S.maryBets = null;
   try { maryPaint(cvm); } finally { [S.mary, S.tableView, S.maryBets] = sv; }
