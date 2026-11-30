@@ -10734,7 +10734,7 @@ function buildG2048(box, v, mk, gd) {
 function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B, m); }   // 觀戰者：玩家那台的快照
 // ---- 人海衝鋒（第二十五桌 t25，2026-11-30，使用者要求：Count Master 類型的單人機台）：單人、一關接一關、關底人數對決、分數進排行榜 ----
 // 玩法全在自己這台算：關卡由 (seed, 關卡, 這關開始的人數) 決定性產生（cwLevel）；伺服器只開局（seed／t0）、收結算（分數 sc、打到第幾關 lv）。**沒有轉播**（觀戰者看不到畫面）。
-// 一群小人（人數 B.n）自動往前跑，左右移動（滑鼠／A D／← →）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
+// 一群小人（人數 B.n）自動往前跑，左右移動（只有 A D／← →，沒有滑鼠控制）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
 const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 170, CW_ROW = 230, CW_SCORE_MAX = 99999999;
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
@@ -10754,7 +10754,11 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝[{z, kind:'gat
       for (let j = 0; j < k; j++) saws.push(Math.round(CW_X0 + 40 + rnd() * (CW_X1 - CW_X0 - 80)));
       rows.push({ z, kind: 'trap', saws }); continue;
     }
-    let a = mkOpt(false), b = rnd() < .5 + Math.min(.3, lv * .04) ? mkOpt(true) : mkOpt(false);
+    let a, b;
+    if (lv >= 2 && rnd() < .22 + Math.min(.13, lv * .02)) {   // 兩邊都減少（2026-11-30 使用者要求：讓玩家快速反應哪邊損失較少）：兩個不同大小的「－／÷」，選損失小的
+      a = mkOpt(true); b = mkOpt(true);
+      if (cwApply(n0, a) === cwApply(n0, b) || (a.op === b.op && a.n === b.n)) b = { op: '-', n: Math.max(2, a.n + 2 + Math.floor(rnd() * 6)) };
+    } else { a = mkOpt(false); b = rnd() < .5 + Math.min(.3, lv * .04) ? mkOpt(true) : mkOpt(false); }
     if (rnd() < .5) [a, b] = [b, a];
     rows.push({ z, kind: 'gate', l: a, r: b });
     best = Math.max(cwApply(best, a), cwApply(best, b));
@@ -10767,7 +10771,10 @@ function cwMake(v) {
     x: mid, tx: mid, keys: { l: 0, r: 0 }, z: 0, ph: 'run', last: performance.now(), fx: [], note: null, flash: 0 };
   cwLoad(B); return B;
 }
-function cwLoad(B) { B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.ph = 'run'; B.hit = new Set(); B.fight = null; B.dn = B.de = null; B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 }; }
+function cwLoad(B) {   // 進入新的一關：第 2 關起先倒數 3 秒才開始跑（2026-11-30 使用者要求；第 1 關用伺服器的開局倒數）
+  B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.fight = null; B.dn = B.de = null; B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 };
+  if (B.lv > 1) { B.ph = 'count'; B.cdUntil = performance.now() + 3000; } else B.ph = 'run';
+}
 function cwStart(v) { cwStop(); S.cw = cwMake(v); S.cwRaf = requestAnimationFrame(cwFrame); }
 function cwStop() { S.cw = null; if (S.cwRaf) { cancelAnimationFrame(S.cwRaf); S.cwRaf = 0; } }
 function cwKey(e, down) {   // 人海衝鋒的按鍵：← A／→ D 左右移動（回 true＝已處理）
@@ -10788,9 +10795,10 @@ function cwFinish(B) {   // 結束：回報最終分數與打到第幾關（人�
 function cwStep(B, dt) {
   const now = performance.now();
   if (B.role !== 'seat' || B.over || cwNow(B) < 0) return;
+  if (B.ph === 'count') { if (now >= B.cdUntil) B.ph = 'run'; return; }
   if (B.ph === 'run') {
     const dir = B.keys.r - B.keys.l;
-    if (dir) B.tx = Math.max(CW_X0, Math.min(CW_X1, B.tx + dir * 420 * dt));
+    if (dir) B.tx = Math.max(CW_X0, Math.min(CW_X1, B.tx + dir * 330 * dt));   // 按鍵移動速度（2026-11-30 使用者要求稍微降低靈敏度：原本 420）
     const r = cwRadius(B.n), tx = Math.max(CW_X0 + r * .6, Math.min(CW_X1 - r * .6, B.tx));
     B.x += Math.max(-520 * dt, Math.min(520 * dt, tx - B.x));
     const z0 = B.z; B.z += CW_SPEED * dt;
@@ -10887,9 +10895,9 @@ function cwDraw(B, cv, t) {
   for (const f of B.fx) { const a = (f.until - now) / 900; g.globalAlpha = Math.min(1, a * 1.5); g.font = 'bold 26px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = f.good ? '#8cf0a0' : '#ff8c8c'; g.fillText(f.t, mid + (f.x - mid), f.y - (1 - a) * 40); g.globalAlpha = 1; }
   g.fillStyle = 'rgba(8,16,22,.7)'; g.fillRect(0, 0, CW_W, 34);
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'bold 16px "Microsoft JhengHei"'; g.fillStyle = '#ffe08a'; g.fillText(`第 ${B.lv} 關　${Math.round(B.score)} 分`, 12, 17);
-  g.textAlign = 'right'; g.font = '12px "Microsoft JhengHei"'; g.fillStyle = '#b8d0dc'; g.fillText(B.role === 'seat' ? '←→／A D／滑鼠移動' : '觀戰中', CW_W - 10, 17);
+  g.textAlign = 'right'; g.font = '12px "Microsoft JhengHei"'; g.fillStyle = '#b8d0dc'; g.fillText(B.role === 'seat' ? '← → ／ A D 移動' : '觀戰中', CW_W - 10, 17);
   let msg = null;
-  if (t < 0) msg = String(Math.ceil(-t)); else if (B.over) msg = '遊戲結束'; else if (B.ph === 'win') msg = '過關！'; else if (B.note && B.note.until > now) msg = B.note.t;
+  if (t < 0) msg = String(Math.ceil(-t)); else if (B.ph === 'count') msg = String(Math.ceil((B.cdUntil - now) / 1000)); else if (B.over) msg = '遊戲結束'; else if (B.ph === 'win') msg = '過關！'; else if (B.note && B.note.until > now) msg = B.note.t;
   if (msg) { g.fillStyle = 'rgba(16,24,30,.55)'; g.fillRect(0, CW_H / 2 - 36, CW_W, 56); g.font = 'bold 28px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(msg, CW_W / 2, CW_H / 2 - 8); }
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
 }
@@ -10899,7 +10907,7 @@ function buildCrowd(box, v, mk, gd) {
   if (!playing || v.role !== 'seat') cwStop();
   const B = S.cw;
   let status;
-  if (playing && B) status = '人海衝鋒：左右移動穿過閘門、閃開鋸子，跑道盡頭人數比敵人多才過關';
+  if (playing && B) status = '人海衝鋒：← → ／ A D 左右移動，穿過閘門、閃開鋸子，跑道盡頭人數比敵人多才過關';
   else if (playing) status = '遊戲進行中（觀戰看不到畫面）';
   else status = v.seats.length < v.min ? '等待玩家入座（單人）' : '按「準備」就開始（分數進排行榜）';
   box.appendChild(mk('div', 'table-status' + (playing && B ? ' mine' : ''), status));
@@ -10918,10 +10926,7 @@ function buildCrowd(box, v, mk, gd) {
     box.appendChild(row);
   } else if (v.role === 'seat') {
     const wrap = mk('div', 'pb-wrap'), cv = document.createElement('canvas');
-    cv.id = 'cwCanvas'; cv.width = CW_W; cv.height = CW_H; cv.className = 'tf-canvas'; cv.style.touchAction = 'none';
-    const moveTo = e => { const B2 = S.cw; if (!B2 || B2.role !== 'seat') return; const rc = cv.getBoundingClientRect(); B2.tx = (e.clientX - rc.left) / rc.width * CW_W; };
-    cv.onpointermove = moveTo;
-    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); moveTo(e); };
+    cv.id = 'cwCanvas'; cv.width = CW_W; cv.height = CW_H; cv.className = 'tf-canvas';   // 只能用鍵盤（← → ／ A D），沒有滑鼠／觸控控制（2026-11-30 使用者要求）
     wrap.appendChild(cv); box.appendChild(wrap);
   }
   const btns = mk('div', 'table-btns');
