@@ -10736,7 +10736,7 @@ function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B
 // 玩法全在自己這台算：關卡由 (seed, 關卡, 這關開始的人數) 決定性產生（cwLevel）；伺服器只開局（seed／t0）、收結算（分數 sc、打到第幾關 lv）。**沒有轉播**（觀戰者看不到畫面）。
 // 一群小人（人數 B.n）自動往前跑，左右移動（只有 A D／← →，沒有滑鼠控制）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
-const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 230, CW_ROW = 340,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（原本 170／230），一次看不到太後面的閘門（見 cwDraw 的 FAR）
+const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 290, CW_ROW = 440,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（170／230 → 230／340 → 290／440），一次看不到太後面的閘門（見 cwDraw 的 FAR）
    CW_SCORE_MAX = 99999999;
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
 const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
@@ -10853,7 +10853,7 @@ function cwBlob(g, x, d, n, col, dark, label) {   // 一群小人（真的畫 n 
 }
 function cwDraw(B, cv, t) {
   if (!cv) return;
-  const g = cv.getContext('2d'), now = performance.now(), mid = (CW_X0 + CW_X1) / 2, L = B.L, FAR = 1250;   // 看得到的最遠距離（約 3 排閘門）
+  const g = cv.getContext('2d'), now = performance.now(), mid = (CW_X0 + CW_X1) / 2, L = B.L, FAR = 950;   // 看得到的最遠距離（約 2 排閘門）
   const sky = g.createLinearGradient(0, 0, 0, CW_HOR + 20); sky.addColorStop(0, '#0c1a28'); sky.addColorStop(1, '#2a5468');
   g.fillStyle = '#10202a'; g.fillRect(0, 0, CW_W, CW_H); g.fillStyle = sky; g.fillRect(0, 0, CW_W, CW_HOR + 4);
   const sF = cwScale(FAR), sN = cwScale(-300), yF = cwY(sF), yN = cwY(sN), xl = CW_X0 - 6 - mid, xr = CW_X1 + 6 - mid;   // 跑道梯形
