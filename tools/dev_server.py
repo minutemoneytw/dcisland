@@ -326,6 +326,10 @@ def sanitize_state(s, prev):
             "topC": _hex_or(look.get("topC")),
             "botC": _hex_or(look.get("botC")),
             "shoeC": _hex_or(look.get("shoeC")),
+            "hatC2": _hex_or(look.get("hatC2")),         # 第二個換色色碼（雙換色，2026-11-30；None＝原色）
+            "topC2": _hex_or(look.get("topC2")),
+            "botC2": _hex_or(look.get("botC2")),
+            "shoeC2": _hex_or(look.get("shoeC2")),
             "wlook": _id_or(look.get("wlook"), None),    # 武器外觀 id
             "hairC": _hex_or(look.get("hairC")),         # 調色盤自訂的髮色（None＝用選的那一色）
             "eyeC": _hex_or(look.get("eyeC")),           # 調色盤自訂的眼睛顏色

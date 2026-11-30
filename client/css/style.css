@@ -201,8 +201,10 @@ body {
 .color-hexrow { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 #colorNow { width: 22px; height: 22px; border: 1px solid var(--gold-dim); }
 #colorHex { flex: 1; background: rgba(0,0,0,.3); color: var(--text); border: 1px solid var(--gold-dim); padding: 2px 6px; font: 12px monospace; }
-#colorPresets { display: flex; flex-wrap: wrap; gap: 3px; max-height: 64px; overflow: auto; }
-#colorPresets .opt { width: 16px; height: 16px; margin: 0; }
+#colorTabs { display: flex; gap: 6px; margin-bottom: 6px; }
+#colorTabs.hidden { display: none; }
+#colorTabs .ff-btn { flex: 1; }
+#colorTabs .ff-btn.active { outline: 1px solid var(--gold); }
 #colorBox .ff-panel-foot { display: flex; gap: 6px; justify-content: flex-end; }
 
 /* ---------- 裝飾面板：擺設／地板分頁 ---------- */

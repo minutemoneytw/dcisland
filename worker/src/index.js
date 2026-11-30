@@ -382,6 +382,10 @@ function sanitizeState(s, prev) {
       topC: hexOr(look.topC),
       botC: hexOr(look.botC),
       shoeC: hexOr(look.shoeC),
+      hatC2: hexOr(look.hatC2),           // 第二個換色色碼（雙換色，2026-11-30；null＝原色；舊客戶端沒帶就是 null）
+      topC2: hexOr(look.topC2),
+      botC2: hexOr(look.botC2),
+      shoeC2: hexOr(look.shoeC2),
       wlook: idOr(look.wlook, null),      // 武器外觀 id（同類型才會畫，由客戶端判斷）
       hairC: hexOr(look.hairC),           // 調色盤自訂的髮色（null＝用選的那一色）
       eyeC: hexOr(look.eyeC),             // 調色盤自訂的眼睛顏色

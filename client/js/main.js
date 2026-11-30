@@ -2964,15 +2964,64 @@ function cellBottomRow(img, sx, sy, w, h) {
 const ownRaceOf = id => { const rs = S.avatar?.races, r = (id && rs?.find(r => r.id === id)) || rs?.[0]; return r?.own ? r : null; };   // 舊種族（human／elf／cat／lalafell／giant／chibi）已刪除：找不到的 id 一律當第一個種族（人類）
 const CHIBI_ORDER = ['hairbk', 'body', 'bottom', 'shoes', 'top', 'hairbg', 'face', 'hair', 'hat'];
 // 新風格的換色：own.dye＝[{slot, layers, colors}]（slot 對應 look 的 hair／top／bottom／shoe／hat 的色碼；colors 第一個是主色，其餘依明暗比例跟著變，見 dyeSheet）
-const CHIBI_DYE_FIELD = { hair: 'hairC', top: 'topC', bottom: 'botC', shoe: 'shoeC', hat: 'hatC', eye: 'eyeC' };   // eye＝眼睛顏色（外貌頁的眼睛換色鈕，存在 S.me.eyeC）
+const CHIBI_DYE_FIELD = { hair: 'hairC', top: 'topC', bottom: 'botC', shoe: 'shoeC', hat: 'hatC', eye: 'eyeC', top2: 'topC2', bottom2: 'botC2', shoe2: 'shoeC2', hat2: 'hatC2' };   // top2…＝雙換色的第二個顏色（2026-11-30，見 accentDye）   // eye＝眼睛顏色（外貌頁的眼睛換色鈕，存在 S.me.eyeC）
 // 款式：own.styles.hair／top＝[{id, name, sheets:{圖層: 檔名}}]（第一個是預設，sheets 空＝用基本圖層）；look.hair／look.top 是款式 id 才算，否則用預設
 const chibiStyleOf = (own, kind, id) => (own.styles?.[kind] || []).find(x => x.id === id) || own.styles?.[kind]?.[0] || null;
+// 雙換色的第二塊（2026-11-30，使用者要求「一件衣服挑兩個顏色」）：avatar.json 該件有寫 dye2 就用它；沒寫就從這件的圖層自動挑——
+// 掃整張圖，去掉主色（dye）、輪廓（亮度 < 45）、膚色（身體層出現過的顏色），剩下最多像素的那個顏色＝第二色的主色，色相／飽和度相近的顏色（同一組配色的明暗）一起換；
+// 總像素不到 ACCENT_MIN 就當作這件沒有第二塊（回 null，換色窗只有一個顏色）。結果依 (種族, 款式) 快取；各玩家的客戶端用同一張圖算，結果一致
+const ACCENT_MIN = 40, ACCENT_CACHE = new Map(), SKIN_SETS = new Map();
+const packRGB = (r, g, b) => (r << 16) | (g << 8) | b;
+const rgbHex = k => '#' + [(k >> 16) & 255, (k >> 8) & 255, k & 255].map(v => v.toString(16).padStart(2, '0')).join('');
+function sheetColors(img) {   // 整張圖的不透明顏色 → 像素數
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const p = g.getImageData(0, 0, c.width, c.height).data, cnt = new Map();
+  for (let i = 0; i < p.length; i += 4) if (p[i + 3] >= 16) { const k = packRGB(p[i], p[i + 1], p[i + 2]); cnt.set(k, (cnt.get(k) || 0) + 1); }
+  return cnt;
+}
+function accentDye(race, slot, st, layer, primary) {
+  const key = race.id + '|' + st.id;
+  if (ACCENT_CACHE.has(key)) return ACCENT_CACHE.get(key);
+  const item = lookItem(slot === 'shoe' ? S.avatar.shoes : slot === 'hat' ? S.avatar.hats : slot === 'top' ? S.avatar.tops : S.avatar.bottoms, st.id);
+  if (Array.isArray(item?.dye2)) { ACCENT_CACHE.set(key, item.dye2); return item.dye2; }   // 手調的第二色：直接用
+  const img = S.charImgs[st.sheets?.[layer]]; if (!img) return null;   // 圖還沒載入：這次不快取
+  let skin = SKIN_SETS.get(race.id);
+  if (!skin) { const b = S.charImgs[race.own.sheets.body]; if (!b) return null; skin = new Set(sheetColors(b).keys()); SKIN_SETS.set(race.id, skin); }
+  const prim = new Set((primary || []).map(h => { const [r, g, b] = hexRGB(h); return packRGB(r, g, b); }));
+  const cand = [...sheetColors(img)].filter(([k]) => !prim.has(k) && !skin.has(k) && lum([k >> 16, (k >> 8) & 255, k & 255]) >= 45);
+  let res = null;
+  const main = cand.filter(([k]) => lum([k >> 16, (k >> 8) & 255, k & 255]) <= 235).sort((a, b) => b[1] - a[1])[0];
+  if (main) {
+    const m = hex2hsv(rgbHex(main[0]));
+    const grp = cand.filter(([k]) => {
+      const c = hex2hsv(rgbHex(k)), dh = Math.min(Math.abs(c.h - m.h), 360 - Math.abs(c.h - m.h));
+      return m.s < .15 ? c.s < .2 : (c.s >= .1 && dh <= 30 && Math.abs(c.s - m.s) <= .3);   // 同一組配色（色相相近、飽和度差不多）的明暗
+    }).sort((a, b) => b[1] - a[1]);
+    if (grp.reduce((n, [, v]) => n + v, 0) >= ACCENT_MIN) res = [main[0], ...grp.map(([k]) => k).filter(k => k !== main[0])].map(rgbHex);
+  }
+  ACCENT_CACHE.set(key, res);
+  return res;
+}
+// 換色窗／造型面板問：這件衣服（item＝shownItem 的結果）有沒有第二個可換的顏色（有就回該組顏色，第一個是主色）
+function dye2List(slot, item) {
+  const own = ownRaceOf(S.me.race); if (!own || !item || LOOK_COLOR[slot]) return null;
+  const st = own.own.styles?.[slot]?.find(x => x.id === item.id), r = own.own.dye?.find(x => x.slot === slot && x.style === item.id);
+  return st && r?.layers?.length ? accentDye(own, slot, st, r.layers[0], r.colors) : null;
+}
 function chibiSprite(race, look, fi, sleep) {   // sleep：睡姿用——body 換成 bodyz（閉眼的頭）、不畫 face（睡在床上時用，見 drawSleeper）
   const fs = chibiStyleOf(race.own, 'face', look?.face), hs = chibiStyleOf(race.own, 'hair', look?.hair), ts = chibiStyleOf(race.own, 'top', look?.top),
         bs = chibiStyleOf(race.own, 'bottom', look?.bottom), ss = chibiStyleOf(race.own, 'shoe', look?.shoe),
         hts = race.own.styles?.hat?.find(x => x.id === look?.hat) || null;   // 帽子款式：只有套裝附的帽子（沒找到＝沒戴帽子；不像髮型／服裝會退回第一個）   // 服裝款式：上衣／褲子／鞋子各一個（look.top／bottom／shoe 是外觀 id，款式 id 跟外觀 id 一樣）
   const skinHex = S.avatar.skins?.find(s2 => s2.id === look?.skin)?.base || null;   // 膚色：look.skin 是 avatar.json skins 的 id，換成它的 base 色碼
   const rules = (race.own.dye || []).filter(r => !r.style || r.style === ts?.id || r.style === bs?.id || r.style === ss?.id || r.style === hts?.id).map(r => ({ ...r, hex: (r.slot === 'skin' ? (skinHex && skinHex.toLowerCase() !== r.colors[0].toLowerCase() ? skinHex : null) : look?.[CHIBI_DYE_FIELD[r.slot]]) || null }));   // 膚色跟原色一樣（預設的「自然」）就不換
+  const sty = { top: ts, bottom: bs, shoe: ss, hat: hts };
+  for (const r of [...rules]) {   // 雙換色：第二個顏色換「主色以外最大塊的配色」（accentDye）；沒選第二色或這件沒有第二塊就不加
+    const hex2 = look?.[CHIBI_DYE_FIELD[r.slot + '2']], st = sty[r.slot];
+    if (!hex2 || !st || !r.layers?.length) continue;
+    const d2 = accentDye(race, r.slot, st, r.layers[0], r.colors);
+    if (d2) rules.push({ ...r, colors: d2, hex: hex2 });
+  }
   sleep = !!(sleep && race.own.sheets.bodyz);
   const k = (sleep ? 'chibiz:' : 'chibi:') + race.id + ':' + fi + '|' + (hs?.id || '') + '|' + (ts?.id || '') + '|' + (bs?.id || '') + '|' + (ss?.id || '') + '|' + (fs?.id || '') + '|' + (hts?.id || '') + '|' + rules.map(r => r.hex || '').join(',');
   let cv = S.charCache.get(k);
@@ -14266,6 +14315,7 @@ function myLook() {
            shoe: shownItem('shoe')?.id || null,
            hairC: S.me.hairC || null, eyeC: S.me.eyeC || null,   // 調色盤自訂的髮色／眼睛顏色（null＝用選的那一色）
            hatC: c.hat || null, topC: c.top || null, botC: c.bottom || null, shoeC: c.shoe || null,
+           hatC2: c.hat2 || null, topC2: c.top2 || null, botC2: c.bottom2 || null, shoeC2: c.shoe2 || null,   // 第二個換色（雙換色）
            wlook: w && w.id !== (held ? 'rod' : JOBS[S.me.job]?.weapon) ? w.id : null,
            shirt: 0, pants: 0 };   // shirt／pants：給舊客戶端的顏色編號（舊版只認這兩個）
 }
@@ -14371,7 +14421,10 @@ function buildAvatarPanel() {
       b.title = dye ? '換色' : '這件不能換色';
       const sw = document.createElement('span'); sw.className = 'dye-sw';
       sw.style.background = wr.color[slot] || dye?.[0] || 'transparent';
-      b.append(sw, document.createTextNode('換色'));
+      const d2 = dye ? dye2List(slot, cur) : null;   // 雙換色：這件有第二塊配色就多一個小色塊
+      b.append(sw);
+      if (d2) { const sw2 = document.createElement('span'); sw2.className = 'dye-sw'; sw2.style.background = wr.color[slot + '2'] || d2[0]; b.append(sw2); }
+      b.append(document.createTextNode('換色'));
       b.onclick = () => toggleColor(slot, cur);
       row.appendChild(b);
     }
@@ -14409,7 +14462,7 @@ function buildGlams() {
 $('glamClose').onclick = closeGlams;
 
 // ---------------- 選色視窗（換色）：色相條＋飽和度／明度方塊＋色碼輸入＋常用色；拖曳時即時預覽，取消就還原 ----------------
-const colorUI = { slot: null, before: null, h: 0, s: 1, v: 1 };
+const colorUI = { slot: null, base: null, dye: null, d2: null, before: null, before2: null, h: 0, s: 1, v: 1 };
 function hsv2hex(h, s, v) {
   const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
   return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
@@ -14428,22 +14481,35 @@ function colorSet(slot, hex) {
   if (hex) o[slot] = hex; else delete o[slot];
 }
 // 換色鈕：同一個再點一次＝關閉（保留目前選的顏色，跟按「確定」一樣；選色是即時套用的）；點別的換色鈕＝切過去
-function toggleColor(slot, item) { if (S.colorOpen && colorUI.slot === slot) closeColor(true); else openColor(slot, item); }
+// 雙換色（2026-11-30）：這件有第二塊配色（dye2List）時，窗裡上面多「主色／副色」兩個分頁，各自一個顏色（存在 wardrobe().color 的 slot 與 slot+'2'）；取消會兩個一起還原
+function toggleColor(slot, item) { if (S.colorOpen && colorUI.base === slot) closeColor(true); else openColor(slot, item); }
+function colorTabsDraw() {
+  const box = $('colorTabs'); box.innerHTML = '';
+  box.classList.toggle('hidden', !colorUI.d2);
+  if (!colorUI.d2) return;
+  for (const [sl, nm, orig] of [[colorUI.base, '主色', colorUI.dye[0]], [colorUI.base + '2', '副色', colorUI.d2[0]]]) {
+    const b = document.createElement('button'); b.className = 'ff-btn small dye-btn' + (colorUI.slot === sl ? ' active' : '');
+    const sw = document.createElement('span'); sw.className = 'dye-sw'; sw.style.background = colorGet(sl) || orig;
+    b.append(sw, document.createTextNode(nm));
+    b.onclick = () => colorPick(sl);
+    box.appendChild(b);
+  }
+}
+function colorPick(slot) {   // 換成編輯主色／副色（slot 或 slot+'2'）
+  colorUI.slot = slot;
+  colorUI.orig = slot === colorUI.base ? colorUI.dye[0] : colorUI.d2[0];
+  Object.assign(colorUI, hex2hsv(colorGet(slot) || colorUI.orig));
+  colorApply();
+}
 function openColor(slot, item) {
   const dye = dyeList(item); if (!dye) return;
   const look = !!LOOK_COLOR[slot];
   const orig = look ? (item.hex || dye[0]) : dye[0];   // 外貌：「原色」＝目前選的那一色
-  colorUI.slot = slot; colorUI.before = colorGet(slot); colorUI.orig = orig;
+  colorUI.base = slot; colorUI.dye = dye; colorUI.d2 = look ? null : dye2List(slot, item);
+  colorUI.slot = slot; colorUI.before = colorGet(slot); colorUI.before2 = colorUI.d2 ? colorGet(slot + '2') : null; colorUI.orig = orig;
   colorUI.beforeItem = look ? S.me[LOOK_FIELD[slot]] : null;
   Object.assign(colorUI, hex2hsv(colorGet(slot) || orig));
   $('colorTitle').textContent = look ? LOOK_COLOR[slot] : `${SLOTS.find(x => x[0] === slot)[1]}換色：${item.name}`;
-  const ps = $('colorPresets'); ps.innerHTML = '';
-  if (look) {   // 外貌（髮色、眼睛顏色）：沒有預設色，只有原色（目前選的那一色）與下面的調色盤
-  } else for (const hex of [dye[0], ...new Set([...S.avatar.shirtColors, ...S.avatar.pantsColors])]) {
-    const o = document.createElement('div'); o.className = 'opt'; o.style.background = hex; o.title = hex === dye[0] ? '原色' : hex;
-    o.onclick = () => { Object.assign(colorUI, hex2hsv(hex)); colorApply(); };
-    ps.appendChild(o);
-  }
   $('colorBox').classList.remove('hidden'); S.colorOpen = true;
   colorApply();
 }
@@ -14464,11 +14530,13 @@ function colorApply(fromHex) {   // 依 colorUI 的 hsv 重畫方塊與色相條
   if (document.activeElement !== $('colorHex')) $('colorHex').value = hex;
   $('colorNow').style.background = hex;
   colorSet(colorUI.slot, hex.toLowerCase() === colorUI.orig.toLowerCase() ? null : hex);   // 選回原色＝不換色
+  colorTabsDraw();
 }
 function closeColor(ok) {
   if (!S.colorOpen) return;
   if (!ok) {
-    colorSet(colorUI.slot, colorUI.before);
+    colorSet(colorUI.base, colorUI.before);
+    if (colorUI.d2) colorSet(colorUI.base + '2', colorUI.before2);
     if (LOOK_COLOR[colorUI.slot]) { S.me[LOOK_FIELD[colorUI.slot]] = colorUI.beforeItem; S.charCache.clear(); }   // 外貌：預設色換過的那一項也還原
   }
   $('colorBox').classList.add('hidden'); S.colorOpen = false;
