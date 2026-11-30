@@ -98,55 +98,51 @@ def _split(sil_front, sil_bg):
 
 # 正面前髮（hair 層）與側面整個頭髮（hair 層，含蝴蝶結）：使用者手畫的圖（2026-11-29）
 FRONT_HAIR = [
-    "..........AAAAAAAAAA..........",
-    ".......AAACDBBBCBBDCAAA.......",
-    ".....AABDBDCDBDCBBBBCCCAA.....",
-    "....ADBDBDCDBDBCCBBDBBCCCA....",
-    "...ADBDBDCDBDBBCCBBBBDBCCCA...",
-    "..ADBDBDDDCDBBDCCCBBDBBDCCCA..",
-    ".ACBBBBDBCCBBDBBCCBBBBDBBDCCA.",
-    "ACCBBBDBBCCBBBBDCCCBBBBBDBBCCA",
-    "ACCBBBDBCCDBBBDBBBCCBBDBBBDBBA",
-    "ACCBBBCCCDBBBDBBBDBCCCBBBDBBDA",
-    "AABBCCBBDBBBDBBBDBBBDCCCBBBDBA",
-    "......BDBBB.BBBDBB.DBBBD......",
-    "......DBBB..BBDBBB..BBDB......",
-    "......BBBD..BDBBBD..BDBB......",
-    "......BB....DBBBDB....BB......",
-    "......BD......BD......BD......",
-    "..............DB..............",
+    "........nnnnnnnnnn........",
+    ".....nnndlmmmdmmldnnn.....",
+    "...nnmlmldlmldmmmmdddnn...",
+    "..nlmlmldlmlmddmmlmmdddn..",
+    ".nlmlmldlmlmmddmmmmlmdddn.",
+    "nlmlmllldlmmldddmmlmmldddn",
+    "nmmmmlmddmmlmmddmmmmlmmldn",
+    "nmmmmmmmmmmmmmmmmmmmmmmmmn",
+    "nmmmhhmmmmmmmmmmmmmmhhmmmn",
+    "nmmmhhmhhmmhhhhmmhhmhhmmmn",
+    "nmmmdmmhhmmhhhhmmhhmmdmmmn",
+    "....mmmmm.mmmmmm.mmmmm....",
+    "....dmmm..mmlmmm..mmld....",
+    "....dmml..mlmmml..mlmd....",
+    "....dm....lmmmlm....md....",
+    "....dl......ml......md....",
+    "............lm............",
 ]
-FRONT_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l'}
+FRONT_KEY = {c: c for c in 'nmdlh'}   # 使用者手畫的圖（2026-11-30）已經是字母地圖（n 外框、d 深、m 基本、l 淺、h 高光）
 FRONT_SIDE = [
-    "....ACCD..................CCCC....",
-    "....ACCB..................BBCC....",
-    "....ABBB..................BBBB....",
-    "....ABBCB...............BBCBBA....",
-    "....ABBCB...............BBCBBA....",
-    "...ABBCB..................BCBBA...",
-    "...ABBCB..................BCBBA...",
-    "...ABBCB..................BCBBA...",
-    "...ABBCB..................BCBBA...",
-    "....ABBC..................CBBA....",
-    "....ABBC..................CBBA....",
-    "....ABBB..................BBBA....",
-    "....ABBC..................CBBA....",
-    "....ABBC..................CBBA....",
-    "...ABBCB..................BCBBA...",
-    "...ABBCB..................BCBBA...",
-    "...ABBCB..................BCBBA...",
-    "..ABBCBB..................BBCBBA..",
-    "..ABBCBB..................BBCBBA..",
-    ".ABBCBBB..................BBBCBBA.",
-    ".ABBCBBB..................BBBCBBA.",
-    "ADBBCBDBB................BBDBCBBDA",
-    "ABBBCBBBB................BBBBCBBBA",
-    "AABBCABBB................BBBACBBAA",
-    "A.ACA.ABA................ABA.ACA.A",
-    "..AA..AA..................AA..AA..",
-    "..A...A....................A...A..",
+    "....nddd..................dddn....",
+    ".....nmmmmmmmmmmmmmmmmmmmmmmn.....",
+    ".....nmmmmmmmmmmmmmmmmmmmmmmn.....",
+    ".....nmmmmmmmmmmmmmmmmmmmmmmn.....",
+    ".....nmmmmmmmmmmmmmmmmmmmmmmn.....",
+    "....nmmdmmmmmmmmmmmmmmmmmmdmmn....",
+    "....nmmdmmmmmmmmmmmmmmmmmmdmmn....",
+    "....nmmmmmmmmmmmmmmmmmmmmmmmmn....",
+    "....nmmdmmmmmmmmmmmmmmmmmmdmmn....",
+    "....nmmdmmmmmmmmmmmmmmmmmmdmmn....",
+    "...nmmdmmmmmmmmmmmmmmmmmmmmdmmn...",
+    "...nmmdmmmmmmmmmmmmmmmmmmmmdmmn...",
+    "...nmmdmmmmmmmmmmmmmmmmmmmmdmmn...",
+    "..nmmdmmmmmmmmmmmmmmmmmmmmmmdmmn..",
+    "..nmmdmmmmmmmmmmmmmmmmmmmmmmdmmn..",
+    ".nmmdmmmmmmmmmmmmmmmmmmmmmmmmdmmn.",
+    ".nmmdmmmmmmmmmmmmmmmmmmmmmmmmdmmn.",
+    "nlmmdmlmmmmmmmmmmmmmmmmmmmmlmdmmln",
+    "nmmmdmmmmmmmmmmmmmmmmmmmmmmmmdmmmn",
+    "nnmmdnmmmmmmmmmmmmmmmmmmmmmmndmmnn",
+    "n.ndn.nmn................nmn.ndn.n",
+    "..nn..nn..................nn..nn..",
+    "..n...n....................n...n..",
 ]
-FRONT_SIDE_OY = 7                                                 # 正面兩側垂下的長髮（hairbg 層，使用者手畫）：頂端藏在頭頂圓頂下面
+FRONT_SIDE_OY = 11                                                # 正面兩側垂下的長髮（hairbg 層，使用者手畫）：使用者的合成圖是第 11 排起接在前髮下面
 SIDE_HAIR = [
     "...........AAAAAA..............",
     "........AAABBCCBBAAA...........",
@@ -182,6 +178,74 @@ SIDE_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l', 'E': 'q', 'F': 'R', 'G': 'r'
 
 def _img_cells(lines, key, ox=0, oy=0):
     return {(x + ox, y + oy): key[ch] for y, line in enumerate(lines) for x, ch in enumerate(line) if ch != '.'}
+
+
+def _gloss(grid, rects, flat):
+    """頭頂的反光（2026-11-30，使用者定：跟其他髮型一樣是「五個方塊排成有弧度的一排」，位置與大小照中長髮量的）。
+    flat＝(y0, y1, x0, x1)：先把這個範圍內的 d／l 髮絲清成 m（光塊周圍要乾淨才跳得出來）；rects＝[(x, y, w, h)]：只蓋在 m／l／d 上（不蓋外框、蝴蝶結），畫成 h（髮色表的高光色，換髮色會跟著變）。"""
+    g = [list(r) for r in grid]
+    y0, y1, x0, x1 = flat
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if g[y][x] in 'ld':
+                g[y][x] = 'm'
+    for (x, y, w, h) in rects:
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                if g[yy][xx] in 'mld':
+                    g[yy][xx] = 'h'
+    return [''.join(r) for r in g]
+
+
+GLOSS_SIDE = [(5, 8, 2, 2), (9, 9, 2, 2), (13, 9, 2, 2), (17, 9, 2, 2), (21, 8, 2, 2)]
+
+
+def _dome_like_back(cf, W=34):
+    """正面的頭頂（第 0～10 排）輪廓改成跟背面一樣的曲線（2026-11-30 使用者說正面上方特別扁：原圖第 1 排起就比背面寬、第 5 排起 26 格直直往下，像方盒；背面是一路加寬到第 9 排的 30 格）。
+    內部紋路沿用原本的（多出來的格子用同排最近的非外框格補），外框重畫在新輪廓的上、左、右緣；第 11 排起（瀏海、髮絲）不動。"""
+    off = (W - len(BACK_TOP[0])) // 2
+    new = {k: v for k, v in cf.items() if k[1] >= 11}
+    for y in range(11):
+        xs = [x + off for x, ch in enumerate(BACK_TOP[y]) if ch != '.']
+        old = {x: c for (x, yy), c in cf.items() if yy == y and c != 'n'}
+        for x in range(min(xs), max(xs) + 1):
+            if x in old:
+                new[(x, y)] = old[x]
+            else:
+                near = min(old, key=lambda k: abs(k - x)) if old else None
+                new[(x, y)] = old[near] if near is not None else 'm'
+    for (x, y) in list(new):
+        if y < 11 and any((x + dx, y + dy) not in new for dx, dy in ((-1, 0), (1, 0), (0, -1))):
+            new[(x, y)] = 'n'
+    return new
+
+
+FRONT_EDGE = [   # 正面頭頂兩側往下延伸、跟兩側長髮接成一條連續的外緣（使用者在預覽圖上手改，2026-11-30）：第 7～15 排、x＝0～9 的左半邊（'.'＝不動），右半邊左右鏡射；畫在前髮層
+    "...nmmmmmm",   # 7
+    "...nmmmmhh",   # 8
+    "..nmdmmmhh",   # 9
+    "..nmmddmmm",   # 10
+    "..nmmmddmm",   # 11
+    "..nmmmmmmm",   # 12
+    "..nmmmmmdd",   # 13
+    "...ndddmdm",   # 14
+    "...nmmmmdl",   # 15
+]
+FRONT_EDGE_Y0 = 7
+FRONT_EDGE_FIX = {(30, 9): 'd', (27, 10): 'm', (29, 10): 'd', (27, 14): 'm', (28, 14): 'm', (29, 14): 'm', (24, 15): 'm'}   # 右半邊跟左半邊鏡射不一樣的格子（使用者手畫的，不完全對稱）
+
+
+def _edge(hair, W=34):
+    g = [list(r) for r in hair]
+    for i, line in enumerate(FRONT_EDGE):
+        y = FRONT_EDGE_Y0 + i
+        for x, ch in enumerate(line):
+            if ch != '.':
+                g[y][x] = ch
+                g[y][W - 1 - x] = ch
+    for (x, y), ch in FRONT_EDGE_FIX.items():
+        g[y][x] = ch
+    return [''.join(r) for r in g]
 
 
 def front_maps():
@@ -229,7 +293,8 @@ def front_maps():
         for x in range(hi_in + 1, hi + 1):
             if y <= end - ((x * 7) % 3):
                 bg.add((x, y))
-    cf = _img_cells(FRONT_HAIR, FRONT_KEY, 2, 0)
+    cf = _img_cells(FRONT_HAIR, FRONT_KEY, (W - len(FRONT_HAIR[0])) // 2, 0)
+    cf = _dome_like_back(cf, W)
     fr = set(cf)
     face = set((x, y) for y in range(8, 24) for x in range(8, 26) if (x, y) not in fr)
     side_cells = _img_cells(FRONT_SIDE, FRONT_KEY, 0, FRONT_SIDE_OY)
@@ -243,7 +308,7 @@ def front_maps():
                 bk.add((x, y))
     cb = {c: side_cells[c] for c in bg}
     ck = _shade(bk, face, lambda x, y: False, fr | bg, origin=(16.5, -4))
-    return _grid(cf, W, H), _grid(cb, W, H), _grid(ck, W, H)                 # 正面看不到蝴蝶結（綁在後腦）
+    return _edge(_grid(cf, W, H), W), _grid({}, W, H), _grid(cb, W, H)                 # 正面看不到蝴蝶結（綁在後腦）；正面只有兩層（2026-11-30 使用者定）：hair＝頭前、hairbk＝頭後（身體後面的整片後髮，使用者手畫），hairbg 不用
 
 
 def side_maps():
@@ -301,57 +366,57 @@ def side_maps():
     fr = set(cf)
     fr, bg = _split(fr, bg)
     ck = _shade(bg, face, lambda x, y: False, fr, origin=(3, -8))     # 側面：後面的長髮整片在身體後面（hairbk）
-    return _grid(cf, W, H), _grid({}, W, H), _grid(ck, W, H)
+    return _gloss(_grid(cf, W, H), GLOSS_SIDE, (7, 11, 3, 25)), _grid({}, W, H), _grid(ck, W, H)
 
 
 # 背面：使用者手畫的兩張圖（2026-11-28）——BACK_TOP＝頭頂圓頂＋蝴蝶結（hair 層）、BACK_LONG＝後面的長髮（hairbg 層）
 BACK_TOP = [
-    "..........AAAAAAAAAA..........",
-    "........AACCDBBBCCDBAA........",
-    "......AABBCCBBBCCCBBBBAA......",
-    ".....ABDBBCCBDBCCBBBBBCCA.....",
-    "...AACDBBBCCDBBCCBBBBCCCCAA...",
-    "...ACCBBDBBCBBBCBDBBCCCDBBA...",
-    "..ABCCCDBBBCCDBCDBBCCBDBBDBA..",
-    ".ABBBCCCEEEECBBCBBEEEEBBBBBBA.",
-    ".ADBBBCEEFFGEEBCEEGFFEEBBBBBA.",
-    "ACCCBBEFFFFGGEEEEGGFFFFECCCCCA",
-    "ACCCCCEGGGGGGEGFEGGGGGGECCCCCA",
-    "ACCCCCEGGGGGGEEEEGGGGGGECCCCCA",
-    "ABBBDBBEEGGGEEGGEEGGGEEBBDBBDA",
-    "ABBDBBBBEEEEEGBCGEEEEEBBDBBDBA",
-    "............EG..GE............",
-    "...........EG....GE...........",
-    "...........EG....GE...........",
+    "..........nnnnnnnnnn..........",
+    "........nnddlmmmddlmnn........",
+    "......nnmmdmmmmmdmmmmmnn......",
+    ".....nmmmmmdmmmmdmmmmmmmn.....",
+    "...nnmmmmmmmmmmmmmmmmmmmmnn...",
+    "...nmmhhmmmmmmmmmmmmmmhhmmn...",
+    "..nmmmhhmhhmmmmmmmmhhmhhmmmn..",
+    ".nmmmdddqqqqdmhdmmqqqqmmmmmmn.",
+    ".nlmmmdqqRRrqqmdqqrRRqqmmmmmn.",
+    "ndddmmqRRRRrrqqqqrrRRRRqddmmdn",
+    "nmmdddqrrrrrrqrRqrrrrrrqddddmn",
+    "nmmmddqrrrrrrqqqqrrrrrrqdmmmmn",
+    "nmmmlmmqqrrrqqrrqqrrrqqmmlmmln",
+    "nmmlmmmmqqqqqrmdrqqqqqmmlmmlmn",
+    "............qr..rq............",
+    "...........qr....rq...........",
+    "...........qr....rq...........",
 ]
-BACK_TOP_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l', 'E': 'q', 'F': 'R', 'G': 'r'}
+BACK_TOP_KEY = {c: c for c in 'nmdlhqRr'}
 BACK_LONG = [
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "...ABBCBDBBCBDBBBBBBDBCBBDBCBBA...",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "....ABBBCBBBBCBBBBBBCBBBBCBBBA....",
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "....ABBCBBBBCBBBBBBBBCBBBBCBBA....",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "...ABBCBBBBCBBBBBBBBBBCBBBBCBBA...",
-    "..ABBCBBBBCBBBCBBBBCBBBCBBBBCBBA..",
-    "..ABBCBBBBCBBBCBBBBCBBBCBBBBCBBA..",
-    ".ABBCBBBBCBBBCBBBBBBCBBBCBBBBCBBA.",
-    ".ABBCBBBBCBBBCBBBBBBCBBBCBBBBCBBA.",
-    "ADBBCBDBBCBDBBBBBBBBBBDBCBBDBCBBDA",
-    "ABBBCBBBBCBBBBBBBBBBBBBBCBBBBCBBBA",
-    "AABBCABBBABBBABBBBBBABBBABBBACBBAA",
-    "A.ACA.ABA.ABA.ABBBBA.ABA.ABA.ACA.A",
-    "..AA..AA..AA..AB..BA..AA..AA..AA..",
-    "..A...A...A...A....A...A...A...A..",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "...nmmdmlmmdmlmmmmmmlmdmmlmdmmn...",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "....nmmdmmmmdmmmmmmmmdmmmmdmmn....",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "...nmmdmmmmdmmmmmmmmmmdmmmmdmmn...",
+    "..nmmdmmmmdmmmdmmmmdmmmdmmmmdmmn..",
+    "..nmmdmmmmdmmmdmmmmdmmmdmmmmdmmn..",
+    ".nmmdmmmmdmmmdmmmmmmdmmmdmmmmdmmn.",
+    ".nmmdmmmmdmmmdmmmmmmdmmmdmmmmdmmn.",
+    "nlmmdmlmmdmlmmmmmmmmmmlmdmmlmdmmln",
+    "nmmmdmmmmdmmmmmmmmmmmmmmdmmmmdmmmn",
+    "nnmmdnmmmnmmmnmmmmmmnmmmnmmmndmmnn",
+    "n.ndn.nmn.nmn.nmmmmn.nmn.nmn.ndn.n",
+    "..nn..nn..nn..nm..mn..nn..nn..nn..",
+    "..n...n...n...n....n...n...n...n..",
 ]
-BACK_LONG_KEY = {'A': 'n', 'B': 'm', 'C': 'd', 'D': 'l'}
+BACK_LONG_KEY = {c: c for c in 'nmdlh'}
 
 
 def back_maps():
@@ -360,7 +425,7 @@ def back_maps():
     for y, line in enumerate(BACK_TOP):
         for x, ch in enumerate(line):
             if ch != '.':
-                top[(x + 2, y)] = BACK_TOP_KEY[ch]
+                top[(x + (34 - len(BACK_TOP[0])) // 2, y)] = BACK_TOP_KEY[ch]
     for y, line in enumerate(BACK_LONG):
         for x, ch in enumerate(line):
             if ch != '.':
@@ -387,7 +452,7 @@ def wavy_hair_sheets(sheets):
                 if hm is None:
                     continue
                 htop, hcx, hfront, hback = hm
-                top = htop - gs.HAIR_ABOVE - 1
+                top = htop - gs.HAIR_ABOVE - 1 + (1 if d == 'down' else 0)   # 正面的前髮與後髮整體往下一格（使用者 2026-11-30 定：先往下兩格、後來又往上一格）
                 left = (hfront - 2) if src_d == 'left' else int(hcx - len(mp[0]) / 2 + .5)
                 for y, line in enumerate(mp):
                     for x, ch in enumerate(line):
