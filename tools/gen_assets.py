@@ -881,7 +881,8 @@ UK_DYE = dict(top=_hexes([gen_british.TWEED[i] for i in (3, 1, 2, 4, 5, 6, 0)]),
               hat=_hexes([gen_british.TWEED[i] for i in (3, 1, 2, 4, 5, 6, 0)]))
 UK_ITEMS = dict(
     hat=dict(id="uk_cap", name="英倫報童帽", sheet=None, glam=True, dye=UK_DYE["hat"]),
-    top=dict(id="uk_coat", name="英倫格紋披肩外套", glam=True, dye=UK_DYE["top"]),
+    top=dict(id="uk_coat", name="英倫格紋披肩外套", glam=True, dye=UK_DYE["top"],
+             dye2=_hexes([gen_british.CREAM[k] for k in ("m", "d", "l")])),   # 雙換色的第二色＝米色格線（手改過的外套有很多棕色，自動挑會把整件棕色格紋都當副色）
     bottom=dict(id="uk_trousers", name="英倫格紋長褲", glam=True, dye=UK_DYE["bottom"]))
 def school_uk_dye():
     return [dict(slot="top", style="uk_coat", layers=["top"], colors=UK_DYE["top"]),
