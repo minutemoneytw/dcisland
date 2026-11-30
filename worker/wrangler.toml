@@ -15,6 +15,11 @@ not_found_handling = "single-page-application"
 [vars]
 DISCORD_CLIENT_ID = "1566360574743416872"
 
+# Workers Logs：留存可搜尋的結構化 JSON 日誌（100% 取樣）
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 # 一座島＝一個 Durable Object 實例（鍵：guild:channel）
 [[durable_objects.bindings]]
 name = "ISLANDS"

@@ -17,12 +17,26 @@
 - **XP／等級（2026-11-07 第 2 步）**：登入者的 XP 記在全域 Registry（`xp:<uid>`），Island 只在「伺服器自己知道的事」上記帳（採集打壞、釣魚結果、`state.dead` 0→1 的倒地扣款），外加一條信任事件 `xpe {k:'mob'}`（非主動怪刻意不同步、驗證不到，夾頻 1 秒/連線；**2026-11-09 起可帶 `n`＝這次給的 XP（會反擊的野怪＝島主經驗 1/10，使用者同意延伸），伺服器夾 1～25（`XP_XPE_MAX`）照帶記；沒帶＝1**）。`xp {xp, d, k}` 只回本人不廣播；`me` 多帶 `uid`/`xpKnown`；state 多 `lvl`（登入者伺服器覆寫）。XP 上限 `XP_MAX`=200000、每級需求與 client 的 `xpNeed` 同公式（三邊一起改）。第 3 步（島主／魚人等級）的等級**不新增訊息**，經既有島主／魚人事件的 `lvl`/`max` 欄位帶出、`dead` 帶 `lvl`；擊倒島主／魚人的 XP 獎勵直接發給 30 秒內的參與者（`k`＝`owner`/`lurk`）。細節見「島主與戰鬥」與「腳色等級」。
 - Worker 的 `Island` 在連線關閉時只廣播 `leave`；進場計數 `seq` 每次連線都寫儲存，之後若量大要留意。
 - **2026-11-19～20 新增的訊息（兩份伺服器都有，改的時候一起改）**：`tbl` 的 `scr_vid`／`scr_close`／`scr_ctl`（大螢幕影片頻道、共用關閉與控制，細節在「和平島與遊戲桌」的「大螢幕播放影片與關閉按鈕」）；玩家狀態 `state.pets`（跟隨寵物 id 清單，最多 `PETS_MAX`＝5 個，伺服器只做白名單轉發，細節在「扭蛋機」段落最後）。
+- **全遊戲結構化開發者日誌與管理員查詢 API（2026-11-30，兩份伺服器同步實作）**：
+  - **Cloudflare Workers Logs**：`worker/wrangler.toml` 已啟用 `[observability]`（`enabled = true`、`head_sampling_rate = 1`），雲端會保留可搜尋的結構化歷史日誌；本機 `tools/dev_server.py` 輸出同格式單行 JSON 到 `stderr`。
+  - **統一格式**：`worker/src/index.js` 的 `gameLog(category, event, data, ring)` 與 `tools/dev_server.py` 的 `game_log(category, event, data, ring)`（別名 `gameLog`）輸出單行 JSON：`{ ts, cat, ev, room, uid, name, ...事件欄位 }`（`ts` 為 ISO-8601 UTC）。**刻意不記高頻移動／即時快照／tick 雜訊**，且絕不記錄任何密鑰或 token。
+  - **記錄分類（`cat`）與事件（`ev`）**：
+    - `conn`：`connect`、`full`、`hello`、`join`、`terrain`、`nick`、`disconnect`
+    - `econ`：`xp`、`chips`（皆含 `before`、`delta`、`after`、`reason`，涵蓋 XP 轉換、舊檔補發、拉霸、21 點、輪盤、小瑪莉下注／領獎／離座退注）
+    - `slots`：`spin`（含 `bet`/`win`/`lines`/`full`/`stops`/`mode` 與暗池 `poolBefore`/`poolAfter`/`releaseBefore`/`releaseAfter`/`nextTrigger`）、`pool_trigger`、`pool_end`（**暗池欄位僅寫入伺服器日誌與管理員查詢 API，絕不進 `slView`／`sl_view`**）
+    - `mary`：`spin`、`lights`（ONCE MORE 送燈）、`hero`（勇者打島主與拉霸結果）、`guess`（猜大小）、`collect`、`exchange`
+    - `game`：`join`（含 `rejoin`）、`start`、`settle`（含彈珠台、列島建國、21 點、輪盤與其餘桌遊）、`leave`（含斷線保留 `disconnect_hold` 與逾時 `hold_expire`）
+    - `island`：`furn`（放置／移除／清空／地板／拒絕）、`sign`、`deco_break`、`fish`、`owner_aggro`／`owner_dead`／`owner_spawn`／`owner_provoke`／`owner_debuff`／`owner_kill_player`、`lurker_spawn`／`lurker_dead`／`lurker_gone`／`lurker_kill_player`、`mob_kill`、`pet_kill`、`craft`、`outfit`（外觀／職業／武器／稱號／寵物有變更時才記 diff）
+    - `beacon`：`client`（前端 `/api/log` 錯誤信標）
+    - `err`：`ws_error`、`ws_message_error`、`alarm_error`、`storage_error`、`registry_error`、`asset_error`、`oauth_config_missing`、`oauth_error`、`http_error`
+    - `admin`：`query_logs`、`denied`（不寫入房間的 200 筆環形緩衝，避免查詢洗掉遊戲紀錄）
+  - **200 筆環形緩衝與管理員查詢 API**：每個 `Island` DO（與本機每個 `Room`）在記憶體保留最新 `LOG_RING_MAX = 200` 筆結構化事件，透過 `GET /api/admin/logs` 查詢（參數：`room` 預設 `local`、`category` 或 `cat` 選填過濾分類、`limit` 選填 1～200 預設 200）。驗證沿用 `SESSION_SECRET` 簽發的 `session` 憑證（Header 帶 `Authorization: Bearer <session>` 或 `X-Session: <session>`）並比對 `ADMIN_IDS`（本機可設 `dev_config.json` 的 `admin_ids` 或環境變數 `ADMIN_IDS`）；**非管理員／未登入／未設定管理員名單一律回 `403 {"error":"forbidden"}`**。成功回傳 `{ room, total, count, limit, category, slpool, logs }`，可同時檢視最新日誌與該房間吃角子老虎機暗池狀態（使用方式與範例見 `docs/cloudflare-deploy.md`）。
 
 ## 身分驗證與權限
 
 - **身分驗證**：`/api/token` 成功後簽發 12 小時的 HMAC 憑證（`session`，密鑰為 Worker secret `SESSION_SECRET`；本機為 `dev_config.json` 的 `session_secret`，沒填則每次啟動隨機）。客戶端連 `/ws` 後送 `hello` 出示；驗證成功的連線，`state` 裡的 `name`/`uid` 由伺服器覆寫，訪客的 `uid` 會被拿掉。伺服器回的 `me` 帶 `auth`（憑證驗證成功與否）；客戶端有憑證卻收到 `auth:false`（例如 12 小時過期後重連）時，`net.js` 會呼叫 `discord.js` 設的 `S.reauth()`，以 `prompt: 'none'` 無感重新授權拿新憑證再送 `hello`（同時只跑一次、失敗 60 秒內不重試，失敗會提示重開活動）。**沒設 `SESSION_SECRET` 時不簽發、全員視為訪客，行為與以前相同。** 房間鍵（guild:channel）仍來自 URL 參數，尚無法驗證。
 - **暱稱（2026-11-13，使用者要求；設定 → 暱稱設定）**：只改**顯示名稱**，身分仍是 uid（管理員、XP、圖鑑、排行榜去重都看 uid）。**做法（使用者定：做成對應表，不動驗證）**：登入者的 Discord 名稱照舊由伺服器取自憑證，暱稱另存在 Registry 的 `nick:<uid>`（dev_server 存記憶體 `NICKS`）；`hello` 驗證成功後伺服器讀回暱稱，之後 `state.name`＝`暱稱 || Discord 名稱`（`state` 處理與 `nick` 訊息兩處）——所以**所有用 `state.name` 的地方（名牌、玩家列表、島主仇恨提示、牌桌座位名）都自動顯示暱稱**，不用逐一替換。`state.uid` 不變。**協定**：（c→s）`nick {v}`（只有登入者；空字串＝恢復 Discord 名稱；清理 `nickClean`＝空白壓成一個、去控制字元、前後修剪、最多 `NICK_MAX`＝12 字；兩次最短間隔 `NICK_CD_MS`＝2 秒；訪客送了直接略過）；（s→c）`nick {nick}`（登入後與改完後各一次，空字串＝沒設）。**不擋撞名**（使用者同意：身分是 uid，撞名只是顯示上的混淆）。**訪客**：暱稱只存本機 `localStorage` 的 `dcisland.m0.nick`，改的是自己送出的 `state.name`（本來就由客戶端報）。有 Discord 身分但沒連線／沒登入成功時，面板只能看、不能存。**排行榜跟著換名**：牌桌座位與觀戰者多存 `uid`（`tblJoin` 的第 5 個參數；訪客是 null），三個遊戲的 `ranking` 與排行榜項目都帶 `uid`；`boardMerge`／`board_record` 去重改成「有 uid 用 uid、沒有才用名字」（同一個登入者改名後不會重複上榜）；`nick` 改完後 `boardRename`／`board_rename` 把榜上該 uid 的名字換成新的顯示名稱並通知正在看的人。**限制**：牌桌紀錄（log）是伺服器產生的字串，名字在產生當下就寫死，改名前的舊紀錄不會跟著換；改名前就已經在榜上、沒有 `uid` 的舊項目維持原名；已在桌邊坐著的人，座位名要重新入座才換。客戶端：`applyMyName`（自己的名字）、`openNick`／`saveNick`（面板）、`net.nick`／`onNick`。
-- **家具權限（已做）**：一般家具**開放所有人編輯**（使用者決定，因為只對小群體開放）；**「清空」只有管理員能做**（伺服器強制，客戶端按鈕也會擋）。管理員＝Worker 環境變數 `ADMIN_IDS`（逗號分隔的 Discord 使用者 ID）；沒設就沒有管理員、沒人能清空。本機 `dev_server.py` 讀 `dev_config.json` 的 `admin_ids`，**沒設時所有人（含訪客）都是管理員**，方便本機測試。伺服器在 `init`/`me` 訊息告知 `admin`；管理員需通過身分驗證（`hello` 憑證），所以正式環境要先設好 `SESSION_SECRET`。
+- **家具權限（已做）**：一般家具**開放所有人編輯**（使用者決定，因為只對小群體開放）；**「清空」只有管理員能做**（伺服器強制，客戶端按鈕也會擋）。管理員＝Worker 環境變數 `ADMIN_IDS`（逗號分隔的 Discord 使用者 ID）；沒設就沒有管理員、沒人能清空。本機 `dev_server.py` 讀 `dev_config.json` 的 `admin_ids`（亦支援環境變數 `ADMIN_IDS`），**家具清空在沒設時所有人（含訪客）都是管理員**以方便本機測試；但**管理員查詢日誌 API（`/api/admin/logs`）一律採嚴格驗證（fail-closed）**，即使本機也必須設好 `admin_ids`／`ADMIN_IDS` 並帶有效 `session` 憑證，否則回 403。伺服器在 `init`/`me` 訊息告知 `admin`；管理員需通過身分驗證（`hello` 憑證），所以正式環境要先設好 `SESSION_SECRET`。
 - **服裝/裝飾品權限（已定案，部分已做）**：
   - 絕大多數服裝免費；部分裝飾品需人工審核後配發。角色三層：一般成員／配發者／擁有者（擁有者先以 Worker 環境變數寫死 Discord ID）。
   - **配發者只能發「被指派給他的那幾件」受限裝飾品**（不是全部）；擁有者負責指派與撤銷。配發紀錄要留稽核（誰發給誰、哪一件、何時）。
