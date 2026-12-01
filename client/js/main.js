@@ -12752,8 +12752,9 @@ function cwMake(v) {
   cwLoad(B); return B;
 }
 function cwLoad(B) {   // 進入新的一關：第 2 關起先倒數 3 秒才開始跑（2026-11-30 使用者要求；第 1 關用伺服器的開局倒數）
+  if (B.lv > 1) B.n = Math.min(B.n, 8 + 6 * B.lv);   // 新的一關從新的起始人數開始：最多 8＋6×關卡（人數才不會滾雪球；2026-12-01 使用者要求改成下一關開始時才套用，不在結算時突然扣人）
   B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.bul = []; B.fire = 0; B.hp = {}; B.ens = []; B.sp = new Set(); B.brk = []; B.boss = null;
-  B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 };
+  B.note = { t: B.lv > 1 ? `第 ${B.lv} 關　起始 ${B.n} 人` : `第 ${B.lv} 關`, until: performance.now() + 2600 };
   if (B.lv > 1) { B.ph = 'count'; B.cdUntil = performance.now() + 3000; } else B.ph = 'run';
 }
 function cwStart(v) { cwStop(); S.cw = cwMake(v); S.cwRaf = requestAnimationFrame(cwFrame); }
@@ -12833,7 +12834,7 @@ function cwStep(B, dt) {
         B.hit.add(hit.key); B.brk.push({ x: hit.x, d: hit.z, kind: hit.kind, until: now + 450 });
         if (hit.kind === 'cage') { B.n += hit.row.add; B.fx.push({ x: B.x, y: CW_PY - 30, t: `隊友 ＋${hit.row.add}`, good: true, until: now + 1100 }); }
         else if (hit.kind === 'squad') { B.score += hit.ref.n0 * 20; B.fx.push({ x: hit.x, y: CW_PY - 60, t: `＋${hit.ref.n0 * 20}`, good: true, until: now + 900 }); }
-        else if (hit.kind === 'boss') { B.score += 150 * B.lv + B.n * 10; B.n = Math.min(B.n, 8 + 6 * (B.lv + 1)); B.ph = 'win'; B.winUntil = now + 1800; B.bul = []; return; }   // Boss 倒下：過關，剩下的人最多帶 8＋6×(下一關) 個進下一關（人數才不會滾雪球）
+        else if (hit.kind === 'boss') { B.score += 150 * B.lv + B.n * 10; B.ph = 'win'; B.winUntil = now + 1800; B.bul = []; return; }   // Boss 倒下：過關（人數不在這裡砍，2026-12-01 使用者要求；下一關開始時才從新的起始人數開始，見 cwLoad）
       }
     } else bl.z = z1;
   }
@@ -12970,6 +12971,7 @@ function cwDraw(B, cv, t) {
   let msg = null;
   if (t < 0) msg = String(Math.ceil(-t)); else if (B.ph === 'count') msg = String(Math.ceil((B.cdUntil - now) / 1000)); else if (B.over) msg = '遊戲結束'; else if (B.ph === 'win') msg = '過關！'; else if (B.note && B.note.until > now) msg = B.note.t;
   if (msg) { g.fillStyle = 'rgba(16,24,30,.55)'; g.fillRect(0, CW_H / 2 - 36, CW_W, 56); g.font = 'bold 28px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(msg, CW_W / 2, CW_H / 2 - 8); }
+  if (B.ph === 'count' && B.lv > 1) { g.font = 'bold 15px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = '#b8f0c0'; g.fillText(`第 ${B.lv} 關　起始 ${B.n} 人`, CW_W / 2, CW_H / 2 + 34); }   // 倒數時順便標出這一關的起始人數
   g.textBaseline = 'alphabetic'; g.textAlign = 'left';
 }
 function buildCrowd(box, v, mk, gd) {
