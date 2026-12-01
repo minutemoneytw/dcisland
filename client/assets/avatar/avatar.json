@@ -2519,6 +2519,14 @@
        "sheets": {
         "top": "human2_u_top.png"
        }
+      },
+      {
+       "id": "miko_garb",
+       "name": "巫女服",
+       "sheets": {
+        "top": "human2_o_top.png",
+        "bottom": "human2_o_bottom.png"
+       }
       }
      ],
      "bottom": [
@@ -2708,6 +2716,13 @@
        "sheets": {
         "shoes": "human2_k_shoes.png"
        }
+      },
+      {
+       "id": "miko_geta",
+       "name": "巫女木屐",
+       "sheets": {
+        "shoes": "human2_o_shoes.png"
+       }
       }
      ],
      "hat": [
@@ -2808,6 +2823,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "miko_band",
+       "name": "巫女頭繩",
+       "sheets": {
+        "hat": "human2_o_hat.png"
        }
       },
       {
@@ -3493,6 +3515,54 @@
      },
      {
       "slot": "top",
+      "style": "miko_garb",
+      "layers": [
+       "top",
+       "bottom"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "miko_geta",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#895f3f",
+       "#42281a",
+       "#5a3a26",
+       "#714d33",
+       "#a0724c",
+       "#b88458"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "miko_band",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -3866,6 +3936,14 @@
        "sheets": {
         "top": "human2_u_top.png"
        }
+      },
+      {
+       "id": "miko_garb",
+       "name": "巫女服",
+       "sheets": {
+        "top": "human2_o_top.png",
+        "bottom": "human2_o_bottom.png"
+       }
       }
      ],
      "bottom": [
@@ -4055,6 +4133,13 @@
        "sheets": {
         "shoes": "human2_k_shoes.png"
        }
+      },
+      {
+       "id": "miko_geta",
+       "name": "巫女木屐",
+       "sheets": {
+        "shoes": "human2_o_shoes.png"
+       }
       }
      ],
      "hat": [
@@ -4155,6 +4240,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "miko_band",
+       "name": "巫女頭繩",
+       "sheets": {
+        "hat": "human2_o_hat.png"
        }
       },
       {
@@ -4842,6 +4934,54 @@
      },
      {
       "slot": "top",
+      "style": "miko_garb",
+      "layers": [
+       "top",
+       "bottom"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "miko_geta",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#895f3f",
+       "#42281a",
+       "#5a3a26",
+       "#714d33",
+       "#a0724c",
+       "#b88458"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "miko_band",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5216,6 +5356,14 @@
        "sheets": {
         "top": "human2_u_top.png"
        }
+      },
+      {
+       "id": "miko_garb",
+       "name": "巫女服",
+       "sheets": {
+        "top": "human2_o_top.png",
+        "bottom": "human2_o_bottom.png"
+       }
       }
      ],
      "bottom": [
@@ -5405,6 +5553,13 @@
        "sheets": {
         "shoes": "human2_k_shoes.png"
        }
+      },
+      {
+       "id": "miko_geta",
+       "name": "巫女木屐",
+       "sheets": {
+        "shoes": "human2_o_shoes.png"
+       }
       }
      ],
      "hat": [
@@ -5505,6 +5660,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "miko_band",
+       "name": "巫女頭繩",
+       "sheets": {
+        "hat": "human2_o_hat.png"
        }
       },
       {
@@ -6191,6 +6353,54 @@
      },
      {
       "slot": "top",
+      "style": "miko_garb",
+      "layers": [
+       "top",
+       "bottom"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "miko_geta",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#895f3f",
+       "#42281a",
+       "#5a3a26",
+       "#714d33",
+       "#a0724c",
+       "#b88458"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "miko_band",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -6563,6 +6773,14 @@
        "sheets": {
         "top": "dwarf2_u_top.png"
        }
+      },
+      {
+       "id": "miko_garb",
+       "name": "巫女服",
+       "sheets": {
+        "top": "dwarf2_o_top.png",
+        "bottom": "dwarf2_o_bottom.png"
+       }
       }
      ],
      "bottom": [
@@ -6752,6 +6970,13 @@
        "sheets": {
         "shoes": "dwarf2_k_shoes.png"
        }
+      },
+      {
+       "id": "miko_geta",
+       "name": "巫女木屐",
+       "sheets": {
+        "shoes": "dwarf2_o_shoes.png"
+       }
       }
      ],
      "hat": [
@@ -6852,6 +7077,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "dwarf2_f_hat.png"
+       }
+      },
+      {
+       "id": "miko_band",
+       "name": "巫女頭繩",
+       "sheets": {
+        "hat": "dwarf2_o_hat.png"
        }
       },
       {
@@ -7537,6 +7769,54 @@
      },
      {
       "slot": "top",
+      "style": "miko_garb",
+      "layers": [
+       "top",
+       "bottom"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "miko_geta",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#895f3f",
+       "#42281a",
+       "#5a3a26",
+       "#714d33",
+       "#a0724c",
+       "#b88458"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "miko_band",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -7912,6 +8192,14 @@
        "sheets": {
         "top": "giant2_u_top.png"
        }
+      },
+      {
+       "id": "miko_garb",
+       "name": "巫女服",
+       "sheets": {
+        "top": "giant2_o_top.png",
+        "bottom": "giant2_o_bottom.png"
+       }
       }
      ],
      "bottom": [
@@ -8101,6 +8389,13 @@
        "sheets": {
         "shoes": "giant2_k_shoes.png"
        }
+      },
+      {
+       "id": "miko_geta",
+       "name": "巫女木屐",
+       "sheets": {
+        "shoes": "giant2_o_shoes.png"
+       }
       }
      ],
      "hat": [
@@ -8201,6 +8496,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "giant2_f_hat.png"
+       }
+      },
+      {
+       "id": "miko_band",
+       "name": "巫女頭繩",
+       "sheets": {
+        "hat": "giant2_o_hat.png"
        }
       },
       {
@@ -8886,6 +9188,54 @@
      },
      {
       "slot": "top",
+      "style": "miko_garb",
+      "layers": [
+       "top",
+       "bottom"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "miko_geta",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#895f3f",
+       "#42281a",
+       "#5a3a26",
+       "#714d33",
+       "#a0724c",
+       "#b88458"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "miko_band",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#942b32",
+       "#54141e",
+       "#691c25",
+       "#7f232b",
+       "#a93339",
+       "#bf3a3f",
+       "#d44246"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -9283,6 +9633,27 @@
     "#e2d0b2",
     "#bea88c",
     "#faf2de"
+   ]
+  },
+  {
+   "id": "miko_garb",
+   "name": "巫女服",
+   "glam": true,
+   "dye": [
+    "#942b32",
+    "#54141e",
+    "#691c25",
+    "#7f232b",
+    "#a93339",
+    "#bf3a3f",
+    "#d44246"
+   ],
+   "dye2": [
+    "#f2e9ea",
+    "#fffafa",
+    "#e5d9db",
+    "#d8c8cb",
+    "#cab7bb"
    ]
   },
   {
@@ -9800,6 +10171,19 @@
    ]
   },
   {
+   "id": "miko_geta",
+   "name": "巫女木屐",
+   "glam": true,
+   "dye": [
+    "#895f3f",
+    "#42281a",
+    "#5a3a26",
+    "#714d33",
+    "#a0724c",
+    "#b88458"
+   ]
+  },
+  {
    "id": "bard_boots",
    "name": "吟遊詩人靴",
    "keepGear": true,
@@ -10042,6 +10426,21 @@
     "#937662",
     "#a88870",
     "#2c1e1a"
+   ]
+  },
+  {
+   "id": "miko_band",
+   "name": "巫女頭繩",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#942b32",
+    "#54141e",
+    "#691c25",
+    "#7f232b",
+    "#a93339",
+    "#bf3a3f",
+    "#d44246"
    ]
   },
   {
