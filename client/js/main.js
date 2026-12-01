@@ -11433,10 +11433,11 @@ function buildRoulette(box, v, mk, gd) {
     return;
   }
   const R = (S.ro ||= { round: 0, anim: null });
-  if (r.stage === 'result' && R.round !== r.round) {   // 新的一次開球：剛開出的才轉（中途進來、結果已經顯示一陣子的不轉）
-    R.round = r.round; clearInterval(R.iv); R.iv = 0;
+  if (r.stage === 'result' && R.shown !== r.round) {   // R.shown＝已經處理過（轉過或略過）開球的那一局；下注階段不能動它，否則同一局的開球永遠被當成「已處理」
+    R.shown = r.round;   // 新的一次開球：剛開出的才轉（中途進來、結果已經顯示一陣子的不轉）
+    clearInterval(R.iv); R.iv = 0;
     if (r.left > 5000) { R.anim = { t0: performance.now(), wa0: R.wa || 0, res: r.result }; R.iv = setInterval(roBallTick, 90); cancelAnimationFrame(R.raf); R.raf = requestAnimationFrame(roWheelFrame); sfxWake(); sfxTones([[440, 0, .05], [520, .15, .05], [600, .3, .05]]); } else R.anim = null;
-  } else if (r.stage === 'bet') { R.round = r.round; R.anim = null; clearInterval(R.iv); R.iv = 0; }
+  } else if (r.stage === 'bet') { R.anim = null; clearInterval(R.iv); R.iv = 0; }
   const my = seat ? r.p[me] : null, spinning = !!R.anim, revealed = r.stage === 'result' && !spinning;
   if (seat && typeof r.chips === 'number') {   // 籌碼同步：登入者＝機台餘額；訪客＝餘額＋下注階段已下的注（離座退注）
     const nv = Math.floor(r.chips) + (!xpServer() && r.stage === 'bet' ? (my?.bet || 0) : 0);
@@ -11459,7 +11460,7 @@ function buildRoulette(box, v, mk, gd) {
   const ball = mk('div', `ro-ball ${r.result == null || spinning ? 'idle' : roCol(r.result)}`, r.result == null ? '·' : spinning ? '?' : String(r.result)); ball.id = 'roBall';
   top.appendChild(ball);
   const hist = mk('div', 'ro-hist');
-  for (const n of [...r.hist].reverse()) hist.appendChild(mk('span', `ro-h ${roCol(n)}`, String(n)));
+  for (const n of (spinning ? r.hist.slice(0, -1) : r.hist).slice().reverse()) hist.appendChild(mk('span', `ro-h ${roCol(n)}`, String(n)));   // 轉動中先不顯示剛開出的那顆（不然等於劇透）
   top.appendChild(hist); box.appendChild(top);
   // 下注盤（歐式：0＋3 列×12 欄＋三直欄＋三打＋外圍注）
   const board = mk('div', 'ro-board'), mine = my ? my.bets : {};
@@ -11504,7 +11505,7 @@ function buildRoulette(box, v, mk, gd) {
   } else if (v.seats.length < v.max) {
     const bs = mk('div', 'table-btns'), sb = mk('button', 'ff-btn', '入座'); sb.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); bs.appendChild(sb); box.appendChild(bs);
   }
-  const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) lg.appendChild(mk('div', '', l)); box.appendChild(lg);
+  const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) if (!(spinning && /開出|贏|輸|平手|獲得/.test(l))) lg.appendChild(mk('div', '', l)); box.appendChild(lg);   // 轉動中不顯示開出結果的訊息
 }
 function buildMary(box, v, mk, gd) {
   const playing = v.phase === 'playing', ma = v.ma;
