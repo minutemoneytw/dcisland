@@ -16,7 +16,7 @@ export const MJ_DEFAULT_UNIT = 100;
 export const MJ_DEFAULT_MODE = "tw16";
 export const MJ_BOT_CHIPS = 25000;
 export const MJ_HOST_MODES = ["tw16", "jp13"];
-export const MJ_MSGS = new Set(["mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjvote", "mjyes", "mjno", "mjnext"]);
+export const MJ_MSGS = new Set(["mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjchat", "mjvote", "mjyes", "mjno", "mjnext"]);
 
 const FALLBACK_NPCS = [
   { name: "阿福", look: { race: "human2", skin: "tan", hair: "h2_flip", hairC: "#7a4a2a", top: "suit_jacket_m", topC: "#7a9a4a", bottom: "suit_pants_m", botC: "#6a5a3a", shoe: "leather_shoes_m", shoeC: "#5a3a22" } },
@@ -353,6 +353,63 @@ export function mjVote(t, cid, yes, room = null, logFn = null) {
   return true;
 }
 
+const MJ_CHAT_COUNT = 24;
+const MJ_CHAT_CD_MS = 2000;
+const MJ_CHAT_TTL_MS = 4500;
+const MJ_BOT_CHAT_CD_MS = 9000;
+
+function mjPushChat(t, seatIdx, idx, nowMs) {
+  const g = mjEnsureOpts(t);
+  const chats = (g.chats ||= {});
+  const seq = (g.chat_seq = (g.chat_seq || 0) + 1);
+  chats[String(seatIdx)] = { idx, seq, at: nowMs };
+  return seq;
+}
+
+function mjPick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function mjMaybeBotReply(t, m, playerSeat, playerIdx, nowMs) {
+  const g = mjEnsureOpts(t);
+  if (nowMs - (g.last_bot_chat_at || 0) < MJ_BOT_CHAT_CD_MS) return;
+  const bots = [];
+  for (let k = 0; k < m.seats.length; k++) {
+    if (k !== playerSeat && m.seats[k]?.bot) bots.push(k);
+  }
+  if (!bots.length || Math.random() >= 0.42) return;
+  const bSeat = mjPick(bots);
+  let pool;
+  if (playerIdx <= 4) pool = [1, 15, 16, 19, 20, 23];
+  else if (playerIdx <= 9) pool = [6, 13, 14, 15, 18, 20];
+  else if (playerIdx <= 14) pool = [14, 15, 18, 20, 21, 23];
+  else if (playerIdx <= 19) pool = [5, 6, 10, 12, 22, 23];
+  else pool = [11, 12, 20, 21, 22, 23];
+  g.last_bot_chat_at = nowMs;
+  mjPushChat(t, bSeat, mjPick(pool), nowMs);
+}
+
+function mjMaybeBotActionChat(t, m, r, nowMs) {
+  const g = mjEnsureOpts(t);
+  if ((m.phase === "settle" || m.phase === "over") && m.hand_result?.winner != null) {
+    const w = m.hand_result.winner;
+    if (m.seats[w]?.bot && Math.random() < 0.65) {
+      g.last_bot_chat_at = nowMs;
+      mjPushChat(t, w, mjPick([10, 11, 12, 22, 23]), nowMs);
+    }
+    return;
+  }
+  const bidx = r?.bot;
+  if (!Number.isInteger(bidx) || !m.seats[bidx]?.bot) return;
+  if (nowMs - (g.last_bot_chat_at || 0) < MJ_BOT_CHAT_CD_MS) return;
+  if (Math.random() >= 0.14) return;
+  const pool = r.action === "magic"
+    ? [10, 11, 13, 14]
+    : [0, 1, 5, 6, 8, 9, 13, 16, 17, 20, 21, 22];
+  g.last_bot_chat_at = nowMs;
+  mjPushChat(t, bidx, mjPick(pool), nowMs);
+}
+
 export function mjTick(t, nowMs, room = null, logFn = null) {
   let m = mjMatch(t);
   if (!m || t.phase !== "playing") return false;
@@ -384,6 +441,7 @@ export function mjTick(t, nowMs, room = null, logFn = null) {
     if (m.phase === "draw") {
       m.draw(m.turn);
     }
+    mjMaybeBotActionChat(t, m, r, nowMs);
     if (m.phase === "settle" || m.phase === "over") break;
   }
   if (changed) {
@@ -517,6 +575,19 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
     return [true, null];
   }
 
+  if (a === "mjchat") {
+    const idx = Number(msg.idx);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= MJ_CHAT_COUNT) return [ticked, null];
+    const g = mjEnsureOpts(t);
+    const prev = g.chats?.[String(i)];
+    if (prev && nowMs - prev.at < MJ_CHAT_CD_MS) {
+      return [ticked, "講太快啦，稍等一下"];
+    }
+    mjPushChat(t, i, idx, nowMs);
+    mjMaybeBotReply(t, m, i, idx, nowMs);
+    return [true, null];
+  }
+
   return [ticked, null];
 }
 
@@ -524,6 +595,15 @@ export function mjView(t, cid, v) {
   const g = mjEnsureOpts(t);
   const [role, i] = mjFind(t, cid);
   const hostIdx = t.phase === "lobby" ? mjHostIdx(t) : (g.host ?? 0);
+  const nowMs = Date.now();
+  const activeChats = {};
+  if (g.chats && typeof g.chats === "object") {
+    for (const [k, c] of Object.entries(g.chats)) {
+      if (c && nowMs - (c.at || 0) < MJ_CHAT_TTL_MS) {
+        activeChats[k] = { idx: c.idx, seq: c.seq, at: c.at };
+      }
+    }
+  }
   v.mj = {
     mode: g.mode,
     magic: Boolean(g.magic),
@@ -534,7 +614,8 @@ export function mjView(t, cid, v) {
     winds: WINDS,
     doc: g.mode === "jp13" ? JP_HOST_SCORING_DOC : null,
     scoringDoc: JP_HOST_SCORING_DOC,
-    sn: Date.now(),
+    chats: activeChats,
+    sn: nowMs,
   };
   const m = mjMatch(t);
   if (!m) {

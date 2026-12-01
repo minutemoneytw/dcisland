@@ -86,12 +86,75 @@ let autoActTimer = 0;
 let activeCallout = null; // { text, cls, pos, until, shake, cutin, seat, sub, icon }
 let calloutTimer = 0;
 
+// 快速垃圾話（5 類 × 24 句，編號 0..23 與伺服器 MJ_CHAT_COUNT 對齊）
+const MJ_CHAT_CATS = [
+  {
+    name: '催牌',
+    lines: [
+      '快點啦，等到花都謝了！',
+      '別想了，打哪張都放槍！',
+      '你在算微積分喔？',
+      '天都亮了還沒打喔！',
+      '閉著眼睛打下去就對了！',
+    ],
+  },
+  {
+    name: '叫放槍',
+    lines: [
+      '快放槍給我啦！',
+      '這張安全啦，放心打！',
+      '交出來，我知道你有！',
+      '拜託餵我吃一口～',
+      '再不放槍我要自摸囉！',
+    ],
+  },
+  {
+    name: '嗆聲',
+    lines: [
+      '這把我要收割全場了！',
+      '看好了，這才叫實力！',
+      '不好意思，牌太好了～',
+      '小心點，我聽大牌喔！',
+      '你們三個一起上吧！',
+    ],
+  },
+  {
+    name: '求饒',
+    lines: [
+      '手下留情啊大哥！',
+      '我一把爛牌，別盯我！',
+      '這牌神仙都救不了…',
+      '別胡我，我快破產了！',
+      '這局我只是來陪打的…',
+    ],
+  },
+  {
+    name: '起鬨',
+    lines: [
+      '這張你也敢打？！',
+      '完了，感覺要出事了！',
+      '打得漂亮！',
+      '哈哈哈笑死！',
+    ],
+  },
+];
+const MJ_CHAT_LINES = MJ_CHAT_CATS.flatMap(c => c.lines);
+const activeBubbles = {}; // seatIdx -> { text, until, played, timer }
+const lastSeenChatSeq = {}; // seatIdx -> seq
+let chatCdUntil = 0;
+let chatPosMem = null; // { rx, ry }：玩家拖曳後的位置，直到離席／回大廳才重設
+
 export function mjBind(hooks) { Object.assign(H, hooks || {}); }
 
 export function mjStopTimers() {
   if (timerIv) { clearInterval(timerIv); timerIv = 0; }
   if (autoActTimer) { clearTimeout(autoActTimer); autoActTimer = 0; }
   if (calloutTimer) { clearTimeout(calloutTimer); calloutTimer = 0; }
+  chatPosMem = null;
+  for (const k of Object.keys(activeBubbles)) {
+    if (activeBubbles[k]?.timer) clearTimeout(activeBubbles[k].timer);
+    delete activeBubbles[k];
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -810,9 +873,15 @@ function renderMelds(box, melds, names, small, seatIdx, doraSet) {
   box.appendChild(wrap);
 }
 
-/** 棄牌河：6 張一排緊貼羅盤四邊，支援立直宣言牌橫放與最新捨牌跳動箭頭 */
+/** 棄牌河：支援立直宣言牌橫放、立直棒道具與最新捨牌跳動箭頭 */
 function renderRiver(pos, abs, ms, mj, names, doraSet) {
-  const river = el('div', `mj-river mj-river-${pos}`);
+  const river = el('div', `mj-river mj-river-${pos}` + (ms.riichi ? ' has-riichi' : ''));
+  if (ms.riichi) {
+    const stick = el('div', `mj-riichi-prop pos-${pos}`);
+    stick.title = '立直棒（1000點）';
+    stick.appendChild(el('span', 'mj-riichi-dot'));
+    river.appendChild(stick);
+  }
   const discards = ms.discards || [];
   const riichiIdx = typeof ms.riichi_discard_idx === 'number' ? ms.riichi_discard_idx : -1;
   const isLastSeat = mj.last_discard_seat === abs;
@@ -873,6 +942,7 @@ function processEventsAndAuto(v, mj, map, ui) {
           icon: ev.card_icon || (ev.kind === 'riichi' ? '⚡' : ev.kind === 'tsumo' || ev.kind === 'ron' ? '👑' : ''),
           sub: ev.kind === 'magic' ? (ev.detail || '魔幻效果發動') : (mj.seats?.[ev.seat]?.name || ''),
           cutin: !!info.cutin,
+          played: false,
           until: Date.now() + (ev.kind === 'magic' ? 4000 : ev.kind === 'tsumo' || ev.kind === 'ron' ? 1800 : isBig ? 1350 : 1000),
           shake: isBig,
         };
@@ -894,6 +964,26 @@ function processEventsAndAuto(v, mj, map, ui) {
     }
   }
 
+  // 快速垃圾話泡泡（每家獨立 3.5 秒，避免重繪重播動畫）
+  if (mj.chats && typeof mj.chats === 'object') {
+    for (const [sk, c] of Object.entries(mj.chats)) {
+      if (!c || typeof c.seq !== 'number') continue;
+      if (lastSeenChatSeq[sk] === c.seq) continue;
+      lastSeenChatSeq[sk] = c.seq;
+      const line = MJ_CHAT_LINES[c.idx];
+      if (!line) continue;
+      if (activeBubbles[sk]?.timer) clearTimeout(activeBubbles[sk].timer);
+      const until = Date.now() + 3500;
+      const timer = setTimeout(() => {
+        delete activeBubbles[sk];
+        const node = document.getElementById(`mjChatBub_${sk}`);
+        if (node) node.remove();
+      }, 3530);
+      activeBubbles[sk] = { text: line, until, played: false, timer };
+      sfxTone(740, 0.055, 0.045, 'triangle', 0, 980);
+    }
+  }
+
   // 輪到自己打牌提示音
   if (v.role === 'seat' && mj.phase === 'discard' && mj.turn === v.me) {
     const key = `${mj.wall_left}|${mj.turn}|${(mj.seats?.[v.me]?.discards || []).length}`;
@@ -903,11 +993,12 @@ function processEventsAndAuto(v, mj, map, ui) {
     }
   }
 
-  // 快捷開關（自動過／自動摸切）
+  // 快捷開關（自動過／自動摸切）＋已立直自動過牌（有自摸或暗槓時自動停下）
   if (autoActTimer) { clearTimeout(autoActTimer); autoActTimer = 0; }
   if (v.role !== 'seat') return;
   const me = v.me;
   const opts = mj.options || [];
+  const mySeat = mj.seats?.[me] || {};
   if (mj.phase === 'claim' && opts.length > 0 && ui.autoPass) {
     const hasHu = opts.some(o => o.action === 'hu');
     if (!hasHu) {
@@ -918,20 +1009,24 @@ function processEventsAndAuto(v, mj, map, ui) {
         }
       }, 260);
     }
-  } else if (mj.phase === 'discard' && mj.turn === me && ui.autoTsumogiri) {
+  } else if (mj.phase === 'discard' && mj.turn === me && (ui.autoTsumogiri || mySeat.riichi)) {
     if (mj.can_tsumo) {
       // 能自摸時自動停下並關閉自動摸切，絕不錯過胡牌
       ui.autoTsumogiri = false;
+    } else if (mySeat.riichi && (mj.can_ankong || []).length > 0) {
+      // 立直中摸到可暗槓的牌時停下讓玩家決定
     } else {
-      const drawn = mj.seats?.[me]?.drawn;
+      const drawn = mySeat.drawn;
       if (drawn) {
         autoActTimer = setTimeout(() => {
           const cur = H.getView?.();
           const g = cur?.mj;
-          if (g?.phase === 'discard' && g.turn === cur.me && !g.can_tsumo && g.seats?.[cur.me]?.drawn) {
-            H.tbl({ a: 'mjdisc', tile: g.seats[cur.me].drawn, riichi: false, listen: false });
+          const msNow = g?.seats?.[cur.me];
+          if (g?.phase === 'discard' && g.turn === cur.me && !g.can_tsumo && msNow?.drawn) {
+            if (msNow.riichi && (g.can_ankong || []).length > 0) return;
+            H.tbl({ a: 'mjdisc', tile: msNow.drawn, riichi: false, listen: false });
           }
-        }, 320);
+        }, mySeat.riichi ? 520 : 320);
       }
     }
   }
@@ -967,11 +1062,18 @@ function startTimer(v, mj) {
       lastWarnSec = -1;
     }
 
-    // 結算下一局倒數
+    // 結算下一局倒數（4 人皆確認或 20 秒後進入下一局）
     const settleBtn = document.getElementById('mjNextBtn');
-    if (g.phase === 'settle' && g.settle_deadline && settleBtn && !settleBtn.disabled) {
+    if (g.phase === 'settle' && g.settle_deadline && settleBtn) {
       const sleft = Math.max(0, Math.ceil((g.settle_deadline - now) / 1000));
-      settleBtn.textContent = sleft > 0 ? `下一局（${sleft} 秒）` : '進入下一局…';
+      const seatsArr = g.seats || [];
+      const botCnt = seatsArr.filter(x => x?.bot).length;
+      const doneCnt = Math.min(4, botCnt + (g.settle_ready || []).length);
+      if (settleBtn.disabled) {
+        settleBtn.textContent = sleft > 0 ? `已確認（${doneCnt}/4，${sleft} 秒）` : '進入下一局…';
+      } else {
+        settleBtn.textContent = sleft > 0 ? `確定下一局（${doneCnt}/4，${sleft} 秒）` : '進入下一局…';
+      }
     }
 
     if (cur.role !== 'seat') return;
@@ -1331,7 +1433,11 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
     foot.appendChild(el('div', 'table-result', '有人籌碼歸零 · 對局結束'));
   } else if (mj.phase === 'settle' && v.role === 'seat') {
     const ready = (mj.settle_ready || []).includes(v.me);
-    const btn = el('button', 'ff-btn mj-start-btn', ready ? '等待其他玩家…' : '下一局');
+    const botCnt = (mj.seats || []).filter(x => x?.bot).length;
+    const doneCnt = Math.min(4, botCnt + (mj.settle_ready || []).length);
+    const sleft = mj.settle_deadline ? Math.max(0, Math.ceil((mj.settle_deadline - Date.now()) / 1000)) : 0;
+    const suf = mj.settle_deadline ? `（${doneCnt}/4，${sleft} 秒）` : `（${doneCnt}/4）`;
+    const btn = el('button', 'ff-btn mj-start-btn', (ready ? '已確認' : '確定下一局') + suf);
     btn.id = 'mjNextBtn';
     btn.disabled = ready;
     btn.onclick = () => H.tbl({ a: 'mjnext' });
@@ -1361,7 +1467,7 @@ function buildVote(box, vote, v, mj) {
 }
 
 // ---------------------------------------------------------------------------
-// 智慧動作列＋吃碰複數組合視覺選擇器＋快捷加速開關
+// 智慧動作列＋吃碰／立直／自摸浮動指令框＋快捷加速開關
 // ---------------------------------------------------------------------------
 function buildActions(box, stage, v, mj, ui, names, claimUnionSet) {
   if (v.role !== 'seat') return;
@@ -1374,7 +1480,15 @@ function buildActions(box, stage, v, mj, ui, names, claimUnionSet) {
   const byAct = {};
   for (const o of opts) (byAct[o.action] ||= []).push(o);
 
-  // 明星三缺一風：宣告期（吃／碰／槓／胡／放棄）浮動在手牌右上方
+  const hasTurnCall = myTurn && (
+    mj.can_tsumo ||
+    (mj.mode === 'jp13' && (mj.riichi_discards || []).length > 0) ||
+    (mj.mode === 'tw16' && (mj.listen_discards || []).length > 0) ||
+    (mj.can_ankong || []).length > 0 ||
+    (mj.can_kakang || []).length > 0
+  );
+
+  // 明星三缺一風：宣告期（吃／碰／槓／胡／放棄）與自己回合特殊喊聲（立直／自摸／聽／暗槓／補槓）皆浮動在手牌右上方
   if (claiming) {
     const floatCmd = el('div', 'mj-float-cmd');
     const prog = el('div', 'mj-claim-bar');
@@ -1451,16 +1565,40 @@ function buildActions(box, stage, v, mj, ui, names, claimUnionSet) {
     cmdRow.appendChild(pass);
     floatCmd.appendChild(cmdRow);
     stage.appendChild(floatCmd);
+  } else if (hasTurnCall) {
+    const floatCmd = el('div', 'mj-float-cmd');
+    floatCmd.appendChild(el('div', 'mj-cmd-head', ui.riichi ? '請點選要打出的牌完成立直：' : '可宣告操作：'));
+    const cmdRow = el('div', 'mj-cmd-row');
+    if (mj.can_tsumo) {
+      const hu = el('button', 'ff-btn mj-act mj-cmd-btn hot', '自摸！');
+      hu.onclick = () => H.tbl({ a: 'mjhu' });
+      cmdRow.appendChild(hu);
+    }
+    if (mj.mode === 'jp13' && mj.riichi_discards?.length) {
+      const r = el('button', 'ff-btn mj-act mj-cmd-btn riichi' + (ui.riichi ? ' active' : ''), ui.riichi ? '取消立直' : '立直');
+      r.onclick = () => { ui.riichi = !ui.riichi; ui.listen = false; ui.sel = null; ui.selKey = null; H.rebuild(); };
+      cmdRow.appendChild(r);
+    } else if (mj.mode === 'tw16' && mj.listen_discards?.length) {
+      const t = el('button', 'ff-btn mj-act mj-cmd-btn' + (ui.listen ? ' active' : ''), ui.listen ? '取消聽' : '聽');
+      t.onclick = () => { ui.listen = !ui.listen; ui.riichi = false; ui.sel = null; ui.selKey = null; H.rebuild(); };
+      cmdRow.appendChild(t);
+    }
+    for (const kt of mj.can_ankong || []) {
+      const b = el('button', 'ff-btn mj-act mj-cmd-btn', `暗槓 ${tileLabel(kt, names)}`);
+      b.onclick = () => H.tbl({ a: 'mjkong', tile: kt, kind: 'ankong' });
+      cmdRow.appendChild(b);
+    }
+    for (const kt of mj.can_kakang || []) {
+      const b = el('button', 'ff-btn mj-act mj-cmd-btn', `補槓 ${tileLabel(kt, names)}`);
+      b.onclick = () => H.tbl({ a: 'mjkong', tile: kt, kind: 'kakang' });
+      cmdRow.appendChild(b);
+    }
+    floatCmd.appendChild(cmdRow);
+    stage.appendChild(floatCmd);
   }
 
   const bar = el('div', 'mj-actions');
   if (myTurn) {
-    if (mj.can_tsumo) {
-      const hu = el('button', 'ff-btn mj-act hot', '自摸！');
-      hu.onclick = () => H.tbl({ a: 'mjhu' });
-      bar.appendChild(hu);
-    }
-
     const disc = el('button', 'ff-btn mj-act', ui.riichi ? '立直打牌' : ui.listen ? '聽牌打牌' : '打牌');
     disc.disabled = !ui.sel;
     disc.title = ui.sel ? '也可再點一次選中的牌直接打出' : '點選要打的牌（雙擊可直接打出）';
@@ -1470,27 +1608,6 @@ function buildActions(box, stage, v, mj, ui, names, claimUnionSet) {
       ui.sel = null; ui.selKey = null; ui.riichi = false; ui.listen = false;
     };
     bar.appendChild(disc);
-
-    if (mj.mode === 'jp13' && mj.riichi_discards?.length) {
-      const r = el('button', 'ff-btn small' + (ui.riichi ? ' active' : ''), ui.riichi ? '取消立直' : '立直');
-      r.onclick = () => { ui.riichi = !ui.riichi; ui.listen = false; ui.sel = null; ui.selKey = null; H.rebuild(); };
-      bar.appendChild(r);
-    } else if (mj.mode === 'tw16' && mj.listen_discards?.length) {
-      const t = el('button', 'ff-btn small' + (ui.listen ? ' active' : ''), ui.listen ? '取消聽' : '宣告聽');
-      t.onclick = () => { ui.listen = !ui.listen; ui.riichi = false; ui.sel = null; ui.selKey = null; H.rebuild(); };
-      bar.appendChild(t);
-    }
-
-    for (const kt of mj.can_ankong || []) {
-      const b = el('button', 'ff-btn small', `暗槓 ${tileLabel(kt, names)}`);
-      b.onclick = () => H.tbl({ a: 'mjkong', tile: kt, kind: 'ankong' });
-      bar.appendChild(b);
-    }
-    for (const kt of mj.can_kakang || []) {
-      const b = el('button', 'ff-btn small', `補槓 ${tileLabel(kt, names)}`);
-      b.onclick = () => H.tbl({ a: 'mjkong', tile: kt, kind: 'kakang' });
-      bar.appendChild(b);
-    }
   }
 
   // 右側：快捷開關（自動過／自動摸切）
@@ -1581,7 +1698,6 @@ function buildPlaying(box, v, mj) {
   }
   const tm = el('span', 'mj-timer'); tm.id = 'mjTimer'; st.appendChild(tm);
   head.appendChild(st);
-  buildSysMenu(head, v, mj);
   box.appendChild(head);
 
   buildVote(box, mj.vote, v, mj);
@@ -1900,15 +2016,19 @@ function buildPlaying(box, v, mj) {
   }
   stage.appendChild(self);
 
-  // 華麗演出浮層：全螢幕閃光＋大型角色 Cut-In（立直／自摸／胡牌／魔幻發動）或放射爆發喊聲（吃／碰／槓／聽／補花）
+  // 華麗演出浮層：僅首次出現播放閃光與進場動畫，後續重繪保持靜止不再重複跳動
   if (activeCallout && Date.now() < activeCallout.until) {
+    const firstShow = !activeCallout.played;
+    activeCallout.played = true;
     if (activeCallout.cutin) {
       const tierSuffix = activeCallout.tier ? ` tier-${activeCallout.tier}` : '';
-      const flash = el('div', `mj-flash ${activeCallout.cls}${tierSuffix}`);
-      flash.id = 'mjFlash';
-      stage.appendChild(flash);
+      if (firstShow) {
+        const flash = el('div', `mj-flash ${activeCallout.cls}${tierSuffix}`);
+        flash.id = 'mjFlash';
+        stage.appendChild(flash);
+      }
 
-      const cutin = el('div', `mj-cutin ${activeCallout.cls}${tierSuffix}`);
+      const cutin = el('div', `mj-cutin ${activeCallout.cls}${tierSuffix}` + (firstShow ? '' : ' no-anim'));
       cutin.id = 'mjCutin';
       cutin.appendChild(el('div', 'mj-cutin-rays'));
 
@@ -1929,23 +2049,41 @@ function buildPlaying(box, v, mj) {
       txtWrap.appendChild(title);
       cutin.appendChild(txtWrap);
 
-      const sparks = el('div', 'mj-fx-sparks');
-      for (let k = 0; k < 10; k++) {
-        const sp = el('span', 'mj-spark');
-        sp.style.setProperty('--ang', `${k * 36}deg`);
-        sp.style.animationDelay = `${(k % 4) * 0.04}s`;
-        sparks.appendChild(sp);
+      if (firstShow) {
+        const sparks = el('div', 'mj-fx-sparks');
+        for (let k = 0; k < 10; k++) {
+          const sp = el('span', 'mj-spark');
+          sp.style.setProperty('--ang', `${k * 36}deg`);
+          sp.style.animationDelay = `${(k % 4) * 0.04}s`;
+          sparks.appendChild(sp);
+        }
+        cutin.appendChild(sparks);
       }
-      cutin.appendChild(sparks);
       stage.appendChild(cutin);
     } else {
-      const co = el('div', `mj-callout mj-callout-${activeCallout.pos} ${activeCallout.cls}`);
+      const co = el('div', `mj-callout mj-callout-${activeCallout.pos} ${activeCallout.cls}` + (firstShow ? '' : ' no-anim'));
       co.id = 'mjCallout';
-      co.appendChild(el('span', 'mj-fx-burst'));
+      if (firstShow) co.appendChild(el('span', 'mj-fx-burst'));
       co.appendChild(el('span', 'mj-callout-txt', activeCallout.text));
       stage.appendChild(co);
     }
   }
+
+  // 四方位玩家快速垃圾話泡泡（僅首次播彈出動畫，重繪保持靜止）
+  const nowChat = Date.now();
+  for (const pos of ['top', 'left', 'right', 'bottom']) {
+    const abs = map[pos];
+    const b = activeBubbles[String(abs)];
+    if (!b || nowChat >= b.until) continue;
+    const firstBub = !b.played;
+    b.played = true;
+    const bub = el('div', `mj-chat-bubble pos-${pos}` + (firstBub ? '' : ' no-anim'), b.text);
+    bub.id = `mjChatBub_${abs}`;
+    stage.appendChild(bub);
+  }
+
+  // 可拖曳快速垃圾話按鈕＋零捲動浮出面板（入座玩家顯示）
+  if (seat) buildTrashTalkWidget(stage, v, ui);
 
   // 全螢幕浮層大結算卡
   if (mj.hand_result && (mj.phase === 'settle' || mj.phase === 'over')) {
@@ -1971,6 +2109,153 @@ function buildPlaying(box, v, mj) {
   if (v.specs) box.appendChild(el('div', 'table-tag', `${v.specs} 人觀戰中`));
   appendLog(box, v);
   startTimer(v, mj);
+}
+
+/** 可拖曳「💬 嗆聲」按鈕＋5 分類零捲動彈出面板（拖動後保持原位直到玩家離席） */
+function buildTrashTalkWidget(stage, v, ui) {
+  const anchor = el('div', 'mj-tt-anchor');
+  if (chatPosMem) {
+    anchor.style.left = `${chatPosMem.rx}%`;
+    anchor.style.top = `${chatPosMem.ry}%`;
+    anchor.style.right = 'auto';
+    anchor.style.bottom = 'auto';
+  }
+
+  const fab = el('button', 'mj-tt-fab', '💬 嗆聲');
+  fab.type = 'button';
+  fab.title = '點擊開啟快速垃圾話；按住可拖曳到任意順手位置';
+  if (Date.now() < chatCdUntil) fab.classList.add('cd');
+  anchor.appendChild(fab);
+
+  const pop = el('div', 'mj-tt-pop' + (ui.chatOpen ? ' open' : ''));
+  const tabs = el('div', 'mj-tt-tabs');
+  const list = el('div', 'mj-tt-list');
+  pop.appendChild(tabs);
+  pop.appendChild(list);
+  anchor.appendChild(pop);
+
+  function updatePopDir() {
+    let curRx = chatPosMem ? chatPosMem.rx : 85;
+    let curRy = chatPosMem ? chatPosMem.ry : 88;
+    const sr = stage.getBoundingClientRect();
+    const ar = anchor.getBoundingClientRect();
+    if (sr.width > 0 && sr.height > 0 && ar.width > 0) {
+      curRx = ((ar.left + ar.width / 2 - sr.left) / sr.width) * 100;
+      curRy = ((ar.top + ar.height / 2 - sr.top) / sr.height) * 100;
+    }
+    pop.classList.toggle('open-down', curRy < 46);
+    pop.classList.toggle('open-right', curRx < 48);
+  }
+
+  function renderPop() {
+    const catIdx = Number.isInteger(ui.chatCat) && ui.chatCat >= 0 && ui.chatCat < MJ_CHAT_CATS.length ? ui.chatCat : 0;
+    ui.chatCat = catIdx;
+    tabs.innerHTML = '';
+    MJ_CHAT_CATS.forEach((c, ci) => {
+      const tb = el('button', 'mj-tt-tab' + (ci === catIdx ? ' active' : ''), c.name);
+      tb.type = 'button';
+      tb.onclick = (ev) => {
+        ev.stopPropagation();
+        ui.chatCat = ci;
+        renderPop();
+      };
+      tabs.appendChild(tb);
+    });
+    list.innerHTML = '';
+    let baseIdx = 0;
+    for (let k = 0; k < catIdx; k++) baseIdx += MJ_CHAT_CATS[k].lines.length;
+    MJ_CHAT_CATS[catIdx].lines.forEach((txt, li) => {
+      const globalIdx = baseIdx + li;
+      const item = el('button', 'mj-tt-item', txt);
+      item.type = 'button';
+      item.onclick = (ev) => {
+        ev.stopPropagation();
+        const now = Date.now();
+        if (now < chatCdUntil) {
+          H.toast?.('講太快啦，稍等一下');
+          return;
+        }
+        chatCdUntil = now + 2000;
+        ui.chatOpen = false;
+        pop.classList.remove('open');
+        fab.classList.add('cd');
+        setTimeout(() => fab.classList.remove('cd'), 2000);
+        H.tbl({ a: 'mjchat', idx: globalIdx });
+      };
+      list.appendChild(item);
+    });
+  }
+
+  // Pointer Events 拖曳＋點擊分離（移動 > 5px 視為拖曳，位置記在 chatPosMem 直到離席）
+  let drag = null;
+  fab.onpointerdown = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    const sr = stage.getBoundingClientRect();
+    const ar = anchor.getBoundingClientRect();
+    drag = {
+      pid: e.pointerId,
+      sx: e.clientX,
+      sy: e.clientY,
+      ox: ar.left - sr.left,
+      oy: ar.top - sr.top,
+      sw: sr.width,
+      sh: sr.height,
+      aw: ar.width || 88,
+      ah: ar.height || 34,
+      moved: false,
+    };
+    try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+
+  fab.onpointermove = (e) => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const dx = e.clientX - drag.sx;
+    const dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) > 5) {
+      drag.moved = true;
+      anchor.classList.add('dragging');
+    }
+    if (!drag.moved) return;
+    const nx = Math.max(8, Math.min(drag.sw - drag.aw - 8, drag.ox + dx));
+    const ny = Math.max(8, Math.min(drag.sh - drag.ah - 8, drag.oy + dy));
+    anchor.style.left = `${nx}px`;
+    anchor.style.top = `${ny}px`;
+    anchor.style.right = 'auto';
+    anchor.style.bottom = 'auto';
+    drag.nx = nx;
+    drag.ny = ny;
+    updatePopDir();
+  };
+
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const d = drag;
+    drag = null;
+    anchor.classList.remove('dragging');
+    try { fab.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (d.moved && typeof d.nx === 'number' && d.sw > 0 && d.sh > 0) {
+      const rx = Math.max(1, Math.min(92, Math.round(((d.nx / d.sw) * 100) * 10) / 10));
+      const ry = Math.max(2, Math.min(90, Math.round(((d.ny / d.sh) * 100) * 10) / 10));
+      chatPosMem = { rx, ry };
+      anchor.style.left = `${rx}%`;
+      anchor.style.top = `${ry}%`;
+      updatePopDir();
+    } else {
+      ui.chatOpen = !ui.chatOpen;
+      pop.classList.toggle('open', ui.chatOpen);
+      if (ui.chatOpen) {
+        renderPop();
+        updatePopDir();
+      }
+    }
+  }
+
+  fab.onpointerup = endDrag;
+  fab.onpointercancel = endDrag;
+
+  renderPop();
+  stage.appendChild(anchor);
+  updatePopDir();
 }
 
 /** 主入口：大廳或對局畫面 */
