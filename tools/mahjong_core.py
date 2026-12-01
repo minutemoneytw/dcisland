@@ -1141,6 +1141,118 @@ def bot_should_riichi(
 # 對局狀態
 # ---------------------------------------------------------------------------
 
+MAGIC_TIER_META = {
+    "low": {"label": "下", "weight": 50},
+    "mid": {"label": "中", "weight": 35},
+    "high": {"label": "上", "weight": 15},
+}
+
+MAGIC_CARD_DEFS = (
+    {"id": "double", "name": "氣勢加倍", "icon": "🔥", "tiers": {
+        "low": "本局胡牌額外 +1 台",
+        "mid": "本局胡牌額外 +2 台",
+        "high": "本局胡牌額外 +3 台",
+    }},
+    {"id": "dora_boost", "name": "星辰賜福", "icon": "⭐", "tiers": {
+        "low": "日麻翻 1 張新寶牌／台麻本局胡牌 +1 台",
+        "mid": "日麻翻 2 張新寶牌／台麻本局胡牌 +2 台",
+        "high": "日麻翻 2 張寶牌且胡 +1 台／台麻本局胡牌 +3 台",
+    }},
+    {"id": "tsumo_kill", "name": "一擊必殺", "icon": "⚡", "tiers": {
+        "low": "本局若自摸胡牌，額外 +2 台",
+        "mid": "本局若自摸胡牌，額外 +3 台",
+        "high": "本局若自摸胡牌，額外 +5 台",
+    }},
+    {"id": "dealer_slayer", "name": "莊家殺手", "icon": "👑", "tiers": {
+        "low": "本局胡到莊家時，莊家多付 +2 台",
+        "mid": "本局胡到莊家時，莊家多付 +3 台",
+        "high": "本局胡到莊家時，莊家多付 +5 台",
+    }},
+    {"id": "swap", "name": "乾坤換牌", "icon": "🌀", "tiers": {
+        "low": "將選中（或剛摸進）的 1 張牌放回牌底並重摸 1 張",
+        "mid": "換掉 2 張牌（選中牌＋1 張孤張）並重摸 2 張",
+        "high": "換掉 1 張牌，優先從牌山抽回能湊對子／搭子的牌",
+    }},
+    {"id": "mulligan", "name": "大換血", "icon": "🎴", "tiers": {
+        "low": "將手上 2 張孤張放回牌山洗牌並重抽 2 張",
+        "mid": "將手上 3 張孤張放回牌山洗牌並重抽 3 張",
+        "high": "將手上 4 張孤張放回牌山洗牌並重抽 4 張",
+    }},
+    {"id": "magnet", "name": "聽牌磁鐵", "icon": "🧲", "tiers": {
+        "low": "聽牌時將 1 張聽牌移進牌山前 8 張內",
+        "mid": "聽牌時將 1 張聽牌移進牌山前 4 張內",
+        "high": "聽牌時將 1 張聽牌移至牌山最前 2 張內",
+    }},
+    {"id": "rewind", "name": "時光回溯", "icon": "♻️", "tiers": {
+        "low": "拿回自己最後 1 張棄牌，改把選中手牌放回牌河",
+        "mid": "拿回自己最後 1 張棄牌，並額外預視下 1 張牌山",
+        "high": "拿回自己最後 1 張棄牌，且本局胡牌額外 +1 台",
+    }},
+    {"id": "shield", "name": "護身結界", "icon": "🛡️", "tiers": {
+        "low": "本局放槍或被自摸時，支付籌碼減免 30%",
+        "mid": "本局放槍或被自摸時，支付籌碼減免 50%",
+        "high": "本局放槍或被自摸時，支付籌碼減免 75%",
+    }},
+    {"id": "free_tsumo", "name": "免死金牌", "icon": "🕊️", "tiers": {
+        "low": "本局被他家自摸時，自己支付減免 50%",
+        "mid": "本局被他家自摸時，自己完全免付（100%）",
+        "high": "本局被自摸全免，且流局也免付未聽罰款",
+    }},
+    {"id": "safe_haven", "name": "安全避難", "icon": "🧊", "tiers": {
+        "low": "標示手牌中全場對手已打過的安牌",
+        "mid": "標示安牌，且本局對手的加台效果卡對你無效",
+        "high": "標示安牌、無效化對手加台卡，且放槍減免 30%",
+    }},
+    {"id": "peek", "name": "透視之眼", "icon": "👁️", "tiers": {
+        "low": "偷看牌山接下來 2 張即將摸到的牌",
+        "mid": "偷看牌山接下來 4 張即將摸到的牌",
+        "high": "偷看牌山接下來 6 張即將摸到的牌",
+    }},
+    {"id": "steal_peek", "name": "心眼窺手", "icon": "🔮", "tiers": {
+        "low": "隨機窺視 1 位對手的 2 張手牌",
+        "mid": "隨機窺視 1 位對手的 4 張手牌",
+        "high": "隨機窺視 1 位對手的 6 張手牌",
+    }},
+    {"id": "radar", "name": "聽牌雷達", "icon": "📡", "tiers": {
+        "low": "偵測 1 位隨機對手目前是否已聽牌",
+        "mid": "掃描全場 3 家誰已聽牌以及各聽幾種牌",
+        "high": "掃描全場 3 家，並揭露 1 位聽牌對手的 1 張聽牌",
+    }},
+    {"id": "shuffle_wall", "name": "牌山洗牌", "icon": "🌪️", "tiers": {
+        "low": "重洗剩餘牌山，並清除所有對手的牌山預視",
+        "mid": "重洗牌山、清除對手預視，並讓自己預視下 2 張",
+        "high": "重洗牌山、清除對手預視與進攻增益，並預視下 3 張",
+    }},
+    {"id": "heist", "name": "乾坤大挪移", "icon": "🎭", "tiers": {
+        "low": "與 1 位未立直對手隨機互換 1 張手牌",
+        "mid": "將自己選中的 1 張牌與對手隨機 1 張手牌互換",
+        "high": "將選中牌＋1 張孤張與對手隨機互換 2 張手牌",
+    }},
+)
+
+
+def _roll_magic_tier(rng: random.Random) -> str:
+    r = rng.random()
+    if r < 0.50:
+        return "low"
+    if r < 0.85:
+        return "mid"
+    return "high"
+
+
+def _make_magic_card(cdef: dict, tier: str) -> dict:
+    t = tier if tier in MAGIC_TIER_META else "low"
+    return {
+        "id": cdef["id"],
+        "tier": t,
+        "tier_label": MAGIC_TIER_META[t]["label"],
+        "name": cdef["name"],
+        "icon": cdef["icon"],
+        "desc": cdef["tiers"][t],
+        "used": False,
+    }
+
+
 def _empty_seat(p: dict, chips: int) -> dict:
     return {
         "hand": [],
@@ -1161,6 +1273,13 @@ def _empty_seat(p: dict, chips: int) -> dict:
         "temp_furiten": False,
         "riichi_furiten": False,
         "drawn": None,
+        "magic_card": None,
+        "magic_buffs": [],
+        "magic_peek": [],
+        "magic_reveal": None,
+        "magic_radar": [],
+        "magic_safe_tiles": [],
+        "magic_note": None,
     }
 
 
@@ -1172,6 +1291,7 @@ class MahjongMatch:
 
     def __init__(self):
         self.mode = "jp13"
+        self.magic = False
         self.base = 100
         self.unit = 50
         self.seats: List[dict] = []
@@ -1212,9 +1332,11 @@ class MahjongMatch:
         unit: int,
         players: Sequence[dict],
         seed: Optional[int] = None,
+        magic: bool = False,
     ) -> "MahjongMatch":
         m = cls()
         m.mode = mode
+        m.magic = bool(magic)
         m.base = int(base)
         m.unit = int(unit)
         if seed is not None:
@@ -1230,7 +1352,7 @@ class MahjongMatch:
     def to_state(self) -> dict:
         """可 JSON 序列化的狀態（Worker DO／斷線重連用）。"""
         return {
-            "mode": self.mode, "base": self.base, "unit": self.unit,
+            "mode": self.mode, "magic": self.magic, "base": self.base, "unit": self.unit,
             "seats": deepcopy(self.seats), "wall": list(self.wall), "dead": list(self.dead),
             "dora_indicators": list(self.dora_indicators), "ura_indicators": list(self.ura_indicators),
             "turn": self.turn, "dealer": self.dealer, "renchan": self.renchan,
@@ -1250,6 +1372,7 @@ class MahjongMatch:
     def from_state(cls, st: dict) -> "MahjongMatch":
         m = cls()
         m.mode = st.get("mode", "jp13")
+        m.magic = bool(st.get("magic"))
         m.base = int(st.get("base", 100))
         m.unit = int(st.get("unit", 50))
         m.seats = deepcopy(st.get("seats") or [])
@@ -1258,6 +1381,13 @@ class MahjongMatch:
             s.setdefault("temp_furiten", False)
             s.setdefault("riichi_furiten", False)
             s.setdefault("drawn", None)
+            s.setdefault("magic_card", None)
+            s.setdefault("magic_buffs", [])
+            s.setdefault("magic_peek", [])
+            s.setdefault("magic_reveal", None)
+            s.setdefault("magic_radar", [])
+            s.setdefault("magic_safe_tiles", [])
+            s.setdefault("magic_note", None)
         m.wall = list(st.get("wall") or [])
         m.dead = list(st.get("dead") or [])
         m.dora_indicators = list(st.get("dora_indicators") or [])
@@ -1288,9 +1418,12 @@ class MahjongMatch:
         m._bot_act_at = {int(k): int(v) for k, v in (st.get("bot_act_at") or {}).items()}
         return m
 
-    def _emit_event(self, seat: int, kind: str, tile: Optional[str] = None) -> None:
+    def _emit_event(self, seat: int, kind: str, tile: Optional[str] = None, extra: Optional[dict] = None) -> None:
         self.event_seq += 1
-        self.last_event = {"seq": self.event_seq, "seat": seat, "kind": kind, "tile": tile}
+        ev = {"seq": self.event_seq, "seat": seat, "kind": kind, "tile": tile}
+        if extra:
+            ev.update(extra)
+        self.last_event = ev
 
     def seat_wind(self, seat: int) -> str:
         """以莊家為東，順時針南東西。"""
@@ -1379,6 +1512,7 @@ class MahjongMatch:
         self.last_event = None
         self._bot_act_at.clear()
 
+        picked_defs = self.rng.sample(MAGIC_CARD_DEFS, 4) if self.magic else []
         start_n = 16 if self.mode == "tw16" else 13
         for s in range(4):
             seat = self.seats[s]
@@ -1394,6 +1528,17 @@ class MahjongMatch:
             seat["temp_furiten"] = False
             seat["riichi_furiten"] = False
             seat["drawn"] = None
+            seat["magic_buffs"] = []
+            seat["magic_peek"] = []
+            seat["magic_reveal"] = None
+            seat["magic_radar"] = []
+            seat["magic_safe_tiles"] = []
+            seat["magic_note"] = None
+            if self.magic:
+                tier = _roll_magic_tier(self.rng)
+                seat["magic_card"] = _make_magic_card(picked_defs[s], tier)
+            else:
+                seat["magic_card"] = None
 
         for _ in range(start_n):
             for s in range(4):
@@ -1411,6 +1556,346 @@ class MahjongMatch:
         self.phase = "draw"
         # 莊家先摸
         self.draw(self.dealer)
+
+    def _pick_isolated_tiles(self, hand: Sequence[str], k: int, exclude: Optional[Sequence[str]] = None) -> List[str]:
+        """從手牌中挑出最孤立的 k 張牌（供大換血／乾坤換牌用）。"""
+        rem = list(hand)
+        for ex in (exclude or []):
+            if ex in rem:
+                rem.remove(ex)
+        scored = []
+        cnt = Counter(hand)
+        for idx, t in enumerate(rem):
+            score = (cnt[t] - 1) * 4
+            if t[0] in ("m", "p", "s"):
+                n = int(t[1])
+                for d in (-2, -1, 1, 2):
+                    nb = f"{t[0]}{n + d}"
+                    if 1 <= n + d <= 9 and cnt[nb] > 0:
+                        score += 2 if abs(d) == 1 else 1
+            scored.append((score, idx, t))
+        scored.sort(key=lambda x: (x[0], x[1]))
+        return [t for _, _, t in scored[:k]]
+
+    def _find_synergy_wall_idx(self, hand: Sequence[str]) -> Optional[int]:
+        """從牌山找一張能與手牌湊對子或順子搭子的牌索引（乾坤換牌【上】）。"""
+        want = set()
+        for t in hand:
+            want.add(t)
+            if t[0] in ("m", "p", "s"):
+                n = int(t[1])
+                if n > 1:
+                    want.add(f"{t[0]}{n - 1}")
+                if n < 9:
+                    want.add(f"{t[0]}{n + 1}")
+        for idx in range(len(self.wall) - 1, -1, -1):
+            if self.wall[idx] in want:
+                return idx
+        return None
+
+    def use_magic_card(self, seat: int, tile: Optional[str] = None) -> dict:
+        """魔幻模式：在自己的出牌回合發動本局抽到的效果卡（16 卡型 × 上中下三階＝48 種，每局限用 1 次）。"""
+        if not self.magic:
+            return {"ok": False, "error": "本局未開啟魔幻模式"}
+        if self.phase != "discard" or self.turn != seat:
+            return {"ok": False, "error": "只能在自己出牌回合發動效果卡"}
+        s = self.seats[seat]
+        card = s.get("magic_card")
+        if not card or card.get("used"):
+            return {"ok": False, "error": "本局效果卡已使用"}
+        cid = card["id"]
+        tier = card.get("tier") or "mid"
+        t_idx = 0 if tier == "low" else 1 if tier == "mid" else 2
+        detail = ""
+
+        def add_buff(code: str) -> None:
+            if code not in s["magic_buffs"]:
+                s["magic_buffs"].append(code)
+
+        if cid == "double":
+            n = (1, 2, 3)[t_idx]
+            add_buff(f"double_{n}")
+            detail = f"本局胡牌額外 +{n} 台"
+
+        elif cid == "dora_boost":
+            if self.mode == "jp13":
+                want = (1, 2, 2)[t_idx]
+                opened = []
+                for _ in range(want):
+                    if len(self.dora_indicators) < 5 and len(self.dead) > len(self.dora_indicators):
+                        ind = self.dead[len(self.dora_indicators)]
+                        self.dora_indicators.append(ind)
+                        opened.append(TILE_NAMES.get(ind, ind))
+                if tier == "high":
+                    add_buff("star_1")
+                if not opened:
+                    n = (1, 2, 3)[t_idx]
+                    add_buff(f"star_{n}")
+                    detail = f"寶牌已滿，改為胡牌 +{n} 台"
+                else:
+                    detail = f"新寶牌：{'、'.join(opened)}" + (" ＋胡牌 +1 台" if tier == "high" else "")
+            else:
+                n = (1, 2, 3)[t_idx]
+                add_buff(f"star_{n}")
+                detail = f"本局胡牌額外 +{n} 台"
+
+        elif cid == "tsumo_kill":
+            n = (2, 3, 5)[t_idx]
+            add_buff(f"tsumo_{n}")
+            detail = f"本局自摸額外 +{n} 台"
+
+        elif cid == "dealer_slayer":
+            n = (2, 3, 5)[t_idx]
+            add_buff(f"dealer_{n}")
+            detail = f"胡到莊家時莊家多付 +{n} 台"
+
+        elif cid == "swap":
+            if s.get("riichi"):
+                return {"ok": False, "error": "立直中不可使用乾坤換牌"}
+            if not self.wall:
+                return {"ok": False, "error": "牌山已空，無法換牌"}
+            target = tile if (tile and tile in s["hand"]) else (s.get("drawn") if s.get("drawn") in s["hand"] else (s["hand"][-1] if s["hand"] else None))
+            if not target:
+                return {"ok": False, "error": "找不到可更換的手牌"}
+            if tier == "mid" and len(self.wall) >= 2 and len(s["hand"]) >= 2:
+                extra = self._pick_isolated_tiles(s["hand"], 1, exclude=[target])
+                to_drop = [target] + extra
+                new_t = None
+                for dt in to_drop:
+                    s["hand"].remove(dt)
+                    self.wall.insert(0, dt)
+                    nt = self.wall.pop()
+                    s["hand"].append(nt)
+                    new_t = nt
+                if self.mode == "tw16":
+                    self._replace_flowers(seat)
+                s["hand"] = sort_tiles(s["hand"])
+                s["drawn"] = new_t if new_t in s["hand"] else (s["hand"][-1] if s["hand"] else None)
+                detail = f"換掉 {len(to_drop)} 張手牌重摸"
+            elif tier == "high":
+                s["hand"].remove(target)
+                self.wall.insert(0, target)
+                widx = self._find_synergy_wall_idx(s["hand"])
+                nt = self.wall.pop(widx) if widx is not None else self.wall.pop()
+                s["hand"].append(nt)
+                if self.mode == "tw16" and is_flower(nt):
+                    self._replace_flowers(seat)
+                    nt = s["hand"][-1] if s["hand"] else nt
+                s["hand"] = sort_tiles(s["hand"])
+                s["drawn"] = nt if nt in s["hand"] else (s["hand"][-1] if s["hand"] else None)
+                detail = "精準換入一張好搭子！"
+            else:
+                s["hand"].remove(target)
+                self.wall.insert(0, target)
+                nt = self.wall.pop()
+                s["hand"].append(nt)
+                if self.mode == "tw16" and is_flower(nt):
+                    self._replace_flowers(seat)
+                    nt = s["hand"][-1] if s["hand"] else nt
+                s["hand"] = sort_tiles(s["hand"])
+                s["drawn"] = nt if nt in s["hand"] else (s["hand"][-1] if s["hand"] else None)
+                detail = "換回 1 張新牌"
+
+        elif cid == "mulligan":
+            if s.get("riichi"):
+                return {"ok": False, "error": "立直中不可使用大換血"}
+            k = min((2, 3, 4)[t_idx], len(self.wall), len(s["hand"]))
+            if k <= 0:
+                return {"ok": False, "error": "牌山張數不足，無法大換血"}
+            drops = self._pick_isolated_tiles(s["hand"], k)
+            for dt in drops:
+                s["hand"].remove(dt)
+                self.wall.append(dt)
+            self.rng.shuffle(self.wall)
+            last_new = None
+            for _ in range(len(drops)):
+                nt = self.wall.pop()
+                s["hand"].append(nt)
+                last_new = nt
+            if self.mode == "tw16":
+                self._replace_flowers(seat)
+            s["hand"] = sort_tiles(s["hand"])
+            s["drawn"] = last_new if last_new in s["hand"] else (s["hand"][-1] if s["hand"] else None)
+            detail = f"將 {len(drops)} 張孤張洗回牌山並重抽"
+
+        elif cid == "magnet":
+            # 檢查打掉任 1 張是否聽牌，收集所有聽牌
+            waits_set = set()
+            for t in set(s["hand"]):
+                if is_flower(t):
+                    continue
+                tr = list(s["hand"])
+                tr.remove(t)
+                for w in win_waits(tr, s["melds"], self.mode):
+                    waits_set.add(w)
+            if not waits_set:
+                return {"ok": False, "error": "尚未聽牌，無法發動聽牌磁鐵"}
+            w_idx = next((idx for idx in range(len(self.wall)) if self.wall[idx] in waits_set), None)
+            if w_idx is None:
+                return {"ok": False, "error": "牌山中已無你的聽牌"}
+            wt = self.wall.pop(w_idx)
+            top_range = (8, 4, 2)[t_idx]
+            offset = self.rng.randint(0, min(top_range - 1, len(self.wall)))
+            insert_pos = len(self.wall) - offset
+            self.wall.insert(insert_pos, wt)
+            detail = f"已將 1 張聽牌吸進牌山前 {top_range} 張！"
+
+        elif cid == "rewind":
+            if s.get("riichi"):
+                return {"ok": False, "error": "立直中不可使用時光回溯"}
+            if not s["discards"]:
+                return {"ok": False, "error": "牌河還沒有棄牌，無法回溯"}
+            target = tile if (tile and tile in s["hand"]) else (s.get("drawn") if s.get("drawn") in s["hand"] else (s["hand"][-1] if s["hand"] else None))
+            if not target:
+                return {"ok": False, "error": "找不到可替換的手牌"}
+            prev = s["discards"].pop()
+            s["hand"].remove(target)
+            s["discards"].append(target)
+            s["hand"].append(prev)
+            s["hand"] = sort_tiles(s["hand"])
+            s["drawn"] = prev
+            detail = f"取回 {TILE_NAMES.get(prev, prev)}，放回 {TILE_NAMES.get(target, target)}"
+            if tier == "mid":
+                s["magic_peek"] = list(reversed(self.wall[-1:]))
+                detail += "＋預視下 1 張"
+            elif tier == "high":
+                add_buff("rewind_1")
+                detail += "＋胡牌 +1 台"
+
+        elif cid == "shield":
+            pct = (30, 50, 75)[t_idx]
+            add_buff(f"shield_{pct}")
+            detail = f"本局放槍或被自摸支付減免 {pct}%"
+
+        elif cid == "free_tsumo":
+            if tier == "low":
+                add_buff("free_tsumo_50")
+                detail = "本局被自摸支付減免 50%"
+            elif tier == "mid":
+                add_buff("free_tsumo_100")
+                detail = "本局被自摸完全免付！"
+            else:
+                add_buff("free_tsumo_100_draw")
+                detail = "本局被自摸全免＋流局免罰！"
+
+        elif cid == "safe_haven":
+            opp_sets = [set(self.seats[k]["discards"]) for k in range(4) if k != seat]
+            all3 = set.intersection(*opp_sets) if opp_sets else set()
+            safe = sorted(set(t for t in s["hand"] if t in all3))
+            if not safe:
+                # 若尚無三家共同現物，退而標示至少兩家打過的牌
+                safe = sorted(set(t for t in s["hand"] if sum(1 for st_ in opp_sets if t in st_) >= 2))
+            s["magic_safe_tiles"] = safe
+            if tier == "mid":
+                add_buff("safe_null")
+                detail = f"標示 {len(safe)} 張安牌＋無效化對手加台卡"
+            elif tier == "high":
+                add_buff("safe_null_30")
+                detail = f"標示 {len(safe)} 張安牌＋無效加台＋放槍減免 30%"
+            else:
+                detail = f"標示 {len(safe)} 張全場安牌" if safe else "目前手牌尚無全場現物安牌"
+
+        elif cid == "peek":
+            n = (2, 4, 6)[t_idx]
+            s["magic_peek"] = list(reversed(self.wall[-n:]))
+            detail = f"預視牌山接下來 {len(s['magic_peek'])} 張"
+
+        elif cid == "steal_peek":
+            others = [k for k in range(4) if k != seat and self.seats[k]["hand"]]
+            if not others:
+                return {"ok": False, "error": "沒有可窺視的對手"}
+            tgt = self.rng.choice(others)
+            th = list(self.seats[tgt]["hand"])
+            k = min((2, 4, 6)[t_idx], len(th))
+            sampled = sort_tiles(self.rng.sample(th, k))
+            s["magic_reveal"] = {"seat": tgt, "name": self.seats[tgt]["name"], "tiles": sampled}
+            detail = f"窺視了 {self.seats[tgt]['name']} 的 {k} 張手牌"
+
+        elif cid == "radar":
+            others = [k for k in range(4) if k != seat]
+            scan_seats = [self.rng.choice(others)] if tier == "low" else others
+            lines = []
+            revealed_one = False
+            for ok in scan_seats:
+                os_ = self.seats[ok]
+                ws = win_waits(os_["hand"], os_["melds"], self.mode)
+                if ws:
+                    if tier == "high" and not revealed_one:
+                        revealed_one = True
+                        wt = self.rng.choice(ws)
+                        lines.append(f"{os_['name']}：已聽牌（透漏聽 {TILE_NAMES.get(wt, wt)}）")
+                    else:
+                        lines.append(f"{os_['name']}：已聽牌（{len(ws)} 種）")
+                else:
+                    lines.append(f"{os_['name']}：尚未聽牌")
+            s["magic_radar"] = lines
+            detail = f"掃描了 {len(scan_seats)} 位對手的聽牌狀態"
+
+        elif cid == "shuffle_wall":
+            self.rng.shuffle(self.wall)
+            for k in range(4):
+                if k != seat:
+                    self.seats[k]["magic_peek"] = []
+                    if tier == "high":
+                        self.seats[k]["magic_buffs"] = [
+                            b for b in self.seats[k].get("magic_buffs", [])
+                            if not b.startswith(("double_", "star_", "tsumo_", "dealer_", "rewind_"))
+                        ]
+            if tier == "mid":
+                s["magic_peek"] = list(reversed(self.wall[-2:]))
+                detail = "重洗牌山並預視下 2 張！"
+            elif tier == "high":
+                s["magic_peek"] = list(reversed(self.wall[-3:]))
+                detail = "重洗牌山、清除對手進攻增益並預視 3 張！"
+            else:
+                detail = "重洗剩餘牌山並清除對手預視！"
+
+        elif cid == "heist":
+            if s.get("riichi"):
+                return {"ok": False, "error": "立直中不可使用乾坤大挪移"}
+            others = [k for k in range(4) if k != seat and not self.seats[k].get("riichi") and self.seats[k]["hand"]]
+            if not others:
+                return {"ok": False, "error": "沒有可交換手牌的未立直對手"}
+            tgt = self.rng.choice(others)
+            ts = self.seats[tgt]
+            cnt_swap = 2 if (tier == "high" and len(s["hand"]) >= 2 and len(ts["hand"]) >= 2) else 1
+            if tier == "low":
+                give = self.rng.sample(list(s["hand"]), 1)
+            else:
+                first = tile if (tile and tile in s["hand"]) else (s.get("drawn") if s.get("drawn") in s["hand"] else s["hand"][-1])
+                give = [first]
+                if cnt_swap == 2:
+                    give.extend(self._pick_isolated_tiles(s["hand"], 1, exclude=give))
+            take = self.rng.sample(list(ts["hand"]), len(give))
+            for g_t in give:
+                s["hand"].remove(g_t)
+                ts["hand"].append(g_t)
+            for t_t in take:
+                ts["hand"].remove(t_t)
+                s["hand"].append(t_t)
+            s["hand"] = sort_tiles(s["hand"])
+            ts["hand"] = sort_tiles(ts["hand"])
+            s["drawn"] = take[-1] if take[-1] in s["hand"] else (s["hand"][-1] if s["hand"] else None)
+            give_txt = "、".join(TILE_NAMES.get(x, x) for x in give)
+            take_txt = "、".join(TILE_NAMES.get(x, x) for x in take)
+            s["magic_note"] = f"🎭 與 {ts['name']} 互換：送出 {give_txt} ↔ 收到 {take_txt}"
+            ts["magic_note"] = f"🎭 被 {s['name']} 換牌：失去 {take_txt} ↔ 拿到 {give_txt}"
+            detail = f"與 {ts['name']} 互換了 {len(give)} 張手牌！"
+
+        else:
+            return {"ok": False, "error": "未知效果卡"}
+
+        card["used"] = True
+        self._emit_event(
+            seat, "magic", cid,
+            extra={
+                "card_name": f"【{card.get('tier_label', '中')}】{card['name']}",
+                "card_icon": card["icon"],
+                "card_tier": tier,
+                "detail": detail,
+            },
+        )
+        return {"ok": True, "card": dict(card), "detail": detail}
 
     def _live_wall_left(self) -> int:
         return len(self.wall)
@@ -1846,6 +2331,85 @@ class MahjongMatch:
                     self.turn = (self.last_discard_seat + 1) % 4 if self.last_discard_seat is not None else (seat + 1) % 4
                 return {"ok": False, "error": "無役"}
 
+        # 魔幻模式 48 卡攻防結算（維持嚴格零和）
+        if self.magic:
+            wbuffs = s.get("magic_buffs") or []
+            bonus_tai = 0
+            dealer_bonus = 0
+            magic_notes: List[str] = []
+
+            def add_fan(label: str, val: int) -> None:
+                if self.mode == "tw16":
+                    result.setdefault("fans", []).append((label, val))
+                else:
+                    result.setdefault("yaku", []).append((label, val))
+                    result["han"] = int(result.get("han") or 0) + val
+
+            for b in wbuffs:
+                if b.startswith("double_"):
+                    n = int(b.split("_")[1])
+                    bonus_tai += n
+                    add_fan("魔幻・氣勢加倍", n)
+                elif b.startswith("star_"):
+                    n = int(b.split("_")[1])
+                    bonus_tai += n
+                    add_fan("魔幻・星辰賜福", n)
+                elif b == "rewind_1":
+                    bonus_tai += 1
+                    add_fan("魔幻・時光回溯", 1)
+                elif b.startswith("tsumo_") and tsumo:
+                    n = int(b.split("_")[1])
+                    bonus_tai += n
+                    add_fan("魔幻・一擊必殺", n)
+                elif b.startswith("dealer_"):
+                    n = int(b.split("_")[1])
+                    if (tsumo and seat != self.dealer) or (not tsumo and loser == self.dealer):
+                        dealer_bonus += n
+                        add_fan("魔幻・莊家殺手", n)
+
+            if bonus_tai > 0 or dealer_bonus > 0:
+                result["tai"] = int(result.get("tai") or 0) + bonus_tai + dealer_bonus
+                payers = [k for k in range(4) if k != seat] if tsumo else ([loser] if loser is not None else [])
+                for k in payers:
+                    kbuffs = self.seats[k].get("magic_buffs") or []
+                    if "safe_null" in kbuffs or "safe_null_30" in kbuffs:
+                        magic_notes.append(f"🧊 {self.seats[k]['name']} 安全避難無效化加台")
+                        continue
+                    extra_t = bonus_tai + (dealer_bonus if k == self.dealer else 0)
+                    if extra_t > 0:
+                        extra_u = extra_t * self.unit
+                        result["pay"][k] -= extra_u
+                        result["pay"][seat] += extra_u
+
+            # 防禦減免（免死金牌／護身結界／安全避難上階：取最高減免比例，維持零和）
+            for k in range(4):
+                if k == seat or result["pay"].get(k, 0) >= 0:
+                    continue
+                kbuffs = self.seats[k].get("magic_buffs") or []
+                best_pct = 0
+                best_lbl = ""
+                for b in kbuffs:
+                    if b.startswith("shield_"):
+                        pct = int(b.split("_")[1])
+                        if pct > best_pct:
+                            best_pct, best_lbl = pct, f"🛡️ {self.seats[k]['name']} 護身結界減免"
+                    elif tsumo and b == "free_tsumo_50" and 50 > best_pct:
+                        best_pct, best_lbl = 50, f"🕊️ {self.seats[k]['name']} 免死金牌減免"
+                    elif tsumo and b in ("free_tsumo_100", "free_tsumo_100_draw") and 100 > best_pct:
+                        best_pct, best_lbl = 100, f"🕊️ {self.seats[k]['name']} 免死金牌全免"
+                    elif (not tsumo) and b == "safe_null_30" and 30 > best_pct:
+                        best_pct, best_lbl = 30, f"🧊 {self.seats[k]['name']} 安全避難減免"
+                if best_pct > 0:
+                    orig = -result["pay"][k]
+                    reduced = 0 if best_pct >= 100 else math.ceil(orig * (100 - best_pct) / 100)
+                    saved = orig - reduced
+                    if saved > 0:
+                        result["pay"][k] = -reduced
+                        result["pay"][seat] -= saved
+                        magic_notes.append(f"{best_lbl} {saved}")
+            if magic_notes:
+                result["magic_notes"] = magic_notes
+
         chips_before = {i: self.seats[i]["chips"] for i in range(4)}
         new_chips, actual_pay, match_over = apply_pay_actual(chips_before, result["pay"])
         for i in range(4):
@@ -1882,6 +2446,22 @@ class MahjongMatch:
             if is_tenpai(self.seats[i]["hand"], self.seats[i]["melds"], self.mode):
                 tenpai.append(i)
         pay = score_exhaustive_draw(tenpai, self.base)
+        magic_notes: List[str] = []
+        if self.magic and tenpai and len(tenpai) < 4:
+            # 免死金牌【上】：流局免付未聽罰款（重新均分實際罰款，維持零和）
+            waived = [k for k in range(4) if pay.get(k, 0) < 0 and "free_tsumo_100_draw" in (self.seats[k].get("magic_buffs") or [])]
+            if waived:
+                for k in waived:
+                    magic_notes.append(f"🕊️ {self.seats[k]['name']} 免死金牌免付未聽罰款")
+                    pay[k] = 0
+                total_pen = sum(-pay[k] for k in range(4) if pay[k] < 0)
+                for t_i in tenpai:
+                    pay[t_i] = 0
+                if total_pen > 0:
+                    each = total_pen // len(tenpai)
+                    rem = total_pen - each * len(tenpai)
+                    for idx, t_i in enumerate(tenpai):
+                        pay[t_i] = each + (1 if idx < rem else 0)
         chips_before = {i: self.seats[i]["chips"] for i in range(4)}
         new_chips, actual_pay, match_over = apply_pay_actual(chips_before, pay)
         for i in range(4):
@@ -1895,6 +2475,8 @@ class MahjongMatch:
             "chips": new_chips,
             "match_over": match_over,
         }
+        if magic_notes:
+            self.hand_result["magic_notes"] = magic_notes
         self.phase = "over" if match_over else "settle"
         self.settle_deadline = 0 if match_over else int(time.time() * 1000) + MJ_SETTLE_MS
         self.settle_ready = []
@@ -1960,11 +2542,20 @@ class MahjongMatch:
                 "name": s["name"],
                 "look": s["look"],
                 "hand_count": len(s["hand"]),
+                "magic_buffs": list(s.get("magic_buffs") or []),
+                "has_magic_card": bool(s.get("magic_card") and not s["magic_card"].get("used")),
+                "magic_card_used": bool(s.get("magic_card") and s["magic_card"].get("used")),
             }
             if i == viewer_seat:
                 view["hand"] = list(s["hand"])
                 view["drawn"] = s.get("drawn")
                 view["furiten"] = self._is_seat_furiten(i) if self.mode == "jp13" else False
+                view["magic_card"] = deepcopy(s.get("magic_card"))
+                view["magic_peek"] = list(s.get("magic_peek") or [])
+                view["magic_reveal"] = deepcopy(s.get("magic_reveal"))
+                view["magic_radar"] = list(s.get("magic_radar") or [])
+                view["magic_safe_tiles"] = list(s.get("magic_safe_tiles") or [])
+                view["magic_note"] = s.get("magic_note")
             seats_view.append(view)
 
         can_tsumo = False
@@ -2021,6 +2612,7 @@ class MahjongMatch:
 
         return {
             "mode": self.mode,
+            "magic": self.magic,
             "base": self.base,
             "unit": self.unit,
             "turn": self.turn,
@@ -2081,6 +2673,13 @@ class MahjongMatch:
                 r = self.tsumo_hu(self.turn)
                 if r.get("ok"):
                     return {"bot": self.turn, "action": "tsumo", "result": r}
+            # 魔幻模式：電腦在自己回合有一定機率主動發動效果卡
+            if self.magic and s.get("magic_card") and not s["magic_card"].get("used"):
+                cid = s["magic_card"]["id"]
+                if not (cid == "swap" and s.get("riichi")) and self.rng.random() < 0.35:
+                    rm = self.use_magic_card(self.turn)
+                    if rm.get("ok"):
+                        return {"bot": self.turn, "action": "magic", "result": rm}
             # 已立直：直接摸切，不拆聽
             if s.get("riichi") and s.get("drawn") and s["drawn"] in s["hand"]:
                 tile = s["drawn"]

@@ -1,7 +1,7 @@
-// 麻將桌畫面（t25）：大廳設定＋商業級明星三缺一 × 雀魂風對局 UI。
+// 麻將桌畫面（t26）：大廳設定（含魔幻模式）＋商業級明星三缺一 × 雀魂風對局 UI。
 // 規則／狀態在伺服器（tools/mahjong_table.py、worker/src/mahjong_table.js）；
 // 這裡負責繪製綠絨牌桌、中央電動羅盤、四家棄牌河、兩層牌牆、精緻牌面、
-// 喊聲大字特效、Web Audio 合成麻將音效、同牌高亮、聽牌餘張／無役提醒與全螢幕浮層結算卡。
+// 華麗 Cut-In 喊聲演出、魔幻效果卡、吃碰紅框組合選擇、Web Audio 音效與結算浮層。
 
 const WINDS = ['東', '南', '西', '北'];
 const DIG = '零一二三四五六七八九';
@@ -14,16 +14,50 @@ const FALLBACK_NAMES = {
 };
 const SEAT_COLS = ['#c45c3e', '#2f7a55', '#c49a3e', '#3a6a8a'];
 const ACT_LABEL = { hu: '胡', pong: '碰', kong: '槓', chow: '吃', pass: '過' };
+function magicBuffMeta(code) {
+  if (!code) return null;
+  if (code === 'double') return { icon: '🔥', label: '+2台', tip: '氣勢加倍：本局胡牌額外 +2 台' };
+  if (code === 'shield') return { icon: '🛡️', label: '減50%', tip: '護身結界：本局放槍或被自摸支付減免 50%' };
+  if (code === 'lucky_star') return { icon: '⭐', label: '星+1', tip: '星辰賜福：本局胡牌額外 +1 台' };
+  if (code.startsWith('double_')) {
+    const n = code.split('_')[1];
+    return { icon: '🔥', label: `+${n}台`, tip: `氣勢加倍：本局胡牌額外 +${n} 台` };
+  }
+  if (code.startsWith('star_')) {
+    const n = code.split('_')[1];
+    return { icon: '⭐', label: `星+${n}`, tip: `星辰賜福：本局胡牌額外 +${n} 台` };
+  }
+  if (code.startsWith('tsumo_')) {
+    const n = code.split('_')[1];
+    return { icon: '💥', label: `自摸+${n}`, tip: `一擊必殺：自摸胡牌額外 +${n} 台` };
+  }
+  if (code.startsWith('dealer_')) {
+    const n = code.split('_')[1];
+    return { icon: '👑', label: `殺莊+${n}`, tip: `莊家殺手：對莊家胡牌額外 +${n} 台` };
+  }
+  if (code === 'rewind_1') return { icon: '⏳', label: '回溯+1', tip: '時光回溯：本局胡牌額外 +1 台' };
+  if (code.startsWith('shield_')) {
+    const p = code.split('_')[1];
+    return { icon: '🛡️', label: `減${p}%`, tip: `護身結界：本局放槍或被自摸支付減免 ${p}%` };
+  }
+  if (code === 'free_tsumo_50') return { icon: '🕊️', label: '免自摸50%', tip: '免死金牌：被自摸支付減半' };
+  if (code === 'free_tsumo_100') return { icon: '🕊️', label: '免自摸', tip: '免死金牌：被自摸全額免付' };
+  if (code === 'free_tsumo_100_draw') return { icon: '🕊️', label: '免自摸/流局', tip: '免死金牌：被自摸全免＋流局免付未聽罰款' };
+  if (code === 'safe_null') return { icon: '🧊', label: '破魔加台', tip: '安全避難：無效化對手所有魔幻加台' };
+  if (code === 'safe_null_30') return { icon: '🧊', label: '破魔/減30%', tip: '安全避難：無效化魔幻加台＋放槍減免 30%' };
+  return null;
+}
 const CALLOUT_INFO = {
   chow: { text: '吃！', cls: 'chow' },
   pong: { text: '碰！', cls: 'pong' },
   kong: { text: '槓！', cls: 'kong' },
-  riichi: { text: '立直！', cls: 'riichi' },
+  riichi: { text: '立直！', cls: 'riichi', cutin: true },
   listen: { text: '聽牌！', cls: 'listen' },
   flower: { text: '補花', cls: 'flower' },
-  tsumo: { text: '自摸！', cls: 'win' },
-  ron: { text: '胡牌！', cls: 'win' },
+  tsumo: { text: '自摸！', cls: 'win', cutin: true },
+  ron: { text: '胡牌！', cls: 'win', cutin: true },
   draw_end: { text: '流局', cls: 'draw' },
+  magic: { text: '魔幻發動！', cls: 'magic', cutin: true },
 };
 
 let H = {
@@ -49,7 +83,7 @@ let lastSeenEventSeq = -1;
 let lastWarnSec = -1;
 let lastMyTurnKey = '';
 let autoActTimer = 0;
-let activeCallout = null; // { text, cls, pos, until, shake }
+let activeCallout = null; // { text, cls, pos, until, shake, cutin, seat, sub, icon }
 let calloutTimer = 0;
 
 export function mjBind(hooks) { Object.assign(H, hooks || {}); }
@@ -149,9 +183,15 @@ const SFX = {
       sfxTone(660, 0.13, 0.09, 'triangle', 0.07, 740);
     }
   },
+  magic() {
+    // 魔幻卡發動：星塵豎琴琶音＋魔力共鳴
+    [587, 740, 880, 1175, 1480].forEach((f, idx) => {
+      sfxTone(f, idx === 4 ? 0.36 : 0.12, 0.085, 'sine', idx * 0.055, f * 1.04);
+    });
+  },
   win() {
-    [523, 659, 784, 1046].forEach((f, idx) => {
-      sfxTone(f, idx === 3 ? 0.42 : 0.14, 0.10, 'triangle', idx * 0.085);
+    [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+      sfxTone(f, idx === 4 ? 0.48 : 0.14, 0.10, 'triangle', idx * 0.075);
     });
   },
   drawEnd() {
@@ -397,19 +437,130 @@ function tileFaceUrl(tile, w, h) {
     } else if (suit === 'f') {
       const map = {
         1: ['春', '#c83030', '1'], 2: ['夏', '#c83030', '2'], 3: ['秋', '#c83030', '3'], 4: ['冬', '#c83030', '4'],
-        5: ['梅', '#244e96', '1'], 6: ['蘭', '#244e96', '2'], 7: ['竹', '#1f7a3e', '3'], 8: ['菊', '#b87a18', '4'],
+        5: ['梅', '#204e98', '1'], 6: ['蘭', '#204e98', '2'], 7: ['竹', '#204e98', '3'], 8: ['菊', '#204e98', '4'],
       };
       const [ch, col, num] = map[n] || ['花', '#966', ''];
-      g.strokeStyle = '#d4b878';
-      g.lineWidth = 1.5;
-      g.strokeRect(w * 0.10, h * 0.08, w * 0.80, h * 0.84);
+      // 外細金框
+      g.strokeStyle = 'rgba(196, 166, 102, .65)';
+      g.lineWidth = Math.max(1, w * 0.024);
+      g.strokeRect(w * 0.08, h * 0.06, w * 0.84, h * 0.88);
+      // 左上數字＋右上小漢字（真實台灣花牌排版）
       g.fillStyle = col;
-      g.font = `bold ${Math.floor(h * 0.20)}px sans-serif`;
+      g.font = `900 ${Math.floor(h * 0.19)}px "Noto Sans TC", sans-serif`;
       g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillText(num, w * 0.15, h * 0.11);
-      g.font = `900 ${Math.floor(h * 0.44)}px "Noto Serif TC", "Noto Sans TC", serif`;
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(ch, cx, cy + h * 0.05);
+      g.fillText(num, w * 0.13, h * 0.09);
+      g.font = `900 ${Math.floor(h * 0.20)}px "Noto Serif TC", "Noto Sans TC", serif`;
+      g.textAlign = 'right'; g.textBaseline = 'top';
+      g.fillText(ch, w * 0.87, h * 0.09);
+
+      // 中下方真實花草圖案
+      const fx = cx, fy = h * 0.62;
+      g.save();
+      if (n === 5) {
+        // 梅：褐枝＋兩朵五瓣紅梅與金蕊
+        g.strokeStyle = '#6e4228'; g.lineWidth = Math.max(2, w * 0.055); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(w * 0.20, h * 0.84); g.quadraticCurveTo(w * 0.45, h * 0.64, w * 0.78, h * 0.44); g.stroke();
+        g.beginPath(); g.moveTo(w * 0.44, h * 0.66); g.lineTo(w * 0.30, h * 0.48); g.stroke();
+        const drawPlum = (px, py, r) => {
+          g.fillStyle = '#d93c54';
+          for (let k = 0; k < 5; k++) {
+            const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+            g.beginPath(); g.arc(px + Math.cos(a) * r * 0.72, py + Math.sin(a) * r * 0.72, r * 0.56, 0, Math.PI * 2); g.fill();
+          }
+          g.fillStyle = '#ffd54f'; g.beginPath(); g.arc(px, py, r * 0.34, 0, Math.PI * 2); g.fill();
+        };
+        drawPlum(w * 0.56, h * 0.56, w * 0.15);
+        drawPlum(w * 0.34, h * 0.49, w * 0.11);
+      } else if (n === 6) {
+        // 蘭：飄逸翠綠蘭葉＋淡紫幽蘭花朵
+        g.strokeStyle = '#1e7e45'; g.lineWidth = Math.max(2, w * 0.055); g.lineCap = 'round';
+        g.beginPath(); g.moveTo(fx, h * 0.86); g.quadraticCurveTo(w * 0.24, h * 0.66, w * 0.18, h * 0.42); g.stroke();
+        g.beginPath(); g.moveTo(fx, h * 0.86); g.quadraticCurveTo(w * 0.76, h * 0.66, w * 0.82, h * 0.44); g.stroke();
+        g.beginPath(); g.moveTo(fx, h * 0.86); g.quadraticCurveTo(w * 0.48, h * 0.62, w * 0.52, h * 0.38); g.stroke();
+        g.fillStyle = '#7b4cc4';
+        for (const [dx, dy, rx, ry, rot] of [[-0.12, -0.02, 0.11, 0.05, -0.4], [0.12, -0.02, 0.11, 0.05, 0.4], [0, -0.11, 0.06, 0.10, 0], [0, 0.07, 0.08, 0.08, 0]]) {
+          g.save(); g.translate(fx + w * dx, h * 0.52 + h * dy); g.rotate(rot);
+          g.beginPath(); g.ellipse(0, 0, w * rx, h * ry, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+        g.fillStyle = '#ffe082'; g.beginPath(); g.arc(fx, h * 0.52, w * 0.05, 0, Math.PI * 2); g.fill();
+      } else if (n === 7) {
+        // 竹：兩枝帶竹節的翠竹＋尖竹葉
+        g.strokeStyle = '#1b7a3d'; g.lineWidth = Math.max(2.5, w * 0.075); g.lineCap = 'butt';
+        for (const [bx, topY] of [[w * 0.42, h * 0.36], [w * 0.62, h * 0.44]]) {
+          g.beginPath(); g.moveTo(bx, h * 0.86); g.lineTo(bx, topY); g.stroke();
+          g.strokeStyle = '#e8f5e9'; g.lineWidth = Math.max(1, w * 0.028);
+          for (const jy of [0.54, 0.70]) {
+            g.beginPath(); g.moveTo(bx - w * 0.05, h * jy); g.lineTo(bx + w * 0.05, h * jy); g.stroke();
+          }
+          g.strokeStyle = '#1b7a3d'; g.lineWidth = Math.max(2.5, w * 0.075);
+        }
+        g.fillStyle = '#25964c';
+        for (const [lx, ly, rot] of [[0.34, 0.44, -0.6], [0.28, 0.56, -0.9], [0.70, 0.50, 0.65], [0.72, 0.64, 0.85], [0.50, 0.39, 0.35]]) {
+          g.save(); g.translate(w * lx, h * ly); g.rotate(rot);
+          g.beginPath(); g.ellipse(0, 0, w * 0.14, h * 0.036, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      } else if (n === 8) {
+        // 菊：多層金黃菊花＋綠葉
+        g.fillStyle = '#237c42';
+        g.beginPath(); g.ellipse(w * 0.34, h * 0.78, w * 0.14, h * 0.06, -0.4, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(w * 0.66, h * 0.78, w * 0.14, h * 0.06, 0.4, 0, Math.PI * 2); g.fill();
+        for (let k = 0; k < 12; k++) {
+          const a = (k * Math.PI * 2) / 12;
+          g.save(); g.translate(fx, h * 0.58); g.rotate(a);
+          g.fillStyle = k % 2 ? '#e69512' : '#f7ba2a';
+          g.beginPath(); g.ellipse(0, -h * 0.12, w * 0.055, h * 0.10, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+        g.fillStyle = '#c45c10'; g.beginPath(); g.arc(fx, h * 0.58, w * 0.09, 0, Math.PI * 2); g.fill();
+      } else if (n === 1) {
+        // 春：粉紅春櫻花＋嫩葉
+        g.fillStyle = '#2e8b48';
+        g.beginPath(); g.ellipse(w * 0.30, h * 0.72, w * 0.12, h * 0.05, -0.5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(w * 0.70, h * 0.70, w * 0.12, h * 0.05, 0.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ec6a8c';
+        for (let k = 0; k < 5; k++) {
+          const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+          g.beginPath(); g.arc(fx + Math.cos(a) * w * 0.14, h * 0.58 + Math.sin(a) * h * 0.11, w * 0.11, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = '#ffe082'; g.beginPath(); g.arc(fx, h * 0.58, w * 0.07, 0, Math.PI * 2); g.fill();
+      } else if (n === 2) {
+        // 夏：碧綠荷葉＋粉紅蓮花
+        g.fillStyle = '#1f8048';
+        g.beginPath(); g.ellipse(fx, h * 0.74, w * 0.30, h * 0.09, 0, 0, Math.PI * 2); g.fill();
+        for (const [dx, rot, colP] of [[-0.14, -0.55, '#e8688c'], [0.14, 0.55, '#e8688c'], [-0.07, -0.25, '#f28aa8'], [0.07, 0.25, '#f28aa8'], [0, 0, '#ffacc2']]) {
+          g.save(); g.translate(fx + w * dx, h * 0.58); g.rotate(rot);
+          g.fillStyle = colP;
+          g.beginPath(); g.ellipse(0, 0, w * 0.09, h * 0.14, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      } else if (n === 3) {
+        // 秋：火紅楓葉
+        g.fillStyle = '#d43c1e';
+        g.beginPath();
+        g.moveTo(fx, h * 0.38); g.lineTo(w * 0.58, h * 0.52); g.lineTo(w * 0.78, h * 0.48);
+        g.lineTo(w * 0.66, h * 0.64); g.lineTo(w * 0.74, h * 0.76); g.lineTo(fx, h * 0.70);
+        g.lineTo(w * 0.26, h * 0.76); g.lineTo(w * 0.34, h * 0.64); g.lineTo(w * 0.22, h * 0.48);
+        g.lineTo(w * 0.42, h * 0.52); g.closePath(); g.fill();
+        g.strokeStyle = '#8a2410'; g.lineWidth = Math.max(1.5, w * 0.04);
+        g.beginPath(); g.moveTo(fx, h * 0.70); g.lineTo(fx, h * 0.86); g.stroke();
+      } else if (n === 4) {
+        // 冬：六角冰藍雪花結晶
+        g.strokeStyle = '#2e7ec8'; g.lineWidth = Math.max(2, w * 0.055); g.lineCap = 'round';
+        for (let k = 0; k < 6; k++) {
+          const a = (k * Math.PI) / 3;
+          const ex = fx + Math.cos(a) * w * 0.26, ey = h * 0.60 + Math.sin(a) * h * 0.20;
+          g.beginPath(); g.moveTo(fx, h * 0.60); g.lineTo(ex, ey); g.stroke();
+          const mx = fx + Math.cos(a) * w * 0.16, my = h * 0.60 + Math.sin(a) * h * 0.12;
+          g.beginPath();
+          g.moveTo(mx + Math.cos(a + 0.7) * w * 0.08, my + Math.sin(a + 0.7) * h * 0.06);
+          g.lineTo(mx, my);
+          g.lineTo(mx + Math.cos(a - 0.7) * w * 0.08, my + Math.sin(a - 0.7) * h * 0.06);
+          g.stroke();
+        }
+      }
+      g.restore();
     }
   }
   url = cv.toDataURL('image/png');
@@ -424,6 +575,37 @@ function highlightSameTile(root, tile) {
   if (!tile) return;
   for (const n of root.querySelectorAll(`.mj-tile[data-tile="${tile}"]`)) {
     n.classList.add('same-hl');
+  }
+}
+
+/** 吃／碰／槓紅框突出：依精確牌張數量標出對應手牌（複數組合滑鼠移過去即時切換，零重建） */
+function applyClaimHighlight(root, targetTiles, fallbackUnionTiles = null) {
+  if (!root) return;
+  const handTiles = [...root.querySelectorAll('.mj-hand-row .mj-tile')];
+  if (!handTiles.length) return;
+  for (const n of handTiles) {
+    n.classList.remove('claim-hi', 'claim-dim', 'claim-focus');
+  }
+  const activeList = (targetTiles && targetTiles.length) ? targetTiles : null;
+  if (activeList) {
+    const need = {};
+    for (const t of activeList) need[t] = (need[t] || 0) + 1;
+    for (const n of handTiles) {
+      const t = n.dataset.tile;
+      if (t && need[t] > 0) {
+        need[t]--;
+        n.classList.add('claim-hi', 'claim-focus');
+      } else {
+        n.classList.add('claim-dim');
+      }
+    }
+    return;
+  }
+  if (fallbackUnionTiles && fallbackUnionTiles.size) {
+    for (const n of handTiles) {
+      const t = n.dataset.tile;
+      if (t && fallbackUnionTiles.has(t)) n.classList.add('claim-hi');
+    }
   }
 }
 
@@ -472,13 +654,81 @@ function avatarLetter(look, name) {
   return n[0] || '?';
 }
 
-function paintAvatar(host, look, name, you) {
+function paintBustSvg(look, name, pos) {
+  const L = look || {};
+  const skinMap = { pale: '#ffe4d2', light: '#fbd2b4', tan: '#dca377', deep: '#9c6744' };
+  const skin = skinMap[L.skin] || '#fbd2b4';
+  const hair = L.hairC || (pos === 'left' ? '#231c2e' : pos === 'right' ? '#9e2620' : '#2a2a34');
+  const topC = L.topC || (pos === 'left' ? '#3f499c' : pos === 'right' ? '#e87fa0' : '#2f82e6');
+  const eyeC = L.eyeC || '#1c1824';
+  const race = L.race || '';
+  const hairStyle = L.hair || (pos === 'left' ? 'h2_long' : pos === 'right' ? 'h2_bob' : 'h2_oil');
+  const flip = pos === 'right' ? ' transform="translate(180,0) scale(-1,1)"' : '';
+
+  let backHair = '';
+  let frontHair = '';
+  if (hairStyle.includes('long')) {
+    backHair = `<path d="M36 92 C28 145 32 185 44 198 L136 198 C148 185 152 145 144 92 C142 42 122 22 90 22 C58 22 38 42 36 92 Z" fill="${hair}" stroke="#120e18" stroke-width="4"/>`;
+    frontHair = `<path d="M44 78 C48 40 72 26 90 26 C108 26 132 40 136 78 C124 58 106 50 92 52 C74 54 58 60 44 78 Z" fill="${hair}" stroke="#120e18" stroke-width="3.5"/>`;
+  } else if (hairStyle.includes('twin')) {
+    backHair = `<ellipse cx="32" cy="118" rx="22" ry="44" fill="${hair}" stroke="#120e18" stroke-width="4"/><ellipse cx="148" cy="118" rx="22" ry="44" fill="${hair}" stroke="#120e18" stroke-width="4"/>`;
+    frontHair = `<path d="M44 82 C44 38 66 24 90 24 C114 24 136 38 136 82 C122 64 108 58 90 60 C72 58 58 64 44 82 Z" fill="${hair}" stroke="#120e18" stroke-width="3.5"/>`;
+  } else if (hairStyle.includes('bob') || hairStyle.includes('puff')) {
+    backHair = `<path d="M34 94 C30 132 40 156 54 162 L126 162 C140 156 150 132 146 94 C144 42 124 22 90 22 C56 22 36 42 34 94 Z" fill="${hair}" stroke="#120e18" stroke-width="4"/>`;
+    frontHair = `<path d="M44 80 C48 42 68 28 90 28 C112 28 132 42 136 80 C122 66 112 62 98 66 L90 54 L80 66 C66 62 56 66 44 80 Z" fill="${hair}" stroke="#120e18" stroke-width="3.5"/>`;
+  } else {
+    backHair = `<path d="M42 86 C38 42 60 22 90 22 C120 22 142 42 138 86 Z" fill="${hair}" stroke="#120e18" stroke-width="4"/>`;
+    frontHair = `<path d="M44 76 C46 36 68 24 90 24 C112 24 134 36 136 76 C126 56 112 46 92 48 C72 46 56 56 44 76 Z" fill="${hair}" stroke="#120e18" stroke-width="3.5"/>`;
+  }
+
+  let ears = '';
+  if (race.startsWith('cat')) {
+    ears = `<polygon points="48,48 36,12 72,34" fill="${hair}" stroke="#120e18" stroke-width="3.5"/><polygon points="132,48 144,12 108,34" fill="${hair}" stroke="#120e18" stroke-width="3.5"/><polygon points="49,43 43,22 64,34" fill="#f5a4b8"/><polygon points="131,43 137,22 116,34" fill="#f5a4b8"/>`;
+  } else if (race.startsWith('elf')) {
+    ears = `<polygon points="46,92 22,82 44,106" fill="${skin}" stroke="#120e18" stroke-width="3"/><polygon points="134,92 158,82 136,106" fill="${skin}" stroke="#120e18" stroke-width="3"/>`;
+  }
+
+  const smile = pos === 'top'
+    ? `<path d="M77 126 Q90 135 103 126" fill="none" stroke="#6c2d26" stroke-width="3.5" stroke-linecap="round"/>`
+    : `<path d="M78 125 Q90 137 104 124" fill="#e67878" stroke="#5c2020" stroke-width="3" stroke-linecap="round"/>`;
+
+  return `<svg viewBox="0 0 180 200" class="mj-bust-svg" aria-label="${name || ''}">
+    <g${flip}>
+      ${backHair}
+      <path d="M36 200 C38 158 58 146 90 146 C122 146 142 158 144 200 Z" fill="${topC}" stroke="#120e18" stroke-width="4"/>
+      <path d="M74 148 L90 166 L106 148" fill="#fff6e8" stroke="#120e18" stroke-width="3"/>
+      <rect x="78" y="132" width="24" height="22" rx="8" fill="${skin}" stroke="#120e18" stroke-width="3"/>
+      ${ears}
+      <ellipse cx="90" cy="94" rx="44" ry="48" fill="${skin}" stroke="#120e18" stroke-width="4"/>
+      <ellipse cx="64" cy="112" rx="8" ry="4.5" fill="rgba(240,108,120,.38)"/>
+      <ellipse cx="116" cy="112" rx="8" ry="4.5" fill="rgba(240,108,120,.38)"/>
+      <ellipse cx="72" cy="96" rx="6.5" ry="7.5" fill="#fff" stroke="#120e18" stroke-width="2.5"/>
+      <ellipse cx="108" cy="96" rx="6.5" ry="7.5" fill="#fff" stroke="#120e18" stroke-width="2.5"/>
+      <circle cx="73" cy="97" r="3.8" fill="${eyeC}"/>
+      <circle cx="107" cy="97" r="3.8" fill="${eyeC}"/>
+      <circle cx="71" cy="94" r="1.6" fill="#fff"/>
+      <circle cx="105" cy="94" r="1.6" fill="#fff"/>
+      <path d="M62 82 Q72 77 82 82" fill="none" stroke="#24181c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M98 82 Q108 77 118 82" fill="none" stroke="#24181c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M89 104 L86 113 L93 114" fill="none" stroke="rgba(120,65,45,.55)" stroke-width="2.2" stroke-linecap="round"/>
+      ${smile}
+      ${frontHair}
+      <path d="M62 48 Q84 36 108 46" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </svg>`;
+}
+
+function paintAvatar(host, look, name, you, opts = {}) {
   host.textContent = '';
   if (typeof H.paintLook === 'function') {
     try {
-      H.paintLook(host, look, { you: !!you, name });
+      H.paintLook(host, look, { you: !!you, name, bust: !!opts.bust });
       if (host.childNodes.length) return;
-    } catch (_) { /* 退回字母 */ }
+    } catch (_) { /* 退回內建繪製 */ }
+  }
+  if (opts.bust) {
+    host.innerHTML = paintBustSvg(look, name, opts.pos || 'top');
+    return;
   }
   host.textContent = avatarLetter(look, name);
 }
@@ -578,14 +828,21 @@ function renderRiver(pos, abs, ms, mj, names, doraSet) {
   return river;
 }
 
-/** 動態兩層牌牆（保留抓牌缺口，立體呈現牌山消耗） */
-function renderWallEdge(side, stacks, maxStacks = 16) {
+/** 牌山（全蓋牌雙層壁牌）：依實際張數繪製滿墩（2張）、單層（1張）與已摸空位 */
+function renderWallEdge(side, tileCount, maxStacks = 12, reverseConsume = false) {
   const wrap = el('div', `mj-wall mj-wall-${side}`);
-  const filled = Math.max(0, Math.min(maxStacks, stacks));
-  const empty = maxStacks - filled;
+  const tiles = Math.max(0, Math.min(maxStacks * 2, tileCount || 0));
+  const fullStacks = Math.floor(tiles / 2);
+  const hasSingle = (tiles % 2) === 1;
+  const slots = [];
   for (let i = 0; i < maxStacks; i++) {
-    const isGone = i < empty;
-    wrap.appendChild(el('div', 'mj-stack' + (isGone ? ' gone' : '')));
+    if (i < fullStacks) slots.push('tier-2');
+    else if (i === fullStacks && hasSingle) slots.push('tier-1');
+    else slots.push('gone');
+  }
+  if (reverseConsume) slots.reverse();
+  for (const cls of slots) {
+    wrap.appendChild(el('div', `mj-stack ${cls}`));
   }
   return wrap;
 }
@@ -595,6 +852,7 @@ function renderWallEdge(side, stacks, maxStacks = 16) {
 // ---------------------------------------------------------------------------
 function processEventsAndAuto(v, mj, map, ui) {
   const ev = mj.last_event;
+  if (!ev && lastSeenEventSeq === -1) lastSeenEventSeq = 0;
   if (ev && typeof ev.seq === 'number' && ev.seq !== lastSeenEventSeq) {
     const isInit = lastSeenEventSeq === -1;
     lastSeenEventSeq = ev.seq;
@@ -604,23 +862,34 @@ function processEventsAndAuto(v, mj, map, ui) {
       } else if (CALLOUT_INFO[ev.kind]) {
         const info = CALLOUT_INFO[ev.kind];
         const pos = ev.kind === 'draw_end' ? 'center' : posOfSeat(ev.seat, map);
+        const isBig = ev.kind === 'tsumo' || ev.kind === 'ron' || ev.kind === 'riichi' || ev.kind === 'magic';
+        const label = ev.kind === 'magic' ? (ev.card_name || info.text) : info.text;
         activeCallout = {
-          text: info.text,
+          text: label,
           cls: info.cls,
+          tier: ev.card_tier || '',
           pos,
-          until: Date.now() + (ev.kind === 'tsumo' || ev.kind === 'ron' ? 1350 : 950),
-          shake: ev.kind === 'tsumo' || ev.kind === 'ron' || ev.kind === 'riichi',
+          seat: ev.seat,
+          icon: ev.card_icon || (ev.kind === 'riichi' ? '⚡' : ev.kind === 'tsumo' || ev.kind === 'ron' ? '👑' : ''),
+          sub: ev.kind === 'magic' ? (ev.detail || '魔幻效果發動') : (mj.seats?.[ev.seat]?.name || ''),
+          cutin: !!info.cutin,
+          until: Date.now() + (ev.kind === 'magic' ? 4000 : ev.kind === 'tsumo' || ev.kind === 'ron' ? 1800 : isBig ? 1350 : 1000),
+          shake: isBig,
         };
         if (ev.kind === 'tsumo' || ev.kind === 'ron') SFX.win();
+        else if (ev.kind === 'magic') SFX.magic();
         else if (ev.kind === 'draw_end') SFX.drawEnd();
         else SFX.call(ev.kind);
 
         if (calloutTimer) clearTimeout(calloutTimer);
         calloutTimer = setTimeout(() => {
+          calloutTimer = 0;
           activeCallout = null;
-          const node = document.getElementById('mjCallout');
-          if (node) node.remove();
-        }, activeCallout.until - Date.now() + 20);
+          for (const id of ['mjCallout', 'mjCutin', 'mjFlash']) {
+            const node = document.getElementById(id);
+            if (node) node.remove();
+          }
+        }, activeCallout.until - Date.now() + 30);
       }
     }
   }
@@ -669,7 +938,7 @@ function processEventsAndAuto(v, mj, map, ui) {
 }
 
 function startTimer(v, mj) {
-  mjStopTimers();
+  if (timerIv) { clearInterval(timerIv); timerIv = 0; }
   if (v.sn) clockOff = v.sn - Date.now();
   else if (mj.sn) clockOff = mj.sn - Date.now();
   timerIv = setInterval(() => {
@@ -739,7 +1008,7 @@ function buildLobby(box, v, mj) {
   activeCallout = null;
   const seat = v.role === 'seat';
   const host = seat && v.me === (mj.host ?? 0);
-  const modeName = mj.mode === 'jp13' ? '13張日麻' : '16張台麻';
+  const modeName = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻') + (mj.magic ? '・✨魔幻模式' : '');
   box.appendChild(el('div', 'table-status', host
     ? '你是桌長：設定規則後按「開始」（空位由島上 NPC 電腦補滿）'
     : seat ? `等待桌長開始（${modeName}　底 ${mj.base ?? 500}／一台 ${mj.unit ?? 100}）`
@@ -767,34 +1036,45 @@ function buildLobby(box, v, mj) {
   if (host) {
     const form = el('div', 'mj-lobby-form');
     form.appendChild(el('div', 'table-label', '開桌設定'));
+    const sendOpts = () => {
+      const mode = form.querySelector('input[name=mjmode]:checked')?.value || mj.mode || 'tw16';
+      const magic = !!form.querySelector('input[name=mjmagic]')?.checked;
+      const base = Math.max(1, +(form.querySelector('[data-k=base]')?.value) || mj.base || 500);
+      const unit = Math.max(1, +(form.querySelector('[data-k=unit]')?.value) || mj.unit || 100);
+      H.tbl({ a: 'mjopt', mode, magic, base, unit });
+    };
     const modes = el('div', 'mj-radios');
     for (const [val, lab] of [['tw16', '16張台麻（144張含花）'], ['jp13', '13張日麻（136張立直）']]) {
       const labEl = el('label', 'mj-radio');
       const inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'mjmode'; inp.value = val;
       inp.checked = (mj.mode || 'tw16') === val;
-      inp.onchange = () => {
-        const base = +(form.querySelector('[data-k=base]')?.value) || mj.base || 500;
-        const unit = +(form.querySelector('[data-k=unit]')?.value) || mj.unit || 100;
-        H.tbl({ a: 'mjopt', mode: val, base, unit });
-      };
+      inp.onchange = sendOpts;
       labEl.appendChild(inp);
       labEl.appendChild(document.createTextNode(' ' + lab));
       modes.appendChild(labEl);
     }
     form.appendChild(modes);
+
+    // 魔幻模式開關（適用 13張日麻／16張台麻）
+    const magicBox = el('label', 'mj-magic-opt' + (mj.magic ? ' on' : ''));
+    const mInp = document.createElement('input');
+    mInp.type = 'checkbox'; mInp.name = 'mjmagic'; mInp.checked = !!mj.magic;
+    mInp.onchange = sendOpts;
+    magicBox.appendChild(mInp);
+    const mTxt = el('div', 'mj-magic-opt-txt');
+    mTxt.appendChild(el('div', 'mj-magic-opt-title', '✨ 魔幻模式（每局開局各抽 1 張效果卡）'));
+    mTxt.appendChild(el('div', 'mj-magic-opt-desc', '16 種卡型 × 上／中／下三階（共 48 張效果卡，每局 4 家不重複）· 下藍／中紫／上金'));
+    magicBox.appendChild(mTxt);
+    form.appendChild(magicBox);
+
     const nums = el('div', 'mj-nums');
     for (const [k, lab, def] of [['base', '底', mj.base ?? 500], ['unit', '一台', mj.unit ?? 100]]) {
       const wrap = el('label', 'mj-num');
       wrap.appendChild(document.createTextNode(lab + ' '));
       const inp = document.createElement('input');
       inp.type = 'number'; inp.min = '1'; inp.max = '100000'; inp.step = '50'; inp.value = def; inp.dataset.k = k;
-      inp.onchange = () => {
-        const base = Math.max(1, +(form.querySelector('[data-k=base]')?.value) || 500);
-        const unit = Math.max(1, +(form.querySelector('[data-k=unit]')?.value) || 100);
-        const mode = form.querySelector('input[name=mjmode]:checked')?.value || mj.mode || 'tw16';
-        H.tbl({ a: 'mjopt', mode, base, unit });
-      };
+      inp.onchange = sendOpts;
       wrap.appendChild(inp);
       nums.appendChild(wrap);
     }
@@ -839,66 +1119,91 @@ function buildLobby(box, v, mj) {
 }
 
 // ---------------------------------------------------------------------------
-// 桌外框對家／左家／右家大頭像席位（純角色＋牌背＋副露，不塞棄牌河）
+// 明星三缺一風：頂部三家 HUD 資訊牌＋桌後大人物立繪＋桌邊立體手牌
 // ---------------------------------------------------------------------------
-function buildOppSeat(pos, abs, v, mj, names, doraSet) {
+function buildTopHudPlate(pos, abs, v, mj) {
+  const ms = mj.seats?.[abs] || {};
+  const vs = v.seats?.[abs] || {};
+  const name = (ms.name || vs.name || `座位${abs + 1}`).replace(/^電腦・/, '');
+  const chips = ms.chips ?? vs.chips ?? 0;
+  const turn = mj.turn === abs && mj.phase !== 'settle' && mj.phase !== 'over';
+  const plate = el('div', `mj-hud-plate mj-hud-${pos}` + (turn ? ' turn' : ''));
+
+  const topRow = el('div', 'mj-hud-row');
+  topRow.appendChild(el('span', 'mj-wind', `${mj.round_wind || '東'}風${seatWind(abs, mj.dealer, mj.winds)}`));
+  if (mj.dealer === abs) topRow.appendChild(el('span', 'mj-badge hot', '莊'));
+  topRow.appendChild(el('span', 'mj-hud-name', name));
+  plate.appendChild(topRow);
+
+  const botRow = el('div', 'mj-hud-row bot');
+  botRow.appendChild(el('span', 'mj-hud-chips', `$ ${fmtChips(chips)}`));
+  if (ms.riichi) botRow.appendChild(el('span', 'mj-badge riichi', '立直'));
+  if (ms.listen) botRow.appendChild(el('span', 'mj-badge', '聽'));
+  if (mj.magic) {
+    if (ms.has_magic_card) {
+      const mb = el('span', 'mj-badge magic', '✨卡');
+      mb.title = '持有未發動的魔幻效果卡';
+      botRow.appendChild(mb);
+    }
+    for (const bf of ms.magic_buffs || []) {
+      const bm = magicBuffMeta(bf);
+      if (bm) {
+        const bEl = el('span', 'mj-badge magic-buff', `${bm.icon}${bm.label}`);
+        bEl.title = bm.tip;
+        botRow.appendChild(bEl);
+      }
+    }
+  }
+  plate.appendChild(botRow);
+  return plate;
+}
+
+function buildSeatedActor(pos, abs, v, mj) {
   const ms = mj.seats?.[abs] || {};
   const vs = v.seats?.[abs] || {};
   const name = ms.name || vs.name || `座位${abs + 1}`;
   const look = ms.look || vs.look;
-  const chips = ms.chips ?? vs.chips ?? 0;
   const turn = mj.turn === abs && mj.phase !== 'settle' && mj.phase !== 'over';
-  const card = el('div', `mj-opp-seat mj-opp-${pos}` + (turn ? ' turn' : ''));
+  const calling = activeCallout && Date.now() < activeCallout.until && activeCallout.seat === abs;
+  const wrap = el('div', `mj-actor pos-${pos}` + (turn ? ' turn' : '') + (calling ? ' calling' : ''));
+  const bust = el('div', 'mj-actor-bust');
+  paintAvatar(bust, look, name, false, { bust: true, pos });
+  wrap.appendChild(bust);
+  return wrap;
+}
 
-  const avWrap = el('div', 'mj-av-wrap');
-  const av = el('div', 'mj-av mj-av-lg');
-  av.style.background = SEAT_COLS[abs % 4];
-  paintAvatar(av, look, name, false);
-  avWrap.appendChild(av);
-  if (mj.dealer === abs) avWrap.appendChild(el('span', 'mj-dealer-pin', '莊'));
-  card.appendChild(avWrap);
-
-  const body = el('div', 'mj-opp-body');
-  const line = el('div', 'mj-line');
-  line.appendChild(el('span', 'mj-wind', seatWind(abs, mj.dealer, mj.winds)));
-  line.appendChild(el('span', 'mj-name', name));
-  if (ms.riichi) line.appendChild(el('span', 'mj-badge riichi', '立直'));
-  if (ms.listen) line.appendChild(el('span', 'mj-badge', '聽'));
-  body.appendChild(line);
-  body.appendChild(el('div', 'mj-chips', `💰 ${fmtChips(chips)} · ${ms.hand_count ?? vs.n ?? 0} 張`));
-
-  // 立體手牌牌背
-  const hc = Math.min(16, ms.hand_count ?? vs.n ?? 0);
-  if (hc > 0) {
-    const backs = el('div', 'mj-opp-backs');
-    for (let k = 0; k < hc; k++) backs.appendChild(el('div', 'mj-mini-back'));
-    body.appendChild(backs);
-  }
-
-  // 副露與花牌
-  if (ms.melds?.length || ms.flowers?.length) {
-    const pub = el('div', 'mj-opp-pub');
-    renderMelds(pub, ms.melds, names, true, abs, doraSet);
-    if (ms.flowers?.length) {
-      const fl = el('div', 'mj-flowers');
-      for (const t of ms.flowers) fl.appendChild(tileEl(t, names, { mini: true }));
-      pub.appendChild(fl);
-    }
-    body.appendChild(pub);
-  }
-  card.appendChild(body);
-  return card;
+function render3dHand(pos, count) {
+  const hc = Math.min(17, Math.max(0, count || 0));
+  const wrap = el('div', `mj-3d-hand mj-3d-hand-${pos}`);
+  for (let k = 0; k < hc; k++) wrap.appendChild(el('div', 'mj-3d-back'));
+  return wrap;
 }
 
 // ---------------------------------------------------------------------------
-// 全螢幕浮層大結算卡（左側胡牌者大頭像＋右側牌型、台型、裡寶與籌碼結算）
+// 全螢幕浮層大結算卡（左側胡牌者大頭像＋右側牌型、台型、裡寶與籌碼結算＋彩紙演出）
 // ---------------------------------------------------------------------------
 function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
   if (!hr) return;
   const overlay = el('div', 'mj-settle-overlay');
-  const card = el('div', 'mj-settle-card');
-
   const isDraw = hr.type === 'draw';
+
+  // 勝利金光彩紙雨
+  if (!isDraw) {
+    const conf = el('div', 'mj-confetti');
+    const cols = ['#ffe57f', '#ff8a65', '#f48fb1', '#80deea', '#c5e1a5', '#ffd54f'];
+    for (let i = 0; i < 24; i++) {
+      const p = el('span', 'mj-confetti-p');
+      p.style.left = `${(i * 4.3 + (i % 3) * 1.7) % 100}%`;
+      p.style.background = cols[i % cols.length];
+      p.style.animationDelay = `${(i % 8) * 0.14}s`;
+      p.style.animationDuration = `${2.0 + (i % 5) * 0.35}s`;
+      conf.appendChild(p);
+    }
+    overlay.appendChild(conf);
+  }
+
+  const card = el('div', 'mj-settle-card' + (isDraw ? '' : ' victory'));
+
   const wIdx = hr.winner;
   const wSeat = wIdx != null ? mj.seats?.[wIdx] : null;
   const wName = wSeat?.name || (wIdx != null ? `座位${wIdx + 1}` : '');
@@ -956,16 +1261,19 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
       right.appendChild(hRow);
     }
 
-    // 台型／役種明細
+    // 台型／役種明細（錯落進場）
     const fans = hr.fans || hr.yaku || [];
     if (fans.length) {
       const fl = el('div', 'mj-fans');
-      for (const f of fans) {
+      fans.forEach((f, idx) => {
         const lab = Array.isArray(f)
           ? `${f[0]}${f[1] != null && f[1] !== true ? ` +${f[1]}` : ''}`
           : String(f);
-        fl.appendChild(el('span', 'mj-fan', lab));
-      }
+        const isMagicFan = lab.includes('魔幻');
+        const tag = el('span', 'mj-fan' + (isMagicFan ? ' magic' : ''), lab);
+        tag.style.animationDelay = `${Math.min(0.6, idx * 0.06)}s`;
+        fl.appendChild(tag);
+      });
       right.appendChild(fl);
     }
 
@@ -984,6 +1292,13 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
     }
   } else {
     right.appendChild(el('div', 'mj-result-title', '牌牆摸完流局'));
+  }
+
+  // 魔幻結算額外說明（含胡牌減免／破魔與流局免罰）
+  if (hr.magic_notes?.length) {
+    const mn = el('div', 'mj-magic-notes');
+    for (const note of hr.magic_notes) mn.appendChild(el('span', 'mj-badge magic-buff', note));
+    right.appendChild(mn);
   }
 
   // 四家籌碼收付
@@ -1039,46 +1354,100 @@ function buildVote(box, vote, v, mj) {
 }
 
 // ---------------------------------------------------------------------------
-// 智慧動作列＋快捷加速開關
+// 智慧動作列＋吃碰複數組合視覺選擇器＋快捷加速開關
 // ---------------------------------------------------------------------------
-function buildActions(box, v, mj, ui, names) {
+function buildActions(box, stage, v, mj, ui, names, claimUnionSet) {
   if (v.role !== 'seat') return;
   const me = v.me;
   const opts = mj.options || [];
   const myTurn = mj.phase === 'discard' && mj.turn === me;
   const claiming = mj.phase === 'claim' && opts.length > 0;
+  const doraSet = new Set(mj.dora_tiles || []);
 
+  const byAct = {};
+  for (const o of opts) (byAct[o.action] ||= []).push(o);
+
+  // 明星三缺一風：宣告期（吃／碰／槓／胡／放棄）浮動在手牌右上方
   if (claiming) {
+    const floatCmd = el('div', 'mj-float-cmd');
     const prog = el('div', 'mj-claim-bar');
     const fill = el('div', 'mj-claim-fill');
     fill.id = 'mjClaimFill';
     prog.appendChild(fill);
-    box.appendChild(prog);
+    floatCmd.appendChild(prog);
+
+    const multiCombos = [
+      ...(byAct.kong || []),
+      ...(byAct.pong || []),
+      ...(byAct.chow || []),
+    ];
+    if ((byAct.chow && byAct.chow.length > 1) || multiCombos.length > 1) {
+      const picker = el('div', 'mj-chow-picker');
+      picker.appendChild(el('span', 'mj-picker-lab', '移過去預覽紅框組合，點擊直接執行：'));
+      for (const o of multiCombos) {
+        const card = el('button', 'mj-combo-card' + (o.action === 'pong' ? ' pong' : o.action === 'kong' ? ' kong' : ' chow'));
+        card.type = 'button';
+        card.dataset.comboKey = `${o.action}:${(o.tiles || []).join(',')}`;
+        card.appendChild(el('span', 'mj-combo-tag', ACT_LABEL[o.action] || o.action));
+        const tilesWrap = el('span', 'mj-combo-tiles');
+        for (const t of o.tiles || []) {
+          tilesWrap.appendChild(tileEl(t, names, { mini: true, dora: doraSet.has(t) }));
+        }
+        if (mj.last_discard) {
+          tilesWrap.appendChild(el('span', 'mj-combo-plus', '+'));
+          tilesWrap.appendChild(tileEl(mj.last_discard, names, { mini: true, last: false, dora: doraSet.has(mj.last_discard) }));
+        }
+        card.appendChild(tilesWrap);
+        card.onmouseenter = () => {
+          card.classList.add('hover');
+          applyClaimHighlight(stage, o.tiles || [], claimUnionSet);
+        };
+        card.onmouseleave = () => {
+          card.classList.remove('hover');
+          applyClaimHighlight(stage, null, claimUnionSet);
+        };
+        card.onclick = () => H.tbl({ a: 'mjclaim', act: o.action, tiles: o.tiles });
+        picker.appendChild(card);
+      }
+      floatCmd.appendChild(picker);
+    }
+
+    const cmdHead = el('div', 'mj-cmd-head', '請選擇：');
+    floatCmd.appendChild(cmdHead);
+    const cmdRow = el('div', 'mj-cmd-row');
+    for (const act of ['chow', 'pong', 'kong', 'hu']) {
+      const list = byAct[act];
+      if (!list) {
+        const dimBtn = el('span', 'mj-cmd-dim', ACT_LABEL[act] || act);
+        cmdRow.appendChild(dimBtn);
+        continue;
+      }
+      if (act === 'chow' && list.length > 1) {
+        const b = el('button', 'ff-btn mj-act mj-cmd-btn', '吃');
+        b.title = '點選上方組合或直接點此吃第一組';
+        b.onmouseenter = () => applyClaimHighlight(stage, list[0].tiles || [], claimUnionSet);
+        b.onmouseleave = () => applyClaimHighlight(stage, null, claimUnionSet);
+        b.onclick = () => H.tbl({ a: 'mjclaim', act: 'chow', tiles: list[0].tiles });
+        cmdRow.appendChild(b);
+      } else {
+        const b = el('button', 'ff-btn mj-act mj-cmd-btn' + (act === 'hu' ? ' hot' : ''), ACT_LABEL[act] || act);
+        if (act !== 'hu' && list[0]?.tiles?.length) {
+          b.onmouseenter = () => applyClaimHighlight(stage, list[0].tiles, claimUnionSet);
+          b.onmouseleave = () => applyClaimHighlight(stage, null, claimUnionSet);
+        }
+        b.onclick = () => H.tbl({ a: 'mjclaim', act, tiles: list[0].tiles });
+        cmdRow.appendChild(b);
+      }
+    }
+    const pass = el('button', 'ff-btn small mj-cmd-pass', '放棄');
+    pass.onclick = () => H.tbl({ a: 'mjclaim', act: 'pass' });
+    cmdRow.appendChild(pass);
+    floatCmd.appendChild(cmdRow);
+    stage.appendChild(floatCmd);
   }
 
   const bar = el('div', 'mj-actions');
-  if (claiming) {
-    const byAct = {};
-    for (const o of opts) (byAct[o.action] ||= []).push(o);
-    for (const act of ['hu', 'kong', 'pong', 'chow']) {
-      const list = byAct[act];
-      if (!list) continue;
-      if (act === 'chow' && list.length > 1) {
-        for (const o of list) {
-          const b = el('button', 'ff-btn mj-act', `吃 ${o.tiles.map(t => tileLabel(t, names)).join('')}`);
-          b.onclick = () => H.tbl({ a: 'mjclaim', act: 'chow', tiles: o.tiles });
-          bar.appendChild(b);
-        }
-      } else {
-        const b = el('button', 'ff-btn mj-act' + (act === 'hu' ? ' hot' : ''), ACT_LABEL[act] || act);
-        b.onclick = () => H.tbl({ a: 'mjclaim', act, tiles: list[0].tiles });
-        bar.appendChild(b);
-      }
-    }
-    const pass = el('button', 'ff-btn small', '過');
-    pass.onclick = () => H.tbl({ a: 'mjclaim', act: 'pass' });
-    bar.appendChild(pass);
-  } else if (myTurn) {
+  if (myTurn) {
     if (mj.can_tsumo) {
       const hu = el('button', 'ff-btn mj-act hot', '自摸！');
       hu.onclick = () => H.tbl({ a: 'mjhu' });
@@ -1178,15 +1547,31 @@ function buildPlaying(box, v, mj) {
 
   const myTurn = seat && mj.phase === 'discard' && mj.turn === me;
   const claiming = seat && mj.phase === 'claim' && (mj.options || []).length > 0;
+
+  // 收集可吃／碰／槓的手牌集合，讓手牌紅框突出
+  const claimCombos = claiming ? (mj.options || []).filter(o => o.action !== 'hu' && o.tiles?.length) : [];
+  const claimUnionSet = new Set();
+  for (const o of claimCombos) for (const t of o.tiles || []) claimUnionSet.add(t);
+
   let status;
   if (!seat) status = `觀戰中 · ${mj.phase === 'claim' ? '宣告中' : mj.phase === 'settle' ? '本局結算' : `輪到 ${mj.seats?.[mj.turn]?.name || ''}`}`;
   else if (mj.phase === 'settle' || mj.phase === 'over') status = '本局結算';
-  else if (claiming) status = '輪到你決定：吃／碰／槓／胡，或過';
+  else if (claiming) status = '輪到你決定：紅框標出可吃／碰／槓手牌，移到組合可預覽';
   else if (myTurn) status = msMe.riichi ? '立直中 · 請打出剛摸進的牌（或自摸）' : '輪到你打牌（點一下預覽聽牌、再點一次直接打出）';
   else status = `輪到 ${mj.seats?.[mj.turn]?.name || '對手'}`;
 
   const head = el('div', 'mj-head');
   const st = el('div', 'table-status' + (myTurn || claiming ? ' mine' : ''), status + '　');
+  const modeLab = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻') + (mj.magic ? '・✨魔幻' : '');
+  st.appendChild(el('span', 'mj-rb-pill wind', `${mj.round_wind || '東'}風·連${mj.renchan || 0}`));
+  st.appendChild(el('span', 'mj-rb-pill wall', `剩 ${mj.wall_left ?? '—'} 張`));
+  st.appendChild(el('span', 'mj-rb-pill', `${modeLab} 底${mj.base}/${mj.unit}`));
+  if (mj.mode === 'jp13' && mj.dora_indicators?.length) {
+    const dora = el('span', 'mj-rb-dora');
+    dora.appendChild(el('span', 'mj-dora-lab', '寶'));
+    for (const t of mj.dora_indicators) dora.appendChild(tileEl(t, names, { mini: true }));
+    st.appendChild(dora);
+  }
   const tm = el('span', 'mj-timer'); tm.id = 'mjTimer'; st.appendChild(tm);
   head.appendChild(st);
   buildSysMenu(head, v, mj);
@@ -1194,103 +1579,127 @@ function buildPlaying(box, v, mj) {
 
   buildVote(box, mj.vote, v, mj);
 
-  // 舞台容器（包含四家桌外大頭＋中央完整綠絨桌＋浮層特效／結算卡）
-  const stage = el('div', 'mj-stage' + (activeCallout?.shake && Date.now() < activeCallout.until ? ' shake' : ''));
+  // 明星三缺一風 2.5D 第一人稱舞台（頂部三家 HUD ＋ 超大桌後人物 ＋ 大梯形經典綠絨桌含牌山與開闊棄牌河 ＋ 前景大張手牌）
+  const stage = el('div', 'mj-stage mj-s3q'
+    + (mj.magic ? ' magic-mode' : '')
+    + (activeCallout?.shake && Date.now() < activeCallout.until ? ' shake' : ''));
 
-  // 上方：對家大頭像席位
-  stage.appendChild(buildOppSeat('top', map.top, v, mj, names, doraSet));
+  // 1. 頂部三家 HUD 資訊牌（上家／對家／下家）
+  const topHud = el('div', 'mj-s3q-tophud');
+  topHud.appendChild(buildTopHudPlate('left', map.left, v, mj));
+  topHud.appendChild(buildTopHudPlate('top', map.top, v, mj));
+  topHud.appendChild(buildTopHudPlate('right', map.right, v, mj));
+  stage.appendChild(topHud);
 
-  // 中列：左家大頭｜中央綠絨牌桌｜右家大頭
-  const arena = el('div', 'mj-arena');
-  arena.appendChild(buildOppSeat('left', map.left, v, mj, names, doraSet));
+  // 2. 三位大人物立繪（對家坐桌後正中、上家下家大立繪靠在梯形牌桌左右斜邊）
+  const actors = el('div', 'mj-s3q-actors');
+  actors.appendChild(buildSeatedActor('left', map.left, v, mj));
+  actors.appendChild(buildSeatedActor('top', map.top, v, mj));
+  actors.appendChild(buildSeatedActor('right', map.right, v, mj));
+  stage.appendChild(actors);
 
-  // 中央綠絨麻將桌（四邊兩層牌牆＋中央四向棄牌河＋方形電動桌羅盤）
-  const felt = el('div', 'mj-felt');
-  const totalStacks = Math.ceil((mj.wall_left ?? 0) / 2);
-  const perSide = 9;
-  const wallN = [
-    Math.min(perSide, Math.max(0, totalStacks - perSide * 3)),
-    Math.min(perSide, Math.max(0, totalStacks - perSide * 2)),
-    Math.min(perSide, Math.max(0, totalStacks - perSide)),
-    Math.min(perSide, Math.max(0, totalStacks)),
-  ];
+  // 3. 2.5D 大梯形經典綠絨透視牌桌（外圈：三家立體手牌＋副露；中圈：四邊雙層牌山；內圈：開闊四向棄牌河）
+  const persp = el('div', 'mj-s3q-persp');
+  const felt = el('div', 'mj-felt mj-s3q-table');
 
-  felt.appendChild(renderWallEdge('top', wallN[0], perSide));
+  const topSeat = mj.seats?.[map.top] || {};
+  const leftSeat = mj.seats?.[map.left] || {};
+  const rightSeat = mj.seats?.[map.right] || {};
+  const botSeat = mj.seats?.[map.bottom] || {};
 
-  const feltMid = el('div', 'mj-felt-mid');
-  feltMid.appendChild(renderWallEdge('left', wallN[1], perSide));
+  // 依實際剩餘張數（mj.wall_left）分配四邊雙層蓋牌牌山：
+  // 抓牌順時針依序消耗（先摸左邊→再摸上邊→再摸右邊→最後尾端），每摸 1 張先少上層再少下層
+  const wallLeft = Math.max(0, mj.wall_left ?? 0);
+  const perSide = 12; // 每邊最多 12 墩（24 張）
+  const cap = perSide * 2;
+  const rightTiles = Math.min(cap, wallLeft);
+  const topTiles = Math.min(cap, Math.max(0, wallLeft - cap));
+  const leftTiles = Math.min(cap, Math.max(0, wallLeft - cap * 2));
+  const botTiles = Math.min(cap, Math.max(0, wallLeft - cap * 3));
 
-  // 中央九宮格：上棄牌河、左棄牌河、電動羅盤、右棄牌河、下棄牌河
-  const riverGrid = el('div', 'mj-river-grid');
-  riverGrid.appendChild(el('div', 'mj-corner'));
-  riverGrid.appendChild(renderRiver('top', map.top, mj.seats?.[map.top] || {}, mj, names, doraSet));
-  riverGrid.appendChild(el('div', 'mj-corner'));
-
-  riverGrid.appendChild(renderRiver('left', map.left, mj.seats?.[map.left] || {}, mj, names, doraSet));
-
-  // 中央方形電動桌羅盤（四邊門風燈＋立直棒＋局況＋寶牌）
-  const compass = el('div', 'mj-compass-box');
-  for (const [pos, abs] of [['top', map.top], ['right', map.right], ['bottom', map.bottom], ['left', map.left]]) {
-    const active = mj.turn === abs && mj.phase !== 'settle' && mj.phase !== 'over';
-    const lamp = el('div', `mj-lamp mj-lamp-${pos}` + (active ? ' on' : ''));
-    lamp.appendChild(el('span', 'mj-lamp-wind', seatWind(abs, mj.dealer, mj.winds)));
-    if (mj.seats?.[abs]?.riichi) {
-      lamp.appendChild(el('span', 'mj-riichi-stick', ''));
+  const renderPubInto = (parent, seatObj, seatIdx) => {
+    if (!(seatObj.melds?.length || seatObj.flowers?.length)) return;
+    const pub = el('div', 'mj-3d-pub');
+    renderMelds(pub, seatObj.melds, names, true, seatIdx, doraSet);
+    if (seatObj.flowers?.length) {
+      const fl = el('div', 'mj-flowers');
+      for (const t of seatObj.flowers) fl.appendChild(tileEl(t, names, { mini: true }));
+      pub.appendChild(fl);
     }
-    compass.appendChild(lamp);
-  }
-  const core = el('div', 'mj-compass-core');
-  const modeLab = mj.mode === 'jp13' ? '日麻13' : '台麻16';
-  core.appendChild(el('div', 'mj-compass-wind', `${mj.round_wind || '東'}風`));
-  core.appendChild(el('div', 'mj-compass-left', `剩 ${mj.wall_left ?? '—'}`));
-  core.appendChild(el('div', 'mj-compass-sub', `連${mj.renchan || 0} · ${modeLab}`));
-  core.appendChild(el('div', 'mj-compass-rule', `底${mj.base}/${mj.unit}`));
-  if (mj.mode === 'jp13' && mj.dora_indicators?.length) {
-    const dora = el('div', 'mj-dora');
-    dora.appendChild(el('span', 'mj-dora-lab', '寶'));
-    for (const t of mj.dora_indicators) dora.appendChild(tileEl(t, names, { mini: true }));
-    core.appendChild(dora);
-  }
-  compass.appendChild(core);
-  riverGrid.appendChild(compass);
+    parent.appendChild(pub);
+  };
 
-  riverGrid.appendChild(renderRiver('right', map.right, mj.seats?.[map.right] || {}, mj, names, doraSet));
+  // 上外緣：對家立體手牌＋副露／花牌
+  const edgeTop = el('div', 'mj-3d-edge mj-3d-edge-top');
+  edgeTop.appendChild(render3dHand('top', topSeat.hand_count ?? v.seats?.[map.top]?.n ?? 0));
+  renderPubInto(edgeTop, topSeat, map.top);
+  felt.appendChild(edgeTop);
 
-  riverGrid.appendChild(el('div', 'mj-corner'));
-  riverGrid.appendChild(renderRiver('bottom', map.bottom, mj.seats?.[map.bottom] || {}, mj, names, doraSet));
-  riverGrid.appendChild(el('div', 'mj-corner'));
+  // 桌面主體列：左家手牌｜（上牌山 ＋ 左牌山／開闊四向棄牌河／右牌山 ＋ 下牌山）｜右家手牌
+  const feltMid = el('div', 'mj-felt-mid mj-s3q-mid');
 
-  feltMid.appendChild(riverGrid);
-  feltMid.appendChild(renderWallEdge('right', wallN[2], perSide));
+  const edgeLeft = el('div', 'mj-3d-edge mj-3d-edge-left');
+  edgeLeft.appendChild(render3dHand('left', leftSeat.hand_count ?? v.seats?.[map.left]?.n ?? 0));
+  renderPubInto(edgeLeft, leftSeat, map.left);
+  feltMid.appendChild(edgeLeft);
+
+  // 中圈牌山（全蓋牌雙層堆疊）＋內圈開闊棄牌河
+  const wallFrame = el('div', 'mj-wall-frame');
+  wallFrame.appendChild(renderWallEdge('top', topTiles, perSide, true));
+
+  const wallMid = el('div', 'mj-wall-mid');
+  wallMid.appendChild(renderWallEdge('left', leftTiles, perSide, false));
+
+  const sea = el('div', 'mj-s3q-sea');
+  sea.appendChild(renderRiver('top', map.top, topSeat, mj, names, doraSet));
+  const seaMid = el('div', 'mj-s3q-sea-mid');
+  seaMid.appendChild(renderRiver('left', map.left, leftSeat, mj, names, doraSet));
+  seaMid.appendChild(el('div', 'mj-s3q-sea-open'));
+  seaMid.appendChild(renderRiver('right', map.right, rightSeat, mj, names, doraSet));
+  sea.appendChild(seaMid);
+  sea.appendChild(renderRiver('bottom', map.bottom, botSeat, mj, names, doraSet));
+
+  wallMid.appendChild(sea);
+  wallMid.appendChild(renderWallEdge('right', rightTiles, perSide, true));
+  wallFrame.appendChild(wallMid);
+
+  if (botTiles > 0) wallFrame.appendChild(renderWallEdge('bottom', botTiles, perSide, false));
+  feltMid.appendChild(wallFrame);
+
+  const edgeRight = el('div', 'mj-3d-edge mj-3d-edge-right');
+  edgeRight.appendChild(render3dHand('right', rightSeat.hand_count ?? v.seats?.[map.right]?.n ?? 0));
+  renderPubInto(edgeRight, rightSeat, map.right);
+  feltMid.appendChild(edgeRight);
+
   felt.appendChild(feltMid);
+  persp.appendChild(felt);
+  stage.appendChild(persp);
 
-  felt.appendChild(renderWallEdge('bottom', wallN[3], perSide));
-  arena.appendChild(felt);
-
-  arena.appendChild(buildOppSeat('right', map.right, v, mj, names, doraSet));
-  stage.appendChild(arena);
-
-  // 下方：自家席位＋副露／花牌＋聽牌餘張提示＋手牌列
-  const self = el('div', 'mj-self-seat' + (myTurn ? ' turn' : ''));
-  const ms = mj.seats?.[map.bottom] || {};
+  // 4. 下方前景：自家大張立體手牌直接壓在牌桌前緣，下方緊貼自家 HUD 與魔幻卡槽
+  const self = el('div', 'mj-self-seat mj-s3q-self' + (myTurn ? ' turn' : '') + (claiming ? ' claiming' : ''));
+  const ms = botSeat;
   const selfTop = el('div', 'mj-self-top');
   const info = el('div', 'mj-info');
-  const avWrap = el('div', 'mj-av-wrap');
-  const av = el('div', 'mj-av');
-  av.style.background = SEAT_COLS[map.bottom % 4];
-  paintAvatar(av, ms.look || v.seats?.[map.bottom]?.look, ms.name, true);
-  avWrap.appendChild(av);
-  if (mj.dealer === map.bottom) avWrap.appendChild(el('span', 'mj-dealer-pin', '莊'));
-  info.appendChild(avWrap);
   const meta = el('div', 'mj-meta');
   const line = el('div', 'mj-line');
-  line.appendChild(el('span', 'mj-wind', seatWind(map.bottom, mj.dealer, mj.winds)));
+  line.appendChild(el('span', 'mj-wind', `${mj.round_wind || '東'}風${seatWind(map.bottom, mj.dealer, mj.winds)}`));
+  if (mj.dealer === map.bottom) line.appendChild(el('span', 'mj-badge hot', '莊'));
   line.appendChild(el('span', 'mj-name', (ms.name || v.seats?.[map.bottom]?.name || '我') + (seat && me === map.bottom ? '（你）' : '')));
   if (ms.riichi) line.appendChild(el('span', 'mj-badge riichi', '立直'));
   if (ms.listen) line.appendChild(el('span', 'mj-badge', '聽'));
   if (ms.furiten) line.appendChild(el('span', 'mj-badge danger', '振聽'));
+  if (mj.magic) {
+    for (const bf of ms.magic_buffs || []) {
+      const bm = magicBuffMeta(bf);
+      if (bm) {
+        const bEl = el('span', 'mj-badge magic-buff', `${bm.icon}${bm.label}`);
+        bEl.title = bm.tip;
+        line.appendChild(bEl);
+      }
+    }
+  }
   meta.appendChild(line);
-  meta.appendChild(el('div', 'mj-chips', `💰 ${fmtChips(ms.chips ?? 0)}`));
+  meta.appendChild(el('div', 'mj-chips', `$ ${fmtChips(ms.chips ?? 0)}`));
   info.appendChild(meta);
   selfTop.appendChild(info);
 
@@ -1300,7 +1709,69 @@ function buildPlaying(box, v, mj) {
     for (const t of ms.flowers) fl.appendChild(tileEl(t, names, { small: true }));
     selfTop.appendChild(fl);
   }
+
+  // 魔幻模式：玩家本局抽到的效果卡（下藍／中紫／上金）
+  if (mj.magic && seat && me === map.bottom && ms.magic_card) {
+    const mc = ms.magic_card;
+    const tierCls = `tier-${mc.tier || 'low'}`;
+    const lockedRiichi = ms.riichi && (mc.id === 'swap' || mc.id === 'mulligan' || mc.id === 'rewind' || mc.id === 'heist');
+    const canUse = myTurn && !mc.used && !lockedRiichi;
+    const cardDock = el('div', `mj-magic-card ${tierCls}` + (mc.used ? ' used' : canUse ? ' ready' : ''));
+    cardDock.title = mc.desc || '';
+    cardDock.appendChild(el('span', 'mj-mc-icon', mc.icon || '✨'));
+    const mcBody = el('div', 'mj-mc-body');
+    const nameRow = el('div', 'mj-mc-name-row');
+    nameRow.appendChild(el('span', 'mj-mc-name', mc.name || '魔幻卡'));
+    if (mc.tier_label) nameRow.appendChild(el('span', `mj-tier-pill ${tierCls}`, mc.tier_label));
+    mcBody.appendChild(nameRow);
+    const descTxt = mc.used
+      ? '本局已發動'
+      : (lockedRiichi ? '立直中無法發動此卡' : (mc.id === 'swap' && ui.sel ? `將換掉 ${tileLabel(ui.sel, names)}` : mc.desc));
+    mcBody.appendChild(el('div', 'mj-mc-desc', descTxt));
+    cardDock.appendChild(mcBody);
+    const useBtn = el('button', 'ff-btn small mj-mc-btn', mc.used ? '已使用' : '發動');
+    useBtn.disabled = !canUse;
+    useBtn.onclick = () => {
+      H.tbl({ a: 'mjcard', tile: mc.id === 'swap' ? (ui.sel || ms.drawn || null) : null });
+      if (mc.id === 'swap') { ui.sel = null; ui.selKey = null; }
+    };
+    cardDock.appendChild(useBtn);
+    selfTop.appendChild(cardDock);
+  }
   self.appendChild(selfTop);
+
+  // 魔幻效果資訊列（透視／窺手／聽牌雷達／安全避難／乾坤互換專屬情報）
+  const hasMagicInfo = mj.magic && seat && me === map.bottom && (
+    ms.magic_peek?.length || ms.magic_reveal?.tiles?.length ||
+    ms.magic_radar?.length || ms.magic_safe_tiles?.length || ms.magic_note
+  );
+  if (hasMagicInfo) {
+    const infoBar = el('div', 'mj-magic-info');
+    if (ms.magic_peek?.length) {
+      infoBar.appendChild(el('span', 'mj-mi-lab', '👁️ 牌山預視：'));
+      for (const t of ms.magic_peek) infoBar.appendChild(tileEl(t, names, { mini: true, dora: doraSet.has(t) }));
+    }
+    if (ms.magic_reveal?.tiles?.length) {
+      infoBar.appendChild(el('span', 'mj-mi-lab', `🔮 ${ms.magic_reveal.name || '對手'} 手牌：`));
+      for (const t of ms.magic_reveal.tiles) infoBar.appendChild(tileEl(t, names, { mini: true, dora: doraSet.has(t) }));
+    }
+    if (ms.magic_radar?.length) {
+      infoBar.appendChild(el('span', 'mj-mi-lab', '📡 聽牌雷達：'));
+      for (const r of ms.magic_radar) {
+        const txt = typeof r === 'string' ? r : `${r.name || ''} ${r.tenpai ? '已聽牌' : '未聽'}`;
+        const isDanger = txt.includes('已聽牌');
+        infoBar.appendChild(el('span', 'mj-mi-chip' + (isDanger ? ' danger' : ''), txt));
+      }
+    }
+    if (ms.magic_safe_tiles?.length) {
+      infoBar.appendChild(el('span', 'mj-mi-lab', '🧊 推薦安牌：'));
+      for (const t of ms.magic_safe_tiles) infoBar.appendChild(tileEl(t, names, { mini: true }));
+    }
+    if (ms.magic_note) {
+      infoBar.appendChild(el('span', 'mj-mi-chip', `🌀 ${ms.magic_note}`));
+    }
+    self.appendChild(infoBar);
+  }
 
   // 聽牌剩餘張數＋無役／振聽提醒列
   if (seat && me === map.bottom) {
@@ -1352,8 +1823,19 @@ function buildPlaying(box, v, mj) {
       : ui.listen
         ? new Set(mj.listen_discards || [])
         : null;
+    const safeSet = new Set(ms.magic_safe_tiles || []);
 
-    const onHover = tile => highlightSameTile(stage, tile || ui.sel);
+    const onHover = tile => {
+      highlightSameTile(stage, tile || ui.sel);
+      if (claiming && claimUnionSet.size) {
+        if (tile && claimUnionSet.has(tile)) {
+          const matchCombo = claimCombos.find(o => (o.tiles || []).includes(tile));
+          if (matchCombo) applyClaimHighlight(stage, matchCombo.tiles, claimUnionSet);
+        } else {
+          applyClaimHighlight(stage, null, claimUnionSet);
+        }
+      }
+    };
 
     const renderHandTile = (t, key, isDrawn) => {
       const lockedByRiichi = myTurn && ms.riichi && separatedDrawn && !isDrawn;
@@ -1362,7 +1844,7 @@ function buildPlaying(box, v, mj) {
       const lit = !!(myTurn && allowedSet && allowedSet.has(t));
       const clickable = myTurn && !dimmed;
       const selected = ui.selKey === key;
-      row.appendChild(tileEl(t, names, {
+      const tNode = tileEl(t, names, {
         sel: selected,
         click: clickable,
         drawn: isDrawn,
@@ -1380,7 +1862,21 @@ function buildPlaying(box, v, mj) {
             H.rebuild();
           }
         } : null,
-      }));
+      });
+      if (safeSet.has(t)) {
+        tNode.classList.add('safe-tile');
+        tNode.appendChild(el('span', 'mj-safe-tag', '安'));
+      }
+      // 可吃碰時，若這張牌正好只對應一個吃／碰／槓組合，直接點該紅框牌也能快速執行
+      if (claiming && claimUnionSet.has(t)) {
+        const matching = claimCombos.filter(o => (o.tiles || []).includes(t));
+        if (matching.length === 1) {
+          tNode.classList.add('click');
+          tNode.title = `點擊直接${ACT_LABEL[matching[0].action] || ''}`;
+          tNode.onclick = () => H.tbl({ a: 'mjclaim', act: matching[0].action, tiles: matching[0].tiles });
+        }
+      }
+      row.appendChild(tNode);
     };
 
     for (let i = 0; i < mainHand.length; i++) {
@@ -1397,11 +1893,51 @@ function buildPlaying(box, v, mj) {
   }
   stage.appendChild(self);
 
-  // 喊聲大字特效浮層
+  // 華麗演出浮層：全螢幕閃光＋大型角色 Cut-In（立直／自摸／胡牌／魔幻發動）或放射爆發喊聲（吃／碰／槓／聽／補花）
   if (activeCallout && Date.now() < activeCallout.until) {
-    const co = el('div', `mj-callout mj-callout-${activeCallout.pos} ${activeCallout.cls}`, activeCallout.text);
-    co.id = 'mjCallout';
-    stage.appendChild(co);
+    if (activeCallout.cutin) {
+      const tierSuffix = activeCallout.tier ? ` tier-${activeCallout.tier}` : '';
+      const flash = el('div', `mj-flash ${activeCallout.cls}${tierSuffix}`);
+      flash.id = 'mjFlash';
+      stage.appendChild(flash);
+
+      const cutin = el('div', `mj-cutin ${activeCallout.cls}${tierSuffix}`);
+      cutin.id = 'mjCutin';
+      cutin.appendChild(el('div', 'mj-cutin-rays'));
+
+      const actorIdx = activeCallout.seat ?? 0;
+      const actorSeat = mj.seats?.[actorIdx] || {};
+      const avWrap = el('div', 'mj-cutin-av');
+      const av = el('div', 'mj-av mj-av-xl');
+      av.style.background = SEAT_COLS[actorIdx % 4];
+      paintAvatar(av, actorSeat.look || v.seats?.[actorIdx]?.look, actorSeat.name, v.role === 'seat' && v.me === actorIdx, { bust: true, pos: 'top' });
+      avWrap.appendChild(av);
+      cutin.appendChild(avWrap);
+
+      const txtWrap = el('div', 'mj-cutin-txt');
+      if (activeCallout.sub) txtWrap.appendChild(el('div', 'mj-cutin-sub', activeCallout.sub));
+      const title = el('div', 'mj-cutin-title');
+      if (activeCallout.icon) title.appendChild(el('span', 'mj-cutin-icon', activeCallout.icon));
+      title.appendChild(document.createTextNode(activeCallout.text));
+      txtWrap.appendChild(title);
+      cutin.appendChild(txtWrap);
+
+      const sparks = el('div', 'mj-fx-sparks');
+      for (let k = 0; k < 10; k++) {
+        const sp = el('span', 'mj-spark');
+        sp.style.setProperty('--ang', `${k * 36}deg`);
+        sp.style.animationDelay = `${(k % 4) * 0.04}s`;
+        sparks.appendChild(sp);
+      }
+      cutin.appendChild(sparks);
+      stage.appendChild(cutin);
+    } else {
+      const co = el('div', `mj-callout mj-callout-${activeCallout.pos} ${activeCallout.cls}`);
+      co.id = 'mjCallout';
+      co.appendChild(el('span', 'mj-fx-burst'));
+      co.appendChild(el('span', 'mj-callout-txt', activeCallout.text));
+      stage.appendChild(co);
+    }
   }
 
   // 全螢幕浮層大結算卡
@@ -1411,10 +1947,11 @@ function buildPlaying(box, v, mj) {
 
   box.appendChild(stage);
 
-  // 若已經有選中牌，初始就高亮同牌
+  // 若已經有選中牌，初始就高亮同牌；若在宣告期，初始紅框突出所有可吃／碰／槓手牌
   if (ui.sel) highlightSameTile(stage, ui.sel);
+  if (claiming && claimUnionSet.size) applyClaimHighlight(stage, null, claimUnionSet);
 
-  buildActions(box, v, mj, ui, names);
+  buildActions(box, stage, v, mj, ui, names, claimUnionSet);
 
   if (!seat) {
     const btns = el('div', 'table-btns');

@@ -86,6 +86,7 @@ def mj_ensure_opts(t):
         g = {}
         t["g"] = g
     g.setdefault("mode", MJ_DEFAULT_MODE)
+    g.setdefault("magic", False)
     g.setdefault("base", MJ_DEFAULT_BASE)
     g.setdefault("unit", MJ_DEFAULT_UNIT)
     g.setdefault("host", 0)  # 桌長座位（入座順序第一位真人）
@@ -105,7 +106,7 @@ def mj_match(t):
 def mj_save(t, m: MahjongMatch):
     g = mj_ensure_opts(t)
     g["match"] = m.to_state()
-    g["mode"], g["base"], g["unit"] = m.mode, m.base, m.unit
+    g["mode"], g["magic"], g["base"], g["unit"] = m.mode, bool(m.magic), m.base, m.unit
 
 
 def mj_host_idx(t):
@@ -134,7 +135,7 @@ def mj_attach_look(t, cid, room=None, look=None):
 
 
 def mj_set_opts(t, cid, msg):
-    """桌長設 13/16、底、一台。"""
+    """桌長設 13/16、魔幻模式、底、一台。"""
     role, i = _find(t, cid)
     if role != "seat" or t["phase"] != "lobby":
         return False
@@ -144,6 +145,8 @@ def mj_set_opts(t, cid, msg):
     mode = msg.get("mode")
     if mode in MJ_HOST_MODES:
         g["mode"] = mode
+    if "magic" in msg:
+        g["magic"] = bool(msg.get("magic"))
     if isinstance(msg.get("base"), int) and 1 <= msg["base"] <= 100000:
         g["base"] = msg["base"]
     if isinstance(msg.get("unit"), int) and 1 <= msg["unit"] <= 100000:
@@ -188,7 +191,7 @@ def mj_start(t, room=None, log_fn=None):
             "cid": s.get("cid"), "uid": s.get("uid"), "chips": max(0, chips),
         })
 
-    m = MahjongMatch.new_match(g["mode"], g["base"], g["unit"], players)
+    m = MahjongMatch.new_match(g["mode"], g["base"], g["unit"], players, magic=bool(g.get("magic")))
     m.start_hand()
     t["phase"] = "playing"
     t["result"] = None
@@ -197,11 +200,11 @@ def mj_start(t, room=None, log_fn=None):
     g["vote"] = None
     g["mj_credits"] = []
     mj_save(t, m)
-    mode_name = "16張台麻" if m.mode == "tw16" else "13張日麻"
+    mode_name = ("16張台麻" if m.mode == "tw16" else "13張日麻") + ("・魔幻模式" if m.magic else "")
     if log_fn:
         log_fn(t, f"開局！{mode_name}、底 {m.base}、一台 {m.unit}")
     if room and hasattr(room, "log"):
-        room.log("game", "start", {"table": t["id"], "game": "mahjong", "mode": m.mode, "base": m.base, "unit": m.unit,
+        room.log("game", "start", {"table": t["id"], "game": "mahjong", "mode": m.mode, "magic": m.magic, "base": m.base, "unit": m.unit,
                                    "players": [s["name"] for s in t["seats"]]})
     return True, None
 
@@ -422,14 +425,14 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
         return False, None
 
     # 先跑 bot／逾時
-    mj_tick(t, now_ms, room=room, log_fn=log_fn)
+    ticked = mj_tick(t, now_ms, room=room, log_fn=log_fn)
     m = mj_match(t)
     if not m or t["phase"] != "playing":
         return True, None
 
     if a == "mjnext":
         if m.phase != "settle" or m.match_over:
-            return False, None
+            return ticked, None
         if i not in m.settle_ready:
             m.settle_ready.append(i)
         humans = [k for k, s in enumerate(m.seats) if not s.get("bot")]
@@ -447,10 +450,10 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
         riichi = bool(msg.get("riichi"))
         listen = bool(msg.get("listen"))
         if m.phase != "discard" or m.turn != i:
-            return False, "還沒輪到你打牌"
+            return ticked, "還沒輪到你打牌"
         r = m.discard(i, tile, riichi=riichi, listen=listen)
         if not r.get("ok"):
-            return False, r.get("error") or "無法打牌"
+            return ticked, r.get("error") or "無法打牌"
         if not r.get("claims_open"):
             if m.phase == "draw":
                 m.draw(m.turn)
@@ -462,10 +465,10 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
         action = msg.get("act") or msg.get("action")
         tiles = msg.get("tiles")
         if action not in ("hu", "pong", "kong", "chow", "pass"):
-            return False, None
+            return ticked, None
         r = m.claim(i, action, tiles)
         if not r.get("ok"):
-            return False, r.get("error")
+            return ticked, r.get("error")
         if r.get("result") in ("pass", "chow", "pong", "kong", "hu"):
             if m.phase == "draw":
                 m.draw(m.turn)
@@ -475,10 +478,10 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
 
     if a == "mjhu":
         if m.phase != "discard" or m.turn != i:
-            return False, "無法自摸"
+            return ticked, "無法自摸"
         r = m.tsumo_hu(i)
         if not r.get("ok"):
-            return False, r.get("error") or "無法自摸"
+            return ticked, r.get("error") or "無法自摸"
         mj_after(t, m, room=room, log_fn=log_fn)
         mj_tick(t, now_ms, room=room, log_fn=log_fn)
         return True, None
@@ -487,10 +490,23 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
         tile = msg.get("tile")
         kind = msg.get("kind") or "ankong"
         if m.phase != "discard" or m.turn != i:
-            return False, None
+            return ticked, None
         r = m.ankong(i, tile) if kind == "ankong" else m.kakang(i, tile)
         if not r.get("ok"):
-            return False, r.get("error")
+            return ticked, r.get("error")
+        mj_after(t, m, room=room, log_fn=log_fn)
+        mj_tick(t, now_ms, room=room, log_fn=log_fn)
+        return True, None
+
+    if a == "mjcard":
+        if m.phase != "discard" or m.turn != i:
+            return ticked, "只能在自己出牌回合發動效果卡"
+        r = m.use_magic_card(i, tile=msg.get("tile"))
+        if not r.get("ok"):
+            return ticked, r.get("error") or "無法發動效果卡"
+        if log_fn:
+            card = r.get("card") or {}
+            log_fn(t, f"✨ {m.seats[i]['name']} 發動「{card.get('name') or '魔幻卡'}」")
         mj_after(t, m, room=room, log_fn=log_fn)
         mj_tick(t, now_ms, room=room, log_fn=log_fn)
         return True, None
@@ -498,14 +514,18 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
     if a == "timeout":
         r = m.timeout(now_ms) or m.tick_bot(now_ms)
         if not r:
-            return False, None
+            return ticked, None
+        if r.get("action") == "magic" and log_fn:
+            card = (r.get("result") or {}).get("card") or {}
+            bidx = r.get("bot", 0)
+            log_fn(t, f"✨ {m.seats[bidx]['name']} 發動「{card.get('name') or '魔幻卡'}」")
         if m.phase == "draw":
             m.draw(m.turn)
         mj_after(t, m, room=room, log_fn=log_fn)
         mj_tick(t, now_ms, room=room, log_fn=log_fn)
         return True, None
 
-    return False, None
+    return ticked, None
 
 
 def mj_tick(t, now_ms, room=None, log_fn=None):
@@ -536,6 +556,10 @@ def mj_tick(t, now_ms, room=None, log_fn=None):
         if not r:
             break
         changed = True
+        if r.get("action") == "magic" and log_fn:
+            card = (r.get("result") or {}).get("card") or {}
+            bidx = r.get("bot", 0)
+            log_fn(t, f"✨ {m.seats[bidx]['name']} 發動「{card.get('name') or '魔幻卡'}」")
         if m.phase == "draw":
             m.draw(m.turn)
         if m.phase in ("settle", "over"):
@@ -555,6 +579,7 @@ def mj_view(t, cid, v):
     host_idx = mj_host_idx(t) if t["phase"] == "lobby" else g.get("host", 0)
     v["mj"] = {
         "mode": g.get("mode"),
+        "magic": bool(g.get("magic")),
         "base": g.get("base"),
         "unit": g.get("unit"),
         "host": host_idx if host_idx >= 0 else 0,
@@ -579,6 +604,12 @@ def mj_view(t, cid, v):
             s.pop("hand", None)
             s.pop("drawn", None)
             s.pop("furiten", None)
+            s.pop("magic_card", None)
+            s.pop("magic_peek", None)
+            s.pop("magic_reveal", None)
+            s.pop("magic_radar", None)
+            s.pop("magic_safe_tiles", None)
+            s.pop("magic_note", None)
         pv["can_tsumo"] = False
         pv["can_ankong"] = []
         pv["can_kakang"] = []
@@ -616,4 +647,4 @@ def _find(t, cid):
     return None, -1
 
 
-MJ_MSGS = {"mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjvote", "mjyes", "mjno", "mjnext"}
+MJ_MSGS = {"mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjvote", "mjyes", "mjno", "mjnext"}

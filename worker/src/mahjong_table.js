@@ -16,7 +16,7 @@ export const MJ_DEFAULT_UNIT = 100;
 export const MJ_DEFAULT_MODE = "tw16";
 export const MJ_BOT_CHIPS = 25000;
 export const MJ_HOST_MODES = ["tw16", "jp13"];
-export const MJ_MSGS = new Set(["mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjvote", "mjyes", "mjno", "mjnext"]);
+export const MJ_MSGS = new Set(["mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjvote", "mjyes", "mjno", "mjnext"]);
 
 const FALLBACK_NPCS = [
   { name: "阿福", look: { race: "human2", skin: "tan", hair: "h2_flip", hairC: "#7a4a2a", top: "suit_jacket_m", topC: "#7a9a4a", bottom: "suit_pants_m", botC: "#6a5a3a", shoe: "leather_shoes_m", shoeC: "#5a3a22" } },
@@ -59,6 +59,7 @@ export function mjEnsureOpts(t) {
     t.g = g;
   }
   if (g.mode == null) g.mode = MJ_DEFAULT_MODE;
+  if (g.magic == null) g.magic = false;
   if (g.base == null) g.base = MJ_DEFAULT_BASE;
   if (g.unit == null) g.unit = MJ_DEFAULT_UNIT;
   if (g.host == null) g.host = 0;
@@ -78,6 +79,7 @@ export function mjSave(t, m) {
   const g = mjEnsureOpts(t);
   g.match = m.to_state();
   g.mode = m.mode;
+  g.magic = Boolean(m.magic);
   g.base = m.base;
   g.unit = m.unit;
 }
@@ -111,6 +113,7 @@ export function mjSetOpts(t, cid, msg) {
   if (i !== mjHostIdx(t) && i !== 0) return false;
   const g = mjEnsureOpts(t);
   if (MJ_HOST_MODES.includes(msg.mode)) g.mode = msg.mode;
+  if ("magic" in msg) g.magic = Boolean(msg.magic);
   if (Number.isInteger(msg.base) && msg.base >= 1 && msg.base <= 100000) g.base = msg.base;
   if (Number.isInteger(msg.unit) && msg.unit >= 1 && msg.unit <= 100000) g.unit = msg.unit;
   return true;
@@ -152,7 +155,7 @@ export function mjStart(t, room = null, logFn = null) {
     };
   });
 
-  const m = MahjongMatch.new_match(g.mode, g.base, g.unit, players);
+  const m = MahjongMatch.new_match(g.mode, g.base, g.unit, players, null, Boolean(g.magic));
   m.start_hand();
   t.phase = "playing";
   t.result = null;
@@ -161,11 +164,11 @@ export function mjStart(t, room = null, logFn = null) {
   g.vote = null;
   g.mjCredits = [];
   mjSave(t, m);
-  const modeName = m.mode === "tw16" ? "16張台麻" : "13張日麻";
+  const modeName = (m.mode === "tw16" ? "16張台麻" : "13張日麻") + (m.magic ? "・魔幻模式" : "");
   if (logFn) logFn(t, `開局！${modeName}、底 ${m.base}、一台 ${m.unit}`);
   if (room && typeof room.log === "function") {
     room.log("game", "start", {
-      table: t.id, game: "mahjong", mode: m.mode, base: m.base, unit: m.unit,
+      table: t.id, game: "mahjong", mode: m.mode, magic: m.magic, base: m.base, unit: m.unit,
       players: t.seats.map((s) => s.name),
     });
   }
@@ -373,6 +376,11 @@ export function mjTick(t, nowMs, room = null, logFn = null) {
     const r = m.tick_bot(nowMs);
     if (!r) break;
     changed = true;
+    if (r.action === "magic" && logFn) {
+      const card = r.result?.card || {};
+      const bidx = r.bot ?? 0;
+      logFn(t, `✨ ${m.seats[bidx]?.name || "電腦"} 發動「${card.name || "魔幻卡"}」`);
+    }
     if (m.phase === "draw") {
       m.draw(m.turn);
     }
@@ -411,12 +419,12 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
   if (role !== "seat") return [false, null];
   if (m.seats[i].bot) return [false, null];
 
-  mjTick(t, nowMs, room, logFn);
+  const ticked = mjTick(t, nowMs, room, logFn);
   m = mjMatch(t);
   if (!m || t.phase !== "playing") return [true, null];
 
   if (a === "mjnext") {
-    if (m.phase !== "settle" || m.match_over) return [false, null];
+    if (m.phase !== "settle" || m.match_over) return [ticked, null];
     if (!m.settle_ready.includes(i)) m.settle_ready.push(i);
     const humans = m.seats.map((s, k) => (!s.bot ? k : -1)).filter((k) => k >= 0);
     if (humans.every((h) => m.settle_ready.includes(h))) {
@@ -433,9 +441,9 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
     const tile = msg.tile;
     const riichi = !!msg.riichi;
     const listen = !!msg.listen;
-    if (m.phase !== "discard" || m.turn !== i) return [false, "還沒輪到你打牌"];
+    if (m.phase !== "discard" || m.turn !== i) return [ticked, "還沒輪到你打牌"];
     const r = m.discard(i, tile, riichi, listen);
-    if (!r.ok) return [false, r.error || "無法打牌"];
+    if (!r.ok) return [ticked, r.error || "無法打牌"];
     if (!r.claims_open && m.phase === "draw") {
       m.draw(m.turn);
     }
@@ -447,9 +455,9 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
   if (a === "mjclaim") {
     const action = msg.act || msg.action;
     const tiles = msg.tiles;
-    if (!["hu", "pong", "kong", "chow", "pass"].includes(action)) return [false, null];
+    if (!["hu", "pong", "kong", "chow", "pass"].includes(action)) return [ticked, null];
     const r = m.claim(i, action, tiles);
-    if (!r.ok) return [false, r.error || null];
+    if (!r.ok) return [ticked, r.error || null];
     if (["pass", "chow", "pong", "kong", "hu"].includes(r.result)) {
       if (m.phase === "draw") {
         m.draw(m.turn);
@@ -461,9 +469,9 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
   }
 
   if (a === "mjhu") {
-    if (m.phase !== "discard" || m.turn !== i) return [false, "無法自摸"];
+    if (m.phase !== "discard" || m.turn !== i) return [ticked, "無法自摸"];
     const r = m.tsumo_hu(i);
-    if (!r.ok) return [false, r.error || "無法自摸"];
+    if (!r.ok) return [ticked, r.error || "無法自摸"];
     mjAfter(t, m, room, logFn);
     mjTick(t, nowMs, room, logFn);
     return [true, null];
@@ -472,9 +480,22 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
   if (a === "mjkong") {
     const tile = msg.tile;
     const kind = msg.kind || "ankong";
-    if (m.phase !== "discard" || m.turn !== i) return [false, null];
+    if (m.phase !== "discard" || m.turn !== i) return [ticked, null];
     const r = kind === "ankong" ? m.ankong(i, tile) : m.kakang(i, tile);
-    if (!r.ok) return [false, r.error || null];
+    if (!r.ok) return [ticked, r.error || null];
+    mjAfter(t, m, room, logFn);
+    mjTick(t, nowMs, room, logFn);
+    return [true, null];
+  }
+
+  if (a === "mjcard") {
+    if (m.phase !== "discard" || m.turn !== i) return [ticked, "只能在自己出牌回合發動效果卡"];
+    const r = m.use_magic_card(i, msg.tile ?? null);
+    if (!r.ok) return [ticked, r.error || "無法發動效果卡"];
+    if (logFn) {
+      const card = r.card || {};
+      logFn(t, `✨ ${m.seats[i]?.name || "玩家"} 發動「${card.name || "魔幻卡"}」`);
+    }
     mjAfter(t, m, room, logFn);
     mjTick(t, nowMs, room, logFn);
     return [true, null];
@@ -482,7 +503,12 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
 
   if (a === "timeout") {
     const r = m.timeout(nowMs) || m.tick_bot(nowMs);
-    if (!r) return [false, null];
+    if (!r) return [ticked, null];
+    if (r.action === "magic" && logFn) {
+      const card = r.result?.card || {};
+      const bidx = r.bot ?? 0;
+      logFn(t, `✨ ${m.seats[bidx]?.name || "電腦"} 發動「${card.name || "魔幻卡"}」`);
+    }
     if (m.phase === "draw") {
       m.draw(m.turn);
     }
@@ -491,7 +517,7 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
     return [true, null];
   }
 
-  return [false, null];
+  return [ticked, null];
 }
 
 export function mjView(t, cid, v) {
@@ -500,6 +526,7 @@ export function mjView(t, cid, v) {
   const hostIdx = t.phase === "lobby" ? mjHostIdx(t) : (g.host ?? 0);
   v.mj = {
     mode: g.mode,
+    magic: Boolean(g.magic),
     base: g.base,
     unit: g.unit,
     host: hostIdx >= 0 ? hostIdx : 0,
@@ -526,6 +553,12 @@ export function mjView(t, cid, v) {
       delete s.hand;
       delete s.drawn;
       delete s.furiten;
+      delete s.magic_card;
+      delete s.magic_peek;
+      delete s.magic_reveal;
+      delete s.magic_radar;
+      delete s.magic_safe_tiles;
+      delete s.magic_note;
     }
     pv.can_tsumo = false;
     pv.can_ankong = [];

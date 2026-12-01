@@ -1324,6 +1324,115 @@ export const bot_should_riichi = botShouldRiichi;
 // 對局狀態
 // ---------------------------------------------------------------------------
 
+export const MAGIC_TIER_META = {
+  low: { label: "下", weight: 50 },
+  mid: { label: "中", weight: 35 },
+  high: { label: "上", weight: 15 },
+};
+
+export const MAGIC_CARD_DEFS = [
+  { id: "double", name: "氣勢加倍", icon: "🔥", tiers: {
+    low: "本局胡牌額外 +1 台",
+    mid: "本局胡牌額外 +2 台",
+    high: "本局胡牌額外 +3 台",
+  }},
+  { id: "dora_boost", name: "星辰賜福", icon: "⭐", tiers: {
+    low: "日麻翻 1 張新寶牌／台麻本局胡牌 +1 台",
+    mid: "日麻翻 2 張新寶牌／台麻本局胡牌 +2 台",
+    high: "日麻翻 2 張寶牌且胡 +1 台／台麻本局胡牌 +3 台",
+  }},
+  { id: "tsumo_kill", name: "一擊必殺", icon: "⚡", tiers: {
+    low: "本局若自摸胡牌，額外 +2 台",
+    mid: "本局若自摸胡牌，額外 +3 台",
+    high: "本局若自摸胡牌，額外 +5 台",
+  }},
+  { id: "dealer_slayer", name: "莊家殺手", icon: "👑", tiers: {
+    low: "本局胡到莊家時，莊家多付 +2 台",
+    mid: "本局胡到莊家時，莊家多付 +3 台",
+    high: "本局胡到莊家時，莊家多付 +5 台",
+  }},
+  { id: "swap", name: "乾坤換牌", icon: "🌀", tiers: {
+    low: "將選中（或剛摸進）的 1 張牌放回牌底並重摸 1 張",
+    mid: "換掉 2 張牌（選中牌＋1 張孤張）並重摸 2 張",
+    high: "換掉 1 張牌，優先從牌山抽回能湊對子／搭子的牌",
+  }},
+  { id: "mulligan", name: "大換血", icon: "🎴", tiers: {
+    low: "將手上 2 張孤張放回牌山洗牌並重抽 2 張",
+    mid: "將手上 3 張孤張放回牌山洗牌並重抽 3 張",
+    high: "將手上 4 張孤張放回牌山洗牌並重抽 4 張",
+  }},
+  { id: "magnet", name: "聽牌磁鐵", icon: "🧲", tiers: {
+    low: "聽牌時將 1 張聽牌移進牌山前 8 張內",
+    mid: "聽牌時將 1 張聽牌移進牌山前 4 張內",
+    high: "聽牌時將 1 張聽牌移至牌山最前 2 張內",
+  }},
+  { id: "rewind", name: "時光回溯", icon: "♻️", tiers: {
+    low: "拿回自己最後 1 張棄牌，改把選中手牌放回牌河",
+    mid: "拿回自己最後 1 張棄牌，並額外預視下 1 張牌山",
+    high: "拿回自己最後 1 張棄牌，且本局胡牌額外 +1 台",
+  }},
+  { id: "shield", name: "護身結界", icon: "🛡️", tiers: {
+    low: "本局放槍或被自摸時，支付籌碼減免 30%",
+    mid: "本局放槍或被自摸時，支付籌碼減免 50%",
+    high: "本局放槍或被自摸時，支付籌碼減免 75%",
+  }},
+  { id: "free_tsumo", name: "免死金牌", icon: "🕊️", tiers: {
+    low: "本局被他家自摸時，自己支付減免 50%",
+    mid: "本局被他家自摸時，自己完全免付（100%）",
+    high: "本局被自摸全免，且流局也免付未聽罰款",
+  }},
+  { id: "safe_haven", name: "安全避難", icon: "🧊", tiers: {
+    low: "標示手牌中全場對手已打過的安牌",
+    mid: "標示安牌，且本局對手的加台效果卡對你無效",
+    high: "標示安牌、無效化對手加台卡，且放槍減免 30%",
+  }},
+  { id: "peek", name: "透視之眼", icon: "👁️", tiers: {
+    low: "偷看牌山接下來 2 張即將摸到的牌",
+    mid: "偷看牌山接下來 4 張即將摸到的牌",
+    high: "偷看牌山接下來 6 張即將摸到的牌",
+  }},
+  { id: "steal_peek", name: "心眼窺手", icon: "🔮", tiers: {
+    low: "隨機窺視 1 位對手的 2 張手牌",
+    mid: "隨機窺視 1 位對手的 4 張手牌",
+    high: "隨機窺視 1 位對手的 6 張手牌",
+  }},
+  { id: "radar", name: "聽牌雷達", icon: "📡", tiers: {
+    low: "偵測 1 位隨機對手目前是否已聽牌",
+    mid: "掃描全場 3 家誰已聽牌以及各聽幾種牌",
+    high: "掃描全場 3 家，並揭露 1 位聽牌對手的 1 張聽牌",
+  }},
+  { id: "shuffle_wall", name: "牌山洗牌", icon: "🌪️", tiers: {
+    low: "重洗剩餘牌山，並清除所有對手的牌山預視",
+    mid: "重洗牌山、清除對手預視，並讓自己預視下 2 張",
+    high: "重洗牌山、清除對手預視與進攻增益，並預視下 3 張",
+  }},
+  { id: "heist", name: "乾坤大挪移", icon: "🎭", tiers: {
+    low: "與 1 位未立直對手隨機互換 1 張手牌",
+    mid: "將自己選中的 1 張牌與對手隨機 1 張手牌互換",
+    high: "將選中牌＋1 張孤張與對手隨機互換 2 張手牌",
+  }},
+];
+
+function rollMagicTier(rng) {
+  const r = rng.random();
+  if (r < 0.50) return "low";
+  if (r < 0.85) return "mid";
+  return "high";
+}
+
+function makeMagicCard(cdef, tier) {
+  const t = MAGIC_TIER_META[tier] ? tier : "low";
+  return {
+    id: cdef.id,
+    tier: t,
+    tier_label: MAGIC_TIER_META[t].label,
+    name: cdef.name,
+    icon: cdef.icon,
+    desc: cdef.tiers[t],
+    used: false,
+  };
+}
+
 function emptySeat(p, chips) {
   return {
     hand: [],
@@ -1344,6 +1453,13 @@ function emptySeat(p, chips) {
     temp_furiten: false,
     riichi_furiten: false,
     drawn: null,
+    magic_card: null,
+    magic_buffs: [],
+    magic_peek: [],
+    magic_reveal: null,
+    magic_radar: [],
+    magic_safe_tiles: [],
+    magic_note: null,
   };
 }
 
@@ -1356,6 +1472,7 @@ function emptySeat(p, chips) {
 export class MahjongMatch {
   constructor() {
     this.mode = "jp13";
+    this.magic = false;
     this.base = 100;
     this.unit = 50;
     this.seats = [];
@@ -1389,9 +1506,10 @@ export class MahjongMatch {
     this.last_event = null;
   }
 
-  static new_match(mode, base, unit, players, seed = null) {
+  static new_match(mode, base, unit, players, seed = null, magic = false) {
     const m = new MahjongMatch();
     m.mode = mode;
+    m.magic = Boolean(magic);
     m.base = parseInt(base, 10);
     m.unit = parseInt(unit, 10);
     if (seed != null) {
@@ -1411,6 +1529,7 @@ export class MahjongMatch {
   to_state() {
     return {
       mode: this.mode,
+      magic: this.magic,
       base: this.base,
       unit: this.unit,
       seats: deepClone(this.seats),
@@ -1447,6 +1566,7 @@ export class MahjongMatch {
   static from_state(st) {
     const m = new MahjongMatch();
     m.mode = st.mode || "jp13";
+    m.magic = Boolean(st.magic);
     m.base = parseInt(st.base != null ? st.base : 100, 10);
     m.unit = parseInt(st.unit != null ? st.unit : 50, 10);
     m.seats = deepClone(st.seats || []);
@@ -1455,6 +1575,13 @@ export class MahjongMatch {
       if (s.temp_furiten == null) s.temp_furiten = false;
       if (s.riichi_furiten == null) s.riichi_furiten = false;
       if (!("drawn" in s)) s.drawn = null;
+      if (!("magic_card" in s)) s.magic_card = null;
+      if (!Array.isArray(s.magic_buffs)) s.magic_buffs = [];
+      if (!Array.isArray(s.magic_peek)) s.magic_peek = [];
+      if (!("magic_reveal" in s)) s.magic_reveal = null;
+      if (!Array.isArray(s.magic_radar)) s.magic_radar = [];
+      if (!Array.isArray(s.magic_safe_tiles)) s.magic_safe_tiles = [];
+      if (!("magic_note" in s)) s.magic_note = null;
     }
     m.wall = (st.wall || []).slice();
     m.dead = (st.dead || []).slice();
@@ -1492,9 +1619,11 @@ export class MahjongMatch {
     return m;
   }
 
-  _emit_event(seat, kind, tile = null) {
+  _emit_event(seat, kind, tile = null, extra = null) {
     this.event_seq += 1;
-    this.last_event = { seq: this.event_seq, seat, kind, tile };
+    this.last_event = extra
+      ? { seq: this.event_seq, seat, kind, tile, ...extra }
+      : { seq: this.event_seq, seat, kind, tile };
   }
 
   seat_wind(seat) {
@@ -1582,6 +1711,12 @@ export class MahjongMatch {
     this.last_event = null;
     this._bot_act_at = Object.create(null);
 
+    const pickedDefs = [];
+    if (this.magic) {
+      const pool = MAGIC_CARD_DEFS.slice();
+      this.rng.shuffle(pool);
+      pickedDefs.push(...pool.slice(0, 4));
+    }
     const startN = this.mode === "tw16" ? 16 : 13;
     for (let s = 0; s < 4; s++) {
       const seat = this.seats[s];
@@ -1597,6 +1732,18 @@ export class MahjongMatch {
       seat.temp_furiten = false;
       seat.riichi_furiten = false;
       seat.drawn = null;
+      seat.magic_buffs = [];
+      seat.magic_peek = [];
+      seat.magic_reveal = null;
+      seat.magic_radar = [];
+      seat.magic_safe_tiles = [];
+      seat.magic_note = null;
+      if (this.magic) {
+        const tier = rollMagicTier(this.rng);
+        seat.magic_card = makeMagicCard(pickedDefs[s], tier);
+      } else {
+        seat.magic_card = null;
+      }
     }
 
     for (let r = 0; r < startN; r++) {
@@ -1616,6 +1763,358 @@ export class MahjongMatch {
     this.turn = this.dealer;
     this.phase = "draw";
     this.draw(this.dealer);
+  }
+
+  _pick_isolated_tiles(hand, k, exclude = null) {
+    const rem = hand.slice();
+    for (const ex of exclude || []) {
+      const ix = rem.indexOf(ex);
+      if (ix >= 0) rem.splice(ix, 1);
+    }
+    const cnt = {};
+    for (const t of hand) cnt[t] = (cnt[t] || 0) + 1;
+    const scored = rem.map((t, idx) => {
+      let score = ((cnt[t] || 1) - 1) * 4;
+      if (t[0] === "m" || t[0] === "p" || t[0] === "s") {
+        const n = parseInt(t[1], 10);
+        for (const d of [-2, -1, 1, 2]) {
+          const nn = n + d;
+          if (nn >= 1 && nn <= 9 && cnt[`${t[0]}${nn}`] > 0) {
+            score += Math.abs(d) === 1 ? 2 : 1;
+          }
+        }
+      }
+      return { score, idx, t };
+    });
+    scored.sort((a, b) => a.score - b.score || a.idx - b.idx);
+    return scored.slice(0, k).map((x) => x.t);
+  }
+
+  _find_synergy_wall_idx(hand) {
+    const want = new Set();
+    for (const t of hand) {
+      want.add(t);
+      if (t[0] === "m" || t[0] === "p" || t[0] === "s") {
+        const n = parseInt(t[1], 10);
+        if (n > 1) want.add(`${t[0]}${n - 1}`);
+        if (n < 9) want.add(`${t[0]}${n + 1}`);
+      }
+    }
+    for (let idx = this.wall.length - 1; idx >= 0; idx--) {
+      if (want.has(this.wall[idx])) return idx;
+    }
+    return -1;
+  }
+
+  use_magic_card(seat, tile = null) {
+    if (!this.magic) return { ok: false, error: "本局未開啟魔幻模式" };
+    if (this.phase !== "discard" || this.turn !== seat) {
+      return { ok: false, error: "只能在自己出牌回合發動效果卡" };
+    }
+    const s = this.seats[seat];
+    const card = s.magic_card;
+    if (!card || card.used) return { ok: false, error: "本局效果卡已使用" };
+    const cid = card.id;
+    const tier = card.tier || "mid";
+    const tIdx = tier === "low" ? 0 : tier === "mid" ? 1 : 2;
+    let detail = "";
+
+    const addBuff = (code) => {
+      if (!s.magic_buffs.includes(code)) s.magic_buffs.push(code);
+    };
+
+    if (cid === "double") {
+      const n = [1, 2, 3][tIdx];
+      addBuff(`double_${n}`);
+      detail = `本局胡牌額外 +${n} 台`;
+    } else if (cid === "dora_boost") {
+      if (this.mode === "jp13") {
+        const want = [1, 2, 2][tIdx];
+        const opened = [];
+        for (let i = 0; i < want; i++) {
+          if (this.dora_indicators.length < 5 && this.dead.length > this.dora_indicators.length) {
+            const ind = this.dead[this.dora_indicators.length];
+            this.dora_indicators.push(ind);
+            opened.push(TILE_NAMES[ind] || ind);
+          }
+        }
+        if (tier === "high") addBuff("star_1");
+        if (!opened.length) {
+          const n = [1, 2, 3][tIdx];
+          addBuff(`star_${n}`);
+          detail = `寶牌已滿，改為胡牌 +${n} 台`;
+        } else {
+          detail = `新寶牌：${opened.join("、")}${tier === "high" ? " ＋胡牌 +1 台" : ""}`;
+        }
+      } else {
+        const n = [1, 2, 3][tIdx];
+        addBuff(`star_${n}`);
+        detail = `本局胡牌額外 +${n} 台`;
+      }
+    } else if (cid === "tsumo_kill") {
+      const n = [2, 3, 5][tIdx];
+      addBuff(`tsumo_${n}`);
+      detail = `本局自摸額外 +${n} 台`;
+    } else if (cid === "dealer_slayer") {
+      const n = [2, 3, 5][tIdx];
+      addBuff(`dealer_${n}`);
+      detail = `胡到莊家時莊家多付 +${n} 台`;
+    } else if (cid === "swap") {
+      if (s.riichi) return { ok: false, error: "立直中不可使用乾坤換牌" };
+      if (!this.wall.length) return { ok: false, error: "牌山已空，無法換牌" };
+      const target =
+        tile && s.hand.includes(tile)
+          ? tile
+          : s.drawn && s.hand.includes(s.drawn)
+            ? s.drawn
+            : s.hand.length
+              ? s.hand[s.hand.length - 1]
+              : null;
+      if (!target) return { ok: false, error: "找不到可更換的手牌" };
+      if (tier === "mid" && this.wall.length >= 2 && s.hand.length >= 2) {
+        const extra = this._pick_isolated_tiles(s.hand, 1, [target]);
+        const toDrop = [target, ...extra];
+        let lastNew = null;
+        for (const dt of toDrop) {
+          s.hand.splice(s.hand.indexOf(dt), 1);
+          this.wall.unshift(dt);
+          const nt = this.wall.pop();
+          s.hand.push(nt);
+          lastNew = nt;
+        }
+        if (this.mode === "tw16") this._replace_flowers(seat);
+        s.hand = sortTiles(s.hand);
+        s.drawn = s.hand.includes(lastNew) ? lastNew : s.hand.length ? s.hand[s.hand.length - 1] : null;
+        detail = `換掉 ${toDrop.length} 張手牌重摸`;
+      } else if (tier === "high") {
+        s.hand.splice(s.hand.indexOf(target), 1);
+        this.wall.unshift(target);
+        const widx = this._find_synergy_wall_idx(s.hand);
+        let nt = widx >= 0 ? this.wall.splice(widx, 1)[0] : this.wall.pop();
+        s.hand.push(nt);
+        if (this.mode === "tw16" && isFlower(nt)) {
+          this._replace_flowers(seat);
+          nt = s.hand.length ? s.hand[s.hand.length - 1] : nt;
+        }
+        s.hand = sortTiles(s.hand);
+        s.drawn = s.hand.includes(nt) ? nt : s.hand.length ? s.hand[s.hand.length - 1] : null;
+        detail = "精準換入一張好搭子！";
+      } else {
+        s.hand.splice(s.hand.indexOf(target), 1);
+        this.wall.unshift(target);
+        let nt = this.wall.pop();
+        s.hand.push(nt);
+        if (this.mode === "tw16" && isFlower(nt)) {
+          this._replace_flowers(seat);
+          nt = s.hand.length ? s.hand[s.hand.length - 1] : nt;
+        }
+        s.hand = sortTiles(s.hand);
+        s.drawn = s.hand.includes(nt) ? nt : s.hand.length ? s.hand[s.hand.length - 1] : null;
+        detail = "換回 1 張新牌";
+      }
+    } else if (cid === "mulligan") {
+      if (s.riichi) return { ok: false, error: "立直中不可使用大換血" };
+      const k = Math.min([2, 3, 4][tIdx], this.wall.length, s.hand.length);
+      if (k <= 0) return { ok: false, error: "牌山張數不足，無法大換血" };
+      const drops = this._pick_isolated_tiles(s.hand, k);
+      for (const dt of drops) {
+        s.hand.splice(s.hand.indexOf(dt), 1);
+        this.wall.push(dt);
+      }
+      this.rng.shuffle(this.wall);
+      let lastNew = null;
+      for (let i = 0; i < drops.length; i++) {
+        const nt = this.wall.pop();
+        s.hand.push(nt);
+        lastNew = nt;
+      }
+      if (this.mode === "tw16") this._replace_flowers(seat);
+      s.hand = sortTiles(s.hand);
+      s.drawn = s.hand.includes(lastNew) ? lastNew : s.hand.length ? s.hand[s.hand.length - 1] : null;
+      detail = `將 ${drops.length} 張孤張洗回牌山並重抽`;
+    } else if (cid === "magnet") {
+      const waitsSet = new Set();
+      for (const t of new Set(s.hand)) {
+        if (isFlower(t)) continue;
+        const tr = s.hand.slice();
+        tr.splice(tr.indexOf(t), 1);
+        for (const w of winWaits(tr, s.melds, this.mode)) waitsSet.add(w);
+      }
+      if (!waitsSet.size) return { ok: false, error: "尚未聽牌，無法發動聽牌磁鐵" };
+      const wIdx = this.wall.findIndex((t) => waitsSet.has(t));
+      if (wIdx < 0) return { ok: false, error: "牌山中已無你的聽牌" };
+      const wt = this.wall.splice(wIdx, 1)[0];
+      const topRange = [8, 4, 2][tIdx];
+      const offset = this.rng.randint(0, Math.min(topRange - 1, this.wall.length));
+      const insertPos = this.wall.length - offset;
+      this.wall.splice(insertPos, 0, wt);
+      detail = `已將 1 張聽牌吸進牌山前 ${topRange} 張！`;
+    } else if (cid === "rewind") {
+      if (s.riichi) return { ok: false, error: "立直中不可使用時光回溯" };
+      if (!s.discards.length) return { ok: false, error: "牌河還沒有棄牌，無法回溯" };
+      const target =
+        tile && s.hand.includes(tile)
+          ? tile
+          : s.drawn && s.hand.includes(s.drawn)
+            ? s.drawn
+            : s.hand.length
+              ? s.hand[s.hand.length - 1]
+              : null;
+      if (!target) return { ok: false, error: "找不到可替換的手牌" };
+      const prev = s.discards.pop();
+      s.hand.splice(s.hand.indexOf(target), 1);
+      s.discards.push(target);
+      s.hand.push(prev);
+      s.hand = sortTiles(s.hand);
+      s.drawn = prev;
+      detail = `取回 ${TILE_NAMES[prev] || prev}，放回 ${TILE_NAMES[target] || target}`;
+      if (tier === "mid") {
+        s.magic_peek = this.wall.slice(-1).reverse();
+        detail += "＋預視下 1 張";
+      } else if (tier === "high") {
+        addBuff("rewind_1");
+        detail += "＋胡牌 +1 台";
+      }
+    } else if (cid === "shield") {
+      const pct = [30, 50, 75][tIdx];
+      addBuff(`shield_${pct}`);
+      detail = `本局放槍或被自摸支付減免 ${pct}%`;
+    } else if (cid === "free_tsumo") {
+      if (tier === "low") {
+        addBuff("free_tsumo_50");
+        detail = "本局被自摸支付減免 50%";
+      } else if (tier === "mid") {
+        addBuff("free_tsumo_100");
+        detail = "本局被自摸完全免付！";
+      } else {
+        addBuff("free_tsumo_100_draw");
+        detail = "本局被自摸全免＋流局免罰！";
+      }
+    } else if (cid === "safe_haven") {
+      const oppSets = [0, 1, 2, 3].filter((k) => k !== seat).map((k) => new Set(this.seats[k].discards));
+      let safe = [...new Set(s.hand.filter((t) => oppSets.every((st) => st.has(t))))].sort();
+      if (!safe.length) {
+        safe = [...new Set(s.hand.filter((t) => oppSets.filter((st) => st.has(t)).length >= 2))].sort();
+      }
+      s.magic_safe_tiles = safe;
+      if (tier === "mid") {
+        addBuff("safe_null");
+        detail = `標示 ${safe.length} 張安牌＋無效化對手加台卡`;
+      } else if (tier === "high") {
+        addBuff("safe_null_30");
+        detail = `標示 ${safe.length} 張安牌＋無效加台＋放槍減免 30%`;
+      } else {
+        detail = safe.length ? `標示 ${safe.length} 張全場安牌` : "目前手牌尚無全場現物安牌";
+      }
+    } else if (cid === "peek") {
+      const n = [2, 4, 6][tIdx];
+      s.magic_peek = this.wall.slice(-n).reverse();
+      detail = `預視牌山接下來 ${s.magic_peek.length} 張`;
+    } else if (cid === "steal_peek") {
+      const others = [0, 1, 2, 3].filter((k) => k !== seat && this.seats[k].hand.length);
+      if (!others.length) return { ok: false, error: "沒有可窺視的對手" };
+      const tgt = others[this.rng.randint(0, others.length - 1)];
+      const th = this.seats[tgt].hand.slice();
+      this.rng.shuffle(th);
+      const k = Math.min([2, 4, 6][tIdx], th.length);
+      const sampled = sortTiles(th.slice(0, k));
+      s.magic_reveal = { seat: tgt, name: this.seats[tgt].name, tiles: sampled };
+      detail = `窺視了 ${this.seats[tgt].name} 的 ${k} 張手牌`;
+    } else if (cid === "radar") {
+      const others = [0, 1, 2, 3].filter((k) => k !== seat);
+      const scanSeats = tier === "low" ? [others[this.rng.randint(0, others.length - 1)]] : others;
+      const lines = [];
+      let revealedOne = false;
+      for (const ok of scanSeats) {
+        const os = this.seats[ok];
+        const ws = winWaits(os.hand, os.melds, this.mode);
+        if (ws.length) {
+          if (tier === "high" && !revealedOne) {
+            revealedOne = true;
+            const wt = ws[this.rng.randint(0, ws.length - 1)];
+            lines.push(`${os.name}：已聽牌（透漏聽 ${TILE_NAMES[wt] || wt}）`);
+          } else {
+            lines.push(`${os.name}：已聽牌（${ws.length} 種）`);
+          }
+        } else {
+          lines.push(`${os.name}：尚未聽牌`);
+        }
+      }
+      s.magic_radar = lines;
+      detail = `掃描了 ${scanSeats.length} 位對手的聽牌狀態`;
+    } else if (cid === "shuffle_wall") {
+      this.rng.shuffle(this.wall);
+      for (let k = 0; k < 4; k++) {
+        if (k !== seat) {
+          this.seats[k].magic_peek = [];
+          if (tier === "high") {
+            this.seats[k].magic_buffs = (this.seats[k].magic_buffs || []).filter(
+              (b) => !/^(double_|star_|tsumo_|dealer_|rewind_)/.test(b)
+            );
+          }
+        }
+      }
+      if (tier === "mid") {
+        s.magic_peek = this.wall.slice(-2).reverse();
+        detail = "重洗牌山並預視下 2 張！";
+      } else if (tier === "high") {
+        s.magic_peek = this.wall.slice(-3).reverse();
+        detail = "重洗牌山、清除對手進攻增益並預視 3 張！";
+      } else {
+        detail = "重洗剩餘牌山並清除對手預視！";
+      }
+    } else if (cid === "heist") {
+      if (s.riichi) return { ok: false, error: "立直中不可使用乾坤大挪移" };
+      const others = [0, 1, 2, 3].filter((k) => k !== seat && !this.seats[k].riichi && this.seats[k].hand.length);
+      if (!others.length) return { ok: false, error: "沒有可交換手牌的未立直對手" };
+      const tgt = others[this.rng.randint(0, others.length - 1)];
+      const ts = this.seats[tgt];
+      const cntSwap = tier === "high" && s.hand.length >= 2 && ts.hand.length >= 2 ? 2 : 1;
+      let give;
+      if (tier === "low") {
+        give = [s.hand[this.rng.randint(0, s.hand.length - 1)]];
+      } else {
+        const first =
+          tile && s.hand.includes(tile)
+            ? tile
+            : s.drawn && s.hand.includes(s.drawn)
+              ? s.drawn
+              : s.hand[s.hand.length - 1];
+        give = [first];
+        if (cntSwap === 2) give.push(...this._pick_isolated_tiles(s.hand, 1, give));
+      }
+      const tPool = ts.hand.slice();
+      this.rng.shuffle(tPool);
+      const take = tPool.slice(0, give.length);
+      for (const gt of give) {
+        s.hand.splice(s.hand.indexOf(gt), 1);
+        ts.hand.push(gt);
+      }
+      for (const tt of take) {
+        ts.hand.splice(ts.hand.indexOf(tt), 1);
+        s.hand.push(tt);
+      }
+      s.hand = sortTiles(s.hand);
+      ts.hand = sortTiles(ts.hand);
+      const lastTake = take[take.length - 1];
+      s.drawn = s.hand.includes(lastTake) ? lastTake : s.hand.length ? s.hand[s.hand.length - 1] : null;
+      const giveTxt = give.map((x) => TILE_NAMES[x] || x).join("、");
+      const takeTxt = take.map((x) => TILE_NAMES[x] || x).join("、");
+      s.magic_note = `🎭 與 ${ts.name} 互換：送出 ${giveTxt} ↔ 收到 ${takeTxt}`;
+      ts.magic_note = `🎭 被 ${s.name} 換牌：失去 ${takeTxt} ↔ 拿到 ${giveTxt}`;
+      detail = `與 ${ts.name} 互換了 ${give.length} 張手牌！`;
+    } else {
+      return { ok: false, error: "未知效果卡" };
+    }
+
+    card.used = true;
+    this._emit_event(seat, "magic", cid, {
+      card_name: `【${card.tier_label || "中"}】${card.name}`,
+      card_icon: card.icon,
+      card_tier: tier,
+      detail,
+    });
+    return { ok: true, card: { ...card }, detail };
   }
 
   _live_wall_left() {
@@ -2122,6 +2621,109 @@ export class MahjongMatch {
       }
     }
 
+    if (this.magic) {
+      const wbuffs = s.magic_buffs || [];
+      let bonusTai = 0;
+      let dealerBonus = 0;
+      const magicNotes = [];
+
+      const addFan = (label, val) => {
+        if (this.mode === "tw16") {
+          (result.fans ||= []).push([label, val]);
+        } else {
+          (result.yaku ||= []).push([label, val]);
+          result.han = (result.han || 0) + val;
+        }
+      };
+
+      for (const b of wbuffs) {
+        if (b.startsWith("double_")) {
+          const n = parseInt(b.split("_")[1], 10);
+          bonusTai += n;
+          addFan("魔幻・氣勢加倍", n);
+        } else if (b.startsWith("star_")) {
+          const n = parseInt(b.split("_")[1], 10);
+          bonusTai += n;
+          addFan("魔幻・星辰賜福", n);
+        } else if (b === "rewind_1") {
+          bonusTai += 1;
+          addFan("魔幻・時光回溯", 1);
+        } else if (b.startsWith("tsumo_") && tsumo) {
+          const n = parseInt(b.split("_")[1], 10);
+          bonusTai += n;
+          addFan("魔幻・一擊必殺", n);
+        } else if (b.startsWith("dealer_")) {
+          const n = parseInt(b.split("_")[1], 10);
+          if ((tsumo && seat !== this.dealer) || (!tsumo && loser === this.dealer)) {
+            dealerBonus += n;
+            addFan("魔幻・莊家殺手", n);
+          }
+        }
+      }
+
+      if (bonusTai > 0 || dealerBonus > 0) {
+        result.tai = (result.tai || 0) + bonusTai + dealerBonus;
+        const payers = tsumo
+          ? [0, 1, 2, 3].filter((k) => k !== seat)
+          : loser != null
+            ? [loser]
+            : [];
+        for (const k of payers) {
+          const kbuffs = this.seats[k].magic_buffs || [];
+          if (kbuffs.includes("safe_null") || kbuffs.includes("safe_null_30")) {
+            magicNotes.push(`🧊 ${this.seats[k].name} 安全避難無效化加台`);
+            continue;
+          }
+          const extraT = bonusTai + (k === this.dealer ? dealerBonus : 0);
+          if (extraT > 0) {
+            const extraU = extraT * this.unit;
+            result.pay[k] -= extraU;
+            result.pay[seat] += extraU;
+          }
+        }
+      }
+
+      for (let k = 0; k < 4; k++) {
+        if (k === seat || (result.pay[k] || 0) >= 0) continue;
+        const kbuffs = this.seats[k].magic_buffs || [];
+        let bestPct = 0;
+        let bestLbl = "";
+        for (const b of kbuffs) {
+          if (b.startsWith("shield_")) {
+            const pct = parseInt(b.split("_")[1], 10);
+            if (pct > bestPct) {
+              bestPct = pct;
+              bestLbl = `🛡️ ${this.seats[k].name} 護身結界減免`;
+            }
+          } else if (tsumo && b === "free_tsumo_50" && 50 > bestPct) {
+            bestPct = 50;
+            bestLbl = `🕊️ ${this.seats[k].name} 免死金牌減免`;
+          } else if (
+            tsumo &&
+            (b === "free_tsumo_100" || b === "free_tsumo_100_draw") &&
+            100 > bestPct
+          ) {
+            bestPct = 100;
+            bestLbl = `🕊️ ${this.seats[k].name} 免死金牌全免`;
+          } else if (!tsumo && b === "safe_null_30" && 30 > bestPct) {
+            bestPct = 30;
+            bestLbl = `🧊 ${this.seats[k].name} 安全避難減免`;
+          }
+        }
+        if (bestPct > 0) {
+          const orig = -result.pay[k];
+          const reduced = bestPct >= 100 ? 0 : Math.ceil((orig * (100 - bestPct)) / 100);
+          const saved = orig - reduced;
+          if (saved > 0) {
+            result.pay[k] = -reduced;
+            result.pay[seat] -= saved;
+            magicNotes.push(`${bestLbl} ${saved}`);
+          }
+        }
+      }
+      if (magicNotes.length) result.magic_notes = magicNotes;
+    }
+
     const chipsBefore = {};
     for (let i = 0; i < 4; i++) chipsBefore[i] = this.seats[i].chips;
     const [newChips, actualPay, matchOver] = applyPayActual(chipsBefore, result.pay);
@@ -2161,6 +2763,30 @@ export class MahjongMatch {
       }
     }
     const pay = scoreExhaustiveDraw(tenpai, this.base);
+    const magicNotes = [];
+    if (this.magic && tenpai.length && tenpai.length < 4) {
+      const waived = [0, 1, 2, 3].filter(
+        (k) => (pay[k] || 0) < 0 && (this.seats[k].magic_buffs || []).includes("free_tsumo_100_draw")
+      );
+      if (waived.length) {
+        for (const k of waived) {
+          magicNotes.push(`🕊️ ${this.seats[k].name} 免死金牌免付未聽罰款`);
+          pay[k] = 0;
+        }
+        let totalPen = 0;
+        for (let k = 0; k < 4; k++) {
+          if ((pay[k] || 0) < 0) totalPen += -pay[k];
+        }
+        for (const ti of tenpai) pay[ti] = 0;
+        if (totalPen > 0) {
+          const each = Math.floor(totalPen / tenpai.length);
+          const rem = totalPen - each * tenpai.length;
+          tenpai.forEach((ti, idx) => {
+            pay[ti] = each + (idx < rem ? 1 : 0);
+          });
+        }
+      }
+    }
     const chipsBefore = {};
     for (let i = 0; i < 4; i++) chipsBefore[i] = this.seats[i].chips;
     const [newChips, actualPay, matchOver] = applyPayActual(chipsBefore, pay);
@@ -2174,6 +2800,7 @@ export class MahjongMatch {
       chips: newChips,
       match_over: matchOver,
     };
+    if (magicNotes.length) this.hand_result.magic_notes = magicNotes;
     this.phase = matchOver ? "over" : "settle";
     this.settle_deadline = matchOver ? 0 : Date.now() + MJ_SETTLE_MS;
     this.settle_ready = [];
@@ -2242,11 +2869,20 @@ export class MahjongMatch {
         name: s.name,
         look: s.look,
         hand_count: s.hand.length,
+        magic_buffs: (s.magic_buffs || []).slice(),
+        has_magic_card: Boolean(s.magic_card && !s.magic_card.used),
+        magic_card_used: Boolean(s.magic_card && s.magic_card.used),
       };
       if (i === viewerSeat) {
         view.hand = s.hand.slice();
         view.drawn = s.drawn ?? null;
         view.furiten = this.mode === "jp13" ? this._is_seat_furiten(i) : false;
+        view.magic_card = deepClone(s.magic_card ?? null);
+        view.magic_peek = (s.magic_peek || []).slice();
+        view.magic_reveal = deepClone(s.magic_reveal ?? null);
+        view.magic_radar = (s.magic_radar || []).slice();
+        view.magic_safe_tiles = (s.magic_safe_tiles || []).slice();
+        view.magic_note = s.magic_note ?? null;
       }
       seatsView.push(view);
     }
@@ -2313,6 +2949,7 @@ export class MahjongMatch {
 
     return {
       mode: this.mode,
+      magic: this.magic,
       base: this.base,
       unit: this.unit,
       turn: this.turn,
@@ -2379,6 +3016,13 @@ export class MahjongMatch {
       if (this._can_hu_with_yaku(this.turn, wt, true)) {
         const r = this.tsumo_hu(this.turn);
         if (r.ok) return { bot: this.turn, action: "tsumo", result: r };
+      }
+      if (this.magic && s.magic_card && !s.magic_card.used) {
+        const cid = s.magic_card.id;
+        if (!(cid === "swap" && s.riichi) && this.rng.random() < 0.35) {
+          const rm = this.use_magic_card(this.turn);
+          if (rm.ok) return { bot: this.turn, action: "magic", result: rm };
+        }
       }
       if (s.riichi && s.drawn && s.hand.includes(s.drawn)) {
         const tile = s.drawn;

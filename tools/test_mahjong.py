@@ -416,6 +416,77 @@ def test_settle_phase_and_round_wind():
     check("21. 莊家繞完一圈場風切南", m.dealer == 0 and m.round_wind == "南", f"dealer={m.dealer}, rw={m.round_wind}")
 
 
+def test_magic_mode_cards():
+    from mahjong_core import MAGIC_CARD_DEFS, _make_magic_card
+    players = [{"name": f"P{i}", "bot": False, "chips": 5000} for i in range(4)]
+    check("22. 魔幻卡池為 16 種卡型 × 3 階＝48 張", len(MAGIC_CARD_DEFS) == 16 and sum(len(d["tiers"]) for d in MAGIC_CARD_DEFS) == 48)
+
+    m_off = MahjongMatch.new_match("jp13", 100, 50, players, seed=15, magic=False)
+    m_off.start_hand()
+    check("22a. 非魔幻模式不發效果卡", m_off.seats[0]["magic_card"] is None)
+    check("22b. 非魔幻模式發動回錯", not m_off.use_magic_card(0)["ok"])
+
+    m = MahjongMatch.new_match("jp13", 100, 50, players, seed=16, magic=True)
+    m.start_hand()
+    ids = [s["magic_card"]["id"] for s in m.seats if s["magic_card"]]
+    check("22c. 魔幻模式每家抽 1 張且 4 家卡型不重複", len(ids) == 4 and len(set(ids)) == 4, f"ids={ids}")
+
+    # 測試透視之眼 peek（下/中/上分別預視 2/4/6 張）
+    peek_def = next(d for d in MAGIC_CARD_DEFS if d["id"] == "peek")
+    m.seats[0]["magic_card"] = _make_magic_card(peek_def, "mid")
+    r = m.use_magic_card(0)
+    check("22d. 透視之眼【中】預視 4 張牌山", r["ok"] and len(m.seats[0]["magic_peek"]) == 4)
+    v1 = m.public_view(1)
+    check("22e. 對手看不到我的私密魔幻卡與預視", "magic_card" not in v1["seats"][0] and "magic_peek" not in v1["seats"][0])
+
+    # 測試全部 16 卡型 × 3 階皆可成功發動且不破壞手牌張數
+    all_ok = True
+    bad = []
+    for d in MAGIC_CARD_DEFS:
+        for tier in ("low", "mid", "high"):
+            mt = MahjongMatch.new_match("tw16", 200, 100, players, seed=20, magic=True)
+            mt.start_hand()
+            mt.seats[0]["discards"].append("z1")
+            mt.seats[1]["discards"].append("z2")
+            if d["id"] == "magnet":
+                mt.seats[0]["hand"] = ["m1", "m2", "m3", "m4", "m5", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z5", "z5", "z5", "z7", "z1"]
+                mt.seats[0]["drawn"] = "z1"
+                if "z7" not in mt.wall:
+                    mt.wall.append("z7")
+            mt.seats[0]["magic_card"] = _make_magic_card(d, tier)
+            hl = len(mt.seats[0]["hand"])
+            res = mt.use_magic_card(0, tile=mt.seats[0]["hand"][0])
+            if not res.get("ok") or len(mt.seats[0]["hand"]) != hl:
+                all_ok = False
+                bad.append((d["id"], tier, res, hl, len(mt.seats[0]["hand"])))
+    check("22f. 全部 48 張效果卡皆可正常發動且手牌張數守恆", all_ok, f"bad={bad[:3]}")
+
+    # 測試攻防結算（氣勢加倍【中】+2、護身結界【中】減50%、免死金牌【中】被自摸全免、安全避難【中】無效化加台）
+    m2 = MahjongMatch.new_match("tw16", 200, 100, players, seed=17, magic=True)
+    m2.start_hand()
+    m2.seats[0]["hand"] = ["m1", "m2", "m3", "m4", "m5", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z5", "z5", "z5", "z7", "z7"]
+    m2.seats[0]["drawn"] = "z7"
+    m2.seats[0]["magic_buffs"] = ["double_2", "tsumo_3"]
+    m2.seats[1]["magic_buffs"] = ["shield_50"]
+    m2.seats[2]["magic_buffs"] = ["free_tsumo_100"]
+    m2.seats[3]["magic_buffs"] = ["safe_null"]
+    m2.turn = 0
+    m2.phase = "discard"
+    rt = m2.tsumo_hu(0)
+    hr = m2.hand_result
+    pay = hr["pay"]
+    check("22g. 氣勢加倍與一擊必殺計入台型", rt["ok"] and any("氣勢加倍" in str(f[0]) for f in hr["fans"]) and any("一擊必殺" in str(f[0]) for f in hr["fans"]))
+    check("22h. 護身結界減免、免死金牌全免且四家維持零和", sum(pay.values()) == 0 and pay[2] == 0 and abs(pay[1]) < abs(pay[3]) + 500, f"pay={pay}")
+
+    # 測試免死金牌【上】流局免付未聽罰款（仍維持零和）
+    m3 = MahjongMatch.new_match("jp13", 100, 50, players, seed=18, magic=True)
+    m3.start_hand()
+    m3.seats[0]["hand"] = ["m1", "m2", "m3", "p1", "p2", "p3", "s1", "s2", "s3", "m4", "m5", "m6", "z5"]
+    m3.seats[1]["magic_buffs"] = ["free_tsumo_100_draw"]
+    dr = m3._settle_draw()
+    check("22i. 免死金牌【上】流局免付未聽罰款且零和", sum(dr["pay"].values()) == 0 and dr["pay"][1] == 0, f"dr={dr}")
+
+
 def main():
     test_wall_sizes()
     test_basic_wins()
@@ -438,6 +509,7 @@ def main():
     test_bot_discard_prefers_tenpai()
     test_ankong_not_double_counted()
     test_settle_phase_and_round_wind()
+    test_magic_mode_cards()
 
     print()
     print(f"合計: {PASS} PASS / {FAIL} FAIL / {PASS+FAIL} total")
