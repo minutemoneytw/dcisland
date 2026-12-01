@@ -2300,157 +2300,219 @@ body {
 .mj-brawl-stage {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 10px 8px;
+  gap: 0;
+  padding: 6px 8px 8px;
 }
-.mj-brawl-opps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 7px;
-  width: 100%;
-  z-index: 4;
-}
-.mj-brawl-opps.n-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mj-brawl-opps.n-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mj-brawl-opps.n-7 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.mj-brawl-opps.n-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-
-.mj-brawl-card {
+.mj-brawl-ring {
   position: relative;
+  width: 100%;
+  height: 390px;
+  margin: 0 auto;
+  overflow: visible;
+}
+.mj-brawl-table {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 68%;
+  height: 66%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, #1f824e 0%, #145e38 62%, #0c3d24 100%);
+  border: 10px solid #4e2414;
+  box-shadow:
+    inset 0 0 0 2px #9c663b,
+    inset 0 0 36px rgba(0, 0, 0, .48),
+    0 12px 32px rgba(0, 0, 0, .52);
+}
+.mj-brawl-flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mj-brawl-hub {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 7px;
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(14, 34, 24, .92), rgba(8, 22, 15, .95));
-  border: 1.5px solid rgba(217, 177, 95, .36);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
-  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  z-index: 6;
+  max-width: 44%;
 }
-.mj-brawl-card.turn {
-  border-color: #ffd45e;
-  box-shadow: 0 0 0 2px rgba(255, 212, 94, .45), 0 0 18px rgba(255, 194, 62, .45);
+.mj-brawl-wall-tag {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe8a8;
+  background: rgba(7, 22, 14, .82);
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 212, 106, .48);
+  white-space: nowrap;
 }
-.mj-brawl-card.riichi {
-  border-color: #ff6b4a;
-}
-.mj-brawl-top {
+.mj-brawl-last {
   display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 8px;
+  background: rgba(8, 28, 18, .86);
+  border: 1.5px solid rgba(255, 212, 106, .55);
+  border-radius: 10px;
+  padding: 5px 10px;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .38);
+}
+.mj-brawl-last-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mj-brawl-last-who {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff2c6;
+  white-space: nowrap;
+}
+.mj-brawl-dir {
+  font-size: 10px;
+  font-weight: 700;
+  color: #86efac;
+}
+.mj-brawl-hub .mj-river-bottom {
+  max-width: 240px;
+  justify-content: center;
+  padding: 2px 4px;
+  background: rgba(6, 36, 20, .66);
+  border-radius: 6px;
+}
+
+/* 環繞對手節點（相對縮小，乾淨呈現出牌順序） */
+.mj-brawl-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  z-index: 12;
+  max-width: 150px;
+}
+.mj-brawl-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px 4px 5px;
+  border-radius: 11px;
+  background: rgba(11, 25, 18, .92);
+  border: 1.5px solid rgba(217, 177, 95, .42);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .46);
+  min-width: 108px;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.mj-brawl-node.turn .mj-brawl-pill {
+  border-color: #ffd45e;
+  box-shadow: 0 0 0 2px rgba(255, 212, 94, .5), 0 0 18px rgba(255, 198, 66, .58);
+  transform: scale(1.06);
+}
+.mj-brawl-node.riichi .mj-brawl-pill {
+  border-color: #ff6b4a;
+}
+.mj-brawl-ord {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #1a2433;
+  border: 1.5px solid #ffd45e;
+  color: #ffd45e;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
 }
 .mj-av.mj-av-sm {
-  width: 34px;
-  height: 34px;
-  font-size: 13px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 12px;
   flex: none;
 }
 .mj-brawl-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
   flex: 1;
 }
 .mj-brawl-r1, .mj-brawl-r2 {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   flex-wrap: wrap;
-  font-size: 11px;
+  font-size: 10px;
 }
 .mj-brawl-r1 .mj-name {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   color: #fff6dc;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 96px;
+  max-width: 72px;
 }
 .mj-badge.next-eat {
-  background: rgba(34, 158, 92, .85);
-  color: #eafff2;
-  border-color: rgba(140, 245, 185, .6);
+  background: rgba(22, 163, 74, .9);
+  color: #ecfdf5;
+  border-color: rgba(134, 239, 172, .6);
 }
 .mj-brawl-hc {
-  color: #b7e4c7;
+  color: #a7f3d0;
   font-weight: 700;
-  font-size: 11px;
+  font-size: 10px;
 }
 .mj-brawl-melds {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
-  align-items: center;
+  gap: 2px;
+  justify-content: center;
 }
 .mj-brawl-river {
   position: relative;
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
-  min-height: 26px;
-  padding: 3px 4px;
-  border-radius: 6px;
-  background: rgba(8, 52, 30, .62);
-  border: 1px solid rgba(118, 206, 152, .22);
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(6, 38, 22, .74);
+  border: 1px solid rgba(134, 239, 172, .24);
+  max-width: 144px;
 }
 .mj-chat-bubble.pos-brawl {
-  top: -12px;
-  right: 6px;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 40;
-  font-size: 12px;
-  padding: 5px 9px;
+  font-size: 11px;
+  padding: 4px 8px;
 }
 .mj-chat-bubble.pos-brawl::after {
-  right: 14px;
+  left: 50%;
+  margin-left: -4px;
   bottom: -6px;
   transform: rotate(45deg);
 }
-.mj-brawl-center {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: 10px;
-  background: radial-gradient(ellipse at center, rgba(24, 108, 64, .88), rgba(11, 56, 33, .94));
-  border: 2px solid rgba(182, 134, 68, .7);
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, .35);
-  flex-wrap: wrap;
-}
-.mj-brawl-focus {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.mj-brawl-wall-tag {
-  font-size: 12px;
-  font-weight: 800;
-  color: #ffe8a8;
-  background: rgba(10, 26, 18, .72);
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 212, 106, .42);
-}
-.mj-brawl-last {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 204, 72, .14);
-  border: 1px solid rgba(255, 212, 106, .5);
-  border-radius: 8px;
-  padding: 3px 8px;
-}
-.mj-brawl-last-who {
-  font-size: 12px;
-  font-weight: 800;
-  color: #fff2c6;
-}
 .mj-brawl-stage .mj-s3q-self {
-  margin-top: 0;
+  margin-top: -10px;
+  position: relative;
+  z-index: 18;
 }
 
 /* 一砲多響結算與激鬥淘汰橫幅 */
