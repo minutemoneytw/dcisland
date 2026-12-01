@@ -12701,7 +12701,7 @@ function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B
 // 一群小人（人數 B.n）自動往前跑，左右移動（只有 A D／← →，沒有滑鼠控制）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
 const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 290, CW_ROW = 440,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（170／230 → 230／340 → 290／440），一次看不到太後面的閘門（見 cwDraw 的 FAR）
-   CW_SCORE_MAX = 99999999, CW_BOSS_HIT_MS = 3000;   // 關底 Boss：雙方都有血條，Boss 每 3 秒打我方一次（人數＝我方血量），把 Boss 血量打光才過關（2026-12-01 使用者要求，不再用倒數秒數結算）
+   CW_SCORE_MAX = 99999999, CW_BOSS_HIT_MS = 3000, CW_WALL_GAP = 150;   // 磚牆擋在閘門前面 150（2026-12-01 使用者要求）；   // 關底 Boss：雙方都有血條，Boss 每 3 秒打我方一次（人數＝我方血量），把 Boss 血量打光才過關（2026-12-01 使用者要求，不再用倒數秒數結算）
 const cwRate = n => Math.min(45, 10 + n * .5), cwDmg = n => 1 + Math.floor(n / 10);   // 自動連射：每秒子彈數、每發傷害（人越多越強；2026-12-01 使用者要求）
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
 const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
@@ -12722,15 +12722,11 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝閘門 gate／
       for (let j = 0; j < k; j++) saws.push(rx(40));
       rows.push({ z, kind: 'trap', saws }); continue;
     }
-    if (i >= 1 && r < .28) {   // 血量型障礙（2026-12-01 使用者要求）：整條跑道寬的磚牆，把數字打到 0 才能通過，打不完撞上去扣人
-      const hw = (CW_X1 - CW_X0 + 12) / 2;   // 2026-12-01 使用者要求：磚牆橫跨整條跑道（不能閃，一定要打碎才能通過）
-      rows.push({ z, kind: 'block', x: (CW_X0 + CW_X1) / 2, hw, hp: Math.max(6, Math.round(dps(best) * (.7 + Math.min(1, lv * .06) + rnd() * .4))) }); continue;
-    }
-    if (i >= 1 && r < .4) {   // 拯救隊友：被關在籠子裡，打碎籠子（血量打到 0）就收進隊伍；沒打碎只是穿過去，沒有懲罰
+    if (i >= 1 && r < .2) {   // 拯救隊友：被關在籠子裡，打碎籠子（血量打到 0）就收進隊伍；沒打碎只是穿過去，沒有懲罰
       const add = Math.max(3, Math.ceil(n0 * (.25 + .3 * rnd())));
       rows.push({ z, kind: 'cage', x: rx(40), hp: Math.max(5, Math.round(dps(best) * (.45 + rnd() * .3))), add }); best += add; continue;
     }
-    if (i >= 1 && lv >= 2 && r < .55) {   // 敵人群：走近時從前方出現、朝玩家衝過來（要邊閃躲邊清除）；清掉得分、撞到扣人（剩幾隻扣幾個）
+    if (i >= 1 && lv >= 2 && r < .35) {   // 敵人群：走近時從前方出現、朝玩家衝過來（要邊閃躲邊清除）；清掉得分、撞到扣人（剩幾隻扣幾個）
       rows.push({ z, kind: 'squad', x: rx(50), n: 3 + Math.floor(lv * (.8 + rnd() * .6)), ehp: 2 + Math.floor(lv / 2) }); continue;
     }
     let a, b;
@@ -12739,10 +12735,15 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝閘門 gate／
       if (cwApply(n0, a) === cwApply(n0, b) || (a.op === b.op && a.n === b.n)) b = { op: '-', n: Math.max(2, a.n + 2 + Math.floor(rnd() * 6)) };
     } else { a = mkOpt(false); b = rnd() < .5 + Math.min(.3, lv * .04) ? mkOpt(true) : mkOpt(false); }
     if (rnd() < .5) [a, b] = [b, a];
-    rows.push({ z, kind: 'gate', l: a, r: b });
+    const row = { z, kind: 'gate', l: a, r: b };
+    if (i >= 1 && rnd() < Math.min(.7, .4 + lv * .04)) {   // 血量型障礙（2026-12-01 使用者要求）：磚牆擋在其中一扇閘門前面；玩家要判斷擋住的是不是比較好的那扇，決定要不要打掉（打不完撞上去扣人）
+      const hw = (CW_X1 - CW_X0 + 12) / 4, side = rnd() < .5 ? 0 : 1;
+      row.wall = { side, x: side ? (CW_X0 + CW_X1) / 2 + hw : (CW_X0 + CW_X1) / 2 - hw, hw, hp: Math.max(6, Math.round(dps(best) * (.4 + Math.min(.6, lv * .04) + rnd() * .3))) };
+    }
+    rows.push(row);
     best = Math.max(cwApply(best, a), cwApply(best, b));
   }
-  return { rows, endZ: z + 40, bossHp: Math.max(20, Math.round(dps(best) * (5 + .1 * lv))), bossAtk: Math.max(2, Math.ceil(best * (.18 + .012 * lv))) };   // Boss 血量＝照「全部選最好」的人數火力 ×（5＋0.1×關卡）秒；Boss 每 CW_BOSS_HIT_MS 打我方 bossAtk 隻（照最好人數的 18%＋1.2%×關卡）
+  return { rows, endZ: z + 40, bossHp: Math.max(20, Math.round(dps(best) * (4 + .1 * lv))), bossAtk: Math.max(2, Math.ceil(best * (.15 + .01 * lv))) };   // Boss 血量＝照「全部選最好」的人數火力 ×（4＋0.1×關卡）秒；Boss 每 CW_BOSS_HIT_MS 打我方 bossAtk 隻（照最好人數的 18%＋1.2%×關卡）
 }
 function cwMake(v) {
   const z = v.cw, mid = (CW_X0 + CW_X1) / 2;
@@ -12812,7 +12813,8 @@ function cwStep(B, dt) {
   const tg = [];   // 目標：{key, z, x, hw, kind, hp0, ref}
   if (B.ph === 'run') {
     for (const [i, row] of B.L.rows.entries()) {
-      if ((row.kind === 'block' || row.kind === 'cage') && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z, x: row.x, hw: row.kind === 'block' ? row.hw : 30, kind: row.kind, hp0: row.hp, row });
+      if (row.kind === 'cage' && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z, x: row.x, hw: 30, kind: 'cage', hp0: row.hp, row });
+      if (row.kind === 'gate' && row.wall && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z - CW_WALL_GAP, x: row.wall.x, hw: row.wall.hw, kind: 'block', hp0: row.wall.hp, row });
     }
     for (const e of B.ens) if (!B.hit.has(e.key)) tg.push({ key: e.key, z: e.z, x: e.x, hw: Math.max(18, cwRadius(Math.ceil(B.hp[e.key] / e.ehp)) * .9), kind: 'squad', hp0: e.n0 * e.ehp, ref: e });
   } else if (B.boss && B.boss.hp > 0) tg.push({ key: 'boss', z: B.L.endZ + 90, x: mid, hw: 170, kind: 'boss', hp0: B.boss.hp0 });
@@ -12885,7 +12887,11 @@ function cwDraw(B, cv, t) {
   for (let dd = 80 - (B.z % 80); dd < FAR; dd += 80) { const s = cwScale(dd), y = cwY(s); g.beginPath(); g.moveTo(mid + xl * s, y); g.lineTo(mid + xr * s, y); g.stroke(); }
   g.strokeStyle = '#2c5a6c'; g.beginPath(); g.moveTo(mid, yF); g.lineTo(mid, yN); g.stroke();   // 中線
   const items = [];   // 由遠到近畫（遠的先畫）
-  L.rows.forEach((row, i) => { const d = row.z - B.z; if (d < -120 || d > FAR || row.kind === 'squad') return; items.push({ d, row, i }); });
+  L.rows.forEach((row, i) => {
+    const d = row.z - B.z; if (row.kind === 'squad') return;
+    if (row.wall && d - CW_WALL_GAP >= -120 && d - CW_WALL_GAP <= FAR) items.push({ d: d - CW_WALL_GAP, row: { kind: 'block', ...row.wall }, i });   // 擋在閘門前面的磚牆
+    if (d >= -120 && d <= FAR) items.push({ d, row, i });
+  });
   for (const e of B.ens) if (!B.hit.has(e.key)) items.push({ d: e.z - B.z, ens: e });
   items.push({ d: L.endZ - B.z, end: true });
   items.sort((a, b) => b.d - a.d);
