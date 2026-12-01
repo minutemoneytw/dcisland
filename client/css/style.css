@@ -1430,10 +1430,16 @@ body {
 }
 
 /* ---- 畫面型遊戲：畫布吃滿外框剩下的高度（2026-12-01，使用者要求）；標題／說明／下方訊息固定大小，訊息窗只看得到兩排，剩下的彈性空間都給畫布 ---- */
-.table-panel:has(#tableBody > :is(.pb-wrap, .mz-wrap):not(.pl-vs)) { display: flex; flex-direction: column; overflow: hidden; }
-.table-panel:has(#tableBody > :is(.pb-wrap, .mz-wrap):not(.pl-vs)) .table-head { flex: none; }
-#tableBody:has(> :is(.pb-wrap, .mz-wrap):not(.pl-vs)) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-#tableBody:has(> :is(.pb-wrap, .mz-wrap):not(.pl-vs)) > * { flex: none; }
-#tableBody > :is(.pb-wrap, .mz-wrap):not(.pl-vs) { flex: 1 1 0; min-height: 0; margin: 4px 0; align-items: center; container-type: size; }
-#tableBody > :is(.pb-wrap, .mz-wrap):not(.pl-vs) > canvas { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); height: auto; aspect-ratio: var(--ar, 1.5); max-width: none; max-height: none; box-sizing: border-box; flex: none; }
-#tableBody:has(> :is(.pb-wrap, .mz-wrap):not(.pl-vs)) > .table-log { max-height: 42px; overflow-y: auto; margin-top: 4px; }
+.table-panel:has(#tableBody > :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)) { display: flex; flex-direction: column; overflow: hidden; }
+.table-panel:has(#tableBody > :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)) .table-head { flex: none; }
+#tableBody:has(> :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#tableBody:has(> :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)) > * { flex: none; }
+#tableBody > :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs) { flex: 1 1 0; min-height: 0; margin: 4px 0; align-items: center; container-type: size; }
+#tableBody > :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs) > canvas { width: min(100cqw, calc(100cqh * var(--ar, 1.5))); height: auto; aspect-ratio: var(--ar, 1.5); max-width: none; max-height: none; box-sizing: border-box; flex: none; }
+#tableBody:has(> :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)) > .table-log { max-height: 42px; overflow-y: auto; margin-top: 4px; }
+/* 俄羅斯方塊（ar-play：畫布＋右邊的對手盤面）：畫布高度吃滿，寬度要扣掉對手欄 */
+#tableBody > .ar-play { flex-wrap: nowrap; justify-content: center; gap: 12px; }
+#tableBody > .ar-play:has(.ar-opps) { --res: 340px; }
+#tableBody > .ar-play > .ar-main { width: min(calc(100cqh * var(--ar, 1)), calc(100cqw - var(--res, 0px))); }
+#tableBody > .ar-play > .ar-opps { flex: none; align-self: center; max-width: 330px; }
+#tableBody > .ar-cabs { width: 100%; box-sizing: border-box; margin: 6px 0; }
