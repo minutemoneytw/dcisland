@@ -2521,6 +2521,13 @@
        }
       },
       {
+       "id": "sailor_top",
+       "name": "水手服上衣",
+       "sheets": {
+        "top": "human2_a_top.png"
+       }
+      },
+      {
        "id": "miko_garb",
        "name": "巫女服",
        "sheets": {
@@ -2625,6 +2632,13 @@
        "sheets": {
         "bottom": "human2_u_bottom.png"
        }
+      },
+      {
+       "id": "sailor_skirt",
+       "name": "水手服百褶裙",
+       "sheets": {
+        "bottom": "human2_a_bottom.png"
+       }
       }
      ],
      "shoe": [
@@ -2715,6 +2729,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "sailor_shoes",
+       "name": "水手服皮鞋",
+       "sheets": {
+        "shoes": "human2_a_shoes.png"
        }
       },
       {
@@ -3563,6 +3584,54 @@
      },
      {
       "slot": "top",
+      "style": "sailor_top",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#1f2c57",
+       "#0c1434",
+       "#162045",
+       "#293868",
+       "#334479",
+       "#3c508b",
+       "#465c9c"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "sailor_skirt",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#748bb4",
+       "#304270",
+       "#415481",
+       "#526792",
+       "#6379a3",
+       "#859ec5",
+       "#96b0d6"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "sailor_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#634837",
+       "#261816",
+       "#3a2821",
+       "#4f382c",
+       "#775842",
+       "#8c684d",
+       "#a07858"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -3938,6 +4007,13 @@
        }
       },
       {
+       "id": "sailor_top",
+       "name": "水手服上衣",
+       "sheets": {
+        "top": "human2_a_top.png"
+       }
+      },
+      {
        "id": "miko_garb",
        "name": "巫女服",
        "sheets": {
@@ -4042,6 +4118,13 @@
        "sheets": {
         "bottom": "human2_u_bottom.png"
        }
+      },
+      {
+       "id": "sailor_skirt",
+       "name": "水手服百褶裙",
+       "sheets": {
+        "bottom": "human2_a_bottom.png"
+       }
       }
      ],
      "shoe": [
@@ -4132,6 +4215,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "sailor_shoes",
+       "name": "水手服皮鞋",
+       "sheets": {
+        "shoes": "human2_a_shoes.png"
        }
       },
       {
@@ -4982,6 +5072,54 @@
      },
      {
       "slot": "top",
+      "style": "sailor_top",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#1f2c57",
+       "#0c1434",
+       "#162045",
+       "#293868",
+       "#334479",
+       "#3c508b",
+       "#465c9c"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "sailor_skirt",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#748bb4",
+       "#304270",
+       "#415481",
+       "#526792",
+       "#6379a3",
+       "#859ec5",
+       "#96b0d6"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "sailor_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#634837",
+       "#261816",
+       "#3a2821",
+       "#4f382c",
+       "#775842",
+       "#8c684d",
+       "#a07858"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5358,6 +5496,13 @@
        }
       },
       {
+       "id": "sailor_top",
+       "name": "水手服上衣",
+       "sheets": {
+        "top": "human2_a_top.png"
+       }
+      },
+      {
        "id": "miko_garb",
        "name": "巫女服",
        "sheets": {
@@ -5462,6 +5607,13 @@
        "sheets": {
         "bottom": "human2_u_bottom.png"
        }
+      },
+      {
+       "id": "sailor_skirt",
+       "name": "水手服百褶裙",
+       "sheets": {
+        "bottom": "human2_a_bottom.png"
+       }
       }
      ],
      "shoe": [
@@ -5552,6 +5704,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "sailor_shoes",
+       "name": "水手服皮鞋",
+       "sheets": {
+        "shoes": "human2_a_shoes.png"
        }
       },
       {
@@ -6401,6 +6560,54 @@
      },
      {
       "slot": "top",
+      "style": "sailor_top",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#1f2c57",
+       "#0c1434",
+       "#162045",
+       "#293868",
+       "#334479",
+       "#3c508b",
+       "#465c9c"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "sailor_skirt",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#748bb4",
+       "#304270",
+       "#415481",
+       "#526792",
+       "#6379a3",
+       "#859ec5",
+       "#96b0d6"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "sailor_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#634837",
+       "#261816",
+       "#3a2821",
+       "#4f382c",
+       "#775842",
+       "#8c684d",
+       "#a07858"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -6775,6 +6982,13 @@
        }
       },
       {
+       "id": "sailor_top",
+       "name": "水手服上衣",
+       "sheets": {
+        "top": "dwarf2_a_top.png"
+       }
+      },
+      {
        "id": "miko_garb",
        "name": "巫女服",
        "sheets": {
@@ -6879,6 +7093,13 @@
        "sheets": {
         "bottom": "dwarf2_u_bottom.png"
        }
+      },
+      {
+       "id": "sailor_skirt",
+       "name": "水手服百褶裙",
+       "sheets": {
+        "bottom": "dwarf2_a_bottom.png"
+       }
       }
      ],
      "shoe": [
@@ -6969,6 +7190,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "dwarf2_k_shoes.png"
+       }
+      },
+      {
+       "id": "sailor_shoes",
+       "name": "水手服皮鞋",
+       "sheets": {
+        "shoes": "dwarf2_a_shoes.png"
        }
       },
       {
@@ -7817,6 +8045,54 @@
      },
      {
       "slot": "top",
+      "style": "sailor_top",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#1f2c57",
+       "#0c1434",
+       "#162045",
+       "#293868",
+       "#334479",
+       "#3c508b",
+       "#465c9c"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "sailor_skirt",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#748bb4",
+       "#304270",
+       "#415481",
+       "#526792",
+       "#6379a3",
+       "#859ec5",
+       "#96b0d6"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "sailor_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#634837",
+       "#261816",
+       "#3a2821",
+       "#4f382c",
+       "#775842",
+       "#8c684d",
+       "#a07858"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -8194,6 +8470,13 @@
        }
       },
       {
+       "id": "sailor_top",
+       "name": "水手服上衣",
+       "sheets": {
+        "top": "giant2_a_top.png"
+       }
+      },
+      {
        "id": "miko_garb",
        "name": "巫女服",
        "sheets": {
@@ -8298,6 +8581,13 @@
        "sheets": {
         "bottom": "giant2_u_bottom.png"
        }
+      },
+      {
+       "id": "sailor_skirt",
+       "name": "水手服百褶裙",
+       "sheets": {
+        "bottom": "giant2_a_bottom.png"
+       }
       }
      ],
      "shoe": [
@@ -8388,6 +8678,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "giant2_k_shoes.png"
+       }
+      },
+      {
+       "id": "sailor_shoes",
+       "name": "水手服皮鞋",
+       "sheets": {
+        "shoes": "giant2_a_shoes.png"
        }
       },
       {
@@ -9236,6 +9533,54 @@
      },
      {
       "slot": "top",
+      "style": "sailor_top",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#1f2c57",
+       "#0c1434",
+       "#162045",
+       "#293868",
+       "#334479",
+       "#3c508b",
+       "#465c9c"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "sailor_skirt",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#748bb4",
+       "#304270",
+       "#415481",
+       "#526792",
+       "#6379a3",
+       "#859ec5",
+       "#96b0d6"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "sailor_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#634837",
+       "#261816",
+       "#3a2821",
+       "#4f382c",
+       "#775842",
+       "#8c684d",
+       "#a07858"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -9657,6 +10002,27 @@
    ]
   },
   {
+   "id": "sailor_top",
+   "name": "水手服上衣",
+   "glam": true,
+   "dye": [
+    "#1f2c57",
+    "#0c1434",
+    "#162045",
+    "#293868",
+    "#334479",
+    "#3c508b",
+    "#465c9c"
+   ],
+   "dye2": [
+    "#eeeff3",
+    "#ffffff",
+    "#dcdfe7",
+    "#caceda",
+    "#b9bece"
+   ]
+  },
+  {
    "id": "plate",
    "name": "騎士板甲",
    "sheet": "char_top_plate_m.png",
@@ -9967,6 +10333,20 @@
    ]
   },
   {
+   "id": "sailor_skirt",
+   "name": "水手服百褶裙",
+   "glam": true,
+   "dye": [
+    "#748bb4",
+    "#304270",
+    "#415481",
+    "#526792",
+    "#6379a3",
+    "#859ec5",
+    "#96b0d6"
+   ]
+  },
+  {
    "id": "plate_legs",
    "name": "騎士腿甲",
    "sheet": "char_bottom_plate_m.png",
@@ -10181,6 +10561,20 @@
     "#714d33",
     "#a0724c",
     "#b88458"
+   ]
+  },
+  {
+   "id": "sailor_shoes",
+   "name": "水手服皮鞋",
+   "glam": true,
+   "dye": [
+    "#634837",
+    "#261816",
+    "#3a2821",
+    "#4f382c",
+    "#775842",
+    "#8c684d",
+    "#a07858"
    ]
   },
   {
