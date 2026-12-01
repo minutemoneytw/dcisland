@@ -5192,6 +5192,15 @@ function tableAtPoint(wx, wy) {
   return tablesHere().find(tb => { const r = tableRect(tb); return wx >= r.x && wx < r.x + r.w && wy >= r.y && wy < r.y + r.h; }) || null;
 }
 const gameDef = id => S.gamesDB?.games?.[id] || null;
+// 畫面型遊戲（pb-wrap／mz-wrap 裡的畫布）：畫布吃滿遊戲桌外框剩下的高度（CSS 用容器單位算大小，需要畫布的長寬比 --ar）；畫布每次重畫都是新節點，所以用 MutationObserver 補上
+try {
+  new MutationObserver(() => {
+    for (const cv of $('tableBody').querySelectorAll('.pb-wrap > canvas, .mz-wrap > canvas')) {
+      const ar = cv.width && cv.height ? (cv.width / cv.height).toFixed(4) : '1.5';
+      if (cv.dataset.ar !== ar) { cv.dataset.ar = ar; cv.style.setProperty('--ar', ar); }
+    }
+  }).observe($('tableBody'), { childList: true, subtree: true });
+} catch {}
 function openTable(tb) {
   if (!netOn()) { toast('遊戲桌需要連線才能玩（單機模式不能玩）', 2400); return; }
   if (!gameDef(tb.game)) return;
