@@ -510,6 +510,7 @@ def main():
     test_ankong_not_double_counted()
     test_settle_phase_and_round_wind()
     test_magic_mode_cards()
+    test_brawl_mode()
 
     print()
     print(f"合計: {PASS} PASS / {FAIL} FAIL / {PASS+FAIL} total")
@@ -518,5 +519,127 @@ def main():
     sys.exit(0)
 
 
+def test_brawl_mode():
+    import random
+    import mahjong_core as mc
+    import mahjong_table as mt
+
+    # 23a. 兩副牌牆張數
+    w_tw2 = mc.build_wall("tw16", random.Random(1), copies=2)
+    w_jp2 = mc.build_wall("jp13", random.Random(1), copies=2)
+    check("23a. 激鬥兩副牌牆 tw16=288 / jp13=272", len(w_tw2) == 288 and len(w_jp2) == 272)
+    check("23a2. 激鬥台麻花牌 16 張", sum(1 for x in w_tw2 if mc.is_flower(x)) == 16)
+
+    # 23b. 超過 4 位真人不硬塞到 8 人，且桌長可調整電腦數
+    t5 = {
+        "id": "t26", "game": "mahjong", "phase": "lobby", "turn": -1, "result": None, "log": [],
+        "seats": [
+            {"cid": f"c{k}", "uid": f"u{k}", "name": f"玩家{k+1}", "chips": 25000, "look": None, "bot": False, "ready": False, "hand": [], "out": False}
+            for k in range(5)
+        ],
+        "specs": [], "g": {"mode": "tw16", "magic": False, "brawl": True, "bots": 0, "base": 500, "unit": 100, "host": 0, "vote": None, "match": None},
+    }
+    ok, err = mt.mj_start(t5)
+    check("23b. 5 位真人激鬥開局維持 5 人（不強塞 8 人）", ok and err is None and len(t5["seats"]) == 5)
+
+    t6 = {
+        "id": "t26", "game": "mahjong", "phase": "lobby", "turn": -1, "result": None, "log": [],
+        "seats": [
+            {"cid": "c0", "uid": "u0", "name": "桌長", "chips": 25000, "look": None, "bot": False, "ready": False, "hand": [], "out": False},
+            {"cid": "c1", "uid": "u1", "name": "玩家2", "chips": 25000, "look": None, "bot": False, "ready": False, "hand": [], "out": False},
+        ],
+        "specs": [], "g": {"mode": "tw16", "magic": True, "brawl": True, "bots": 4, "base": 500, "unit": 100, "host": 0, "vote": None, "match": None},
+    }
+    ok6, _ = mt.mj_start(t6)
+    m6 = mt.mj_match(t6)
+    check("23b2. 桌長自訂加入 4 位電腦 → 6 人激鬥開局", ok6 and len(m6.seats) == 6 and m6.brawl)
+
+    # 23c. 僅下家能吃，碰／胡全場可搶且同喊碰離出牌者近優先
+    players6 = [{"name": f"P{k}", "chips": 10000, "bot": k > 0} for k in range(6)]
+    m = mc.MahjongMatch.new_match("jp13", 500, 100, players6, seed=7, brawl=True)
+    m.start_hand()
+    m.phase = "discard"
+    m.turn = 0
+    m.seats[0]["hand"] = mc.sort_tiles(["m1", "m2", "m3", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z2", "z2", "m5"])
+    m.seats[0]["drawn"] = "m5"
+    # seat 1 (下家) 可吃 m5 (m4,m6)
+    m.seats[1]["hand"] = mc.sort_tiles(["m4", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z2", "z3", "z4"])
+    # seat 2 與 seat 4 皆可碰 m5（但 seat 2 也有 m4,m6 不可吃因為非下家）
+    m.seats[2]["hand"] = mc.sort_tiles(["m4", "m6", "m5", "m5", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z2", "z3"])
+    m.seats[4]["hand"] = mc.sort_tiles(["m5", "m5", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z2", "z3", "z4", "z5"])
+    m.discard(0, "m5")
+    chow_seats = {o["seat"] for o in m.options if o["action"] == "chow"}
+    pong_seats = {o["seat"] for o in m.options if o["action"] == "pong"}
+    check("23c. 只有下家(1)能吃，非下家(2)不可吃", chow_seats == {1})
+    check("23c2. 全場多家(2,4)皆可搶碰", {2, 4}.issubset(pong_seats))
+    m.claim(1, "pass")
+    m.claim(4, "pong", ["m5", "m5", "m5"])
+    r_p = m.claim(2, "pong", ["m5", "m5", "m5"])
+    check("23c3. 同喊碰時順時針較近者(2)優先", r_p.get("result") == "pong" and r_p.get("seat") == 2)
+
+    # 23d. 一砲多響 + 破產零和分配
+    m_mr = mc.MahjongMatch.new_match("tw16", 500, 100, [{"name": f"P{k}", "chips": 200 if k == 0 else 5000, "bot": k > 0} for k in range(5)], seed=9, brawl=True)
+    m_mr.start_hand()
+    m_mr.phase = "discard"
+    m_mr.turn = 0
+    m_mr.seats[0]["hand"] = mc.sort_tiles(["m1", "m2", "m3", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z2", "z2", "z3", "z3", "z4", "z5"])
+    m_mr.seats[0]["drawn"] = "z5"
+    # seat 2 與 seat 4 都聽 z5
+    win_pre = ["m1", "m2", "m3", "m4", "m5", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z1", "z5"]
+    m_mr.seats[2]["hand"] = mc.sort_tiles(win_pre)
+    m_mr.seats[4]["hand"] = mc.sort_tiles(win_pre)
+    m_mr.seats[1]["hand"] = mc.sort_tiles(["m1", "m9", "p1", "p9", "s1", "s9", "z1", "z2", "z3", "z4", "z6", "z7", "m3", "p3", "s3", "m7"])
+    m_mr.seats[3]["hand"] = mc.sort_tiles(["m1", "m9", "p1", "p9", "s1", "s9", "z1", "z2", "z3", "z4", "z6", "z7", "m3", "p3", "s3", "m7"])
+    m_mr.discard(0, "z5")
+    m_mr.claim(2, "hu")
+    r_mr = m_mr.claim(4, "hu")
+    hr = m_mr.hand_result or {}
+    check("23d. 一砲多響同時胡牌（multi_ron=True, winners=[2,4]）", hr.get("multi_ron") is True and len(hr.get("winners") or []) == 2)
+    check("23d2. 一砲多響放槍破產維持嚴格零和", sum(hr["pay"].values()) == 0 and m_mr.seats[0]["chips"] == 0 and hr["pay"][2] + hr["pay"][4] == 200)
+
+    # 23e. 自摸全場 N-1 家通殺
+    m_ts = mc.MahjongMatch.new_match("tw16", 500, 100, [{"name": f"P{k}", "chips": 10000, "bot": k > 0} for k in range(6)], seed=11, brawl=True)
+    m_ts.start_hand()
+    m_ts.phase = "discard"
+    m_ts.turn = 0
+    m_ts.seats[0]["hand"] = mc.sort_tiles(["m1", "m2", "m3", "m4", "m5", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z1", "z5", "z5"])
+    m_ts.seats[0]["drawn"] = "z5"
+    r_ts = m_ts.tsumo_hu(0)
+    pay_ts = m_ts.hand_result["pay"]
+    check("23e. 6 人局自摸全場 5 家皆付錢且嚴格零和", r_ts.get("ok") and all(pay_ts[k] < 0 for k in range(1, 6)) and sum(pay_ts.values()) == 0)
+
+    # 23f. 激鬥 8 人 × 魔幻模式：8 家卡型完全不重複
+    m8 = mc.MahjongMatch.new_match("tw16", 500, 100, [{"name": f"P{k}", "chips": 10000, "bot": k > 0} for k in range(8)], seed=13, magic=True, brawl=True)
+    m8.start_hand()
+    card_ids = [s["magic_card"]["id"] for s in m8.seats]
+    check("23f. 激鬥 8 人魔幻模式各抽 1 張且 8 家卡型不重複", len(card_ids) == 8 and len(set(card_ids)) == 8)
+
+    # 23g. 激鬥模式真人破產自動轉為觀戰、不補人（5 人 → 4 人繼續）
+    t_el = {
+        "id": "t26", "game": "mahjong", "phase": "lobby", "turn": -1, "result": None, "log": [],
+        "seats": [
+            {"cid": f"c{k}", "uid": f"u{k}", "name": f"真人{k}", "chips": 100 if k == 1 else 20000, "look": None, "bot": False, "ready": False, "hand": [], "out": False}
+            for k in range(5)
+        ],
+        "specs": [], "g": {"mode": "tw16", "magic": False, "brawl": True, "bots": 0, "base": 500, "unit": 100, "host": 0, "vote": None, "match": None},
+    }
+    mt.mj_start(t_el)
+    mel = mt.mj_match(t_el)
+    mel.phase = "discard"
+    mel.turn = 0
+    mel.seats[0]["hand"] = mc.sort_tiles(["m1", "m2", "m3", "m4", "m5", "m6", "p1", "p2", "p3", "s1", "s2", "s3", "z1", "z1", "z1", "z5", "z5"])
+    mel.seats[0]["drawn"] = "z5"
+    mel.tsumo_hu(0)
+    mt.mj_after(t_el, mel)
+    check("23g1. 激鬥有人破產不結束整場（進入 settle）", t_el["phase"] == "playing" and mel.phase == "settle" and not mel.match_over)
+    # 倒數結束進入下一局 → 破產真人 c1 自動轉為觀戰、不補人（剩 4 席）
+    mt._mj_start_next_hand(t_el, mel)
+    mt.mj_save(t_el, mel)
+    mt.mj_sync_seats_from_match(t_el, mel)
+    spec_cids = [sp["cid"] for sp in t_el["specs"]]
+    check("23g2. 破產真人轉觀戰且不補人（5→4 人繼續打）", len(t_el["seats"]) == 4 and len(mel.seats) == 4 and "c1" in spec_cids)
+
+
 if __name__ == "__main__":
     main()
+

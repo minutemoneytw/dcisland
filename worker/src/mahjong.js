@@ -250,14 +250,15 @@ export const sort_tiles = sortTiles;
  * @param {string} mode
  * @param {Rng|null} rng
  */
-export function buildWall(mode, rng = null) {
+export function buildWall(mode, rng = null, copies = 1) {
   const r = rng || new Rng();
+  const c = parseInt(copies, 10) >= 2 ? 2 : 1;
   const wall = [];
   for (const t of ALL_TILES_NO_FLOWER) {
-    for (let i = 0; i < 4; i++) wall.push(t);
+    for (let i = 0; i < 4 * c; i++) wall.push(t);
   }
   if (mode === "tw16") {
-    wall.push(...FLOWER_TILES);
+    for (let k = 0; k < c; k++) wall.push(...FLOWER_TILES);
   } else if (mode !== "jp13") {
     throw new Error(`未知模式: ${mode}`);
   }
@@ -730,11 +731,13 @@ export function scoreTw(hand, melds, flowers, ctx) {
   if (fl.length) fans.push(["花牌", fl.length]);
 
   const tai = fans.reduce((s, [, n]) => s + n, 0);
-  const pay = emptyPay();
+  const nSeats = parseInt(ctx.n_seats || 4, 10);
+  const pay = {};
+  for (let s = 0; s < nSeats; s++) pay[s] = 0;
   const amount = base + tai * unit;
   if (tsumo) {
     const dealerExtra = winner !== dealer ? (1 + renchan) * unit : 0;
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < nSeats; s++) {
       if (s !== winner) {
         const a = amount + (s === dealer ? dealerExtra : 0);
         pay[s] -= a;
@@ -1087,13 +1090,15 @@ export function scoreJp(hand, melds, ctx) {
   const dealer = ctx.dealer;
   const base = parseInt(ctx.base || 0, 10);
   const unit = parseInt(ctx.unit || 0, 10);
-  const pay = emptyPay();
+  const nSeats = parseInt(ctx.n_seats || 4, 10);
+  const pay = {};
+  for (let s = 0; s < nSeats; s++) pay[s] = 0;
   const tsumo = loser == null;
   const winnerIsDealer = winner === dealer;
 
   if (tsumo) {
     const third = base ? Math.ceil(base / 3) : 0;
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < nSeats; s++) {
       if (s === winner) continue;
       let amt;
       if (winnerIsDealer) {
@@ -1121,14 +1126,15 @@ export function scoreJp(hand, melds, ctx) {
 }
 export const score_jp = scoreJp;
 
-/** 流局收付：每位沒聽付 base，聽牌者均分。0 或 4 聽則全 0。 */
-export function scoreExhaustiveDraw(tenpaiSeats, base) {
-  const pay = emptyPay();
+/** 流局收付：每位沒聽付 base，聽牌者均分。0 或全員聽則全 0。 */
+export function scoreExhaustiveDraw(tenpaiSeats, base, nSeats = 4) {
+  const pay = {};
+  for (let s = 0; s < nSeats; s++) pay[s] = 0;
   const tenpai = new Set(tenpaiSeats);
   const nT = tenpai.size;
-  if (nT === 0 || nT === 4) return pay;
+  if (nT === 0 || nT === nSeats) return pay;
   const noten = [];
-  for (let s = 0; s < 4; s++) {
+  for (let s = 0; s < nSeats; s++) {
     if (!tenpai.has(s)) noten.push(s);
   }
   const nN = noten.length;
@@ -1146,10 +1152,14 @@ export const score_exhaustive_draw = scoreExhaustiveDraw;
 
 /** 零和套用支付：輸家最多付到 0，贏家實收＝輸家實扣總和。回傳 [新籌碼, 實際增減, match_over]。 */
 export function applyPayActual(chips, pay) {
-  const actual = { 0: 0, 1: 0, 2: 0, 3: 0 };
+  const seats = chips && Object.keys(chips).length
+    ? Object.keys(chips).map((k) => parseInt(k, 10)).sort((a, b) => a - b)
+    : [0, 1, 2, 3];
+  const actual = {};
+  for (const s of seats) actual[s] = 0;
   let totalPaid = 0;
   let totalRawWin = 0;
-  for (let s = 0; s < 4; s++) {
+  for (const s of seats) {
     const d = parseInt(pay[s] || 0, 10);
     const c = Math.max(0, parseInt(chips[s] || 0, 10));
     if (d < 0) {
@@ -1161,7 +1171,7 @@ export function applyPayActual(chips, pay) {
     }
   }
   if (totalRawWin > 0 && totalPaid > 0) {
-    const winners = [0, 1, 2, 3].filter((s) => parseInt(pay[s] || 0, 10) > 0);
+    const winners = seats.filter((s) => parseInt(pay[s] || 0, 10) > 0);
     if (winners.length === 1) {
       actual[winners[0]] = totalPaid;
     } else {
@@ -1179,7 +1189,7 @@ export function applyPayActual(chips, pay) {
     }
   }
   const neu = {};
-  for (let s = 0; s < 4; s++) {
+  for (const s of seats) {
     neu[s] = Math.max(0, parseInt(chips[s] || 0, 10) + actual[s]);
   }
   const matchOver = Object.values(neu).some((v) => v <= 0);
@@ -1473,6 +1483,7 @@ export class MahjongMatch {
   constructor() {
     this.mode = "jp13";
     this.magic = false;
+    this.brawl = false;
     this.base = 100;
     this.unit = 50;
     this.seats = [];
@@ -1506,17 +1517,22 @@ export class MahjongMatch {
     this.last_event = null;
   }
 
-  static new_match(mode, base, unit, players, seed = null, magic = false) {
+  static new_match(mode, base, unit, players, seed = null, magic = false, brawl = false) {
     const m = new MahjongMatch();
     m.mode = mode;
     m.magic = Boolean(magic);
+    m.brawl = Boolean(brawl || players.length > 4);
     m.base = parseInt(base, 10);
     m.unit = parseInt(unit, 10);
     if (seed != null) {
       m._rng_seed = parseInt(seed, 10);
       m.rng = new Rng(seed);
     }
-    if (players.length !== 4) throw new Error("需要恰好 4 位玩家");
+    if (m.brawl) {
+      if (players.length < 2 || players.length > 8) throw new Error("激鬥模式需要 2～8 位玩家");
+    } else {
+      if (players.length !== 4) throw new Error("需要恰好 4 位玩家");
+    }
     m.seats = players.map((p) =>
       emptySeat(p, parseInt(p.chips != null ? p.chips : base * 20, 10))
     );
@@ -1530,6 +1546,7 @@ export class MahjongMatch {
     return {
       mode: this.mode,
       magic: this.magic,
+      brawl: this.brawl,
       base: this.base,
       unit: this.unit,
       seats: deepClone(this.seats),
@@ -1567,6 +1584,7 @@ export class MahjongMatch {
     const m = new MahjongMatch();
     m.mode = st.mode || "jp13";
     m.magic = Boolean(st.magic);
+    m.brawl = Boolean(st.brawl);
     m.base = parseInt(st.base != null ? st.base : 100, 10);
     m.unit = parseInt(st.unit != null ? st.unit : 50, 10);
     m.seats = deepClone(st.seats || []);
@@ -1619,6 +1637,33 @@ export class MahjongMatch {
     return m;
   }
 
+  /** 激鬥模式：進入下一局前移除籌碼歸零的玩家（不補人），回傳被淘汰的座位清單。 */
+  prune_eliminated() {
+    if (!this.brawl) return [];
+    const removed = [];
+    const kept = [];
+    let newDealer = this.dealer;
+    for (let idx = 0; idx < this.seats.length; idx++) {
+      const s = this.seats[idx];
+      if (parseInt(s.chips || 0, 10) <= 0) {
+        removed.push(s);
+        if (idx < this.dealer) newDealer -= 1;
+      } else {
+        kept.push(s);
+      }
+    }
+    if (!removed.length) return [];
+    this.seats = kept;
+    if (this.seats.length) {
+      this.dealer = ((newDealer % this.seats.length) + this.seats.length) % this.seats.length;
+      this.turn = this.dealer;
+    } else {
+      this.dealer = 0;
+      this.turn = 0;
+    }
+    return removed;
+  }
+
   _emit_event(seat, kind, tile = null, extra = null) {
     this.event_seq += 1;
     this.last_event = extra
@@ -1627,21 +1672,23 @@ export class MahjongMatch {
   }
 
   seat_wind(seat) {
-    return WINDS[((seat - this.dealer) % 4 + 4) % 4];
+    const n = Math.max(1, this.seats.length);
+    return WINDS[(((seat - this.dealer) % n + n) % n) % 4];
   }
 
   seat_winds_map() {
     const out = {};
-    for (let s = 0; s < 4; s++) out[s] = this.seat_wind(s);
+    for (let s = 0; s < this.seats.length; s++) out[s] = this.seat_wind(s);
     return out;
   }
 
   _advance_dealer(keep) {
+    const n = Math.max(1, this.seats.length);
     if (keep) {
       this.renchan += 1;
     } else {
       this.renchan = 0;
-      this.dealer = (this.dealer + 1) % 4;
+      this.dealer = (this.dealer + 1) % n;
       if (this.dealer === 0) {
         const idx = WINDS.includes(this.round_wind) ? WINDS.indexOf(this.round_wind) : 0;
         this.round_wind = WINDS[(idx + 1) % 4];
@@ -1663,14 +1710,16 @@ export class MahjongMatch {
     const s = this.seats[seat];
     if (!canWin(s.hand, s.melds, this.mode, tsumo ? null : winTile)) return false;
     if (this.mode === "tw16") return true;
+    const n = this.seats.length;
     const hand = tsumo ? s.hand.slice() : s.hand.concat([winTile]);
     const riichiMap = {};
-    for (let i = 0; i < 4; i++) riichiMap[i] = this.seats[i].riichi;
+    for (let i = 0; i < n; i++) riichiMap[i] = this.seats[i].riichi;
     const ctx = {
       winner: seat,
       loser: tsumo ? null : loser,
       dealer: this.dealer,
       renchan: this.renchan,
+      n_seats: n,
       seat_winds: this.seat_winds_map(),
       round_wind: this.round_wind,
       base: this.base,
@@ -1691,7 +1740,13 @@ export class MahjongMatch {
 
   start_hand() {
     if (this.match_over) return;
-    const full = buildWall(this.mode, this.rng);
+    const n = this.seats.length;
+    if (n < 2) {
+      this.match_over = true;
+      this.phase = "over";
+      return;
+    }
+    const full = buildWall(this.mode, this.rng, this.brawl ? 2 : 1);
     const dw = deadWallSize(this.mode);
     this.dead = full.slice(0, dw);
     this.wall = full.slice(dw);
@@ -1715,10 +1770,10 @@ export class MahjongMatch {
     if (this.magic) {
       const pool = MAGIC_CARD_DEFS.slice();
       this.rng.shuffle(pool);
-      pickedDefs.push(...pool.slice(0, 4));
+      pickedDefs.push(...pool.slice(0, n));
     }
     const startN = this.mode === "tw16" ? 16 : 13;
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < n; s++) {
       const seat = this.seats[s];
       seat.hand = [];
       seat.melds = [];
@@ -1747,19 +1802,20 @@ export class MahjongMatch {
     }
 
     for (let r = 0; r < startN; r++) {
-      for (let s = 0; s < 4; s++) {
+      for (let s = 0; s < n; s++) {
         this.seats[s].hand.push(this.wall.pop());
       }
     }
 
     if (this.mode === "tw16") {
-      for (let s = 0; s < 4; s++) this._replace_flowers(s);
+      for (let s = 0; s < n; s++) this._replace_flowers(s);
     }
 
-    for (let s = 0; s < 4; s++) {
+    for (let s = 0; s < n; s++) {
       this.seats[s].hand = sortTiles(this.seats[s].hand);
     }
 
+    this.dealer = this.dealer % n;
     this.turn = this.dealer;
     this.phase = "draw";
     this.draw(this.dealer);
@@ -1991,7 +2047,8 @@ export class MahjongMatch {
         detail = "本局被自摸全免＋流局免罰！";
       }
     } else if (cid === "safe_haven") {
-      const oppSets = [0, 1, 2, 3].filter((k) => k !== seat).map((k) => new Set(this.seats[k].discards));
+      const allSeats = this.seats.map((_, k) => k);
+      const oppSets = allSeats.filter((k) => k !== seat).map((k) => new Set(this.seats[k].discards));
       let safe = [...new Set(s.hand.filter((t) => oppSets.every((st) => st.has(t))))].sort();
       if (!safe.length) {
         safe = [...new Set(s.hand.filter((t) => oppSets.filter((st) => st.has(t)).length >= 2))].sort();
@@ -2011,7 +2068,7 @@ export class MahjongMatch {
       s.magic_peek = this.wall.slice(-n).reverse();
       detail = `預視牌山接下來 ${s.magic_peek.length} 張`;
     } else if (cid === "steal_peek") {
-      const others = [0, 1, 2, 3].filter((k) => k !== seat && this.seats[k].hand.length);
+      const others = this.seats.map((_, k) => k).filter((k) => k !== seat && this.seats[k].hand.length);
       if (!others.length) return { ok: false, error: "沒有可窺視的對手" };
       const tgt = others[this.rng.randint(0, others.length - 1)];
       const th = this.seats[tgt].hand.slice();
@@ -2021,7 +2078,7 @@ export class MahjongMatch {
       s.magic_reveal = { seat: tgt, name: this.seats[tgt].name, tiles: sampled };
       detail = `窺視了 ${this.seats[tgt].name} 的 ${k} 張手牌`;
     } else if (cid === "radar") {
-      const others = [0, 1, 2, 3].filter((k) => k !== seat);
+      const others = this.seats.map((_, k) => k).filter((k) => k !== seat);
       const scanSeats = tier === "low" ? [others[this.rng.randint(0, others.length - 1)]] : others;
       const lines = [];
       let revealedOne = false;
@@ -2044,7 +2101,7 @@ export class MahjongMatch {
       detail = `掃描了 ${scanSeats.length} 位對手的聽牌狀態`;
     } else if (cid === "shuffle_wall") {
       this.rng.shuffle(this.wall);
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < this.seats.length; k++) {
         if (k !== seat) {
           this.seats[k].magic_peek = [];
           if (tier === "high") {
@@ -2065,7 +2122,7 @@ export class MahjongMatch {
       }
     } else if (cid === "heist") {
       if (s.riichi) return { ok: false, error: "立直中不可使用乾坤大挪移" };
-      const others = [0, 1, 2, 3].filter((k) => k !== seat && !this.seats[k].riichi && this.seats[k].hand.length);
+      const others = this.seats.map((_, k) => k).filter((k) => k !== seat && !this.seats[k].riichi && this.seats[k].hand.length);
       if (!others.length) return { ok: false, error: "沒有可交換手牌的未立直對手" };
       const tgt = others[this.rng.randint(0, others.length - 1)];
       const ts = this.seats[tgt];
@@ -2228,7 +2285,8 @@ export class MahjongMatch {
     this.phase = "claim";
     const now = Date.now();
     this.claim_deadline = now + MJ_ACTION_MS;
-    for (let i = 0; i < 4; i++) {
+    const nS = this.seats.length;
+    for (let i = 0; i < nS; i++) {
       if (i === seat) continue;
       const hs = this.seats[i];
       if (this._can_hu_with_yaku(i, tile, false, seat, false)) {
@@ -2244,7 +2302,7 @@ export class MahjongMatch {
       if (kinds.includes("minkong")) {
         this.options.push({ seat: i, action: "kong", tiles: [tile, tile, tile, tile] });
       }
-      if (i === (seat + 1) % 4) {
+      if (i === (seat + 1) % nS) {
         for (const opt of canChow(hs.hand, tile, true)) {
           this.options.push({ seat: i, action: "chow", tiles: opt });
         }
@@ -2253,7 +2311,7 @@ export class MahjongMatch {
 
     if (!this.options.length) {
       this.phase = "draw";
-      this.turn = (seat + 1) % 4;
+      this.turn = (seat + 1) % nS;
       this.turn_deadline = 0;
       this.claim_deadline = 0;
       return { ok: true, claims_open: false };
@@ -2327,10 +2385,14 @@ export class MahjongMatch {
       return { ok: true, result: "none" };
     }
 
-    const orderKey = (c) => (((c.seat - discSeat - 1) % 4) + 4) % 4;
+    const nS = Math.max(1, this.seats.length);
+    const orderKey = (c) => (((c.seat - discSeat - 1) % nS) + nS) % nS;
 
     const hus = claims.filter((c) => c.action === "hu").sort((a, b) => orderKey(a) - orderKey(b));
     if (hus.length) {
+      if (this.brawl && hus.length >= 2) {
+        return this._do_multi_ron(hus.map((c) => c.seat), discSeat, tile);
+      }
       return this._do_hu(hus[0].seat, discSeat, tile, false);
     }
 
@@ -2357,7 +2419,7 @@ export class MahjongMatch {
     }
 
     this.phase = "draw";
-    this.turn = (discSeat + 1) % 4;
+    this.turn = (discSeat + 1) % nS;
     this.turn_deadline = 0;
     return { ok: true, result: "pass" };
   }
@@ -2495,7 +2557,7 @@ export class MahjongMatch {
     this.kang_tile = tile;
     this.options = [];
     this.claims = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < this.seats.length; i++) {
       if (i === seat) continue;
       if (this._can_hu_with_yaku(i, tile, false, seat, true)) {
         if (!this._is_seat_furiten(i)) {
@@ -2552,20 +2614,33 @@ export class MahjongMatch {
     return out;
   }
 
-  _do_hu(seat, loser, winTile, tsumo) {
-    const s = this.seats[seat];
-    let hand = s.hand.slice();
-    let poppedDiscard = false;
-    if (!tsumo && winTile != null) {
-      hand = hand.concat([winTile]);
-      if (loser != null && !this.kang_tile) {
-        const ds = this.seats[loser];
-        if (ds.discards.length && ds.discards[ds.discards.length - 1] === winTile) {
-          ds.discards.pop();
-          poppedDiscard = true;
-        }
+  _apply_brawl_outcome(newChips, rawMatchOver) {
+    const nS = this.seats.length;
+    const eliminated = [];
+    const elimNames = [];
+    for (let i = 0; i < nS; i++) {
+      if (parseInt(newChips[i] || 0, 10) <= 0) {
+        eliminated.push(i);
+        elimNames.push(this.seats[i].name);
       }
     }
+    if (!this.brawl) return [rawMatchOver, eliminated, elimNames];
+    const survivors = [];
+    const humanSurvivors = [];
+    for (let i = 0; i < nS; i++) {
+      if (parseInt(newChips[i] || 0, 10) > 0) {
+        survivors.push(i);
+        if (!this.seats[i].bot) humanSurvivors.push(i);
+      }
+    }
+    const matchOver = survivors.length <= 1 || humanSurvivors.length === 0;
+    return [matchOver, eliminated, elimNames];
+  }
+
+  _eval_single_hu(seat, loser, winTile, tsumo) {
+    const s = this.seats[seat];
+    const nS = this.seats.length;
+    const hand = tsumo || winTile == null ? s.hand.slice() : s.hand.concat([winTile]);
 
     const uraInds = [];
     if (this.mode === "jp13" && s.riichi) {
@@ -2573,19 +2648,17 @@ export class MahjongMatch {
         const ui = 5 + i;
         if (ui < this.dead.length) uraInds.push(this.dead[ui]);
       }
-      this.ura_indicators = uraInds.slice();
-    } else {
-      this.ura_indicators = [];
     }
 
     const riichiMap = {};
-    for (let i = 0; i < 4; i++) riichiMap[i] = this.seats[i].riichi;
+    for (let i = 0; i < nS; i++) riichiMap[i] = this.seats[i].riichi;
 
     const ctx = {
       winner: seat,
       loser,
       dealer: this.dealer,
       renchan: this.renchan,
+      n_seats: nS,
       seat_winds: this.seat_winds_map(),
       round_wind: this.round_wind,
       base: this.base,
@@ -2606,19 +2679,7 @@ export class MahjongMatch {
       result = scoreTw(hand, s.melds, s.flowers, ctx);
     } else {
       result = scoreJp(hand, s.melds, ctx);
-      if (result.error === "無役") {
-        if (poppedDiscard && loser != null && winTile) {
-          this.seats[loser].discards.push(winTile);
-        }
-        if (!tsumo) {
-          this.phase = "draw";
-          this.turn =
-            this.last_discard_seat != null
-              ? (this.last_discard_seat + 1) % 4
-              : (seat + 1) % 4;
-        }
-        return { ok: false, error: "無役" };
-      }
+      if (result.error === "無役") return [null, hand, uraInds];
     }
 
     if (this.magic) {
@@ -2664,7 +2725,7 @@ export class MahjongMatch {
       if (bonusTai > 0 || dealerBonus > 0) {
         result.tai = (result.tai || 0) + bonusTai + dealerBonus;
         const payers = tsumo
-          ? [0, 1, 2, 3].filter((k) => k !== seat)
+          ? this.seats.map((_, k) => k).filter((k) => k !== seat)
           : loser != null
             ? [loser]
             : [];
@@ -2683,7 +2744,7 @@ export class MahjongMatch {
         }
       }
 
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < nS; k++) {
         if (k === seat || (result.pay[k] || 0) >= 0) continue;
         const kbuffs = this.seats[k].magic_buffs || [];
         let bestPct = 0;
@@ -2724,10 +2785,42 @@ export class MahjongMatch {
       if (magicNotes.length) result.magic_notes = magicNotes;
     }
 
+    return [result, hand, uraInds];
+  }
+
+  _do_hu(seat, loser, winTile, tsumo) {
+    const s = this.seats[seat];
+    const nS = this.seats.length;
+    let poppedDiscard = false;
+    if (!tsumo && winTile != null && loser != null && !this.kang_tile) {
+      const ds = this.seats[loser];
+      if (ds.discards.length && ds.discards[ds.discards.length - 1] === winTile) {
+        ds.discards.pop();
+        poppedDiscard = true;
+      }
+    }
+
+    const [result, hand, uraInds] = this._eval_single_hu(seat, loser, winTile, tsumo);
+    if (!result) {
+      if (poppedDiscard && loser != null && winTile) {
+        this.seats[loser].discards.push(winTile);
+      }
+      if (!tsumo) {
+        this.phase = "draw";
+        this.turn =
+          this.last_discard_seat != null
+            ? (this.last_discard_seat + 1) % nS
+            : (seat + 1) % nS;
+      }
+      return { ok: false, error: "無役" };
+    }
+
+    this.ura_indicators = uraInds.slice();
     const chipsBefore = {};
-    for (let i = 0; i < 4; i++) chipsBefore[i] = this.seats[i].chips;
-    const [newChips, actualPay, matchOver] = applyPayActual(chipsBefore, result.pay);
-    for (let i = 0; i < 4; i++) this.seats[i].chips = newChips[i];
+    for (let i = 0; i < nS; i++) chipsBefore[i] = this.seats[i].chips;
+    const [newChips, actualPay, rawMatchOver] = applyPayActual(chipsBefore, result.pay);
+    const [matchOver, eliminated, elimNames] = this._apply_brawl_outcome(newChips, rawMatchOver);
+    for (let i = 0; i < nS; i++) this.seats[i].chips = newChips[i];
     result.type = "hu";
     result.winner = seat;
     result.loser = loser;
@@ -2743,6 +2836,10 @@ export class MahjongMatch {
     result.pay = actualPay;
     result.match_over = matchOver;
     result.chips = newChips;
+    if (eliminated.length) {
+      result.eliminated = eliminated;
+      result.eliminated_names = elimNames;
+    }
     this.match_over = matchOver;
     this.hand_result = result;
     this.phase = matchOver ? "over" : "settle";
@@ -2755,26 +2852,127 @@ export class MahjongMatch {
     return { ok: true, result: "hu", seat, score: result };
   }
 
+  _do_multi_ron(winnerSeats, loser, winTile) {
+    const nS = this.seats.length;
+    let poppedDiscard = false;
+    if (!this.kang_tile) {
+      const ds = this.seats[loser];
+      if (ds.discards.length && ds.discards[ds.discards.length - 1] === winTile) {
+        ds.discards.pop();
+        poppedDiscard = true;
+      }
+    }
+
+    const combinedPay = {};
+    for (let i = 0; i < nS; i++) combinedPay[i] = 0;
+    const winnersDetail = [];
+    const allMagicNotes = [];
+    let uraIndsAny = [];
+
+    for (const ws of winnerSeats) {
+      const [res, hand, uraInds] = this._eval_single_hu(ws, loser, winTile, false);
+      if (!res) continue;
+      if (uraInds.length && !uraIndsAny.length) uraIndsAny = uraInds.slice();
+      for (let k = 0; k < nS; k++) combinedPay[k] += parseInt(res.pay[k] || 0, 10);
+      if (res.magic_notes?.length) allMagicNotes.push(...res.magic_notes);
+      const wseat = this.seats[ws];
+      winnersDetail.push({
+        seat: ws,
+        name: wseat.name,
+        tai: res.tai || 0,
+        han: res.han,
+        fu: res.fu,
+        fans: res.fans,
+        yaku: res.yaku,
+        win_hand: sortTiles(hand),
+        win_melds: deepClone(wseat.melds),
+        win_flowers: wseat.flowers.slice(),
+      });
+    }
+
+    if (!winnersDetail.length) {
+      if (poppedDiscard) this.seats[loser].discards.push(winTile);
+      this.phase = "draw";
+      this.turn = (loser + 1) % nS;
+      return { ok: false, error: "無役" };
+    }
+    if (winnersDetail.length === 1) {
+      if (poppedDiscard) this.seats[loser].discards.push(winTile);
+      return this._do_hu(winnersDetail[0].seat, loser, winTile, false);
+    }
+
+    this.ura_indicators = uraIndsAny.slice();
+    const chipsBefore = {};
+    for (let i = 0; i < nS; i++) chipsBefore[i] = this.seats[i].chips;
+    const [newChips, actualPay, rawMatchOver] = applyPayActual(chipsBefore, combinedPay);
+    const [matchOver, eliminated, elimNames] = this._apply_brawl_outcome(newChips, rawMatchOver);
+    for (let i = 0; i < nS; i++) this.seats[i].chips = newChips[i];
+
+    const primary = winnersDetail[0];
+    const result = {
+      type: "hu",
+      multi_ron: true,
+      winners: winnersDetail,
+      winner: primary.seat,
+      loser,
+      tsumo: false,
+      win_tile: winTile,
+      tai: primary.tai,
+      han: primary.han,
+      fu: primary.fu,
+      fans: primary.fans,
+      yaku: primary.yaku,
+      win_hand: primary.win_hand,
+      win_melds: primary.win_melds,
+      win_flowers: primary.win_flowers,
+      pay: actualPay,
+      match_over: matchOver,
+      chips: newChips,
+    };
+    if (this.mode === "jp13") {
+      result.dora_indicators = this.dora_indicators.slice();
+      result.ura_indicators = uraIndsAny.slice();
+    }
+    if (allMagicNotes.length) result.magic_notes = allMagicNotes;
+    if (eliminated.length) {
+      result.eliminated = eliminated;
+      result.eliminated_names = elimNames;
+    }
+
+    this.match_over = matchOver;
+    this.hand_result = result;
+    this.phase = matchOver ? "over" : "settle";
+    this.settle_deadline = matchOver ? 0 : Date.now() + MJ_SETTLE_MS;
+    this.settle_ready = [];
+
+    const wSeatsActual = winnersDetail.map((w) => w.seat);
+    this._advance_dealer(wSeatsActual.includes(this.dealer));
+    this.kang_tile = null;
+    this._emit_event(primary.seat, "ron", winTile, { multi_winners: wSeatsActual });
+    return { ok: true, result: "hu", seat: primary.seat, winners: wSeatsActual, score: result };
+  }
+
   _settle_draw() {
+    const nS = this.seats.length;
     const tenpai = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < nS; i++) {
       if (isTenpai(this.seats[i].hand, this.seats[i].melds, this.mode)) {
         tenpai.push(i);
       }
     }
-    const pay = scoreExhaustiveDraw(tenpai, this.base);
+    const pay = scoreExhaustiveDraw(tenpai, this.base, nS);
     const magicNotes = [];
-    if (this.magic && tenpai.length && tenpai.length < 4) {
-      const waived = [0, 1, 2, 3].filter(
-        (k) => (pay[k] || 0) < 0 && (this.seats[k].magic_buffs || []).includes("free_tsumo_100_draw")
-      );
+    if (this.magic && tenpai.length && tenpai.length < nS) {
+      const waived = this.seats
+        .map((_, k) => k)
+        .filter((k) => (pay[k] || 0) < 0 && (this.seats[k].magic_buffs || []).includes("free_tsumo_100_draw"));
       if (waived.length) {
         for (const k of waived) {
           magicNotes.push(`🕊️ ${this.seats[k].name} 免死金牌免付未聽罰款`);
           pay[k] = 0;
         }
         let totalPen = 0;
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < nS; k++) {
           if ((pay[k] || 0) < 0) totalPen += -pay[k];
         }
         for (const ti of tenpai) pay[ti] = 0;
@@ -2788,9 +2986,10 @@ export class MahjongMatch {
       }
     }
     const chipsBefore = {};
-    for (let i = 0; i < 4; i++) chipsBefore[i] = this.seats[i].chips;
-    const [newChips, actualPay, matchOver] = applyPayActual(chipsBefore, pay);
-    for (let i = 0; i < 4; i++) this.seats[i].chips = newChips[i];
+    for (let i = 0; i < nS; i++) chipsBefore[i] = this.seats[i].chips;
+    const [newChips, actualPay, rawMatchOver] = applyPayActual(chipsBefore, pay);
+    const [matchOver, eliminated, elimNames] = this._apply_brawl_outcome(newChips, rawMatchOver);
+    for (let i = 0; i < nS; i++) this.seats[i].chips = newChips[i];
     this._advance_dealer(tenpai.includes(this.dealer));
     this.match_over = matchOver;
     this.hand_result = {
@@ -2801,6 +3000,10 @@ export class MahjongMatch {
       match_over: matchOver,
     };
     if (magicNotes.length) this.hand_result.magic_notes = magicNotes;
+    if (eliminated.length) {
+      this.hand_result.eliminated = eliminated;
+      this.hand_result.eliminated_names = elimNames;
+    }
     this.phase = matchOver ? "over" : "settle";
     this.settle_deadline = matchOver ? 0 : Date.now() + MJ_SETTLE_MS;
     this.settle_ready = [];
@@ -2829,13 +3032,15 @@ export class MahjongMatch {
   _ron_wait_has_yaku(seat, handPre, winTile) {
     if (this.mode !== "jp13") return true;
     const s = this.seats[seat];
+    const nS = Math.max(1, this.seats.length);
     const riichiMap = {};
-    for (let i = 0; i < 4; i++) riichiMap[i] = this.seats[i].riichi;
+    for (let i = 0; i < nS; i++) riichiMap[i] = this.seats[i].riichi;
     const ctx = {
       winner: seat,
-      loser: (seat + 1) % 4,
+      loser: (seat + 1) % nS,
       dealer: this.dealer,
       renchan: this.renchan,
+      n_seats: nS,
       seat_winds: this.seat_winds_map(),
       round_wind: this.round_wind,
       base: this.base,
@@ -2950,6 +3155,8 @@ export class MahjongMatch {
     return {
       mode: this.mode,
       magic: this.magic,
+      brawl: this.brawl,
+      n_seats: this.seats.length,
       base: this.base,
       unit: this.unit,
       turn: this.turn,

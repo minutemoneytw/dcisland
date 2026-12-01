@@ -796,14 +796,18 @@ function paintAvatar(host, look, name, you, opts = {}) {
   host.textContent = avatarLetter(look, name);
 }
 
-function seatWind(i, dealer, winds) {
+function seatWind(i, dealer, winds, nSeats = 4) {
   const W = winds && winds.length === 4 ? winds : WINDS;
-  return W[((i - (dealer || 0)) % 4 + 4) % 4];
+  const n = Math.max(1, nSeats || 4);
+  return W[(((i - (dealer || 0)) % n + n) % n) % 4];
 }
 
-function relMap(me) {
-  const m = me >= 0 ? me : 0;
-  return { bottom: m, right: (m + 1) % 4, top: (m + 2) % 4, left: (m + 3) % 4 };
+function relMap(me, nSeats = 4) {
+  const n = Math.max(1, nSeats || 4);
+  const m = me >= 0 && me < n ? me : 0;
+  if (n === 2) return { bottom: m, right: -1, top: (m + 1) % 2, left: -1 };
+  if (n === 3) return { bottom: m, right: (m + 1) % 3, top: -1, left: (m + 2) % 3 };
+  return { bottom: m, right: (m + 1) % n, top: (m + 2) % n, left: (m + n - 1) % n };
 }
 
 function posOfSeat(abs, map) {
@@ -1062,17 +1066,18 @@ function startTimer(v, mj) {
       lastWarnSec = -1;
     }
 
-    // 結算下一局倒數（4 人皆確認或 20 秒後進入下一局）
+    // 結算下一局倒數（全員皆確認或 20 秒後進入下一局）
     const settleBtn = document.getElementById('mjNextBtn');
     if (g.phase === 'settle' && g.settle_deadline && settleBtn) {
       const sleft = Math.max(0, Math.ceil((g.settle_deadline - now) / 1000));
       const seatsArr = g.seats || [];
+      const totalN = Math.max(1, seatsArr.length || 4);
       const botCnt = seatsArr.filter(x => x?.bot).length;
-      const doneCnt = Math.min(4, botCnt + (g.settle_ready || []).length);
+      const doneCnt = Math.min(totalN, botCnt + (g.settle_ready || []).length);
       if (settleBtn.disabled) {
-        settleBtn.textContent = sleft > 0 ? `已確認（${doneCnt}/4，${sleft} 秒）` : '進入下一局…';
+        settleBtn.textContent = sleft > 0 ? `已確認（${doneCnt}/${totalN}，${sleft} 秒）` : '進入下一局…';
       } else {
-        settleBtn.textContent = sleft > 0 ? `確定下一局（${doneCnt}/4，${sleft} 秒）` : '進入下一局…';
+        settleBtn.textContent = sleft > 0 ? `確定下一局（${doneCnt}/${totalN}，${sleft} 秒）` : '進入下一局…';
       }
     }
 
@@ -1110,14 +1115,23 @@ function buildLobby(box, v, mj) {
   activeCallout = null;
   const seat = v.role === 'seat';
   const host = seat && v.me === (mj.host ?? 0);
-  const modeName = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻') + (mj.magic ? '・✨魔幻模式' : '');
+  const humanCnt = (v.seats || []).filter(s => !s?.bot).length;
+  const isBrawl = !!mj.brawl || humanCnt > 4;
+  const reqBots = Math.max(0, Math.min(7, Number(mj.bots) || 0));
+  const targetN = isBrawl ? Math.min(8, Math.max(4, humanCnt + reqBots)) : 4;
+  const modeName = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻')
+    + (isBrawl ? `・🔥激鬥(${targetN}人)` : '')
+    + (mj.magic ? '・✨魔幻' : '');
+
   box.appendChild(el('div', 'table-status', host
-    ? '你是桌長：設定規則後按「開始」（空位由島上 NPC 電腦補滿）'
+    ? (isBrawl
+      ? `你是桌長：激鬥模式（兩副牌・預計 ${targetN} 人開局，可自由增減電腦）`
+      : '你是桌長：設定規則後按「開始」（空位由島上 NPC 電腦補滿）')
     : seat ? `等待桌長開始（${modeName}　底 ${mj.base ?? 500}／一台 ${mj.unit ?? 100}）`
       : '觀戰中 · 大廳'));
 
-  const row = el('div', 'mj-lobby-seats');
-  for (let i = 0; i < 4; i++) {
+  const row = el('div', 'mj-lobby-seats' + (targetN > 4 ? ' brawl' : ''));
+  for (let i = 0; i < targetN; i++) {
     const s = v.seats[i];
     const card = el('div', 'mj-lobby-seat' + (s?.you ? ' you' : '') + (!s ? ' empty' : ''));
     if (!s) {
@@ -1139,26 +1153,80 @@ function buildLobby(box, v, mj) {
     const form = el('div', 'mj-lobby-form');
     form.appendChild(el('div', 'table-label', '開桌設定'));
     let curMagic = !!mj.magic;
-    const sendOpts = (nextMagic = curMagic) => {
+    let curBrawl = isBrawl;
+    let curBots = reqBots;
+    const sendOpts = (nextMagic = curMagic, nextBrawl = curBrawl, nextBots = curBots) => {
       const mode = form.querySelector('input[name=mjmode]:checked')?.value || mj.mode || 'tw16';
       const base = Math.max(1, +(form.querySelector('[data-k=base]')?.value) || mj.base || 500);
       const unit = Math.max(1, +(form.querySelector('[data-k=unit]')?.value) || mj.unit || 100);
-      H.tbl({ a: 'mjopt', mode, magic: !!nextMagic, base, unit });
+      H.tbl({ a: 'mjopt', mode, magic: !!nextMagic, brawl: !!nextBrawl, bots: nextBots, base, unit });
     };
     const modes = el('div', 'mj-radios');
-    for (const [val, lab] of [['tw16', '16張台麻（144張含花）'], ['jp13', '13張日麻（136張立直）']]) {
+    for (const [val, lab] of [['tw16', '16張台麻（含花）'], ['jp13', '13張日麻（立直）']]) {
       const labEl = el('label', 'mj-radio');
       const inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'mjmode'; inp.value = val;
       inp.checked = (mj.mode || 'tw16') === val;
-      inp.onchange = () => sendOpts(curMagic);
+      inp.onchange = () => sendOpts();
       labEl.appendChild(inp);
       labEl.appendChild(document.createTextNode(' ' + lab));
       modes.appendChild(labEl);
     }
     form.appendChild(modes);
 
-    // 魔幻模式開關（適用 13張日麻／16張台麻；用 button 切換確保在 Discord 內點擊任何位置都能生效）
+    // 激鬥模式開關（4～8 人 × 兩副麻將，一砲多響、自摸通殺、破產轉觀戰）
+    const brawlBox = el('button', 'mj-magic-opt mj-brawl-opt' + (curBrawl ? ' on' : ''));
+    brawlBox.type = 'button';
+    brawlBox.setAttribute('aria-pressed', curBrawl ? 'true' : 'false');
+    const bChk = el('span', 'mj-magic-chk', curBrawl ? '✓' : '');
+    brawlBox.appendChild(bChk);
+    const bTxt = el('div', 'mj-magic-opt-txt');
+    bTxt.appendChild(el('div', 'mj-magic-opt-title', '🔥 激鬥模式（4～8 人 × 兩副麻將大亂鬥）'));
+    bTxt.appendChild(el('div', 'mj-magic-opt-desc', '開放一砲多響・自摸全場通殺・下家可吃／全場搶碰槓胡・輸光自動轉觀戰'));
+    brawlBox.appendChild(bTxt);
+    brawlBox.onclick = () => {
+      if (humanCnt > 4) {
+        H.toast?.('目前已有超過 4 位真人入座，需維持激鬥模式');
+        return;
+      }
+      curBrawl = !curBrawl;
+      brawlBox.classList.toggle('on', curBrawl);
+      brawlBox.setAttribute('aria-pressed', curBrawl ? 'true' : 'false');
+      bChk.textContent = curBrawl ? '✓' : '';
+      sendOpts(curMagic, curBrawl, curBots);
+    };
+    form.appendChild(brawlBox);
+
+    // 激鬥模式：桌長自由調整加入電腦人數（不強制補滿 8 人）
+    if (curBrawl) {
+      const botBar = el('div', 'mj-brawl-bots');
+      const minBots = Math.max(0, 4 - humanCnt);
+      const maxBots = Math.max(0, 8 - humanCnt);
+      const effBots = Math.max(minBots, Math.min(maxBots, curBots));
+      const actualTotal = humanCnt + effBots;
+      botBar.appendChild(el('span', 'mj-brawl-bots-lab', `🤖 電腦玩家：${effBots} 位（共 ${actualTotal} 人開局，上限 8 人）`));
+      const ctrl = el('div', 'mj-brawl-bots-ctrl');
+      const minus = el('button', 'ff-btn small', '－');
+      minus.type = 'button';
+      minus.disabled = effBots <= minBots;
+      minus.onclick = () => {
+        curBots = Math.max(minBots, effBots - 1);
+        sendOpts(curMagic, curBrawl, curBots);
+      };
+      const plus = el('button', 'ff-btn small', '＋');
+      plus.type = 'button';
+      plus.disabled = effBots >= maxBots;
+      plus.onclick = () => {
+        curBots = Math.min(maxBots, effBots + 1);
+        sendOpts(curMagic, curBrawl, curBots);
+      };
+      ctrl.appendChild(minus);
+      ctrl.appendChild(plus);
+      botBar.appendChild(ctrl);
+      form.appendChild(botBar);
+    }
+
+    // 魔幻模式開關（適用 13張日麻／16張台麻，與激鬥模式完全相容）
     const magicBox = el('button', 'mj-magic-opt' + (curMagic ? ' on' : ''));
     magicBox.type = 'button';
     magicBox.setAttribute('aria-pressed', curMagic ? 'true' : 'false');
@@ -1166,14 +1234,14 @@ function buildLobby(box, v, mj) {
     magicBox.appendChild(chk);
     const mTxt = el('div', 'mj-magic-opt-txt');
     mTxt.appendChild(el('div', 'mj-magic-opt-title', '✨ 魔幻模式（每局開局各抽 1 張效果卡）'));
-    mTxt.appendChild(el('div', 'mj-magic-opt-desc', '16 種卡型 × 上／中／下三階（共 48 張效果卡，每局 4 家不重複）· 下藍／中紫／上金'));
+    mTxt.appendChild(el('div', 'mj-magic-opt-desc', '16 種卡型 × 上／中／下三階（共 48 張，每局各家不重複，相容激鬥模式）'));
     magicBox.appendChild(mTxt);
     magicBox.onclick = () => {
       curMagic = !curMagic;
       magicBox.classList.toggle('on', curMagic);
       magicBox.setAttribute('aria-pressed', curMagic ? 'true' : 'false');
       chk.textContent = curMagic ? '✓' : '';
-      sendOpts(curMagic);
+      sendOpts(curMagic, curBrawl, curBots);
     };
     form.appendChild(magicBox);
 
@@ -1183,12 +1251,12 @@ function buildLobby(box, v, mj) {
       wrap.appendChild(document.createTextNode(lab + ' '));
       const inp = document.createElement('input');
       inp.type = 'number'; inp.min = '1'; inp.max = '100000'; inp.step = '50'; inp.value = def; inp.dataset.k = k;
-      inp.onchange = () => sendOpts(curMagic);
+      inp.onchange = () => sendOpts();
       wrap.appendChild(inp);
       nums.appendChild(wrap);
     }
     form.appendChild(nums);
-    const start = el('button', 'ff-btn mj-start-btn', '開始牌局（缺人由電腦補）');
+    const start = el('button', 'ff-btn mj-start-btn', isBrawl ? `🔥 開始激鬥牌局（${targetN} 人）` : '開始牌局（缺人由電腦補）');
     start.onclick = () => H.tbl({ a: 'mjstart' });
     form.appendChild(start);
     box.appendChild(form);
@@ -1201,7 +1269,7 @@ function buildLobby(box, v, mj) {
     const sb = el('button', 'ff-btn small', '改為觀戰');
     sb.onclick = () => H.tbl({ a: 'stand' });
     btns.appendChild(sb);
-  } else if ((v.seats?.length || 0) < (v.max || 4)) {
+  } else if ((v.seats?.length || 0) < (v.max || 8)) {
     const b = el('button', 'ff-btn', '入座');
     b.onclick = () => H.tbl({ a: 'sit', chips: H.getChips?.(), look: H.getLook?.() });
     btns.appendChild(b);
@@ -1312,6 +1380,8 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
   }
 
   const card = el('div', 'mj-settle-card' + (isDraw ? '' : ' victory'));
+  const nSeats = Math.max(1, (mj.seats || []).length || 4);
+  const isMultiRon = !isDraw && !!hr.multi_ron && Array.isArray(hr.winners) && hr.winners.length >= 2;
 
   const wIdx = hr.winner;
   const wSeat = wIdx != null ? mj.seats?.[wIdx] : null;
@@ -1324,6 +1394,19 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
     left.appendChild(el('div', 'mj-settle-stamp draw', '流局'));
     const ten = (hr.tenpai || []).map(i => mj.seats?.[i]?.name || `座位${i + 1}`).join('、') || '無人聽牌';
     left.appendChild(el('div', 'mj-settle-who', `聽牌：${ten}`));
+  } else if (isMultiRon) {
+    left.appendChild(el('div', 'mj-settle-stamp win', `一砲${hr.winners.length}響`));
+    const avRow = el('div', 'mj-settle-multi-avs');
+    for (const w of hr.winners) {
+      const ws = mj.seats?.[w.seat];
+      const av = el('div', 'mj-av mj-av-md');
+      av.style.background = SEAT_COLS[(w.seat ?? 0) % 4];
+      paintAvatar(av, ws?.look || v.seats?.[w.seat]?.look, w.name, v.role === 'seat' && v.me === w.seat);
+      avRow.appendChild(av);
+    }
+    left.appendChild(avRow);
+    left.appendChild(el('div', 'mj-settle-who', hr.winners.map(w => w.name).join(' · ')));
+    if (lName) left.appendChild(el('div', 'mj-settle-sub', `放槍：${lName}`));
   } else {
     left.appendChild(el('div', 'mj-settle-stamp win', hr.tsumo ? '自摸' : '榮和'));
     const avWrap = el('div', 'mj-settle-av-wrap');
@@ -1339,7 +1422,44 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
 
   // 右欄：牌型、台型清單、總台數、寶牌／裡寶牌、籌碼收付
   const right = el('div', 'mj-settle-right');
-  if (!isDraw) {
+  if (isMultiRon) {
+    const multiWrap = el('div', 'mj-multi-ron-list');
+    for (const w of hr.winners) {
+      const wBox = el('div', 'mj-multi-ron-item');
+      const wh = el('div', 'mj-multi-ron-head');
+      wh.appendChild(el('span', 'mj-multi-ron-name', w.name));
+      wh.appendChild(el('span', 'mj-multi-ron-tai', `${w.tai ?? 0} 台`));
+      if (mj.mode === 'jp13' && w.han != null) {
+        wh.appendChild(el('span', 'mj-settle-meta', `${w.han} 番${w.fu != null ? ` · ${w.fu} 符` : ''}`));
+      }
+      wBox.appendChild(wh);
+      if (w.win_hand?.length || w.win_melds?.length) {
+        const hRow = el('div', 'mj-win-hand');
+        let markedWin = false;
+        for (const t of w.win_hand || []) {
+          const isWin = !markedWin && hr.win_tile && t === hr.win_tile;
+          if (isWin) markedWin = true;
+          hRow.appendChild(tileEl(t, names, { mini: true, win: isWin, dora: doraSet?.has(t) }));
+        }
+        if (w.win_melds?.length) {
+          hRow.appendChild(el('span', 'mj-hand-sep'));
+          renderMelds(hRow, w.win_melds, names, true, w.seat, doraSet);
+        }
+        wBox.appendChild(hRow);
+      }
+      const wFans = w.fans || w.yaku || [];
+      if (wFans.length) {
+        const fl = el('div', 'mj-fans');
+        for (const f of wFans) {
+          const lab = Array.isArray(f) ? `${f[0]}${f[1] != null && f[1] !== true ? ` +${f[1]}` : ''}` : String(f);
+          fl.appendChild(el('span', 'mj-fan' + (lab.includes('魔幻') ? ' magic' : ''), lab));
+        }
+        wBox.appendChild(fl);
+      }
+      multiWrap.appendChild(wBox);
+    }
+    right.appendChild(multiWrap);
+  } else if (!isDraw) {
     const headRow = el('div', 'mj-settle-score-head');
     if (hr.tai != null) headRow.appendChild(el('span', 'mj-settle-big-tai', `${hr.tai} 台`));
     if (mj.mode === 'jp13') {
@@ -1410,17 +1530,22 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
     right.appendChild(mn);
   }
 
-  // 四家籌碼收付
+  // 激鬥淘汰公告
+  if (mj.brawl && hr.eliminated_names?.length) {
+    right.appendChild(el('div', 'mj-brawl-elim-banner', `💀 ${hr.eliminated_names.join('、')} 籌碼歸零，下局起自動轉為觀戰！`));
+  }
+
+  // 全場 N 家籌碼收付
   if (hr.pay) {
-    const pay = el('div', 'mj-pay-grid');
-    for (let k = 0; k < 4; k++) {
+    const pay = el('div', 'mj-pay-grid' + (nSeats > 4 ? ' brawl' : ''));
+    for (let k = 0; k < nSeats; k++) {
       const d = hr.pay[k] ?? hr.pay[String(k)] ?? 0;
       const nm = mj.seats?.[k]?.name || `座位${k + 1}`;
       const chipsNow = hr.chips ? (hr.chips[k] ?? hr.chips[String(k)]) : mj.seats?.[k]?.chips;
       const cls = d > 0 ? 'mj-win' : d < 0 ? 'mj-lose' : 'mj-even';
       const deltaTxt = d > 0 ? `+${fmtChips(d)}` : d < 0 ? `-${fmtChips(-d)}` : '±0';
-      const rowEl = el('div', 'mj-pay-row');
-      rowEl.appendChild(el('span', 'mj-pay-name', nm));
+      const rowEl = el('div', 'mj-pay-row' + (chipsNow === 0 ? ' busted' : ''));
+      rowEl.appendChild(el('span', 'mj-pay-name', nm + (chipsNow === 0 ? ' 💀' : '')));
       rowEl.appendChild(el('span', cls, deltaTxt));
       if (chipsNow != null) rowEl.appendChild(el('span', 'mj-pay-bal', `💰 ${fmtChips(chipsNow)}`));
       pay.appendChild(rowEl);
@@ -1430,13 +1555,13 @@ function buildSettleOverlay(stage, hr, v, mj, names, doraSet) {
 
   const foot = el('div', 'mj-settle-foot');
   if (hr.match_over || mj.match_over) {
-    foot.appendChild(el('div', 'table-result', '有人籌碼歸零 · 對局結束'));
+    foot.appendChild(el('div', 'table-result', mj.brawl ? '🏆 激鬥決戰結束！' : '有人籌碼歸零 · 對局結束'));
   } else if (mj.phase === 'settle' && v.role === 'seat') {
     const ready = (mj.settle_ready || []).includes(v.me);
     const botCnt = (mj.seats || []).filter(x => x?.bot).length;
-    const doneCnt = Math.min(4, botCnt + (mj.settle_ready || []).length);
+    const doneCnt = Math.min(nSeats, botCnt + (mj.settle_ready || []).length);
     const sleft = mj.settle_deadline ? Math.max(0, Math.ceil((mj.settle_deadline - Date.now()) / 1000)) : 0;
-    const suf = mj.settle_deadline ? `（${doneCnt}/4，${sleft} 秒）` : `（${doneCnt}/4）`;
+    const suf = mj.settle_deadline ? `（${doneCnt}/${nSeats}，${sleft} 秒）` : `（${doneCnt}/${nSeats}）`;
     const btn = el('button', 'ff-btn mj-start-btn', (ready ? '已確認' : '確定下一局') + suf);
     btn.id = 'mjNextBtn';
     btn.disabled = ready;
@@ -1656,10 +1781,12 @@ function buildPlaying(box, v, mj) {
   const seat = v.role === 'seat';
   const me = seat ? v.me : -1;
   const ui = H.getUI();
+  const nSeats = Math.max(1, (mj.seats || []).length || 4);
+  const isBrawlView = nSeats >= 5;
   const msMe = me >= 0 ? (mj.seats?.[me] || {}) : {};
   const hand = (me >= 0 ? (msMe.hand || v.hand) : null) || [];
   const doraSet = new Set(mj.dora_tiles || []);
-  const map = relMap(me >= 0 ? me : 0);
+  const map = relMap(me >= 0 ? me : 0, nSeats);
 
   if (ui.sel && !hand.includes(ui.sel)) { ui.sel = null; ui.selKey = null; }
   if (ui.phase !== mj.phase || ui.turn !== mj.turn) {
@@ -1686,7 +1813,9 @@ function buildPlaying(box, v, mj) {
 
   const head = el('div', 'mj-head');
   const st = el('div', 'table-status' + (myTurn || claiming ? ' mine' : ''), status + '　');
-  const modeLab = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻') + (mj.magic ? '・✨魔幻' : '');
+  const modeLab = (mj.mode === 'jp13' ? '13張日麻' : '16張台麻')
+    + (mj.brawl ? `・🔥激鬥${nSeats}人` : '')
+    + (mj.magic ? '・✨魔幻' : '');
   st.appendChild(el('span', 'mj-rb-pill wind', `${mj.round_wind || '東'}風·連${mj.renchan || 0}`));
   st.appendChild(el('span', 'mj-rb-pill wall', `剩 ${mj.wall_left ?? '—'} 張`));
   st.appendChild(el('span', 'mj-rb-pill', `${modeLab} 底${mj.base}/${mj.unit}`));
@@ -1702,101 +1831,200 @@ function buildPlaying(box, v, mj) {
 
   buildVote(box, mj.vote, v, mj);
 
-  // 明星三缺一風 2.5D 第一人稱舞台（頂部三家 HUD ＋ 超大桌後人物 ＋ 大梯形經典綠絨桌含牌山與開闊棄牌河 ＋ 前景大張手牌）
   const stage = el('div', 'mj-stage mj-s3q'
     + (mj.magic ? ' magic-mode' : '')
+    + (isBrawlView ? ' mj-brawl-stage' : '')
     + (activeCallout?.shake && Date.now() < activeCallout.until ? ' shake' : ''));
 
-  // 1. 頂部三家 HUD 資訊牌（上家／對家／下家）
-  const topHud = el('div', 'mj-s3q-tophud');
-  topHud.appendChild(buildTopHudPlate('left', map.left, v, mj));
-  topHud.appendChild(buildTopHudPlate('top', map.top, v, mj));
-  topHud.appendChild(buildTopHudPlate('right', map.right, v, mj));
-  stage.appendChild(topHud);
-
-  // 2. 三位大人物立繪（對家坐桌後正中、上家下家大立繪靠在梯形牌桌左右斜邊）
-  const actors = el('div', 'mj-s3q-actors');
-  actors.appendChild(buildSeatedActor('left', map.left, v, mj));
-  actors.appendChild(buildSeatedActor('top', map.top, v, mj));
-  actors.appendChild(buildSeatedActor('right', map.right, v, mj));
-  stage.appendChild(actors);
-
-  // 3. 2.5D 大梯形經典綠絨透視牌桌（外圈：三家立體手牌＋副露；中圈：四邊雙層牌山；內圈：開闊四向棄牌河）
-  const persp = el('div', 'mj-s3q-persp');
-  const felt = el('div', 'mj-felt mj-s3q-table');
-
-  const topSeat = mj.seats?.[map.top] || {};
-  const leftSeat = mj.seats?.[map.left] || {};
-  const rightSeat = mj.seats?.[map.right] || {};
   const botSeat = mj.seats?.[map.bottom] || {};
 
-  // 依實際剩餘張數（mj.wall_left）分配四邊雙層蓋牌牌山：
-  // 抓牌順時針依序消耗（先摸左邊→再摸上邊→再摸右邊→最後尾端），每摸 1 張先少上層再少下層
-  const wallLeft = Math.max(0, mj.wall_left ?? 0);
-  const perSide = 12; // 每邊最多 12 墩（24 張）
-  const cap = perSide * 2;
-  const rightTiles = Math.min(cap, wallLeft);
-  const topTiles = Math.min(cap, Math.max(0, wallLeft - cap));
-  const leftTiles = Math.min(cap, Math.max(0, wallLeft - cap * 2));
-  const botTiles = Math.min(cap, Math.max(0, wallLeft - cap * 3));
+  if (isBrawlView) {
+    // 5～8 人激鬥大亂鬥版面：上方熱鬧多席對戰區＋中央最新捨牌／自家牌河，底部自家手牌維持原大尺寸清晰顯示
+    const oppsWrap = el('div', `mj-brawl-opps n-${nSeats}`);
+    const nowBub = Date.now();
+    // 依順時針順序列出所有 N-1 位對手（從下家開始，下家標註可吃）
+    for (let offset = 1; offset < nSeats; offset++) {
+      const abs = (map.bottom + offset) % nSeats;
+      const os = mj.seats?.[abs] || {};
+      const isTurn = mj.turn === abs && (mj.phase === 'discard' || mj.phase === 'draw');
+      const isNextSeat = offset === 1;
+      const card = el('div', 'mj-brawl-card' + (isTurn ? ' turn' : '') + (os.riichi ? ' riichi' : ''));
 
-  const renderPubInto = (parent, seatObj, seatIdx) => {
-    if (!(seatObj.melds?.length || seatObj.flowers?.length)) return;
-    const pub = el('div', 'mj-3d-pub');
-    renderMelds(pub, seatObj.melds, names, true, seatIdx, doraSet);
-    if (seatObj.flowers?.length) {
-      const fl = el('div', 'mj-flowers');
-      for (const t of seatObj.flowers) fl.appendChild(tileEl(t, names, { mini: true }));
-      pub.appendChild(fl);
+      const cardTop = el('div', 'mj-brawl-top');
+      const av = el('div', 'mj-av mj-av-sm');
+      av.style.background = SEAT_COLS[abs % 4];
+      paintAvatar(av, os.look || v.seats?.[abs]?.look, os.name, false);
+      cardTop.appendChild(av);
+
+      const meta = el('div', 'mj-brawl-meta');
+      const r1 = el('div', 'mj-brawl-r1');
+      r1.appendChild(el('span', 'mj-wind', seatWind(abs, mj.dealer, mj.winds, nSeats)));
+      if (mj.dealer === abs) r1.appendChild(el('span', 'mj-badge hot', '莊'));
+      if (isNextSeat) r1.appendChild(el('span', 'mj-badge next-eat', '下家'));
+      r1.appendChild(el('span', 'mj-name', os.name || `座位${abs + 1}`));
+      if (os.riichi) r1.appendChild(el('span', 'mj-badge riichi', '立直'));
+      if (os.listen) r1.appendChild(el('span', 'mj-badge', '聽'));
+      meta.appendChild(r1);
+
+      const r2 = el('div', 'mj-brawl-r2');
+      r2.appendChild(el('span', 'mj-chips', `$ ${fmtChips(os.chips ?? 0)}`));
+      r2.appendChild(el('span', 'mj-brawl-hc', `🀫 ${os.hand_count ?? v.seats?.[abs]?.n ?? 0}張`));
+      if (mj.magic && os.has_magic_card) r2.appendChild(el('span', 'mj-badge magic-hold', '✨'));
+      meta.appendChild(r2);
+      cardTop.appendChild(meta);
+      card.appendChild(cardTop);
+
+      if (os.melds?.length || os.flowers?.length) {
+        const mRow = el('div', 'mj-brawl-melds');
+        renderMelds(mRow, os.melds, names, true, abs, doraSet);
+        if (os.flowers?.length) {
+          for (const f of os.flowers) mRow.appendChild(tileEl(f, names, { mini: true }));
+        }
+        card.appendChild(mRow);
+      }
+
+      // 精簡捨牌河（帶立直棒與最新捨牌亮框）
+      const rWrap = el('div', 'mj-brawl-river' + (os.riichi ? ' has-riichi' : ''));
+      if (os.riichi) {
+        const stick = el('div', 'mj-riichi-prop pos-top');
+        stick.title = '立直棒（1000點）';
+        stick.appendChild(el('span', 'mj-riichi-dot'));
+        rWrap.appendChild(stick);
+      }
+      const discs = os.discards || [];
+      const showDiscs = discs.slice(-12);
+      const startIdx = Math.max(0, discs.length - showDiscs.length);
+      showDiscs.forEach((t, k) => {
+        const realIdx = startIdx + k;
+        const isLast = mj.last_discard_seat === abs && realIdx === discs.length - 1;
+        const te = tileEl(t, names, { mini: true, dora: doraSet?.has(t), last: isLast });
+        if (os.riichi_discard_idx === realIdx) te.classList.add('riichi-disc');
+        rWrap.appendChild(te);
+      });
+      card.appendChild(rWrap);
+
+      // 對手垃圾話泡泡直接掛在該卡旁
+      const bubData = activeBubbles[String(abs)];
+      if (bubData && nowBub < bubData.until) {
+        const firstBub = !bubData.played;
+        bubData.played = true;
+        const bub = el('div', 'mj-chat-bubble pos-brawl' + (firstBub ? '' : ' no-anim'), bubData.text);
+        bub.id = `mjChatBub_${abs}`;
+        card.appendChild(bub);
+      }
+
+      oppsWrap.appendChild(card);
     }
-    parent.appendChild(pub);
-  };
+    stage.appendChild(oppsWrap);
 
-  // 上外緣：對家立體手牌＋副露／花牌
-  const edgeTop = el('div', 'mj-3d-edge mj-3d-edge-top');
-  edgeTop.appendChild(render3dHand('top', topSeat.hand_count ?? v.seats?.[map.top]?.n ?? 0));
-  renderPubInto(edgeTop, topSeat, map.top);
-  felt.appendChild(edgeTop);
+    // 中央激鬥焦點帶：兩副牌山剩餘條＋最新捨牌特寫＋自家捨牌河
+    const midBar = el('div', 'mj-brawl-center');
+    const focus = el('div', 'mj-brawl-focus');
+    const maxWall = mj.mode === 'tw16' ? 288 : 272;
+    const wPct = Math.max(0, Math.min(100, Math.round(((mj.wall_left ?? 0) / maxWall) * 100)));
+    focus.appendChild(el('div', 'mj-brawl-wall-tag', `🀄 兩副牌山 · 剩 ${mj.wall_left ?? 0} 張 (${wPct}%)`));
+    if (mj.last_discard && mj.last_discard_seat != null) {
+      const ld = el('div', 'mj-brawl-last');
+      const who = mj.seats?.[mj.last_discard_seat]?.name || `座位${mj.last_discard_seat + 1}`;
+      ld.appendChild(el('span', 'mj-brawl-last-who', `${who} 打出`));
+      ld.appendChild(tileEl(mj.last_discard, names, { small: true, last: true, dora: doraSet?.has(mj.last_discard) }));
+      focus.appendChild(ld);
+    }
+    midBar.appendChild(focus);
+    midBar.appendChild(renderRiver('bottom', map.bottom, botSeat, mj, names, doraSet));
+    stage.appendChild(midBar);
+  } else {
+    // 1. 頂部三家 HUD 資訊牌（上家／對家／下家；2～3 人時自動略過空位）
+    const topHud = el('div', 'mj-s3q-tophud');
+    topHud.appendChild(map.left >= 0 ? buildTopHudPlate('left', map.left, v, mj) : el('div', 'mj-s3q-empty'));
+    topHud.appendChild(map.top >= 0 ? buildTopHudPlate('top', map.top, v, mj) : el('div', 'mj-s3q-empty'));
+    topHud.appendChild(map.right >= 0 ? buildTopHudPlate('right', map.right, v, mj) : el('div', 'mj-s3q-empty'));
+    stage.appendChild(topHud);
 
-  // 桌面主體列：左家手牌｜（上牌山 ＋ 左牌山／開闊四向棄牌河／右牌山 ＋ 下牌山）｜右家手牌
-  const feltMid = el('div', 'mj-felt-mid mj-s3q-mid');
+    // 2. 三位大人物立繪
+    const actors = el('div', 'mj-s3q-actors');
+    if (map.left >= 0) actors.appendChild(buildSeatedActor('left', map.left, v, mj));
+    if (map.top >= 0) actors.appendChild(buildSeatedActor('top', map.top, v, mj));
+    if (map.right >= 0) actors.appendChild(buildSeatedActor('right', map.right, v, mj));
+    stage.appendChild(actors);
 
-  const edgeLeft = el('div', 'mj-3d-edge mj-3d-edge-left');
-  edgeLeft.appendChild(render3dHand('left', leftSeat.hand_count ?? v.seats?.[map.left]?.n ?? 0));
-  renderPubInto(edgeLeft, leftSeat, map.left);
-  feltMid.appendChild(edgeLeft);
+    // 3. 2.5D 大梯形經典綠絨透視牌桌
+    const persp = el('div', 'mj-s3q-persp');
+    const felt = el('div', 'mj-felt mj-s3q-table');
 
-  // 中圈牌山（全蓋牌雙層堆疊）＋內圈開闊棄牌河
-  const wallFrame = el('div', 'mj-wall-frame');
-  wallFrame.appendChild(renderWallEdge('top', topTiles, perSide, true));
+    const topSeat = map.top >= 0 ? (mj.seats?.[map.top] || {}) : {};
+    const leftSeat = map.left >= 0 ? (mj.seats?.[map.left] || {}) : {};
+    const rightSeat = map.right >= 0 ? (mj.seats?.[map.right] || {}) : {};
 
-  const wallMid = el('div', 'mj-wall-mid');
-  wallMid.appendChild(renderWallEdge('left', leftTiles, perSide, false));
+    const wallLeft = Math.max(0, mj.wall_left ?? 0);
+    const perSide = 12;
+    const cap = perSide * 2;
+    const rightTiles = Math.min(cap, wallLeft);
+    const topTiles = Math.min(cap, Math.max(0, wallLeft - cap));
+    const leftTiles = Math.min(cap, Math.max(0, wallLeft - cap * 2));
+    const botTiles = Math.min(cap, Math.max(0, wallLeft - cap * 3));
 
-  const sea = el('div', 'mj-s3q-sea');
-  sea.appendChild(renderRiver('top', map.top, topSeat, mj, names, doraSet));
-  const seaMid = el('div', 'mj-s3q-sea-mid');
-  seaMid.appendChild(renderRiver('left', map.left, leftSeat, mj, names, doraSet));
-  seaMid.appendChild(el('div', 'mj-s3q-sea-open'));
-  seaMid.appendChild(renderRiver('right', map.right, rightSeat, mj, names, doraSet));
-  sea.appendChild(seaMid);
-  sea.appendChild(renderRiver('bottom', map.bottom, botSeat, mj, names, doraSet));
+    const renderPubInto = (parent, seatObj, seatIdx) => {
+      if (!(seatObj.melds?.length || seatObj.flowers?.length)) return;
+      const pub = el('div', 'mj-3d-pub');
+      renderMelds(pub, seatObj.melds, names, true, seatIdx, doraSet);
+      if (seatObj.flowers?.length) {
+        const fl = el('div', 'mj-flowers');
+        for (const t of seatObj.flowers) fl.appendChild(tileEl(t, names, { mini: true }));
+        pub.appendChild(fl);
+      }
+      parent.appendChild(pub);
+    };
 
-  wallMid.appendChild(sea);
-  wallMid.appendChild(renderWallEdge('right', rightTiles, perSide, true));
-  wallFrame.appendChild(wallMid);
+    const edgeTop = el('div', 'mj-3d-edge mj-3d-edge-top');
+    if (map.top >= 0) {
+      edgeTop.appendChild(render3dHand('top', topSeat.hand_count ?? v.seats?.[map.top]?.n ?? 0));
+      renderPubInto(edgeTop, topSeat, map.top);
+    }
+    felt.appendChild(edgeTop);
 
-  if (botTiles > 0) wallFrame.appendChild(renderWallEdge('bottom', botTiles, perSide, false));
-  feltMid.appendChild(wallFrame);
+    const feltMid = el('div', 'mj-felt-mid mj-s3q-mid');
 
-  const edgeRight = el('div', 'mj-3d-edge mj-3d-edge-right');
-  edgeRight.appendChild(render3dHand('right', rightSeat.hand_count ?? v.seats?.[map.right]?.n ?? 0));
-  renderPubInto(edgeRight, rightSeat, map.right);
-  feltMid.appendChild(edgeRight);
+    const edgeLeft = el('div', 'mj-3d-edge mj-3d-edge-left');
+    if (map.left >= 0) {
+      edgeLeft.appendChild(render3dHand('left', leftSeat.hand_count ?? v.seats?.[map.left]?.n ?? 0));
+      renderPubInto(edgeLeft, leftSeat, map.left);
+    }
+    feltMid.appendChild(edgeLeft);
 
-  felt.appendChild(feltMid);
-  persp.appendChild(felt);
-  stage.appendChild(persp);
+    const wallFrame = el('div', 'mj-wall-frame');
+    wallFrame.appendChild(renderWallEdge('top', topTiles, perSide, true));
+
+    const wallMid = el('div', 'mj-wall-mid');
+    wallMid.appendChild(renderWallEdge('left', leftTiles, perSide, false));
+
+    const sea = el('div', 'mj-s3q-sea');
+    sea.appendChild(map.top >= 0 ? renderRiver('top', map.top, topSeat, mj, names, doraSet) : el('div', 'mj-river mj-river-top'));
+    const seaMid = el('div', 'mj-s3q-sea-mid');
+    seaMid.appendChild(map.left >= 0 ? renderRiver('left', map.left, leftSeat, mj, names, doraSet) : el('div', 'mj-river mj-river-left'));
+    seaMid.appendChild(el('div', 'mj-s3q-sea-open'));
+    seaMid.appendChild(map.right >= 0 ? renderRiver('right', map.right, rightSeat, mj, names, doraSet) : el('div', 'mj-river mj-river-right'));
+    sea.appendChild(seaMid);
+    sea.appendChild(renderRiver('bottom', map.bottom, botSeat, mj, names, doraSet));
+
+    wallMid.appendChild(sea);
+    wallMid.appendChild(renderWallEdge('right', rightTiles, perSide, true));
+    wallFrame.appendChild(wallMid);
+
+    if (botTiles > 0) wallFrame.appendChild(renderWallEdge('bottom', botTiles, perSide, false));
+    feltMid.appendChild(wallFrame);
+
+    const edgeRight = el('div', 'mj-3d-edge mj-3d-edge-right');
+    if (map.right >= 0) {
+      edgeRight.appendChild(render3dHand('right', rightSeat.hand_count ?? v.seats?.[map.right]?.n ?? 0));
+      renderPubInto(edgeRight, rightSeat, map.right);
+    }
+    feltMid.appendChild(edgeRight);
+
+    felt.appendChild(feltMid);
+    persp.appendChild(felt);
+    stage.appendChild(persp);
+  }
 
   // 4. 下方前景：自家大張立體手牌直接壓在牌桌前緣，下方緊貼自家 HUD 與魔幻卡槽
   const self = el('div', 'mj-self-seat mj-s3q-self' + (myTurn ? ' turn' : '') + (claiming ? ' claiming' : ''));
@@ -2069,10 +2297,12 @@ function buildPlaying(box, v, mj) {
     }
   }
 
-  // 四方位玩家快速垃圾話泡泡（僅首次播彈出動畫，重繪保持靜止）
+  // 四方位玩家快速垃圾話泡泡（激鬥 5～8 人視角對手泡泡已掛在各對手卡上，此處只補自家泡泡）
   const nowChat = Date.now();
-  for (const pos of ['top', 'left', 'right', 'bottom']) {
+  const bubPositions = isBrawlView ? ['bottom'] : ['top', 'left', 'right', 'bottom'];
+  for (const pos of bubPositions) {
     const abs = map[pos];
+    if (abs < 0) continue;
     const b = activeBubbles[String(abs)];
     if (!b || nowChat >= b.until) continue;
     const firstBub = !b.played;

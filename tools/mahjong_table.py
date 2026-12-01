@@ -76,7 +76,7 @@ def mj_pick_bots(n, used_names=None):
             p = pool[i]
             out.append({"name": f"電腦・{p['name']}", "look": p.get("look"), "bot": True, "chips": MJ_BOT_CHIPS})
         else:
-            out.append({"name": f"電腦・{WINDS[i]}", "look": None, "bot": True, "chips": MJ_BOT_CHIPS})
+            out.append({"name": f"電腦・{WINDS[i % 4]}{i + 1}", "look": None, "bot": True, "chips": MJ_BOT_CHIPS})
     return out
 
 
@@ -87,6 +87,8 @@ def mj_ensure_opts(t):
         t["g"] = g
     g.setdefault("mode", MJ_DEFAULT_MODE)
     g.setdefault("magic", False)
+    g.setdefault("brawl", False)
+    g.setdefault("bots", 0)  # 激鬥模式桌長自訂加入電腦數（0～7；總人數介於 4～8）
     g.setdefault("base", MJ_DEFAULT_BASE)
     g.setdefault("unit", MJ_DEFAULT_UNIT)
     g.setdefault("host", 0)  # 桌長座位（入座順序第一位真人）
@@ -106,7 +108,7 @@ def mj_match(t):
 def mj_save(t, m: MahjongMatch):
     g = mj_ensure_opts(t)
     g["match"] = m.to_state()
-    g["mode"], g["magic"], g["base"], g["unit"] = m.mode, bool(m.magic), m.base, m.unit
+    g["mode"], g["magic"], g["brawl"], g["base"], g["unit"] = m.mode, bool(m.magic), bool(m.brawl), m.base, m.unit
 
 
 def mj_host_idx(t):
@@ -135,7 +137,7 @@ def mj_attach_look(t, cid, room=None, look=None):
 
 
 def mj_set_opts(t, cid, msg):
-    """桌長設 13/16、魔幻模式、底、一台。"""
+    """桌長設 13/16、魔幻模式、激鬥模式、加入電腦數、底、一台。"""
     role, i = _find(t, cid)
     if role != "seat" or t["phase"] != "lobby":
         return False
@@ -147,6 +149,14 @@ def mj_set_opts(t, cid, msg):
         g["mode"] = mode
     if "magic" in msg:
         g["magic"] = bool(msg.get("magic"))
+    if "brawl" in msg:
+        g["brawl"] = bool(msg.get("brawl"))
+    if "bots" in msg:
+        try:
+            b = int(msg.get("bots"))
+            g["bots"] = max(0, min(7, b))
+        except (TypeError, ValueError):
+            pass
     if isinstance(msg.get("base"), int) and 1 <= msg["base"] <= 100000:
         g["base"] = msg["base"]
     if isinstance(msg.get("unit"), int) and 1 <= msg["unit"] <= 100000:
@@ -155,7 +165,7 @@ def mj_set_opts(t, cid, msg):
 
 
 def mj_start(t, room=None, log_fn=None):
-    """桌長開局：空位補電腦，檢查真人籌碼 > 0，發第一圈。"""
+    """桌長開局：標準補滿 4 人；激鬥模式 4～8 人（超過 4 位真人自動啟用，桌長可加電腦）。"""
     if t["phase"] != "lobby" or not t["seats"]:
         return False, "目前無法開局"
     host = mj_host_idx(t)
@@ -165,8 +175,16 @@ def mj_start(t, room=None, log_fn=None):
         if not s.get("bot") and int(s.get("chips") or 0) <= 0:
             return False, f"{s.get('name') or '玩家'} 籌碼不足，無法開局"
     g = mj_ensure_opts(t)
-    # 補滿 4 人
-    need = 4 - len(t["seats"])
+    human_cnt = sum(1 for s in t["seats"] if not s.get("bot"))
+    is_brawl = bool(g.get("brawl")) or human_cnt > 4
+    g["brawl"] = is_brawl
+    if is_brawl:
+        extra_bots = max(0, min(7, int(g.get("bots") or 0)))
+        target = min(8, max(4, human_cnt + extra_bots))
+    else:
+        target = 4
+
+    need = target - len(t["seats"])
     if need > 0:
         bots = mj_pick_bots(need, [s["name"] for s in t["seats"]])
         for b in bots:
@@ -177,7 +195,7 @@ def mj_start(t, room=None, log_fn=None):
             })
             if log_fn:
                 log_fn(t, f"{b['name']} 入座（電腦）")
-    while len(t["seats"]) > 4:
+    while len(t["seats"]) > target:
         t["seats"].pop()
 
     players = []
@@ -191,20 +209,24 @@ def mj_start(t, room=None, log_fn=None):
             "cid": s.get("cid"), "uid": s.get("uid"), "chips": max(0, chips),
         })
 
-    m = MahjongMatch.new_match(g["mode"], g["base"], g["unit"], players, magic=bool(g.get("magic")))
+    m = MahjongMatch.new_match(
+        g["mode"], g["base"], g["unit"], players,
+        magic=bool(g.get("magic")), brawl=is_brawl,
+    )
     m.start_hand()
     t["phase"] = "playing"
     t["result"] = None
     t["turn"] = m.turn
     g["host"] = host
     g["vote"] = None
+    g["chats"] = {}
     g["mj_credits"] = []
     mj_save(t, m)
-    mode_name = ("16張台麻" if m.mode == "tw16" else "13張日麻") + ("・魔幻模式" if m.magic else "")
+    mode_name = ("16張台麻" if m.mode == "tw16" else "13張日麻") + ("・激鬥模式" if m.brawl else "") + ("・魔幻模式" if m.magic else "")
     if log_fn:
-        log_fn(t, f"開局！{mode_name}、底 {m.base}、一台 {m.unit}")
+        log_fn(t, f"開局！{mode_name}（{len(m.seats)} 人）、底 {m.base}、一台 {m.unit}")
     if room and hasattr(room, "log"):
-        room.log("game", "start", {"table": t["id"], "game": "mahjong", "mode": m.mode, "magic": m.magic, "base": m.base, "unit": m.unit,
+        room.log("game", "start", {"table": t["id"], "game": "mahjong", "mode": m.mode, "magic": m.magic, "brawl": m.brawl, "base": m.base, "unit": m.unit,
                                    "players": [s["name"] for s in t["seats"]]})
     return True, None
 
@@ -252,27 +274,37 @@ def mj_on_hand_end(t, m, room=None, log_fn=None):
                     "name": s.get("name"),
                     "delta": delta,
                 })
+    n_s = len(m.seats)
     if room and hasattr(room, "log"):
         room.log("mahjong", "settle", {
-            "table": t["id"], "mode": m.mode,
-            "result": {k: hr.get(k) for k in ("type", "winner", "loser", "tsumo", "tai", "han", "fu", "fans", "yaku", "pay", "match_over", "tenpai") if k in hr or hr.get(k) is not None},
-            "chips": {i: m.seats[i]["chips"] for i in range(4)},
+            "table": t["id"], "mode": m.mode, "brawl": bool(m.brawl),
+            "result": {k: hr.get(k) for k in ("type", "winner", "winners", "multi_ron", "loser", "tsumo", "tai", "han", "fu", "fans", "yaku", "pay", "match_over", "tenpai", "eliminated_names") if k in hr or hr.get(k) is not None},
+            "chips": {i: m.seats[i]["chips"] for i in range(n_s)},
         })
     if log_fn:
         if hr.get("type") == "draw":
             log_fn(t, "流局")
+        elif hr.get("multi_ron") and hr.get("winners"):
+            wnames = "、".join(w.get("name") or "玩家" for w in hr["winners"])
+            l = hr.get("loser")
+            lname = m.seats[l]["name"] if isinstance(l, int) and 0 <= l < n_s else ""
+            log_fn(t, f"🔥 一砲{len(hr['winners'])}響！{wnames} 同時榮和 {lname}！")
         else:
             w = hr.get("winner")
-            wname = m.seats[w]["name"] if isinstance(w, int) and 0 <= w < 4 else "玩家"
+            wname = m.seats[w]["name"] if isinstance(w, int) and 0 <= w < n_s else "玩家"
             if hr.get("tsumo"):
                 log_fn(t, f"{wname} 自摸！（{hr.get('tai', 0)} 台）")
             else:
                 l = hr.get("loser")
-                lname = m.seats[l]["name"] if isinstance(l, int) and 0 <= l < 4 else ""
+                lname = m.seats[l]["name"] if isinstance(l, int) and 0 <= l < n_s else ""
                 log_fn(t, f"{wname} 榮和 {lname}！（{hr.get('tai', 0)} 台）")
+        if m.brawl and hr.get("eliminated_names"):
+            log_fn(t, f"💀 {'、'.join(hr['eliminated_names'])} 籌碼歸零，下局起自動轉為觀戰！")
 
-    if m.match_over or m.phase == "over" or any(m.seats[i]["chips"] <= 0 for i in range(4)):
-        mj_end_match(t, m, reason="bankrupt" if any(m.seats[i]["chips"] <= 0 for i in range(4)) else "over", room=room, log_fn=log_fn)
+    any_bust = any(m.seats[i]["chips"] <= 0 for i in range(n_s))
+    should_end = (m.match_over or m.phase == "over") if m.brawl else (m.match_over or m.phase == "over" or any_bust)
+    if should_end:
+        mj_end_match(t, m, reason="bankrupt" if any_bust else "over", room=room, log_fn=log_fn)
         return
 
     # 停在 settle 展示結算（等待所有真人按「下一局」或倒數結束後由 mj_tick 開下一局）
@@ -280,11 +312,45 @@ def mj_on_hand_end(t, m, room=None, log_fn=None):
     mj_sync_seats_from_match(t, m)
 
 
+def _mj_start_next_hand(t, m: MahjongMatch, log_fn=None):
+    """進入下一局；激鬥模式先將破產玩家移出座位（真人轉為觀戰，不補人）。"""
+    if m.brawl:
+        removed = m.prune_eliminated()
+        if removed:
+            kept_t = []
+            specs = t.setdefault("specs", [])
+            for ts in t["seats"]:
+                if int(ts.get("chips") or 0) <= 0:
+                    cid = ts.get("cid")
+                    if not ts.get("bot") and cid is not None and not any(isinstance(sp, dict) and sp.get("cid") == cid for sp in specs):
+                        specs.append({"cid": cid, "name": ts.get("name") or "玩家", "uid": ts.get("uid")})
+                        if log_fn:
+                            log_fn(t, f"👀 {ts.get('name') or '玩家'} 已轉為觀戰")
+                else:
+                    kept_t.append(ts)
+            t["seats"] = kept_t
+            g = mj_ensure_opts(t)
+            g["host"] = mj_host_idx(t)
+            g["chats"] = {}
+    m.start_hand()
+    if log_fn:
+        log_fn(t, "下一局開始")
+
+
 def mj_end_match(t, m, reason="over", room=None, log_fn=None):
     """整場結束：清掉 bot 座位、回大廳。"""
-    chips = [{"name": m.seats[i]["name"], "chips": m.seats[i]["chips"], "bot": m.seats[i]["bot"]} for i in range(4)]
+    n_s = len(m.seats)
+    chips = [{"name": m.seats[i]["name"], "chips": m.seats[i]["chips"], "bot": m.seats[i]["bot"]} for i in range(n_s)]
+    if m.brawl and reason == "bankrupt":
+        survivors = [s for s in m.seats if int(s.get("chips") or 0) > 0]
+        if len(survivors) == 1:
+            end_txt = f"🏆 激鬥決戰結束！{survivors[0]['name']} 稱霸全場！"
+        else:
+            end_txt = "激鬥模式對局結束"
+    else:
+        end_txt = "有人籌碼歸零，對局結束" if reason == "bankrupt" else ("投票提前結束" if reason == "vote" else "對局結束")
     t["result"] = {
-        "text": "有人籌碼歸零，對局結束" if reason == "bankrupt" else ("投票提前結束" if reason == "vote" else "對局結束"),
+        "text": end_txt,
         "reason": reason,
         "players": chips,
         "mj": m.hand_result,
@@ -437,9 +503,7 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
             m.settle_ready.append(i)
         humans = [k for k, s in enumerate(m.seats) if not s.get("bot")]
         if all(h in m.settle_ready for h in humans):
-            m.start_hand()
-            if log_fn:
-                log_fn(t, "下一局開始")
+            _mj_start_next_hand(t, m, log_fn=log_fn)
         mj_save(t, m)
         mj_sync_seats_from_match(t, m)
         mj_tick(t, now_ms, room=room, log_fn=log_fn)
@@ -618,9 +682,7 @@ def mj_tick(t, now_ms, room=None, log_fn=None):
 
     # 結算展示倒數結束 → 自動開下一局
     if m.phase == "settle" and not m.match_over and m.settle_deadline and now_ms >= m.settle_deadline:
-        m.start_hand()
-        if log_fn:
-            log_fn(t, "下一局開始")
+        _mj_start_next_hand(t, m, log_fn=log_fn)
         changed = True
 
     for _ in range(12):
@@ -655,9 +717,12 @@ def mj_view(t, cid, v):
     for k, c in (g.get("chats") or {}).items():
         if isinstance(c, dict) and now_ms - int(c.get("at") or 0) < MJ_CHAT_TTL_MS:
             active_chats[str(k)] = {"idx": c.get("idx"), "seq": c.get("seq"), "at": c.get("at")}
+    human_cnt = sum(1 for s in t["seats"] if not s.get("bot"))
     v["mj"] = {
         "mode": g.get("mode"),
         "magic": bool(g.get("magic")),
+        "brawl": bool(g.get("brawl")) or human_cnt > 4,
+        "bots": int(g.get("bots") or 0),
         "base": g.get("base"),
         "unit": g.get("unit"),
         "host": host_idx if host_idx >= 0 else 0,

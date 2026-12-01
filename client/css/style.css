@@ -2267,6 +2267,254 @@ body {
   border-color: #f3c44d;
 }
 
+/* ---- 激鬥模式（4～8 人 × 兩副麻將大亂鬥） ---- */
+.mj-lobby-seats.brawl {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.mj-brawl-opt.on {
+  border-color: rgba(255, 118, 66, .88) !important;
+  background: linear-gradient(135deg, rgba(168, 42, 18, .42), rgba(78, 22, 16, .68)) !important;
+  box-shadow: 0 0 14px rgba(255, 102, 52, .3);
+}
+.mj-brawl-bots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(120, 36, 18, .28);
+  border: 1px solid rgba(255, 150, 88, .45);
+  margin: 4px 0 6px;
+}
+.mj-brawl-bots-lab {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd7b3;
+}
+.mj-brawl-bots-ctrl {
+  display: flex;
+  gap: 6px;
+}
+.mj-brawl-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px;
+}
+.mj-brawl-opps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  z-index: 4;
+}
+.mj-brawl-opps.n-5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mj-brawl-opps.n-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mj-brawl-opps.n-7 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mj-brawl-opps.n-8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.mj-brawl-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 7px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(14, 34, 24, .92), rgba(8, 22, 15, .95));
+  border: 1.5px solid rgba(217, 177, 95, .36);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+  min-width: 0;
+}
+.mj-brawl-card.turn {
+  border-color: #ffd45e;
+  box-shadow: 0 0 0 2px rgba(255, 212, 94, .45), 0 0 18px rgba(255, 194, 62, .45);
+}
+.mj-brawl-card.riichi {
+  border-color: #ff6b4a;
+}
+.mj-brawl-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mj-av.mj-av-sm {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+  flex: none;
+}
+.mj-brawl-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.mj-brawl-r1, .mj-brawl-r2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.mj-brawl-r1 .mj-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff6dc;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 96px;
+}
+.mj-badge.next-eat {
+  background: rgba(34, 158, 92, .85);
+  color: #eafff2;
+  border-color: rgba(140, 245, 185, .6);
+}
+.mj-brawl-hc {
+  color: #b7e4c7;
+  font-weight: 700;
+  font-size: 11px;
+}
+.mj-brawl-melds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+.mj-brawl-river {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-height: 26px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(8, 52, 30, .62);
+  border: 1px solid rgba(118, 206, 152, .22);
+}
+.mj-chat-bubble.pos-brawl {
+  top: -12px;
+  right: 6px;
+  z-index: 40;
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.mj-chat-bubble.pos-brawl::after {
+  right: 14px;
+  bottom: -6px;
+  transform: rotate(45deg);
+}
+.mj-brawl-center {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at center, rgba(24, 108, 64, .88), rgba(11, 56, 33, .94));
+  border: 2px solid rgba(182, 134, 68, .7);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .35);
+  flex-wrap: wrap;
+}
+.mj-brawl-focus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mj-brawl-wall-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe8a8;
+  background: rgba(10, 26, 18, .72);
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 212, 106, .42);
+}
+.mj-brawl-last {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 204, 72, .14);
+  border: 1px solid rgba(255, 212, 106, .5);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.mj-brawl-last-who {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff2c6;
+}
+.mj-brawl-stage .mj-s3q-self {
+  margin-top: 0;
+}
+
+/* 一砲多響結算與激鬥淘汰橫幅 */
+.mj-settle-multi-avs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.mj-av.mj-av-md {
+  width: 44px;
+  height: 44px;
+  font-size: 14px;
+}
+.mj-multi-ron-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.mj-multi-ron-item {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 232, 168, .08);
+  border: 1px solid rgba(232, 188, 84, .32);
+}
+.mj-multi-ron-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.mj-multi-ron-name {
+  font-weight: 800;
+  color: #fff3cc;
+  font-size: 14px;
+}
+.mj-multi-ron-tai {
+  font-weight: 900;
+  color: #ffd45e;
+  font-size: 15px;
+}
+.mj-brawl-elim-banner {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(185, 28, 28, .32);
+  border: 1px solid rgba(248, 113, 113, .65);
+  color: #fecaca;
+  font-size: 12px;
+  font-weight: 800;
+  margin: 6px 0;
+}
+.mj-pay-grid.brawl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+.mj-pay-row.busted {
+  opacity: .72;
+  text-decoration: line-through;
+}
+
 @media (max-width: 760px) {
   .mj-s3q-tophud { grid-template-columns: 1fr; }
   .mj-s3q-actors { height: 150px; top: 96px; }

@@ -60,6 +60,8 @@ export function mjEnsureOpts(t) {
   }
   if (g.mode == null) g.mode = MJ_DEFAULT_MODE;
   if (g.magic == null) g.magic = false;
+  if (g.brawl == null) g.brawl = false;
+  if (g.bots == null) g.bots = 0;
   if (g.base == null) g.base = MJ_DEFAULT_BASE;
   if (g.unit == null) g.unit = MJ_DEFAULT_UNIT;
   if (g.host == null) g.host = 0;
@@ -80,6 +82,7 @@ export function mjSave(t, m) {
   g.match = m.to_state();
   g.mode = m.mode;
   g.magic = Boolean(m.magic);
+  g.brawl = Boolean(m.brawl);
   g.base = m.base;
   g.unit = m.unit;
 }
@@ -114,6 +117,11 @@ export function mjSetOpts(t, cid, msg) {
   const g = mjEnsureOpts(t);
   if (MJ_HOST_MODES.includes(msg.mode)) g.mode = msg.mode;
   if ("magic" in msg) g.magic = Boolean(msg.magic);
+  if ("brawl" in msg) g.brawl = Boolean(msg.brawl);
+  if ("bots" in msg) {
+    const b = Number(msg.bots);
+    if (Number.isInteger(b)) g.bots = Math.max(0, Math.min(7, b));
+  }
   if (Number.isInteger(msg.base) && msg.base >= 1 && msg.base <= 100000) g.base = msg.base;
   if (Number.isInteger(msg.unit) && msg.unit >= 1 && msg.unit <= 100000) g.unit = msg.unit;
   return true;
@@ -129,7 +137,16 @@ export function mjStart(t, room = null, logFn = null) {
     }
   }
   const g = mjEnsureOpts(t);
-  const need = 4 - t.seats.length;
+  const humanCnt = t.seats.filter((s) => !s.bot).length;
+  const isBrawl = Boolean(g.brawl) || humanCnt > 4;
+  g.brawl = isBrawl;
+  let target = 4;
+  if (isBrawl) {
+    const extraBots = Math.max(0, Math.min(7, Math.floor(g.bots || 0)));
+    target = Math.min(8, Math.max(4, humanCnt + extraBots));
+  }
+
+  const need = target - t.seats.length;
   if (need > 0) {
     const bots = mjPickBots(need, t.seats.map((s) => s.name));
     for (const b of bots) {
@@ -141,7 +158,7 @@ export function mjStart(t, room = null, logFn = null) {
       if (logFn) logFn(t, `${b.name} 入座（電腦）`);
     }
   }
-  while (t.seats.length > 4) t.seats.pop();
+  while (t.seats.length > target) t.seats.pop();
 
   const players = t.seats.map((s) => {
     let chips = Math.floor(s.chips || 0);
@@ -155,20 +172,21 @@ export function mjStart(t, room = null, logFn = null) {
     };
   });
 
-  const m = MahjongMatch.new_match(g.mode, g.base, g.unit, players, null, Boolean(g.magic));
+  const m = MahjongMatch.new_match(g.mode, g.base, g.unit, players, null, Boolean(g.magic), isBrawl);
   m.start_hand();
   t.phase = "playing";
   t.result = null;
   t.turn = m.turn;
   g.host = host;
   g.vote = null;
+  g.chats = {};
   g.mjCredits = [];
   mjSave(t, m);
-  const modeName = (m.mode === "tw16" ? "16張台麻" : "13張日麻") + (m.magic ? "・魔幻模式" : "");
-  if (logFn) logFn(t, `開局！${modeName}、底 ${m.base}、一台 ${m.unit}`);
+  const modeName = (m.mode === "tw16" ? "16張台麻" : "13張日麻") + (m.brawl ? "・激鬥模式" : "") + (m.magic ? "・魔幻模式" : "");
+  if (logFn) logFn(t, `開局！${modeName}（${m.seats.length} 人）、底 ${m.base}、一台 ${m.unit}`);
   if (room && typeof room.log === "function") {
     room.log("game", "start", {
-      table: t.id, game: "mahjong", mode: m.mode, magic: m.magic, base: m.base, unit: m.unit,
+      table: t.id, game: "mahjong", mode: m.mode, magic: m.magic, brawl: m.brawl, base: m.base, unit: m.unit,
       players: t.seats.map((s) => s.name),
     });
   }
@@ -191,10 +209,46 @@ export function mjSyncSeatsFromMatch(t, m) {
   t.turn = m.turn;
 }
 
+function mjStartNextHand(t, m, logFn = null) {
+  if (m.brawl) {
+    const removed = m.prune_eliminated();
+    if (removed.length) {
+      const keptT = [];
+      t.specs ||= [];
+      for (const ts of t.seats) {
+        if (Math.floor(ts.chips || 0) <= 0) {
+          const cid = ts.cid;
+          if (!ts.bot && cid != null && !t.specs.some((sp) => sp.cid === cid)) {
+            t.specs.push({ cid, name: ts.name || "玩家", uid: ts.uid || null });
+            if (logFn) logFn(t, `👀 ${ts.name || "玩家"} 已轉為觀戰`);
+          }
+        } else {
+          keptT.push(ts);
+        }
+      }
+      t.seats = keptT;
+      const g = mjEnsureOpts(t);
+      g.host = mjHostIdx(t);
+      g.chats = {};
+    }
+  }
+  m.start_hand();
+  if (logFn) logFn(t, "下一局開始");
+}
+
 export function mjEndMatch(t, m, reason = "over", room = null, logFn = null) {
-  const chips = m.seats.slice(0, 4).map((s) => ({ name: s.name, chips: s.chips, bot: !!s.bot }));
+  const chips = m.seats.map((s) => ({ name: s.name, chips: s.chips, bot: !!s.bot }));
+  let endTxt;
+  if (m.brawl && reason === "bankrupt") {
+    const survivors = m.seats.filter((s) => Math.floor(s.chips || 0) > 0);
+    endTxt = survivors.length === 1
+      ? `🏆 激鬥決戰結束！${survivors[0].name} 稱霸全場！`
+      : "激鬥模式對局結束";
+  } else {
+    endTxt = reason === "bankrupt" ? "有人籌碼歸零，對局結束" : (reason === "vote" ? "投票提前結束" : "對局結束");
+  }
   t.result = {
-    text: reason === "bankrupt" ? "有人籌碼歸零，對局結束" : (reason === "vote" ? "投票提前結束" : "對局結束"),
+    text: endTxt,
     reason,
     players: chips,
     mj: m.hand_result,
@@ -236,18 +290,23 @@ export function mjOnHandEnd(t, m, room = null, logFn = null) {
   }
   if (room && typeof room.log === "function") {
     room.log("mahjong", "settle", {
-      table: t.id, mode: m.mode,
+      table: t.id, mode: m.mode, brawl: Boolean(m.brawl),
       result: Object.fromEntries(
-        ["type", "winner", "loser", "tsumo", "tai", "han", "fu", "fans", "yaku", "pay", "match_over", "tenpai"]
+        ["type", "winner", "winners", "multi_ron", "loser", "tsumo", "tai", "han", "fu", "fans", "yaku", "pay", "match_over", "tenpai", "eliminated_names"]
           .filter((k) => k in hr || hr[k] != null)
           .map((k) => [k, hr[k]])
       ),
-      chips: Object.fromEntries(m.seats.slice(0, 4).map((s, i) => [i, s.chips])),
+      chips: Object.fromEntries(m.seats.map((s, i) => [i, s.chips])),
     });
   }
   if (logFn) {
     if (hr.type === "draw") logFn(t, "流局");
-    else {
+    else if (hr.multi_ron && hr.winners?.length) {
+      const wnames = hr.winners.map((w) => w.name || "玩家").join("、");
+      const l = hr.loser;
+      const lname = Number.isInteger(l) && m.seats[l] ? m.seats[l].name : "";
+      logFn(t, `🔥 一砲${hr.winners.length}響！${wnames} 同時榮和 ${lname}！`);
+    } else {
       const w = hr.winner;
       const wname = Number.isInteger(w) && m.seats[w] ? m.seats[w].name : "玩家";
       if (hr.tsumo) logFn(t, `${wname} 自摸！（${hr.tai || 0} 台）`);
@@ -257,9 +316,14 @@ export function mjOnHandEnd(t, m, room = null, logFn = null) {
         logFn(t, `${wname} 榮和 ${lname}！（${hr.tai || 0} 台）`);
       }
     }
+    if (m.brawl && hr.eliminated_names?.length) {
+      logFn(t, `💀 ${hr.eliminated_names.join("、")} 籌碼歸零，下局起自動轉為觀戰！`);
+    }
   }
-  if (m.match_over || m.phase === "over" || m.seats.some((s) => s.chips <= 0)) {
-    mjEndMatch(t, m, m.seats.some((s) => s.chips <= 0) ? "bankrupt" : "over", room, logFn);
+  const anyBust = m.seats.some((s) => s.chips <= 0);
+  const shouldEnd = m.brawl ? (m.match_over || m.phase === "over") : (m.match_over || m.phase === "over" || anyBust);
+  if (shouldEnd) {
+    mjEndMatch(t, m, anyBust ? "bankrupt" : "over", room, logFn);
     return;
   }
   mjSave(t, m);
@@ -424,8 +488,7 @@ export function mjTick(t, nowMs, room = null, logFn = null) {
   }
 
   if (m.phase === "settle" && !m.match_over && m.settle_deadline && nowMs >= m.settle_deadline) {
-    m.start_hand();
-    if (logFn) logFn(t, "下一局開始");
+    mjStartNextHand(t, m, logFn);
     changed = true;
   }
 
@@ -486,8 +549,7 @@ export function mjAct(t, cid, a, msg, nowMs, room = null, logFn = null) {
     if (!m.settle_ready.includes(i)) m.settle_ready.push(i);
     const humans = m.seats.map((s, k) => (!s.bot ? k : -1)).filter((k) => k >= 0);
     if (humans.every((h) => m.settle_ready.includes(h))) {
-      m.start_hand();
-      if (logFn) logFn(t, "下一局開始");
+      mjStartNextHand(t, m, logFn);
     }
     mjSave(t, m);
     mjSyncSeatsFromMatch(t, m);
@@ -604,9 +666,12 @@ export function mjView(t, cid, v) {
       }
     }
   }
+  const humanCnt = t.seats.filter((s) => !s.bot).length;
   v.mj = {
     mode: g.mode,
     magic: Boolean(g.magic),
+    brawl: Boolean(g.brawl) || humanCnt > 4,
+    bots: Math.floor(g.bots || 0),
     base: g.base,
     unit: g.unit,
     host: hostIdx >= 0 ? hostIdx : 0,

@@ -126,14 +126,15 @@ def sort_tiles(tiles: Sequence[str]) -> List[str]:
     return sorted(tiles, key=lambda t: order.get(t, 999))
 
 
-def build_wall(mode: str, rng: Optional[random.Random] = None) -> List[str]:
-    """組牌並洗勻。tw16＝144（含花），jp13＝136（無花）。"""
+def build_wall(mode: str, rng: Optional[random.Random] = None, copies: int = 1) -> List[str]:
+    """組牌並洗勻。標準 copies=1：tw16＝144、jp13＝136；激鬥 copies=2：tw16＝288、jp13＝272。"""
     rng = rng or random.Random()
+    copies = 2 if int(copies) >= 2 else 1
     wall: List[str] = []
     for t in ALL_TILES_NO_FLOWER:
-        wall.extend([t] * 4)
+        wall.extend([t] * (4 * copies))
     if mode == "tw16":
-        wall.extend(FLOWER_TILES)
+        wall.extend(FLOWER_TILES * copies)
     elif mode != "jp13":
         raise ValueError(f"未知模式: {mode}")
     rng.shuffle(wall)
@@ -620,11 +621,12 @@ def score_tw(
         fans.append(("花牌", len(fl)))
 
     tai = sum(n for _, n in fans)
-    pay = {0: 0, 1: 0, 2: 0, 3: 0}
+    n_seats = int(ctx.get("n_seats") or 4)
+    pay = {s: 0 for s in range(n_seats)}
     amount = base + tai * unit
     if tsumo:
         dealer_extra = (1 + renchan) * unit if winner != dealer else 0
-        for s in range(4):
+        for s in range(n_seats):
             if s != winner:
                 a = amount + (dealer_extra if s == dealer else 0)
                 pay[s] -= a
@@ -892,13 +894,14 @@ def score_jp(hand: Sequence[str], melds: Sequence[dict], ctx: dict) -> dict:
     dealer = ctx["dealer"]
     base = int(ctx.get("base") or 0)
     unit = int(ctx.get("unit") or 0)
-    pay = {0: 0, 1: 0, 2: 0, 3: 0}
+    n_seats = int(ctx.get("n_seats") or 4)
+    pay = {s: 0 for s in range(n_seats)}
     tsumo = loser is None
     winner_is_dealer = winner == dealer
 
     if tsumo:
         third = math.ceil(base / 3) if base else 0
-        for s in range(4):
+        for s in range(n_seats):
             if s == winner:
                 continue
             if winner_is_dealer:
@@ -926,14 +929,15 @@ def score_jp(hand: Sequence[str], melds: Sequence[dict], ctx: dict) -> dict:
 def score_exhaustive_draw(
     tenpai_seats: Sequence[int],
     base: int,
+    n_seats: int = 4,
 ) -> Dict[int, int]:
-    """流局收付：每位沒聽付 base，聽牌者均分。0 或 4 聽則全 0。"""
-    pay = {0: 0, 1: 0, 2: 0, 3: 0}
+    """流局收付：每位沒聽付 base，聽牌者均分。0 或全員聽則全 0。"""
+    pay = {s: 0 for s in range(n_seats)}
     tenpai = set(tenpai_seats)
     n_t = len(tenpai)
-    if n_t == 0 or n_t == 4:
+    if n_t == 0 or n_t == n_seats:
         return pay
-    noten = [s for s in range(4) if s not in tenpai]
+    noten = [s for s in range(n_seats) if s not in tenpai]
     n_n = len(noten)
     # 每位沒聽付 base，總額均分給聽牌者
     total_from_one = base
@@ -950,10 +954,11 @@ def apply_pay_actual(chips: Dict[int, int], pay: Dict[int, int]) -> Tuple[Dict[i
     """零和套用支付：輸家最多付到 0，贏家實收金額＝輸家實扣總和（多贏家依比例分）。
     回傳 (新籌碼, 實際增減, match_over)。
     """
-    actual = {0: 0, 1: 0, 2: 0, 3: 0}
+    seats = sorted(chips.keys()) if chips else list(range(4))
+    actual = {s: 0 for s in seats}
     total_paid = 0
     total_raw_win = 0
-    for s in range(4):
+    for s in seats:
         d = int(pay.get(s, 0))
         c = max(0, int(chips.get(s, 0)))
         if d < 0:
@@ -963,7 +968,7 @@ def apply_pay_actual(chips: Dict[int, int], pay: Dict[int, int]) -> Tuple[Dict[i
         elif d > 0:
             total_raw_win += d
     if total_raw_win > 0 and total_paid > 0:
-        winners = [s for s in range(4) if int(pay.get(s, 0)) > 0]
+        winners = [s for s in seats if int(pay.get(s, 0)) > 0]
         if len(winners) == 1:
             actual[winners[0]] = total_paid
         else:
@@ -975,7 +980,7 @@ def apply_pay_actual(chips: Dict[int, int], pay: Dict[int, int]) -> Tuple[Dict[i
                     share = (total_paid * int(pay.get(s, 0))) // total_raw_win
                     actual[s] = share
                     given += share
-    new = {s: max(0, int(chips.get(s, 0)) + actual[s]) for s in range(4)}
+    new = {s: max(0, int(chips.get(s, 0)) + actual[s]) for s in seats}
     match_over = any(v <= 0 for v in new.values())
     return new, actual, match_over
 
@@ -1292,6 +1297,7 @@ class MahjongMatch:
     def __init__(self):
         self.mode = "jp13"
         self.magic = False
+        self.brawl = False
         self.base = 100
         self.unit = 50
         self.seats: List[dict] = []
@@ -1333,17 +1339,23 @@ class MahjongMatch:
         players: Sequence[dict],
         seed: Optional[int] = None,
         magic: bool = False,
+        brawl: bool = False,
     ) -> "MahjongMatch":
         m = cls()
         m.mode = mode
         m.magic = bool(magic)
+        m.brawl = bool(brawl or len(players) > 4)
         m.base = int(base)
         m.unit = int(unit)
         if seed is not None:
             m._rng_seed = int(seed)
             m.rng = random.Random(seed)
-        if len(players) != 4:
-            raise ValueError("需要恰好 4 位玩家")
+        if m.brawl:
+            if not (2 <= len(players) <= 8):
+                raise ValueError("激鬥模式需要 2～8 位玩家")
+        else:
+            if len(players) != 4:
+                raise ValueError("需要恰好 4 位玩家")
         m.seats = [_empty_seat(p, int(p.get("chips", base * 20))) for p in players]
         m.dealer = 0
         m.phase = "lobby"
@@ -1352,7 +1364,7 @@ class MahjongMatch:
     def to_state(self) -> dict:
         """可 JSON 序列化的狀態（Worker DO／斷線重連用）。"""
         return {
-            "mode": self.mode, "magic": self.magic, "base": self.base, "unit": self.unit,
+            "mode": self.mode, "magic": self.magic, "brawl": self.brawl, "base": self.base, "unit": self.unit,
             "seats": deepcopy(self.seats), "wall": list(self.wall), "dead": list(self.dead),
             "dora_indicators": list(self.dora_indicators), "ura_indicators": list(self.ura_indicators),
             "turn": self.turn, "dealer": self.dealer, "renchan": self.renchan,
@@ -1373,6 +1385,7 @@ class MahjongMatch:
         m = cls()
         m.mode = st.get("mode", "jp13")
         m.magic = bool(st.get("magic"))
+        m.brawl = bool(st.get("brawl"))
         m.base = int(st.get("base", 100))
         m.unit = int(st.get("unit", 50))
         m.seats = deepcopy(st.get("seats") or [])
@@ -1418,6 +1431,31 @@ class MahjongMatch:
         m._bot_act_at = {int(k): int(v) for k, v in (st.get("bot_act_at") or {}).items()}
         return m
 
+    def prune_eliminated(self) -> List[dict]:
+        """激鬥模式：進入下一局前移除籌碼歸零的玩家（不補人），回傳被淘汰的座位清單。"""
+        if not self.brawl:
+            return []
+        removed: List[dict] = []
+        kept: List[dict] = []
+        new_dealer = self.dealer
+        for idx, s in enumerate(self.seats):
+            if int(s.get("chips", 0)) <= 0:
+                removed.append(s)
+                if idx < self.dealer:
+                    new_dealer -= 1
+            else:
+                kept.append(s)
+        if not removed:
+            return []
+        self.seats = kept
+        if self.seats:
+            self.dealer = new_dealer % len(self.seats)
+            self.turn = self.dealer
+        else:
+            self.dealer = 0
+            self.turn = 0
+        return removed
+
     def _emit_event(self, seat: int, kind: str, tile: Optional[str] = None, extra: Optional[dict] = None) -> None:
         self.event_seq += 1
         ev = {"seq": self.event_seq, "seat": seat, "kind": kind, "tile": tile}
@@ -1426,18 +1464,20 @@ class MahjongMatch:
         self.last_event = ev
 
     def seat_wind(self, seat: int) -> str:
-        """以莊家為東，順時針南東西。"""
-        return WINDS[(seat - self.dealer) % 4]
+        """以莊家為東，順時針東南西北循環。"""
+        n = max(1, len(self.seats))
+        return WINDS[((seat - self.dealer) % n) % 4]
 
     def seat_winds_map(self) -> Dict[int, str]:
-        return {s: self.seat_wind(s) for s in range(4)}
+        return {s: self.seat_wind(s) for s in range(len(self.seats))}
 
     def _advance_dealer(self, keep: bool) -> None:
+        n = max(1, len(self.seats))
         if keep:
             self.renchan += 1
         else:
             self.renchan = 0
-            self.dealer = (self.dealer + 1) % 4
+            self.dealer = (self.dealer + 1) % n
             if self.dealer == 0:
                 idx = WINDS.index(self.round_wind) if self.round_wind in WINDS else 0
                 self.round_wind = WINDS[(idx + 1) % 4]
@@ -1465,19 +1505,21 @@ class MahjongMatch:
             return False
         if self.mode == "tw16":
             return True
+        n = len(self.seats)
         hand = list(s["hand"]) if tsumo else list(s["hand"]) + [win_tile]
         ctx = {
             "winner": seat,
             "loser": None if tsumo else loser,
             "dealer": self.dealer,
             "renchan": self.renchan,
+            "n_seats": n,
             "seat_winds": self.seat_winds_map(),
             "round_wind": self.round_wind,
             "base": self.base,
             "unit": self.unit,
             "win_tile": win_tile,
             "listen": s.get("listen"),
-            "riichi": {i: self.seats[i]["riichi"] for i in range(4)},
+            "riichi": {i: self.seats[i]["riichi"] for i in range(n)},
             "ippatsu": s.get("ippatsu"),
             "is_haitei": len(self.wall) == 0,
             "is_rinshan": self.rinshan if tsumo else False,
@@ -1492,7 +1534,12 @@ class MahjongMatch:
         """開局發牌。"""
         if self.match_over:
             return
-        full = build_wall(self.mode, self.rng)
+        n = len(self.seats)
+        if n < 2:
+            self.match_over = True
+            self.phase = "over"
+            return
+        full = build_wall(self.mode, self.rng, copies=2 if self.brawl else 1)
         dw = dead_wall_size(self.mode)
         self.dead = full[:dw]
         self.wall = full[dw:]
@@ -1512,9 +1559,9 @@ class MahjongMatch:
         self.last_event = None
         self._bot_act_at.clear()
 
-        picked_defs = self.rng.sample(MAGIC_CARD_DEFS, 4) if self.magic else []
+        picked_defs = self.rng.sample(MAGIC_CARD_DEFS, n) if self.magic else []
         start_n = 16 if self.mode == "tw16" else 13
-        for s in range(4):
+        for s in range(n):
             seat = self.seats[s]
             seat["hand"] = []
             seat["melds"] = []
@@ -1541,17 +1588,18 @@ class MahjongMatch:
                 seat["magic_card"] = None
 
         for _ in range(start_n):
-            for s in range(4):
+            for s in range(n):
                 self.seats[s]["hand"].append(self.wall.pop())
 
         # 台麻：花牌換成牆尾
         if self.mode == "tw16":
-            for s in range(4):
+            for s in range(n):
                 self._replace_flowers(s)
 
-        for s in range(4):
+        for s in range(n):
             self.seats[s]["hand"] = sort_tiles(self.seats[s]["hand"])
 
+        self.dealer = self.dealer % n
         self.turn = self.dealer
         self.phase = "draw"
         # 莊家先摸
@@ -1779,11 +1827,12 @@ class MahjongMatch:
                 detail = "本局被自摸全免＋流局免罰！"
 
         elif cid == "safe_haven":
-            opp_sets = [set(self.seats[k]["discards"]) for k in range(4) if k != seat]
+            n_s = len(self.seats)
+            opp_sets = [set(self.seats[k]["discards"]) for k in range(n_s) if k != seat]
             all3 = set.intersection(*opp_sets) if opp_sets else set()
             safe = sorted(set(t for t in s["hand"] if t in all3))
             if not safe:
-                # 若尚無三家共同現物，退而標示至少兩家打過的牌
+                # 若尚無全場共同現物，退而標示至少兩家打過的牌
                 safe = sorted(set(t for t in s["hand"] if sum(1 for st_ in opp_sets if t in st_) >= 2))
             s["magic_safe_tiles"] = safe
             if tier == "mid":
@@ -1801,7 +1850,7 @@ class MahjongMatch:
             detail = f"預視牌山接下來 {len(s['magic_peek'])} 張"
 
         elif cid == "steal_peek":
-            others = [k for k in range(4) if k != seat and self.seats[k]["hand"]]
+            others = [k for k in range(len(self.seats)) if k != seat and self.seats[k]["hand"]]
             if not others:
                 return {"ok": False, "error": "沒有可窺視的對手"}
             tgt = self.rng.choice(others)
@@ -1812,7 +1861,7 @@ class MahjongMatch:
             detail = f"窺視了 {self.seats[tgt]['name']} 的 {k} 張手牌"
 
         elif cid == "radar":
-            others = [k for k in range(4) if k != seat]
+            others = [k for k in range(len(self.seats)) if k != seat]
             scan_seats = [self.rng.choice(others)] if tier == "low" else others
             lines = []
             revealed_one = False
@@ -1833,7 +1882,7 @@ class MahjongMatch:
 
         elif cid == "shuffle_wall":
             self.rng.shuffle(self.wall)
-            for k in range(4):
+            for k in range(len(self.seats)):
                 if k != seat:
                     self.seats[k]["magic_peek"] = []
                     if tier == "high":
@@ -1853,7 +1902,7 @@ class MahjongMatch:
         elif cid == "heist":
             if s.get("riichi"):
                 return {"ok": False, "error": "立直中不可使用乾坤大挪移"}
-            others = [k for k in range(4) if k != seat and not self.seats[k].get("riichi") and self.seats[k]["hand"]]
+            others = [k for k in range(len(self.seats)) if k != seat and not self.seats[k].get("riichi") and self.seats[k]["hand"]]
             if not others:
                 return {"ok": False, "error": "沒有可交換手牌的未立直對手"}
             tgt = self.rng.choice(others)
@@ -2004,7 +2053,8 @@ class MahjongMatch:
         self.phase = "claim"
         now = int(time.time() * 1000)
         self.claim_deadline = now + MJ_ACTION_MS
-        for i in range(4):
+        n_s = len(self.seats)
+        for i in range(n_s):
             if i == seat:
                 continue
             hs = self.seats[i]
@@ -2019,13 +2069,13 @@ class MahjongMatch:
             kinds = can_kong(hs["hand"], tile, hs["melds"])
             if "minkong" in kinds:
                 self.options.append({"seat": i, "action": "kong", "tiles": [tile] * 4})
-            if i == (seat + 1) % 4:
+            if i == (seat + 1) % n_s:
                 for opt in can_chow(hs["hand"], tile, True):
                     self.options.append({"seat": i, "action": "chow", "tiles": opt})
 
         if not self.options:
             self.phase = "draw"
-            self.turn = (seat + 1) % 4
+            self.turn = (seat + 1) % n_s
             self.turn_deadline = 0
             self.claim_deadline = 0
             return {"ok": True, "claims_open": False}
@@ -2100,11 +2150,15 @@ class MahjongMatch:
             self.phase = "draw"
             return {"ok": True, "result": "none"}
 
+        n_s = max(1, len(self.seats))
+
         def order_key(c):
-            return (c["seat"] - disc_seat - 1) % 4
+            return (c["seat"] - disc_seat - 1) % n_s
 
         hus = sorted([c for c in claims if c["action"] == "hu"], key=order_key)
         if hus:
+            if self.brawl and len(hus) >= 2:
+                return self._do_multi_ron([c["seat"] for c in hus], loser=disc_seat, win_tile=tile)
             win = hus[0]
             return self._do_hu(win["seat"], loser=disc_seat, win_tile=tile, tsumo=False)
 
@@ -2125,7 +2179,7 @@ class MahjongMatch:
             return self._do_chow(c["seat"], tile, c.get("tiles") or [])
 
         self.phase = "draw"
-        self.turn = (disc_seat + 1) % 4
+        self.turn = (disc_seat + 1) % n_s
         self.turn_deadline = 0
         return {"ok": True, "result": "pass"}
 
@@ -2237,7 +2291,7 @@ class MahjongMatch:
         self.kang_tile = tile
         self.options = []
         self.claims = []
-        for i in range(4):
+        for i in range(len(self.seats)):
             if i == seat:
                 continue
             if self._can_hu_with_yaku(i, tile, tsumo=False, loser=seat, chankan=True):
@@ -2276,41 +2330,50 @@ class MahjongMatch:
                     out.append({5: "z6", 6: "z7", 7: "z5"}[n])
         return out
 
-    def _do_hu(self, seat: int, loser: Optional[int], win_tile: Optional[str], tsumo: bool) -> dict:
+    def _apply_brawl_outcome(self, new_chips: Dict[int, int], raw_match_over: bool) -> Tuple[bool, List[int], List[str]]:
+        """標準模式破產即結束；激鬥模式破產者淘汰轉觀戰，直到剩 ≤1 人或無真人存活才結束。"""
+        n_s = len(self.seats)
+        eliminated = [i for i in range(n_s) if int(new_chips.get(i, 0)) <= 0]
+        elim_names = [self.seats[i]["name"] for i in eliminated]
+        if not self.brawl:
+            return raw_match_over, eliminated, elim_names
+        survivors = [i for i in range(n_s) if int(new_chips.get(i, 0)) > 0]
+        human_survivors = [i for i in survivors if not self.seats[i].get("bot")]
+        match_over = len(survivors) <= 1 or len(human_survivors) == 0
+        return match_over, eliminated, elim_names
+
+    def _eval_single_hu(
+        self,
+        seat: int,
+        loser: Optional[int],
+        win_tile: Optional[str],
+        tsumo: bool,
+    ) -> Tuple[Optional[dict], List[str], List[str]]:
+        """計算單一胡牌者的牌型、台數、魔幻攻防增減與原始 pay（未套用破產上限）。"""
         s = self.seats[seat]
-        hand = list(s["hand"])
-        popped_discard = False
-        if not tsumo and win_tile is not None:
-            hand = hand + [win_tile]
-            if loser is not None and not self.kang_tile:
-                ds = self.seats[loser]
-                if ds["discards"] and ds["discards"][-1] == win_tile:
-                    ds["discards"].pop()
-                    popped_discard = True
+        n_s = len(self.seats)
+        hand = list(s["hand"]) if tsumo or win_tile is None else list(s["hand"]) + [win_tile]
 
         ura_inds: List[str] = []
         if self.mode == "jp13" and s.get("riichi"):
-            # dead[0..4] 為寶牌指示、dead[5..9] 為裏寶牌指示
             for idx in range(len(self.dora_indicators)):
                 ui = 5 + idx
                 if ui < len(self.dead):
                     ura_inds.append(self.dead[ui])
-            self.ura_indicators = list(ura_inds)
-        else:
-            self.ura_indicators = []
 
         ctx = {
             "winner": seat,
             "loser": loser,
             "dealer": self.dealer,
             "renchan": self.renchan,
+            "n_seats": n_s,
             "seat_winds": self.seat_winds_map(),
             "round_wind": self.round_wind,
             "base": self.base,
             "unit": self.unit,
             "win_tile": win_tile,
             "listen": s.get("listen"),
-            "riichi": {i: self.seats[i]["riichi"] for i in range(4)},
+            "riichi": {i: self.seats[i]["riichi"] for i in range(n_s)},
             "ippatsu": s.get("ippatsu"),
             "is_haitei": len(self.wall) == 0,
             "is_rinshan": self.rinshan,
@@ -2324,12 +2387,7 @@ class MahjongMatch:
         else:
             result = score_jp(hand, s["melds"], ctx)
             if result.get("error") == "無役":
-                if popped_discard and loser is not None and win_tile:
-                    self.seats[loser]["discards"].append(win_tile)
-                if not tsumo:
-                    self.phase = "draw"
-                    self.turn = (self.last_discard_seat + 1) % 4 if self.last_discard_seat is not None else (seat + 1) % 4
-                return {"ok": False, "error": "無役"}
+                return None, hand, ura_inds
 
         # 魔幻模式 48 卡攻防結算（維持嚴格零和）
         if self.magic:
@@ -2369,7 +2427,7 @@ class MahjongMatch:
 
             if bonus_tai > 0 or dealer_bonus > 0:
                 result["tai"] = int(result.get("tai") or 0) + bonus_tai + dealer_bonus
-                payers = [k for k in range(4) if k != seat] if tsumo else ([loser] if loser is not None else [])
+                payers = [k for k in range(n_s) if k != seat] if tsumo else ([loser] if loser is not None else [])
                 for k in payers:
                     kbuffs = self.seats[k].get("magic_buffs") or []
                     if "safe_null" in kbuffs or "safe_null_30" in kbuffs:
@@ -2382,7 +2440,7 @@ class MahjongMatch:
                         result["pay"][seat] += extra_u
 
             # 防禦減免（免死金牌／護身結界／安全避難上階：取最高減免比例，維持零和）
-            for k in range(4):
+            for k in range(n_s):
                 if k == seat or result["pay"].get(k, 0) >= 0:
                     continue
                 kbuffs = self.seats[k].get("magic_buffs") or []
@@ -2410,9 +2468,32 @@ class MahjongMatch:
             if magic_notes:
                 result["magic_notes"] = magic_notes
 
-        chips_before = {i: self.seats[i]["chips"] for i in range(4)}
-        new_chips, actual_pay, match_over = apply_pay_actual(chips_before, result["pay"])
-        for i in range(4):
+        return result, hand, ura_inds
+
+    def _do_hu(self, seat: int, loser: Optional[int], win_tile: Optional[str], tsumo: bool) -> dict:
+        s = self.seats[seat]
+        n_s = len(self.seats)
+        popped_discard = False
+        if not tsumo and win_tile is not None and loser is not None and not self.kang_tile:
+            ds = self.seats[loser]
+            if ds["discards"] and ds["discards"][-1] == win_tile:
+                ds["discards"].pop()
+                popped_discard = True
+
+        result, hand, ura_inds = self._eval_single_hu(seat, loser, win_tile, tsumo)
+        if result is None:
+            if popped_discard and loser is not None and win_tile:
+                self.seats[loser]["discards"].append(win_tile)
+            if not tsumo:
+                self.phase = "draw"
+                self.turn = (self.last_discard_seat + 1) % n_s if self.last_discard_seat is not None else (seat + 1) % n_s
+            return {"ok": False, "error": "無役"}
+
+        self.ura_indicators = list(ura_inds)
+        chips_before = {i: self.seats[i]["chips"] for i in range(n_s)}
+        new_chips, actual_pay, raw_match_over = apply_pay_actual(chips_before, result["pay"])
+        match_over, eliminated, elim_names = self._apply_brawl_outcome(new_chips, raw_match_over)
+        for i in range(n_s):
             self.seats[i]["chips"] = new_chips[i]
         result["type"] = "hu"
         result["winner"] = seat
@@ -2428,6 +2509,9 @@ class MahjongMatch:
         result["pay"] = actual_pay
         result["match_over"] = match_over
         result["chips"] = new_chips
+        if eliminated:
+            result["eliminated"] = eliminated
+            result["eliminated_names"] = elim_names
         self.match_over = match_over
         self.hand_result = result
         self.phase = "over" if match_over else "settle"
@@ -2439,22 +2523,123 @@ class MahjongMatch:
         self._emit_event(seat, "tsumo" if tsumo else "ron", win_tile)
         return {"ok": True, "result": "hu", "seat": seat, "score": result}
 
+    def _do_multi_ron(self, winner_seats: List[int], loser: int, win_tile: str) -> dict:
+        """激鬥模式一砲多響：所有宣告胡牌者同時計台並由放槍者給付（嚴格零和）。"""
+        n_s = len(self.seats)
+        popped_discard = False
+        if not self.kang_tile:
+            ds = self.seats[loser]
+            if ds["discards"] and ds["discards"][-1] == win_tile:
+                ds["discards"].pop()
+                popped_discard = True
+
+        combined_pay = {i: 0 for i in range(n_s)}
+        winners_detail: List[dict] = []
+        all_magic_notes: List[str] = []
+        ura_inds_any: List[str] = []
+
+        for ws in winner_seats:
+            res, hand, ura_inds = self._eval_single_hu(ws, loser, win_tile, tsumo=False)
+            if res is None:
+                continue
+            if ura_inds and not ura_inds_any:
+                ura_inds_any = list(ura_inds)
+            for k in range(n_s):
+                combined_pay[k] += int(res["pay"].get(k, 0))
+            if res.get("magic_notes"):
+                all_magic_notes.extend(res["magic_notes"])
+            wseat = self.seats[ws]
+            winners_detail.append({
+                "seat": ws,
+                "name": wseat["name"],
+                "tai": res.get("tai", 0),
+                "han": res.get("han"),
+                "fu": res.get("fu"),
+                "fans": res.get("fans"),
+                "yaku": res.get("yaku"),
+                "win_hand": sort_tiles(hand),
+                "win_melds": deepcopy(wseat["melds"]),
+                "win_flowers": list(wseat["flowers"]),
+            })
+
+        if not winners_detail:
+            if popped_discard:
+                self.seats[loser]["discards"].append(win_tile)
+            self.phase = "draw"
+            self.turn = (loser + 1) % n_s
+            return {"ok": False, "error": "無役"}
+
+        if len(winners_detail) == 1:
+            if popped_discard:
+                self.seats[loser]["discards"].append(win_tile)
+            return self._do_hu(winners_detail[0]["seat"], loser=loser, win_tile=win_tile, tsumo=False)
+
+        self.ura_indicators = list(ura_inds_any)
+        chips_before = {i: self.seats[i]["chips"] for i in range(n_s)}
+        new_chips, actual_pay, raw_match_over = apply_pay_actual(chips_before, combined_pay)
+        match_over, eliminated, elim_names = self._apply_brawl_outcome(new_chips, raw_match_over)
+        for i in range(n_s):
+            self.seats[i]["chips"] = new_chips[i]
+
+        primary = winners_detail[0]
+        result = {
+            "type": "hu",
+            "multi_ron": True,
+            "winners": winners_detail,
+            "winner": primary["seat"],
+            "loser": loser,
+            "tsumo": False,
+            "win_tile": win_tile,
+            "tai": primary["tai"],
+            "han": primary.get("han"),
+            "fu": primary.get("fu"),
+            "fans": primary.get("fans"),
+            "yaku": primary.get("yaku"),
+            "win_hand": primary["win_hand"],
+            "win_melds": primary["win_melds"],
+            "win_flowers": primary["win_flowers"],
+            "pay": actual_pay,
+            "match_over": match_over,
+            "chips": new_chips,
+        }
+        if self.mode == "jp13":
+            result["dora_indicators"] = list(self.dora_indicators)
+            result["ura_indicators"] = list(ura_inds_any)
+        if all_magic_notes:
+            result["magic_notes"] = all_magic_notes
+        if eliminated:
+            result["eliminated"] = eliminated
+            result["eliminated_names"] = elim_names
+
+        self.match_over = match_over
+        self.hand_result = result
+        self.phase = "over" if match_over else "settle"
+        self.settle_deadline = 0 if match_over else int(time.time() * 1000) + MJ_SETTLE_MS
+        self.settle_ready = []
+
+        w_seats_actual = [w["seat"] for w in winners_detail]
+        self._advance_dealer(keep=(self.dealer in w_seats_actual))
+        self.kang_tile = None
+        self._emit_event(primary["seat"], "ron", win_tile, {"multi_winners": w_seats_actual})
+        return {"ok": True, "result": "hu", "seat": primary["seat"], "winners": w_seats_actual, "score": result}
+
     def _settle_draw(self) -> dict:
         """流局。"""
+        n_s = len(self.seats)
         tenpai = []
-        for i in range(4):
+        for i in range(n_s):
             if is_tenpai(self.seats[i]["hand"], self.seats[i]["melds"], self.mode):
                 tenpai.append(i)
-        pay = score_exhaustive_draw(tenpai, self.base)
+        pay = score_exhaustive_draw(tenpai, self.base, n_seats=n_s)
         magic_notes: List[str] = []
-        if self.magic and tenpai and len(tenpai) < 4:
+        if self.magic and tenpai and len(tenpai) < n_s:
             # 免死金牌【上】：流局免付未聽罰款（重新均分實際罰款，維持零和）
-            waived = [k for k in range(4) if pay.get(k, 0) < 0 and "free_tsumo_100_draw" in (self.seats[k].get("magic_buffs") or [])]
+            waived = [k for k in range(n_s) if pay.get(k, 0) < 0 and "free_tsumo_100_draw" in (self.seats[k].get("magic_buffs") or [])]
             if waived:
                 for k in waived:
                     magic_notes.append(f"🕊️ {self.seats[k]['name']} 免死金牌免付未聽罰款")
                     pay[k] = 0
-                total_pen = sum(-pay[k] for k in range(4) if pay[k] < 0)
+                total_pen = sum(-pay[k] for k in range(n_s) if pay[k] < 0)
                 for t_i in tenpai:
                     pay[t_i] = 0
                 if total_pen > 0:
@@ -2462,9 +2647,10 @@ class MahjongMatch:
                     rem = total_pen - each * len(tenpai)
                     for idx, t_i in enumerate(tenpai):
                         pay[t_i] = each + (1 if idx < rem else 0)
-        chips_before = {i: self.seats[i]["chips"] for i in range(4)}
-        new_chips, actual_pay, match_over = apply_pay_actual(chips_before, pay)
-        for i in range(4):
+        chips_before = {i: self.seats[i]["chips"] for i in range(n_s)}
+        new_chips, actual_pay, raw_match_over = apply_pay_actual(chips_before, pay)
+        match_over, eliminated, elim_names = self._apply_brawl_outcome(new_chips, raw_match_over)
+        for i in range(n_s):
             self.seats[i]["chips"] = new_chips[i]
         self._advance_dealer(keep=(self.dealer in tenpai))
         self.match_over = match_over
@@ -2477,6 +2663,9 @@ class MahjongMatch:
         }
         if magic_notes:
             self.hand_result["magic_notes"] = magic_notes
+        if eliminated:
+            self.hand_result["eliminated"] = eliminated
+            self.hand_result["eliminated_names"] = elim_names
         self.phase = "over" if match_over else "settle"
         self.settle_deadline = 0 if match_over else int(time.time() * 1000) + MJ_SETTLE_MS
         self.settle_ready = []
@@ -2505,17 +2694,19 @@ class MahjongMatch:
         if self.mode != "jp13":
             return True
         s = self.seats[seat]
+        n_s = max(1, len(self.seats))
         ctx = {
             "winner": seat,
-            "loser": (seat + 1) % 4,
+            "loser": (seat + 1) % n_s,
             "dealer": self.dealer,
             "renchan": self.renchan,
+            "n_seats": n_s,
             "seat_winds": self.seat_winds_map(),
             "round_wind": self.round_wind,
             "base": self.base,
             "unit": self.unit,
             "win_tile": win_tile,
-            "riichi": {i: self.seats[i]["riichi"] for i in range(4)},
+            "riichi": {i: self.seats[i]["riichi"] for i in range(n_s)},
             "ippatsu": False,
             "is_haitei": False,
             "is_rinshan": False,
@@ -2613,6 +2804,8 @@ class MahjongMatch:
         return {
             "mode": self.mode,
             "magic": self.magic,
+            "brawl": self.brawl,
+            "n_seats": len(self.seats),
             "base": self.base,
             "unit": self.unit,
             "turn": self.turn,
