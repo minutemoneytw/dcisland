@@ -6259,38 +6259,87 @@ def bj_view(t, cid, v):
     return v
 
 
-# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-29 改成 3×3 八線）----
+# ---- 吃角子老虎機（第 97 桌 t97，2026-11-24 放在小瑪莉左邊；2026-11-30 升級為 5×3、20 線、倍率 Wild ＋ Sticky Wild 免費遊戲）----
 # 單人機台（GAME_LIMITS＝[1,1]，第二人自動觀戰）。入座就自動開局→sl_start（抽一位島主當莊家，虧損換成島主經驗值，同小瑪莉）。
-# 三條轉輪各有一條長 30 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽一個停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
-# 八條線：橫三（上／中／下）、直三（左直／中直／右直＝同一條輪帶連續三格）、斜二（↘／↗）。同一條線不同圖案賠率不同。
-# 直排停點（三條輪一樣）：咕咕雞 4、跳跳兔 2、其餘每種 1。線注＝總注÷8（SL_BETS 都整除）。任一條三格同一圖案賠 SL_LINE×線注。
-# 九格相同另外再賠 SL_FULL×總注。回收率正好 93%（總注 8、27000 停點派彩合計 200880）。
-# 籌碼：拉霸時原子扣款（登入者 CHIPS_DB、訪客扣座位 session 餘額），贏的錢馬上入帳（畫面上沒有獎池、沒有比倍）。
-# 暗池（純伺服器，sl_view 不送）：Room.sl_pool＝{pool, nextTrigger, releaseLeft}，離開座位、換人都不歸零（本機重啟才會歸零；正式站寫 DO storage `slpool`）。
-# 平常均勻抽停點（基礎回收率仍是 93%），每把 pool = max(0, pool+bet-win)。pool >= nextTrigger 時吐出當下暗池的 50%～60%，分多把用真實停點吐完；
-# 結束後 pool 不歸零，下次門檻＝pool+50 萬。與 worker/src/index.js 的 sl* 同一套，改條帶或賠率兩邊一起改。
-SL_CODE = {"C": "chicken", "B": "bunny", "F": "frog", "S": "slime_grass", "G": "goblin_grass", "D": "gold_dragon"}
+# 五條轉輪各有一條長 48 的環狀條帶（SL_RAW）。每次拉霸每條均勻抽停點：視窗由上到下是停點、停點+1、停點+2（繞回開頭）。
+# 20 條固定線（SL_LINES），由左而右連續相同計分；線注＝總注÷20（SL_BETS 皆整除）。
+# Wild（島主金冠，僅在 2/3/4 輪）：替代除 Scatter 外所有符號，參與連線時該線倍率 ×(1+Wild數)（最高 ×4）。
+# Scatter（秘寶箱，不限線）：盤面任意 3/4/5 顆賠 2×/10×/50× 總注並觸發 8/12/15 次免費遊戲（FS 期間轉出 Wild 鎖定在原地成為 Sticky Wild，再開 3+ Scatter 加轉，上限 30 轉）。
+# 基礎長期回收率約 93%（tools/slots_sim.py 驗證）。
+# 暗池（純伺服器，sl_view 不送）：Room.sl_pool＝{pool, nextTrigger, releaseLeft}，離開座位、換人都不歸零（正式站寫 DO storage `slpool`）。
+# 平常走 SL_STRIPS；pool >= nextTrigger 進入吐分期後，Base Game 改走高熱條帶 SL_HOT_STRIPS（Wild/Scatter 較密，RTP 約 136%），直到吐完 50%～60% 暗池。
+# 離座／斷線若仍有未轉完的免費遊戲，sl_leave 會自動跑完剩餘免費轉並透過 pot 結算入帳。與 worker/src/index.js 的 sl* 同一套。
+SL_CODE = {
+    "C": "chicken", "B": "bunny", "F": "frog", "S": "slime_grass",
+    "G": "goblin_grass", "Z": "zombie_night", "M": "golem_machine",
+    "D": "gold_dragon", "W": "wild", "T": "scatter",
+}
 SL_RAW = (
-    "CCCCCCFBBBBCFFFBSSSCGGGBDDDCSB",   # 左：雞 9、兔 7、蛙 4、史萊姆 4、哥布林 3、龍 3；直排停點 4／2／1／1／1／1
-    "CCCCCCGBBBBCFFFBSSSDGGGCCDDDSB",   # 中：9、6、3、4、4、4；直排停點同上
-    "BBBBCFFFSCCCCCCGSSSDGGGCCDDDBC",   # 右：10、5、3、4、4、4；直排停點同上
+    "CCBBFFSSCCBBFGZMTCCBBFFSSGGZMDCCBBFFSSCGZTBFFSSC",
+    "CCBBFFSSWCCBBFGZMTCCBBFFSSWGGZMDCCBBFFSSCGZBFFSW",
+    "CCBBFFSSWCCBBFGZMTCCBBFFSSWGGZMDCCBBFFSSCGZTBFFW",
+    "CCBBFFSSWCCBBFGZMTCCBBFFSSWGGZMDCCBBFFSSCGZBFFSW",
+    "CCBBFFSSCCBBFGZMTCCBBFFSSGGZMDCCBBFFSSCGZTBFFSSC",
+)
+SL_FS_RAW = (
+    "CCBBFFSSCCBBFGZMDCCBBFFSSGGZMTCCBBFFSSCGZBFFSSCC",
+    "CCBBFFSSWCCBBFGZMDCCBBFFSSGGZMDCCBBFFSSCGZBWFFSC",
+    "CCBBFFSSWCCBBFGZMDCCBBFFSSGGZMTCCBBFFSSCGZBWFFSC",
+    "CCBBFFSSWCCBBFGZMDCCBBFFSSGGZMDCCBBFFSSCGZBWFFSC",
+    "CCBBFFSSCCBBFGZMDCCBBFFSSGGZMTCCBBFFSSCGZBFFSSCC",
+)
+SL_HOT_RAW = (
+    "CCBBFFSGZMDTCBBFFSSGGZMDCCBBFGZMDTCCBBFFSSGGZMDC",
+    "CCBBFFSWGZMDTCBBFFSWGGZMDCCBBFWGZMTCCBBFFSWGZMDC",
+    "CCBBFFSWGZMDTCBBFFSWGGZMDCCBBFWGZMTCCBBFFSWGZMDC",
+    "CCBBFFSWGZMDTCBBFFSWGGZMDCCBBFWGZMDCCBBFFSWGZMDC",
+    "CCBBFFSGZMDTCBBFFSSGGZMDCCBBFGZMDTCCBBFFSSGGZMDC",
 )
 SL_STRIPS = [tuple(SL_CODE[c] for c in raw) for raw in SL_RAW]
-SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "gold_dragon"]
-SL_NM = {"chicken": "咕咕雞", "bunny": "跳跳兔", "frog": "大肚蛙", "slime_grass": "史萊姆", "goblin_grass": "哥布林", "gold_dragon": "黃金肥龍"}
-SL_LINE = {"chicken": 1, "bunny": 3, "frog": 5, "slime_grass": 8, "goblin_grass": 12, "gold_dragon": 30}   # ×線注。總注 80 時一條實拿 10／30／50／80／120／300
-SL_FULL = {"chicken": 2, "bunny": 4, "frog": 10, "slime_grass": 20, "goblin_grass": 40, "gold_dragon": 350}   # 九格相同，額外 ×總注。連同八條線實際 3／7／15／28／52／380 ×總注
-SL_BETS = [8, 40, 80, 400, 800, 4000]
+SL_FS_STRIPS = [tuple(SL_CODE[c] for c in raw) for raw in SL_FS_RAW]
+SL_HOT_STRIPS = [tuple(SL_CODE[c] for c in raw) for raw in SL_HOT_RAW]
+SL_SYMS = ["chicken", "bunny", "frog", "slime_grass", "goblin_grass", "zombie_night", "golem_machine", "gold_dragon", "wild", "scatter"]
+SL_NM = {
+    "chicken": "咕咕雞", "bunny": "跳跳兔", "frog": "大肚蛙", "slime_grass": "史萊姆",
+    "goblin_grass": "哥布林", "zombie_night": "殭屍", "golem_machine": "機械魔像",
+    "gold_dragon": "黃金肥龍", "wild": "島主金冠", "scatter": "秘寶箱",
+}
+SL_PAY = {
+    "chicken":       {3: 3,  4: 10,  5: 26},
+    "bunny":         {3: 4,  4: 12,  5: 36},
+    "frog":          {3: 5,  4: 16,  5: 48},
+    "slime_grass":   {3: 6,  4: 20,  5: 62},
+    "goblin_grass":  {3: 10, 4: 32,  5: 105},
+    "zombie_night":  {3: 12, 4: 44,  5: 145},
+    "golem_machine": {3: 16, 4: 60,  5: 195},
+    "gold_dragon":   {2: 4,  3: 27,  4: 112, 5: 390},
+}
+SL_SCATTER = {3: (2, 8, 5), 4: (10, 12, 8), 5: (50, 15, 10)}   # 顆數 → (×總注, 免費轉數, 免費中加轉)
+SL_FS_MAX = 30
+SL_BETS = [20, 100, 200, 1000, 2000, 10000]
 SL_LINES = (
-    {"name": "上線", "cells": ((0, 0), (1, 0), (2, 0))},
-    {"name": "中線", "cells": ((0, 1), (1, 1), (2, 1))},
-    {"name": "下線", "cells": ((0, 2), (1, 2), (2, 2))},
-    {"name": "左直", "cells": ((0, 0), (0, 1), (0, 2))},
-    {"name": "中直", "cells": ((1, 0), (1, 1), (1, 2))},
-    {"name": "右直", "cells": ((2, 0), (2, 1), (2, 2))},
-    {"name": "斜線↘", "cells": ((0, 0), (1, 1), (2, 2))},
-    {"name": "斜線↗", "cells": ((0, 2), (1, 1), (2, 0))},
+    {"name": "中橫", "rows": (1, 1, 1, 1, 1)},
+    {"name": "上橫", "rows": (0, 0, 0, 0, 0)},
+    {"name": "下橫", "rows": (2, 2, 2, 2, 2)},
+    {"name": "V形",  "rows": (0, 1, 2, 1, 0)},
+    {"name": "倒V",  "rows": (2, 1, 0, 1, 2)},
+    {"name": "上凹", "rows": (0, 0, 1, 0, 0)},
+    {"name": "下凸", "rows": (2, 2, 1, 2, 2)},
+    {"name": "中上", "rows": (1, 0, 0, 0, 1)},
+    {"name": "中下", "rows": (1, 2, 2, 2, 1)},
+    {"name": "上梯", "rows": (0, 1, 1, 1, 0)},
+    {"name": "下梯", "rows": (2, 1, 1, 1, 2)},
+    {"name": "升坡", "rows": (2, 2, 1, 0, 0)},
+    {"name": "降坡", "rows": (0, 0, 1, 2, 2)},
+    {"name": "上波", "rows": (1, 0, 1, 0, 1)},
+    {"name": "下波", "rows": (1, 2, 1, 2, 1)},
+    {"name": "中拱", "rows": (1, 1, 0, 1, 1)},
+    {"name": "中谷", "rows": (1, 1, 2, 1, 1)},
+    {"name": "上折", "rows": (0, 1, 0, 1, 0)},
+    {"name": "下折", "rows": (2, 1, 2, 1, 2)},
+    {"name": "閃電", "rows": (0, 2, 0, 2, 0)},
 )
+SL_POOL_SEED = 500000
 
 
 def sl_window(strip, stop):
@@ -6298,33 +6347,41 @@ def sl_window(strip, stop):
     return [strip[(stop + k) % n] for k in range(3)]
 
 
-SL_POOL_SEED = 500000
-_SL_WINS = None
-
-
-def sl_roll_with(rng):
-    stops = [rng.randrange(len(strip)) for strip in SL_STRIPS]
-    return stops, [sl_window(SL_STRIPS[r], stop) for r, stop in enumerate(stops)]
-
-
-def sl_roll_grid():
-    return sl_roll_with(random)
+def sl_roll_strips(strips, rng=None):
+    rng = rng or random
+    stops = [rng.randrange(len(strip)) for strip in strips]
+    return stops, [sl_window(strips[r], stop) for r, stop in enumerate(stops)]
 
 
 def sl_score(grid, bet):
-    """八條線的線獎相加，九格相同再加在上面。bet 是 8 的倍數，賠率是整數，結果是整數籌碼。"""
-    n, hits, pay = len(SL_LINES), [], 0
-    line_bet = bet // n
+    """20 條固定線由左而右計分，加上不限線 Scatter 獎金。bet 為 20 的倍數，結果皆為整數。"""
+    line_bet = bet // len(SL_LINES)
+    hits, line_pay = [], 0
     for i, ln in enumerate(SL_LINES):
-        cells = ln["cells"]
-        a, b, c = (grid[reel][row] for reel, row in cells)
-        if a == b == c:
-            p = line_bet * SL_LINE[a]
-            pay += p
-            hits.append({"i": i, "sym": a, "pay": p})
-    sym = grid[0][0]
-    full = bet * SL_FULL[sym] if all(s == sym for col in grid for s in col) else 0
-    return pay + full, hits, full
+        rows = ln["rows"]
+        sym = grid[0][rows[0]]
+        if sym in ("scatter", "wild"):
+            continue
+        cnt, wc = 1, 0
+        for r in range(1, 5):
+            cur = grid[r][rows[r]]
+            if cur == sym:
+                cnt += 1
+            elif cur == "wild":
+                cnt += 1
+                wc += 1
+            else:
+                break
+        mul = SL_PAY[sym].get(cnt, 0)
+        if mul > 0:
+            mult = 1 + wc
+            p = line_bet * mul * mult
+            line_pay += p
+            hits.append({"i": i, "sym": sym, "cnt": cnt, "wc": wc, "mult": mult, "pay": p})
+    sc_cells = [[r, row] for r in range(5) for row in range(3) if grid[r][row] == "scatter"]
+    sc_key = min(len(sc_cells), 5)
+    sc_pay = bet * SL_SCATTER[sc_key][0] if sc_key in SL_SCATTER else 0
+    return line_pay + sc_pay, line_pay, sc_pay, hits, sc_cells, sc_key
 
 
 def sl_pool_norm(raw):
@@ -6349,82 +6406,14 @@ def sl_pool_of(room):
     return p
 
 
-def sl_wins():
-    """有派彩的停點（pay8＞0）。吐分只能從這裡挑，派彩仍走 sl_score。"""
-    global _SL_WINS
-    if _SL_WINS is None:
-        wins, n = [], len(SL_STRIPS[0])
-        for s0 in range(n):
-            for s1 in range(n):
-                for s2 in range(n):
-                    grid = [sl_window(SL_STRIPS[r], (s0, s1, s2)[r]) for r in range(3)]
-                    pay, hits, full = sl_score(grid, 8)
-                    if pay > 0:
-                        wins.append({"stops": (s0, s1, s2), "pay8": pay, "lines": len(hits), "full": full > 0})
-        _SL_WINS = wins
-    return _SL_WINS
-
-
-def _sl_pick_weighted(items, weights, rng):
-    x = rng.random() * sum(weights)
-    for it, w in zip(items, weights):
-        x -= w
-        if x <= 0:
-            return it
-    return items[-1]
-
-
-def _sl_stops_grid(stops):
-    return list(stops), [sl_window(SL_STRIPS[r], stop) for r, stop in enumerate(stops)]
-
-
-def sl_release_roll(bet, release_left, rng=None):
-    """約 62%～65% 改抽真實中獎停點；其餘仍均勻。目標大約 4～7 倍總注，九格同圖偶爾才出。"""
-    rng = rng or random
-    hit_p = 0.62 + rng.random() * 0.03
-    if rng.random() >= hit_p:
-        return sl_roll_with(rng)
-    unit = bet // 8
-
-    def pay_of(w):
-        return w["pay8"] * unit
-
-    # 每把目標大約 4～7 倍總注（多線或較高線獎），區間收窄才不會老抽到小獎、把吐分拖長又把池子填回去。單把不超過剩餘，也不超過約 8 倍總注
-    target = min(release_left, max(unit, int(bet * (4 + rng.random() * 3))))
-    cap = min(release_left, max(target, bet * 8))
-    want_full = rng.random() < 0.06 and release_left >= bet * 3
-
-    def net_of(w):
-        return pay_of(w) - bet
-
-    wins = sl_wins()
-    lst = [w for w in wins if (net := net_of(w)) > 0 and net <= cap and (w["full"] if want_full else not w["full"]) and target * 0.8 <= net <= target * 1.25]
-    if not lst:
-        lst = [w for w in wins if (net := net_of(w)) > 0 and net <= cap and (True if want_full else not w["full"])]
-    if not lst:
-        lst = [w for w in wins if 0 < net_of(w) <= release_left]
-    if not lst:   # 剩餘比最小的淨贏還少：挑最小的淨贏收尾，不要改抽沒中的小獎把池子填回去
-        pos = [w for w in wins if net_of(w) > 0]
-        if pos:
-            floor = min(net_of(w) for w in pos)
-            lst = [w for w in pos if net_of(w) <= floor * 1.5]
-    if not lst:
-        return sl_roll_with(rng)
-    weights = []
-    for w in lst:
-        dist = abs(pay_of(w) - bet - target) / max(target, 1)
-        weights.append((1 / (0.15 + dist)) * (1.35 if w["lines"] >= 2 else 1) * (1.15 if w["full"] else 1))
-    return _sl_stops_grid(_sl_pick_weighted(lst, weights, rng)["stops"])
-
-
-def sl_apply_pool(pool, bet, win, rng=None):
+def sl_apply_pool(pool, bet_spent, win, rng=None):
     """每把都先記 pool。吐分中淨贏才扣 releaseLeft；吐完 pool 不歸零，門檻改成 pool+50 萬。"""
     rng = rng or random
     was = pool["releaseLeft"] > 0
-    pool["pool"] = max(0, pool["pool"] + bet - win)
+    pool["pool"] = max(0, pool["pool"] + bet_spent - win)
     if was:
-        if win > bet:
-            pool["releaseLeft"] -= win - bet
+        if win > bet_spent:
+            pool["releaseLeft"] -= win - bet_spent
         if pool["releaseLeft"] <= 0 or pool["pool"] <= 0:
             pool["releaseLeft"] = 0
             pool["nextTrigger"] = pool["pool"] + SL_POOL_SEED
@@ -6435,7 +6424,7 @@ def sl_apply_pool(pool, bet, win, rng=None):
 
 def sl_start(t):
     o = random.choice(MA_OWNERS)
-    t["g"] = {"owner": o["id"], "seq": 0, "last": None}
+    t["g"] = {"owner": o["id"], "seq": 0, "last": None, "fsLeft": 0, "fsTotal": 0, "fsBet": 200, "fsWin": 0, "sticky": []}
     t["result"], t["phase"], t["turn"] = None, "playing", 0
     for s in t["seats"]:
         s.update(ready=False, left=False, spent=0, paid=0)
@@ -6443,27 +6432,81 @@ def sl_start(t):
 
 
 def sl_spin(t, i, msg, room=None):
-    """拉一次。phase 維持 playing：不離座、不回大廳，籌碼夠就可以再拉。暗池在房間上，不在這張桌。"""
+    """拉一次。免費遊戲期間不扣款並套用 Sticky Wild；普通轉走標準條帶（暗池吐分期走高熱條帶）。"""
     s, g = t["seats"][i], t["g"]
     if t["phase"] != "playing" or not g:
         return False, None
-    bet = msg.get("bet")
-    if bet not in SL_BETS or isinstance(bet, bool):
-        return False, "押注格式不對"
-    if not bj_spend(s, bet, room=room, reason="slots_bet", tid=t.get("id")):
-        return False, "籌碼不足"
+    is_fs = g.get("fsLeft", 0) > 0
+    if is_fs:
+        bet = g["fsBet"]
+        bet_spent = 0
+    else:
+        bet = msg.get("bet")
+        if bet not in SL_BETS or isinstance(bet, bool):
+            return False, "押注格式不對"
+        if not bj_spend(s, bet, room=room, reason="slots_bet", tid=t.get("id")):
+            return False, "籌碼不足"
+        bet_spent = bet
+        g["sticky"] = []
+        g["fsTotal"] = 0
+        g["fsWin"] = 0
+
     pool = sl_pool_of(room) if room is not None else None
     pool_before = pool["pool"] if pool is not None else 0
     rel_before = pool["releaseLeft"] if pool is not None else 0
     was_rel = rel_before > 0
-    stops, grid = sl_release_roll(bet, pool["releaseLeft"]) if was_rel else sl_roll_grid()
-    pay, hits, full = sl_score(grid, bet)
+
+    if is_fs:
+        strips = SL_FS_STRIPS
+    else:
+        strips = SL_HOT_STRIPS if was_rel else SL_STRIPS
+    stops, grid = sl_roll_strips(strips)
+
+    new_sticky = []
+    if is_fs:
+        sticky_set = {(r, row) for r, row in g.get("sticky", [])}
+        for r in range(1, 4):
+            for row in range(3):
+                if (r, row) in sticky_set:
+                    grid[r][row] = "wild"
+                elif grid[r][row] == "wild":
+                    sticky_set.add((r, row))
+                    new_sticky.append([r, row])
+        g["sticky"] = sorted([r, row] for r, row in sticky_set)
+
+    pay, line_pay, sc_pay, hits, sc_cells, sc_key = sl_score(grid, bet)
     bj_credit(s, pay, room=room, reason="slots_win", tid=t.get("id"))
+
+    fs_award = 0
+    fs_ended = False
+    fs_total_win = 0
+    if is_fs:
+        g["fsLeft"] -= 1
+        g["fsWin"] = g.get("fsWin", 0) + pay
+        if sc_key in SL_SCATTER and g["fsTotal"] < SL_FS_MAX:
+            add = min(SL_SCATTER[sc_key][2], SL_FS_MAX - g["fsTotal"])
+            if add > 0:
+                g["fsLeft"] += add
+                g["fsTotal"] += add
+                fs_award = add
+        if g["fsLeft"] <= 0:
+            fs_ended = True
+            fs_total_win = g["fsWin"]
+    elif sc_key in SL_SCATTER:
+        add = SL_SCATTER[sc_key][1]
+        g["fsLeft"] = add
+        g["fsTotal"] = add
+        g["fsBet"] = bet
+        g["fsWin"] = pay
+        g["sticky"] = []
+        fs_award = add
+
     if pool is not None:
-        sl_apply_pool(pool, bet, pay)
+        sl_apply_pool(pool, bet_spent, pay)
         room.log("slots", "spin", {
-            **seat_actor(s), "table": t.get("id"), "bet": bet, "win": pay, "lines": len(hits),
-            "full": full, "stops": list(stops), "mode": "release" if was_rel else "normal",
+            **seat_actor(s), "table": t.get("id"), "bet": bet, "spent": bet_spent, "win": pay,
+            "lines": len(hits), "sc": len(sc_cells), "isFs": is_fs, "fsLeft": g["fsLeft"],
+            "stops": list(stops), "mode": "fs" if is_fs else ("release" if was_rel else "normal"),
             "poolBefore": pool_before, "poolAfter": pool["pool"],
             "releaseBefore": rel_before, "releaseAfter": pool["releaseLeft"],
             "nextTrigger": pool["nextTrigger"],
@@ -6472,31 +6515,80 @@ def sl_spin(t, i, msg, room=None):
             room.log("slots", "pool_trigger", {**seat_actor(s), "table": t.get("id"), "pool": pool["pool"], "releaseLeft": pool["releaseLeft"], "nextTrigger": pool["nextTrigger"]})
         elif was_rel and pool["releaseLeft"] <= 0:
             room.log("slots", "pool_end", {**seat_actor(s), "table": t.get("id"), "pool": pool["pool"], "nextTrigger": pool["nextTrigger"]})
+
     g["seq"] += 1
-    g["last"] = {"stops": stops, "grid": grid, "bet": bet, "pay": pay, "hits": hits, "full": full}
-    bits = [f"{SL_LINES[h['i']]['name']} {SL_NM[h['sym']]} +{h['pay']}" for h in hits]
-    if full:
-        bits.append(f"九格相同 +{full}")
-    tbl_log(t, f"{s['name']} 拉霸 {bet}：{'、'.join(bits)}（共 {pay}）" if bits else f"{s['name']} 拉霸 {bet}：沒中")
+    g["last"] = {
+        "stops": stops, "grid": grid, "bet": bet, "pay": pay,
+        "linePay": line_pay, "scPay": sc_pay, "scCount": len(sc_cells), "scCells": sc_cells,
+        "hits": hits, "isFs": is_fs, "fsAward": fs_award, "fsEnded": fs_ended,
+        "fsTotalWin": fs_total_win, "newSticky": new_sticky, "sticky": [list(c) for c in g.get("sticky", [])],
+    }
+    prefix = f"{s['name']} 免費轉" if is_fs else f"{s['name']} 拉霸 {bet}"
+    if fs_award and not is_fs:
+        tbl_log(t, f"{prefix}：秘寶箱 ×{len(sc_cells)}！觸發 {fs_award} 次免費遊戲（+{pay}）")
+    elif fs_ended:
+        tbl_log(t, f"{prefix}：免費遊戲結束！累計贏得 {fs_total_win}")
+    elif pay > 0:
+        tbl_log(t, f"{prefix}：中 {len(hits)} 線共 +{pay}" + (f"（加贈 {fs_award} 免費轉！）" if fs_award else ""))
+    else:
+        tbl_log(t, f"{prefix}：沒中")
     return True, None
 
 
 def sl_leave(t, i):
+    """離座／斷線保護：若尚有未轉完的免費遊戲，自動跑完剩餘免費轉並透過 pot 結算入帳。"""
     s, g = t["seats"][i], t["g"] or {}
+    pot = 0
+    if g.get("fsLeft", 0) > 0:
+        bet = g.get("fsBet", 200)
+        sticky_set = {(r, row) for r, row in g.get("sticky", [])}
+        left = g["fsLeft"]
+        total = g.get("fsTotal", left)
+        while left > 0:
+            left -= 1
+            _, grid = sl_roll_strips(SL_FS_STRIPS)
+            for r in range(1, 4):
+                for row in range(3):
+                    if (r, row) in sticky_set:
+                        grid[r][row] = "wild"
+                    elif grid[r][row] == "wild":
+                        sticky_set.add((r, row))
+            pay, _, _, _, _, sc_key = sl_score(grid, bet)
+            pot += pay
+            if sc_key in SL_SCATTER and total < SL_FS_MAX:
+                add = min(SL_SCATTER[sc_key][2], SL_FS_MAX - total)
+                left += add
+                total += add
+        s["paid"] = s.get("paid", 0) + pot
     loss, owner = max(0, s.get("spent", 0) - s.get("paid", 0)), g.get("owner")
     t["seats"].pop(i)
     if not t["seats"]:
         tbl_reset_seats(t)
-    return {"uid": s.get("uid"), "pot": 0, "owner": owner, "loss": loss}
+    return {"uid": s.get("uid"), "pot": pot, "owner": owner, "loss": loss}
 
 
 def sl_view(t, cid, v):
     g = t["g"]
     role, i = ("spec", -1) if cid == SCR_CID else tbl_find(t, cid)
-    v["sl"] = {"owner": g["owner"] if g else None, "seq": g["seq"] if g else 0, "last": g["last"] if g else None, "bets": SL_BETS,
-               "syms": SL_SYMS, "strips": [list(s) for s in SL_STRIPS], "line": SL_LINE, "full": SL_FULL,
-               "lines": [{"name": ln["name"], "cells": [list(c) for c in ln["cells"]]} for ln in SL_LINES],
-               "chips": max(0, int(t["seats"][i].get("chips") or 0)) if role == "seat" else None}
+    v["sl"] = {
+        "owner": g["owner"] if g else None,
+        "seq": g["seq"] if g else 0,
+        "last": g["last"] if g else None,
+        "bets": SL_BETS,
+        "syms": SL_SYMS,
+        "strips": [list(s) for s in SL_STRIPS],
+        "pay": SL_PAY,
+        "scatter": {str(k): list(val) for k, val in SL_SCATTER.items()},
+        "lines": [{"name": ln["name"], "rows": list(ln["rows"])} for ln in SL_LINES],
+        "fs": {
+            "left": g.get("fsLeft", 0) if g else 0,
+            "total": g.get("fsTotal", 0) if g else 0,
+            "bet": g.get("fsBet", 200) if g else 200,
+            "win": g.get("fsWin", 0) if g else 0,
+            "sticky": [list(c) for c in g.get("sticky", [])] if g else [],
+        },
+        "chips": max(0, int(t["seats"][i].get("chips") or 0)) if role == "seat" else None,
+    }
     return v
 
 

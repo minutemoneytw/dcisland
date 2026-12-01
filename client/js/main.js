@@ -5206,7 +5206,7 @@ function openTable(tb) {
 }
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
@@ -9422,166 +9422,1045 @@ function buildBlackjack(box, v, mk, gd) {
   }
   const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) lg.appendChild(mk('div', '', l)); box.appendChild(lg);
 }
-// ── 吃角子老虎機（t97，2026-11-29 起是三輪三列、八條線）與輪盤（t96）（2026-11-24，使用者要求：隱藏區的賭博機台）──
-// 規則與結算全在伺服器（worker/src/index.js 的 sl*／ro*、tools/dev_server.py 的 sl_*／ro_*）；客戶端只畫 v.sl／v.ro 並送操作。動畫都用 setTimeout／setInterval，
-// 不靠 rAF（DC 的 iframe 會把 rAF 壓到幾乎停擺，小瑪莉就因此卡過）：結果早就定了，動畫只是表演，計時器一到一定收尾、解鎖。
-const SL_NM = { chicken: '咕咕雞', bunny: '跳跳兔', frog: '大肚蛙', slime_grass: '史萊姆', goblin_grass: '哥布林', gold_dragon: '黃金肥龍' };
-const SL_TICK = 28, SL_STOP0 = 1900, SL_STOP_GAP = 500, SL_ANIM_MS = SL_STOP0 + 2 * SL_STOP_GAP;   // 圖案每 28ms 跳 7 格；三輪在 1.9／2.4／2.9 秒停下，最後一條停下才解鎖、才畫紅線
-function slCell() {   // 轉輪一格的邊長：把賠率表挪走之後，依視窗把 3×3 拉大，但整台仍要塞進面板（大約 120～200px；原本固定 78）
+// ── 吃角子老虎機 2.0（t97，2026-11-30 升級為 5×3、20 線、倍率 Wild ＋ Sticky Wild 免費遊戲）──
+// 規則與結算全在伺服器（worker/src/index.js 的 sl*、tools/dev_server.py 的 sl_*）；客戶端以單張 Canvas 繪製完整 5×3 機械轉輪與特效。
+// 動畫全用 setInterval + performance.now() 時間差計算，並以 setTimeout 保底收尾，不靠 rAF（相容 Discord iframe 降幀）。
+const SL_NM = {
+  chicken: '咕咕雞', bunny: '跳跳兔', frog: '大肚蛙', slime_grass: '史萊姆',
+  goblin_grass: '哥布林', zombie_night: '殭屍', golem_machine: '機械魔像',
+  gold_dragon: '黃金肥龍', wild: '島主金冠', scatter: '秘寶箱',
+};
+const SL_LINE_COLORS = [
+  '#ff3b3b', '#ff9f1c', '#2ec4b6', '#e71d36', '#9b5de5',
+  '#00bbf9', '#f15bb5', '#fee440', '#00f5d4', '#ff6b6b',
+  '#4cc9f0', '#f72585', '#7209b7', '#3a86ff', '#fb5607',
+  '#8ac926', '#ffbe0b', '#ff595e', '#1982c4', '#c77dff',
+];
+const SL_TIER_BG = {
+  chicken: ['#f5eedc', '#cbb894'], bunny: ['#f5eedc', '#cbb894'],
+  frog: ['#e4f2e8', '#7ab88e'], slime_grass: ['#e2f3f0', '#64b5a6'],
+  goblin_grass: ['#e8e4f6', '#8d78c8'], zombie_night: ['#ebe2f4', '#a46cd4'],
+  golem_machine: ['#f6e8d4', '#d4943a'], gold_dragon: ['#4a1414', '#f2b838'],
+  wild: ['#382208', '#ffd84d'], scatter: ['#260d42', '#d278ff'],
+};
+const SL_TICK = 22, SL_GAP = 6, SL_PAD = 8;
+
+function slCell() {
   const h = window.innerHeight || 800, w = window.innerWidth || 1200;
-  const panelW = Math.min(880, w * 0.96) - 80;
-  const availH = h * 0.92 - 340;   // 扣掉標題、狀態、八條小圖、注額列與紀錄
-  return Math.max(120, Math.min(200, Math.floor(availH / 3), Math.floor(panelW / 3)));
+  const maxW = Math.min(820, w * 0.94) - 110;
+  const maxH = h * 0.90 - 330;
+  return Math.max(72, Math.min(110, Math.floor((maxW - SL_GAP * 4 - SL_PAD * 2) / 5), Math.floor((maxH - SL_PAD * 2) / 3)));
 }
-const SL_RED = '#ff2a2a';
-function slPickBet(bets) {   // 舊的 100／5000 不在八線的注額裡：預設 80（總注÷8＝10）
+function slPickBet(bets) {
   if ((bets || []).includes(S.slBet)) return S.slBet;
-  if ((bets || []).includes(80)) return 80;
-  return (bets || [])[0] || 80;
+  if ((bets || []).includes(200)) return 200;
+  return (bets || [])[0] || 200;
 }
-function slFitBet(chips, bets) {   // 目前這注付不起時，改成付得起的最大一注；完全付不起回 null（人還坐著）
+function slFitBet(chips, bets) {
   const list = (bets || []).filter(n => n <= chips);
   if (!list.length) return null;
   return list.includes(S.slBet) ? S.slBet : list[list.length - 1];
 }
-function slClearSpin(M) { if (!M) return; clearInterval(M.iv); M.iv = 0; clearTimeout(M.to); M.to = 0; clearTimeout(M.guard); M.guard = 0; }
-function slDrawReels() {   // 三條轉輪、每條三格：動畫中沒停的轉輪沿條帶往下滾，停了的定在伺服器的停點
-  const cvs = document.querySelectorAll('canvas.sl-reel'), M = S.sl; if (!cvs.length || !M) return;
-  const now = performance.now(), lines = M.lines || [], hits = M.last?.hits || [], a = M.anim;
-  const reelStopped = reel => !(a && now - a.t0 < SL_STOP0 + reel * SL_STOP_GAP);
-  const revealed = reelStopped(0) && reelStopped(1) && reelStopped(2);   // 三條都停了才亮中獎線（含九格相同）
-  const full = revealed && (M.last?.full || 0) > 0;
-  cvs.forEach((cv, reel) => {
-    const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    const strip = M.strips?.[reel] || [], n = strip.length;
-    const spinning = !reelStopped(reel);
-    const top = n && M.last ? (spinning ? (Math.floor((now - a.t0) / SL_TICK) * 7 + reel * 11) % n : (M.last.stops?.[reel] || 0) % n) : 0;   // 每次跳 7 格，連續相同的圖案才不會看起來停住
-    const cell = cv.width || 120;
-    for (let row = 0; row < 3; row++) {
-      const y = row * cell;
-      const hot = revealed && M.last && (full || hits.some(h => (lines[h.i]?.cells || []).some(([rr, rw]) => rr === reel && rw === row)));
-      g.fillStyle = hot ? '#ffe7a8' : '#f4f0e4'; g.fillRect(0, y, cell, cell);
-      const sym = n && M.last ? strip[(top + row) % n] : null;
-      if (sym) maryMob(g, sym, cell / 2, y + cell / 2, cell - Math.round(cell / 5), 0);
-      else { g.fillStyle = '#9a8a70'; g.font = `bold ${Math.round(cell * .36)}px sans-serif`; g.textAlign = 'center'; g.fillText('?', cell / 2, y + cell / 2 + cell * .12); }
-      if (revealed && hits.length && !hot) { g.fillStyle = 'rgba(12, 10, 18, .55)'; g.fillRect(0, y, cell, cell); }   // 沒中的格子變暗，中獎線留亮
-      g.strokeStyle = hot ? SL_RED : '#7a6a50';
-      g.lineWidth = hot ? Math.max(4, Math.round(cell / 28)) : 2; g.strokeRect(3, y + 3, cell - 6, cell - 6);
-    }
-  });
-  const ov = document.querySelector('canvas.sl-overlay');
-  if (!ov) return;
-  const w = ov.clientWidth, h = ov.clientHeight;
-  if (w && h && (ov.width !== w || ov.height !== h)) { ov.width = w; ov.height = h; }
-  const og = ov.getContext('2d'); og.clearRect(0, 0, ov.width, ov.height);
-  if (!revealed || !hits.length) return;
-  og.lineCap = 'round'; og.lineJoin = 'round';
-  const stroke = (pts, color, width) => {
-    og.beginPath(); og.strokeStyle = color; og.lineWidth = width;
-    pts.forEach((p, i) => i ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1]));
-    og.stroke();
-  };
-  for (const hit of hits) {   // 橫、直、斜都走同一套：格子中心連起來。直排三點在同一個輪子上
-    const cells = lines[hit.i]?.cells; if (!cells) continue;
-    const pts = cells.map(([reel, row]) => {
-      const cv = cvs[reel]; if (!cv) return null;
-      return [cv.offsetLeft + cv.offsetWidth / 2, cv.offsetTop + (row + 0.5) * (cv.offsetHeight / 3)];
-    });
-    if (pts.some(p => !p)) continue;
-    const lw = Math.max(8, Math.round((cvs[0]?.width || 120) / 14));   // 格子放大，紅線跟著加粗
-    stroke(pts, 'rgba(60, 0, 0, .9)', lw + 8);
-    stroke(pts, SL_RED, lw);
+function slClearSpin(M) {
+  if (!M) return;
+  clearInterval(M.iv); M.iv = 0;
+  clearTimeout(M.to); M.to = 0;
+  clearTimeout(M.guard); M.guard = 0;
+  clearTimeout(M.autoTo); M.autoTo = 0;
+}
+function slStop() {
+  if (!S.sl) return;
+  slClearSpin(S.sl);
+  S.sl.anim = null; S.sl.pending = false; S.sl.auto = 0; S.sl.fsAuto = false; S.sl.payOpen = false;
+}
+
+// ── WebAudio 商業級合成音效（無外部音檔，共用 marySfxCtx 與提示音開關）──
+function slSfxSpin() {
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'triangle'; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.09);
+  g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.11);
+}
+function slSfxStop(reel, special) {
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(145 + reel * 12, t); o.frequency.exponentialRampToValueAtTime(58, t + 0.08);
+  g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.1);
+  if (special) {
+    const o2 = c.createOscillator(), g2 = c.createGain();
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(special === 'scatter' ? 880 + reel * 110 : 740 + reel * 80, t);
+    g2.gain.setValueAtTime(0.14, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    o2.connect(g2); g2.connect(c.destination); o2.start(t); o2.stop(t + 0.25);
   }
 }
-function slFinish() {   // 動畫結束：解鎖、顯示結果與餘額（計時器收尾，不靠 rAF）。人不離座，拉霸按鈕留著
-  const M = S.sl; if (!M) return;
-  M.anim = null; M.pending = false; slClearSpin(M);
-  if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
+function slSfxTease() {
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(640, t + 0.72);
+  g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.25); g.gain.exponentialRampToValueAtTime(0.001, t + 0.75);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.76);
 }
-function slGiveUp() {   // 送出後一直沒有新結果：把按鈕還原，不要卡在停用
+function slSfxWin(big) {
+  const c = marySfxCtx(); if (!c) return;
+  const notes = big ? [523, 659, 784, 1046, 1318] : [523, 659, 784];
+  const t0 = c.currentTime;
+  notes.forEach((f, idx) => {
+    const o = c.createOscillator(), g = c.createGain(), st = t0 + idx * 0.075;
+    o.type = big ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(f, st);
+    g.gain.setValueAtTime(big ? 0.09 : 0.11, st); g.gain.exponentialRampToValueAtTime(0.001, st + (big ? 0.32 : 0.18));
+    o.connect(g); g.connect(c.destination); o.start(st); o.stop(st + (big ? 0.34 : 0.2));
+  });
+}
+function slSfxCoin() {
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(1480 + Math.random() * 240, t);
+  g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.065);
+}
+function slSfxFanfare() {
+  const c = marySfxCtx(); if (!c) return;
+  const seq = [[523, 0, .14], [659, .12, .14], [784, .24, .14], [1046, .38, .36], [988, .58, .12], [1046, .72, .45]];
+  const t0 = c.currentTime;
+  for (const [f, d, len] of seq) {
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t0 + d);
+    g.gain.setValueAtTime(0.085, t0 + d); g.gain.exponentialRampToValueAtTime(0.001, t0 + d + len);
+    o.connect(g); g.connect(c.destination); o.start(t0 + d); o.stop(t0 + d + len + 0.02);
+  }
+}
+function slSfxPre(lv) {   // 先讀預告（1 機會／2 激熱／3 確定彩虹）
+  const c = marySfxCtx(); if (!c) return;
+  const t0 = c.currentTime, notes = lv >= 3 ? [587, 880, 1175, 1760] : lv === 2 ? [440, 660, 880] : [523, 659];
+  notes.forEach((f, i) => {
+    const o = c.createOscillator(), g = c.createGain(), st = t0 + i * 0.05;
+    o.type = lv >= 2 ? 'sawtooth' : 'triangle'; o.frequency.setValueAtTime(f, st);
+    g.gain.setValueAtTime(lv >= 2 ? 0.09 : 0.08, st); g.gain.exponentialRampToValueAtTime(0.001, st + 0.22);
+    o.connect(g); g.connect(c.destination); o.start(st); o.stop(st + 0.24);
+  });
+}
+function slSfxCutin() {   // 電影寬銀幕橫切重低音＋斬擊音
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+  g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.4);
+  const o2 = c.createOscillator(), g2 = c.createGain();
+  o2.type = 'triangle'; o2.frequency.setValueAtTime(1200, t); o2.frequency.exponentialRampToValueAtTime(320, t + 0.18);
+  g2.gain.setValueAtTime(0.14, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o2.connect(g2); g2.connect(c.destination); o2.start(t); o2.stop(t + 0.22);
+}
+function slSfxAlarm() {   // 聽牌對決警報聲
+  const c = marySfxCtx(); if (!c) return;
+  const t0 = c.currentTime;
+  for (let i = 0; i < 3; i++) {
+    const o = c.createOscillator(), g = c.createGain(), st = t0 + i * 0.24;
+    o.type = 'square'; o.frequency.setValueAtTime(780, st); o.frequency.setValueAtTime(580, st + 0.11);
+    g.gain.setValueAtTime(0.06, st); g.gain.exponentialRampToValueAtTime(0.001, st + 0.21);
+    o.connect(g); g.connect(c.destination); o.start(st); o.stop(st + 0.22);
+  }
+}
+function slSfxShatter() {   // 黑屏逆轉：閃電劈裂＋玻璃碎裂高音碎片
+  const c = marySfxCtx(); if (!c) return;
+  const t0 = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(160, t0); o.frequency.exponentialRampToValueAtTime(35, t0 + 0.42);
+  g.gain.setValueAtTime(0.24, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+  o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + 0.46);
+  for (let i = 0; i < 6; i++) {
+    const o2 = c.createOscillator(), g2 = c.createGain(), st = t0 + i * 0.035;
+    o2.type = 'triangle'; o2.frequency.setValueAtTime(1600 + Math.random() * 1400, st);
+    g2.gain.setValueAtTime(0.09, st); g2.gain.exponentialRampToValueAtTime(0.001, st + 0.11);
+    o2.connect(g2); g2.connect(c.destination); o2.start(st); o2.stop(st + 0.12);
+  }
+}
+function slSfxThunder() {   // Sticky Wild 天降金雷＋鐵鏈落鎖「鏗！」
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.18);
+  g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.21);
+  const o2 = c.createOscillator(), g2 = c.createGain();
+  o2.type = 'square'; o2.frequency.setValueAtTime(1480, t + 0.14);
+  g2.gain.setValueAtTime(0.11, t + 0.14); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.34);
+  o2.connect(g2); g2.connect(c.destination); o2.start(t + 0.14); o2.stop(t + 0.36);
+}
+function slSfxBoom() {   // PUSH 一擊引爆衝擊波
+  const c = marySfxCtx(); if (!c) return;
+  const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.45);
+  g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+  o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.5);
+}
+
+// ── 特殊符號繪製（島主金冠 Wild / 秘寶箱 Scatter）與單格符號渲染 ──
+function slDrawCrown(g, cx, cy, s, t) {
+  const r = s * 0.44;
+  g.save(); g.translate(cx, cy);
+  const grd = g.createRadialGradient(0, -r * 0.1, r * 0.1, 0, 0, r * 1.15);
+  grd.addColorStop(0, '#fff7b0'); grd.addColorStop(0.5, '#f2a81d'); grd.addColorStop(1, 'rgba(180,80,0,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(0, 0, r * 1.05, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#ffd43b'; g.strokeStyle = '#7a3c00'; g.lineWidth = Math.max(2, s * 0.03);
+  g.beginPath();
+  g.moveTo(-r * 0.78, r * 0.28); g.lineTo(-r * 0.88, -r * 0.42); g.lineTo(-r * 0.34, -r * 0.06);
+  g.lineTo(0, -r * 0.62); g.lineTo(r * 0.34, -r * 0.06); g.lineTo(r * 0.88, -r * 0.42);
+  g.lineTo(r * 0.78, r * 0.28); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ff3658'; g.beginPath(); g.arc(0, -r * 0.12, r * 0.14, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#38d9ff'; g.beginPath(); g.arc(-r * 0.44, r * 0.04, r * 0.1, 0, Math.PI * 2); g.arc(r * 0.44, r * 0.04, r * 0.1, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#5a1008'; g.fillRect(-r * 0.82, r * 0.32, r * 1.64, r * 0.42);
+  g.strokeStyle = '#ffe878'; g.lineWidth = 1.5; g.strokeRect(-r * 0.82, r * 0.32, r * 1.64, r * 0.42);
+  g.fillStyle = '#fff5b8'; g.font = `900 ${Math.max(10, Math.round(s * 0.17))}px sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('WILD', 0, r * 0.54);
+  if (Math.sin(t * 7) > 0.3) {
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(r * 0.48, -r * 0.52, r * 0.09, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+}
+function slDrawScatter(g, cx, cy, s, t) {
+  const r = s * 0.44, pulse = 1 + Math.sin(t * 6) * 0.05;
+  g.save(); g.translate(cx, cy); g.scale(pulse, pulse);
+  const grd = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+  grd.addColorStop(0, '#f4c2ff'); grd.addColorStop(0.55, '#8e2de2'); grd.addColorStop(1, 'rgba(60,0,110,0)');
+  g.fillStyle = grd; g.beginPath(); g.arc(0, 0, r * 1.1, 0, Math.PI * 2); g.fill();
+  // 寶箱本體
+  g.fillStyle = '#7e3b18'; g.strokeStyle = '#ffd24c'; g.lineWidth = Math.max(2, s * 0.032);
+  g.fillRect(-r * 0.72, -r * 0.38, r * 1.44, r * 0.78);
+  g.strokeRect(-r * 0.72, -r * 0.38, r * 1.44, r * 0.78);
+  g.fillStyle = '#a65022'; g.fillRect(-r * 0.76, -r * 0.48, r * 1.52, r * 0.32);
+  g.strokeRect(-r * 0.76, -r * 0.48, r * 1.52, r * 0.32);
+  g.fillStyle = '#ffe066'; g.fillRect(-r * 0.14, -r * 0.22, r * 0.28, r * 0.3);
+  g.fillStyle = '#2d0652'; g.fillRect(-r * 0.84, r * 0.36, r * 1.68, r * 0.4);
+  g.strokeStyle = '#f0a8ff'; g.lineWidth = 1.5; g.strokeRect(-r * 0.84, r * 0.36, r * 1.68, r * 0.4);
+  g.fillStyle = '#fff0ff'; g.font = `900 ${Math.max(9, Math.round(s * 0.155))}px sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('FREE', 0, r * 0.57);
+  g.restore();
+}
+function slDrawCellSym(g, sym, x, y, cell, opts = {}) {
+  const [bg, bd] = SL_TIER_BG[sym] || ['#f4f0e4', '#7a6a50'];
+  const pad = 2, r = 6;
+  g.save();
+  g.beginPath();
+  g.roundRect(x + pad, y + pad, cell - pad * 2, cell - pad * 2, r);
+  g.fillStyle = opts.hot ? '#fff0b2' : bg;
+  g.fill();
+  g.lineWidth = opts.hot ? 3 : (opts.sticky ? 3 : 1.5);
+  g.strokeStyle = opts.sticky ? '#ffe04c' : opts.hot ? '#ff3b3b' : bd;
+  g.stroke();
+  if (sym === 'wild') slDrawCrown(g, x + cell / 2, y + cell / 2, cell, opts.t || 0);
+  else if (sym === 'scatter') slDrawScatter(g, x + cell / 2, y + cell / 2, cell, opts.t || 0);
+  else if (sym) {
+    if (sym === 'gold_dragon') {
+      const gr = g.createRadialGradient(x + cell / 2, y + cell / 2, cell * 0.08, x + cell / 2, y + cell / 2, cell * 0.48);
+      gr.addColorStop(0, 'rgba(255,215,90,.42)'); gr.addColorStop(1, 'rgba(255,140,0,0)');
+      g.fillStyle = gr; g.fillRect(x + pad, y + pad, cell - pad * 2, cell - pad * 2);
+    }
+    const sc = opts.hot ? 1 + Math.sin((opts.t || 0) * 11) * 0.06 : 1;
+    g.save(); g.translate(x + cell / 2, y + cell / 2); g.scale(sc, sc);
+    maryMob(g, sym, 0, 0, Math.round(cell * 0.8), 0);
+    g.restore();
+  } else {
+    g.fillStyle = '#9a8a70'; g.font = `bold ${Math.round(cell * .36)}px sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', x + cell / 2, y + cell / 2);
+  }
+  if (opts.sticky) {
+    g.strokeStyle = '#fff29c'; g.lineWidth = 2;
+    g.strokeRect(x + 5, y + 5, cell - 10, cell - 10);
+    g.fillStyle = '#6812a8'; g.fillRect(x + cell - 24, y + 4, 20, 14);
+    g.fillStyle = '#ffe878'; g.font = 'bold 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('鎖', x + cell - 14, y + 11);
+  }
+  if (opts.dim) {
+    g.fillStyle = 'rgba(10, 6, 18, .56)';
+    g.beginPath(); g.roundRect(x + pad, y + pad, cell - pad * 2, cell - pad * 2, r); g.fill();
+  }
+  g.restore();
+}
+
+// ── 轉動排程（含五色先讀預告、電影 Cut-in、VS 聽牌對決、復活逆轉、PUSH 一擊、金雷鎖鏈）──
+function slPlanAnim(last, turbo) {
+  const now = performance.now();
+  const baseStop = turbo ? [420, 520, 620, 720, 820] : [920, 1200, 1480, 1760, 2040];
+  const stopAt = [...baseStop];
+  const tease = [false, false, false, false, false];
+  let hasTease = false;
+  if (!turbo && last?.grid) {
+    let scSoFar = 0, extra = 0;
+    for (let r = 0; r < 5; r++) {
+      if (scSoFar >= 2) { tease[r] = true; hasTease = true; extra += 780; }
+      stopAt[r] += extra;
+      if (last.grid[r].includes('scatter')) scSoFar++;
+    }
+  }
+  const mult = last?.bet ? (last.pay || 0) / last.bet : 0;
+  const triggerFs = !!(last?.fsAward && !last?.isFs);
+  const dragonBig = (last?.hits || []).some(h => h.sym === 'gold_dragon' && h.cnt >= 4);
+  let tier = null, winDur = 0;
+  if (mult >= 150) { tier = 'JACKPOT!'; winDur = 2600; }
+  else if (mult >= 50) { tier = 'SUPER WIN'; winDur = 2100; }
+  else if (mult >= 20) { tier = 'MEGA WIN'; winDur = 1700; }
+  else if (mult >= 5) { tier = 'BIG WIN'; winDur = 1250; }
+
+  // ③ 黑屏復活逆轉（確定進免費遊戲或 50x+ 時約 28% 觸發，非 Turbo）
+  const wantRevive = !turbo && (triggerFs || mult >= 50) && Math.random() < 0.28;
+
+  // ① 入賞先讀預告（白／藍／綠／紅／金彩虹）
+  let pre = null;
+  if (!wantRevive) {
+    const dur = turbo ? 280 : 720;
+    if ((triggerFs || mult >= 20) && Math.random() < 0.72) {
+      pre = { lv: 3, text: '✦ 確定！！RAINBOW ✦', color: 'rainbow', dur, played: false };
+    } else if ((mult >= 5 || hasTease) && Math.random() < 0.78) {
+      pre = { lv: 2, text: '🔥 激熱！！CHANCE 🔥', color: '#ff3344', dur, played: false };
+    } else if ((mult >= 1.5 && Math.random() < 0.55) || (mult === 0 && Math.random() < 0.12)) {
+      const green = mult >= 2.5 || Math.random() < 0.4;
+      pre = { lv: 1, text: green ? '⚡ 好機！！' : '✧ 機會！', color: green ? '#22e58a' : '#38b6ff', dur, played: false };
+    }
+  }
+
+  // ② 電影寬銀幕 Cut-in（10x+ 或黃金肥龍 4~5 連，非 Turbo 且非復活局）
+  let cutin = null;
+  if (!turbo && !wantRevive && (mult >= 10 || dragonBig)) {
+    const triggerAt = stopAt[4] - 200;
+    stopAt[4] += 920;
+    cutin = {
+      triggerAt, dur: 900, played: false,
+      sym: dragonBig ? 'gold_dragon' : (S.sl?.owner || 'gold_dragon'),
+      title: dragonBig ? '黃金龍息！！' : '激熱一擊！！',
+      sub: mult >= 50 ? 'SUPER CHANCE' : 'BIG HIT COMING',
+      color: dragonBig ? '#ffd84d' : '#ff4d6d',
+    };
+  }
+
+  // ⑤ 柏青哥一擊按鈕（PUSH!!）：Mega Win 20x+ 或 確定進免費遊戲（非 Turbo）
+  const wantPush = !turbo && (mult >= 20 || triggerFs);
+  const maxMs = stopAt[4] + (wantRevive ? 1450 : 0) + (wantPush ? 1900 : 0) + (winDur || 0) + 1400;
+
+  return {
+    t0: now, stopAt, tease, hasTease, landed: [false, false, false, false, false],
+    teasePlayed: [false, false, false, false, false],
+    quickStopped: false, phase: 'spin', winT0: 0, winDur, tier,
+    pre, cutin, wantRevive, wantPush, pushT0: 0, reviveT0: 0, flashUntil: 0,
+    lockAt: 0, lockPlayed: false, maxMs,
+    particles: [], shakeUntil: 0, lastCoinSfx: 0, shownWin: 0,
+  };
+}
+
+function slEnterWinPhase(M, now) {
+  const a = M.anim, last = M.last;
+  if (!a) return;
+  a.phase = 'win'; a.winT0 = now;
+  if (!a.winDur) a.winDur = 1400;
+  const cv = document.querySelector('canvas.sl-board');
+  if (cv) slSpawnCoins(a, cv.width, cv.height, a.tier === 'JACKPOT!' ? 130 : a.tier === 'SUPER WIN' ? 90 : a.tier === 'MEGA WIN' ? 60 : 34);
+  if (last?.fsAward || a.tier === 'JACKPOT!' || a.tier === 'SUPER WIN') slSfxFanfare();
+  else slSfxWin(true);
+  a.shakeUntil = now + 420;
+  a.flashUntil = now + 240;
+  clearTimeout(M.to);
+  M.to = setTimeout(slFinish, a.winDur + 450);
+}
+
+function slQuickStop() {
+  const M = S.sl; if (!M?.anim) return false;
+  const a = M.anim, now = performance.now(), dt = now - a.t0;
+  if (a.phase === 'push') {
+    // 玩家親手引爆 PUSH!!
+    sfxWake(); slSfxBoom();
+    slEnterWinPhase(M, now);
+    slDrawBoard();
+    return true;
+  }
+  if (a.phase === 'spin' && !a.quickStopped) {
+    a.quickStopped = true;
+    a.cutin = null;
+    let k = 0;
+    for (let r = 0; r < 5; r++) {
+      if (dt < a.stopAt[r] - 90) { a.stopAt[r] = dt + 90 + k * 75; a.tease[r] = false; k++; }
+    }
+    clearTimeout(M.to);
+    M.to = setTimeout(slFinish, Math.max(180, a.stopAt[4] - dt + (a.wantPush ? 2100 : 300) + (a.winDur || 0)));
+    return true;
+  }
+  if (a.phase === 'revive_fake' || a.phase === 'revive_crack') {
+    slEnterWinPhase(M, now);
+    slDrawBoard();
+    return true;
+  }
+  if (a.phase === 'win') {
+    a.shownWin = M.last?.fsEnded ? (M.last.fsTotalWin || 0) : (M.last?.pay || 0);
+    slFinish();
+    return true;
+  }
+  return false;
+}
+
+function slSpawnCoins(a, w, h, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
+    const spd = 220 + Math.random() * 340;
+    a.particles.push({
+      x: w / 2 + (Math.random() - 0.5) * w * 0.45,
+      y: h * 0.58 + (Math.random() - 0.5) * 40,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 80,
+      r: 5 + Math.random() * 5, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+      life: 1.1 + Math.random() * 1.1,
+    });
+  }
+}
+
+function slDrawOwner(owner, mood) {
+  const cv = document.querySelector('canvas.sl-owner'); if (!cv || !owner) return;
+  const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
+  maryMob(g, owner, cv.width / 2, cv.height / 2 + 2, 46, Math.floor(performance.now() / 220) % 4);
+  const el = document.querySelector('.sl-owner-mood');
+  if (el) el.textContent = mood || '';
+}
+
+function slDrawBoard() {
+  const cv = document.querySelector('canvas.sl-board'), M = S.sl; if (!cv || !M) return;
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  const cell = M.cell || 96, now = performance.now(), t = now / 1000;
+  const a = M.anim, last = M.last, lines = M.lines || [], strips = M.strips || [];
+  const stickySet = new Set(((a?.phase === 'spin' ? M.prevSticky : (last?.sticky || M.fs?.sticky)) || []).map(([r, rw]) => `${r},${rw}`));
+
+  g.save(); g.clearRect(0, 0, w, h);
+  if (a && a.shakeUntil > now) {
+    const amp = (a.phase === 'revive_crack' || a.phase === 'push' || a.tier) ? 5 : 2.5;
+    g.translate((Math.random() - 0.5) * amp * 2, (Math.random() - 0.5) * amp * 2);
+  }
+  g.fillStyle = '#0e0914'; g.fillRect(0, 0, w, h);
+
+  const dt = a ? now - a.t0 : 0;
+  const revealed = !a || a.phase === 'win';
+  const hits = revealed && last ? (last.hits || []) : [];
+  const scCells = revealed && last ? (last.scCells || []) : [];
+  let activeHitIdx = -1;
+  if (revealed && hits.length > 1 && M.hoverLine == null) {
+    const since = now - (M.revealAt || now);
+    if (since > 850) activeHitIdx = Math.floor((since - 850) / 1050) % hits.length;
+  }
+  const focusHits = M.hoverLine != null ? [] : (activeHitIdx >= 0 ? [hits[activeHitIdx]] : hits);
+
+  const hotCells = new Set();
+  for (const ht of focusHits) {
+    const rows = lines[ht.i]?.rows; if (!rows) continue;
+    for (let r = 0; r < ht.cnt; r++) hotCells.add(`${r},${rows[r]}`);
+  }
+  if (revealed && (last?.scCount || 0) >= 3) for (const [r, rw] of scCells) hotCells.add(`${r},${rw}`);
+  const hasAnyWin = revealed && (hits.length > 0 || (last?.scCount || 0) >= 3);
+
+  // 觸發先讀預告音效
+  if (a?.pre && !a.pre.played) { a.pre.played = true; slSfxPre(a.pre.lv); }
+
+  // 繪製 5 條轉輪
+  let teasingNow = false;
+  for (let reel = 0; reel < 5; reel++) {
+    const rx = SL_PAD + reel * (cell + SL_GAP), ry = SL_PAD, rh = cell * 3;
+    const strip = strips[reel] || [], n = strip.length || 1;
+    const spinning = a && a.phase === 'spin' && dt < a.stopAt[reel];
+    const targetStop = last?.stops?.[reel] ?? 0;
+
+    if (a && a.phase === 'spin') {
+      if (a.tease[reel] && !a.teasePlayed[reel] && (reel === 0 || dt >= a.stopAt[reel - 1])) {
+        a.teasePlayed[reel] = true; slSfxTease(); slSfxAlarm();
+      }
+      if (!spinning && !a.landed[reel]) {
+        a.landed[reel] = true;
+        const col = last?.grid?.[reel] || [];
+        const sp = col.includes('scatter') ? 'scatter' : col.includes('wild') ? 'wild' : null;
+        slSfxStop(reel, sp);
+        a.shakeUntil = Math.max(a.shakeUntil, now + 90);
+      }
+    }
+
+    g.save();
+    g.beginPath(); g.roundRect(rx, ry, cell, rh, 6); g.clip();
+    g.fillStyle = '#1b1424'; g.fillRect(rx, ry, cell, rh);
+
+    if (spinning) {
+      const rem = a.stopAt[reel] - dt;
+      let shift = 0, blur = false;
+      if (dt < 85) shift = -Math.sin(dt / 85 * Math.PI) * 0.2;
+      else if (rem > 170) { shift = -((dt - 85) / 1000 * (a.tease[reel] ? 26 : 20)); blur = true; }
+      else { const p = 1 - rem / 170; shift = -(1 - p) * 2.2 + Math.sin(p * Math.PI) * 0.28 * (1 - p * 0.45); }
+      const baseIdx = Math.floor(-shift), frac = -shift - baseIdx;
+      for (let k = -1; k <= 3; k++) {
+        const idx = ((targetStop + baseIdx + k) % n + n) % n;
+        slDrawCellSym(g, strip[idx], rx, ry + (k - frac) * cell, cell, { t });
+      }
+      if (blur) { g.fillStyle = 'rgba(255, 240, 210, .09)'; g.fillRect(rx, ry, cell, rh); }
+      for (let row = 0; row < 3; row++) {
+        if (stickySet.has(`${reel},${row}`)) slDrawCellSym(g, 'wild', rx, ry + row * cell, cell, { t, sticky: true });
+      }
+    } else {
+      for (let row = 0; row < 3; row++) {
+        const sym = last?.grid ? last.grid[reel][row] : (strip[row % n] || null);
+        const key = `${reel},${row}`;
+        const hot = hotCells.has(key);
+        const dim = hasAnyWin && M.hoverLine == null && !hot;
+        slDrawCellSym(g, sym, rx, ry + row * cell, cell, { t, hot, dim, sticky: stickySet.has(key) });
+      }
+    }
+
+    const topSh = g.createLinearGradient(0, ry, 0, ry + cell * 0.42);
+    topSh.addColorStop(0, 'rgba(0,0,0,.46)'); topSh.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = topSh; g.fillRect(rx, ry, cell, cell * 0.42);
+    const botSh = g.createLinearGradient(0, ry + rh - cell * 0.42, 0, ry + rh);
+    botSh.addColorStop(0, 'rgba(0,0,0,0)'); botSh.addColorStop(1, 'rgba(0,0,0,.46)');
+    g.fillStyle = botSh; g.fillRect(rx, ry + rh - cell * 0.42, cell, cell * 0.42);
+    g.restore();
+
+    if (spinning && a.tease[reel] && (reel === 0 || dt >= a.stopAt[reel - 1])) {
+      teasingNow = true;
+      g.save();
+      g.strokeStyle = Math.sin(t * 22) > 0 ? '#ffde59' : '#d268ff';
+      g.lineWidth = 4; g.shadowColor = '#d268ff'; g.shadowBlur = 16;
+      g.strokeRect(rx + 2, ry + 2, cell - 4, rh - 4);
+      g.restore();
+    }
+  }
+
+  // ④ Sticky Wild 天降金雷鎖鏈特效（新鎖定的金冠）
+  if (a && a.lockAt > 0 && now - a.lockAt < 680 && last?.newSticky?.length) {
+    const lp = (now - a.lockAt) / 680;
+    for (const [r, rw] of last.newSticky) {
+      const cx = SL_PAD + r * (cell + SL_GAP) + cell / 2, cy = SL_PAD + rw * cell + cell / 2;
+      g.save();
+      // 金色落雷（前半段）
+      if (lp < 0.45) {
+        g.strokeStyle = '#fff8b0'; g.lineWidth = 5; g.shadowColor = '#ffd84d'; g.shadowBlur = 18;
+        g.beginPath(); g.moveTo(cx + 8, 0); g.lineTo(cx - 10, cy * 0.45); g.lineTo(cx + 9, cy * 0.72); g.lineTo(cx, cy); g.stroke();
+      }
+      // 四角鎖鏈拉緊＋衝擊波
+      const x0 = SL_PAD + r * (cell + SL_GAP), y0 = SL_PAD + rw * cell;
+      const pull = Math.min(1, lp * 2.2);
+      g.strokeStyle = '#ffd84d'; g.lineWidth = 3;
+      for (const [dx, dy] of [[0, 0], [cell, 0], [0, cell], [cell, cell]]) {
+        g.beginPath(); g.moveTo(x0 + dx, y0 + dy);
+        g.lineTo(x0 + dx + (cx - (x0 + dx)) * pull * 0.45, y0 + dy + (cy - (y0 + dy)) * pull * 0.45); g.stroke();
+      }
+      g.strokeStyle = `rgba(255,232,120,${1 - lp})`; g.lineWidth = 3;
+      g.beginPath(); g.arc(cx, cy, cell * (0.2 + lp * 0.55), 0, Math.PI * 2); g.stroke();
+      g.restore();
+    }
+  }
+
+  // 繪製連線（Hover 預覽 或 中獎光束）
+  const drawLine = (idx, cnt, label) => {
+    const ln = lines[idx]; if (!ln) return;
+    const col = SL_LINE_COLORS[idx % SL_LINE_COLORS.length];
+    const pts = ln.rows.map((rw, r) => [SL_PAD + r * (cell + SL_GAP) + cell / 2, SL_PAD + rw * cell + cell / 2]);
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.strokeStyle = 'rgba(0,0,0,.78)'; g.lineWidth = 10; g.stroke();
+    g.strokeStyle = col; g.lineWidth = 5; g.shadowColor = col; g.shadowBlur = 10; g.stroke();
+    for (let r = 0; r < (cnt || 5); r++) { g.fillStyle = '#fff'; g.beginPath(); g.arc(pts[r][0], pts[r][1], 5, 0, Math.PI * 2); g.fill(); }
+    if (label) {
+      const mid = pts[Math.min(cnt - 1, 2)];
+      g.shadowBlur = 0; g.font = '900 14px sans-serif';
+      const tw = g.measureText(label).width + 16;
+      g.fillStyle = 'rgba(20,10,30,.92)'; g.strokeStyle = '#ffe066'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(mid[0] - tw / 2, mid[1] - 14, tw, 28, 14); g.fill(); g.stroke();
+      g.fillStyle = '#ffe566'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, mid[0], mid[1]);
+    }
+    g.restore();
+  };
+  if (M.hoverLine != null) drawLine(M.hoverLine, 5, `#${M.hoverLine + 1} ${lines[M.hoverLine]?.name || ''}`);
+  else if (revealed && focusHits.length) {
+    const fmt = n => Math.floor(n).toLocaleString('en-US');
+    for (const ht of focusHits) drawLine(ht.i, ht.cnt, focusHits.length === 1 ? `+${fmt(ht.pay)}${ht.mult > 1 ? ` (×${ht.mult})` : ''}` : null);
+  }
+
+  // ① 入賞先讀預告光幕
+  if (a?.phase === 'spin' && a.pre && dt < a.pre.dur) {
+    const p = dt / a.pre.dur, alpha = Math.sin(p * Math.PI);
+    g.save(); g.globalAlpha = alpha * 0.92;
+    const gr = g.createLinearGradient(0, h * 0.34, w, h * 0.66);
+    if (a.pre.color === 'rainbow') {
+      gr.addColorStop(0, '#ff3b6b'); gr.addColorStop(0.25, '#ffd84d'); gr.addColorStop(0.5, '#38f2b6'); gr.addColorStop(0.75, '#4cc9f0'); gr.addColorStop(1, '#c77dff');
+    } else {
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.2, a.pre.color); gr.addColorStop(0.8, a.pre.color); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    }
+    g.fillStyle = gr; g.fillRect(0, h * 0.38, w, h * 0.24);
+    g.font = '900 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffffff'; g.shadowColor = '#000'; g.shadowBlur = 10;
+    g.fillText(a.pre.text, w / 2 + (0.5 - p) * 60, h * 0.5);
+    g.restore();
+  }
+
+  // ③ VS 聽牌對決能量條（2 顆秘寶箱聽牌中）
+  if (a?.phase === 'spin' && teasingNow) {
+    g.save();
+    // 頂部紅紫警示掃描光
+    const sw = (t * 2.2) % 1;
+    g.fillStyle = Math.sin(t * 24) > 0 ? 'rgba(255,40,80,.28)' : 'rgba(180,60,255,.28)';
+    g.fillRect(0, 0, w, 10); g.fillRect(0, h - 10, w, 10);
+    // 底部對決條：勇者 vs 島主
+    const by = h - 46;
+    g.fillStyle = 'rgba(12,6,22,.86)'; g.fillRect(18, by, w - 36, 34);
+    g.strokeStyle = '#ffde59'; g.lineWidth = 2; g.strokeRect(18, by, w - 36, 34);
+    const ratio = 0.5 + Math.sin(t * 15) * 0.16;
+    const midX = 18 + (w - 36) * ratio;
+    g.fillStyle = '#2589ff'; g.fillRect(20, by + 2, midX - 20, 30);
+    g.fillStyle = '#d82048'; g.fillRect(midX, by + 2, w - 20 - midX, 30);
+    g.fillStyle = '#fff8b0'; g.beginPath(); g.arc(midX, by + 17, 10 + Math.sin(t * 30) * 3, 0, Math.PI * 2); g.fill();
+    g.font = '900 13px sans-serif'; g.fillStyle = '#fff'; g.textBaseline = 'middle';
+    g.textAlign = 'left'; g.fillText('⚔ 勇者衝鋒', 28, by + 17);
+    g.textAlign = 'right'; g.fillText('莊家島主 🛡', w - 28, by + 17);
+    g.textAlign = 'center'; g.fillStyle = '#ffe866'; g.fillText(`VS 聽牌！${sw > 0.5 ? '⚡' : '🔥'}`, w / 2, by + 17);
+    g.restore();
+  }
+
+  // ② 電影寬銀幕 Cut-in 橫切特寫（10x+ 或 黃金肥龍 4~5 連）
+  if (a?.phase === 'spin' && a.cutin && dt >= a.cutin.triggerAt && dt < a.cutin.triggerAt + a.cutin.dur) {
+    if (!a.cutin.played) { a.cutin.played = true; slSfxCutin(); a.shakeUntil = Math.max(a.shakeUntil, now + 450); }
+    const cp = (dt - a.cutin.triggerAt) / a.cutin.dur;
+    g.save();
+    // 上下電影黑邊
+    g.fillStyle = 'rgba(0,0,0,.92)'; g.fillRect(0, 0, w, h * 0.18); g.fillRect(0, h * 0.82, w, h * 0.18);
+    // 斜切背景＋動漫高速速度線
+    const bg = g.createLinearGradient(0, h * 0.18, w, h * 0.82);
+    bg.addColorStop(0, '#180524'); bg.addColorStop(0.5, a.cutin.color === '#ffd84d' ? '#6e2800' : '#6e0824'); bg.addColorStop(1, '#12041c');
+    g.fillStyle = bg; g.fillRect(0, h * 0.18, w, h * 0.64);
+    g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 2;
+    for (let i = 0; i < 22; i++) {
+      const ly = h * 0.2 + ((i * 37) % Math.floor(h * 0.6));
+      const lx = ((w * 2 - (t * 2200 + i * 190)) % (w + 260)) - 130;
+      g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + 140, ly); g.stroke();
+    }
+    // 右側特寫衝入
+    const slide = Math.min(1, cp * 3.5);
+    const sx = w * 0.74 + (1 - slide) * 180;
+    maryMob(g, a.cutin.sym, sx, h * 0.5, Math.round(h * 0.52), Math.floor(t * 10) % 4);
+    // 左側超魄力文字
+    g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.font = '900 34px sans-serif'; g.fillStyle = '#fff5a8'; g.strokeStyle = '#4a0800'; g.lineWidth = 6;
+    const tx = 30 - (1 - slide) * 120;
+    g.strokeText(a.cutin.title, tx, h * 0.45); g.fillText(a.cutin.title, tx, h * 0.45);
+    g.font = '900 15px sans-serif'; g.fillStyle = '#ffd2e0';
+    g.fillText(a.cutin.sub, tx + 4, h * 0.62);
+    g.strokeStyle = '#ffe878'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, h * 0.18); g.lineTo(w, h * 0.18); g.moveTo(0, h * 0.82); g.lineTo(w, h * 0.82); g.stroke();
+    g.restore();
+  }
+
+  // ③ 黑屏復活逆轉（假失敗 → 閃電劈裂玻璃碎裂）
+  if (a?.phase === 'revive_fake') {
+    const rp = Math.min(1, (now - a.reviveT0) / 560);
+    g.save();
+    g.fillStyle = `rgba(6, 4, 12, ${0.4 + rp * 0.45})`; g.fillRect(0, 0, w, h);
+    g.font = 'bold 22px sans-serif'; g.fillStyle = `rgba(180,170,195,${rp})`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('……差一點？', w / 2, h / 2);
+    g.restore();
+  } else if (a?.phase === 'revive_crack') {
+    const rp = Math.min(1, (now - a.reviveT0) / 760);
+    g.save();
+    g.fillStyle = `rgba(255, 248, 200, ${Math.max(0, 0.85 - rp * 1.1)})`; g.fillRect(0, 0, w, h);
+    // 蛛網玻璃碎裂線＋金色雷電
+    g.strokeStyle = '#fff6b0'; g.lineWidth = 3; g.shadowColor = '#ffd84d'; g.shadowBlur = 14;
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + 0.2;
+      g.beginPath(); g.moveTo(w / 2, h / 2);
+      g.lineTo(w / 2 + Math.cos(ang) * w * 0.28, h / 2 + Math.sin(ang) * h * 0.28);
+      g.lineTo(w / 2 + Math.cos(ang + 0.12) * w * 0.65, h / 2 + Math.sin(ang + 0.12) * h * 0.65);
+      g.stroke();
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 38px sans-serif'; g.strokeStyle = '#5a0018'; g.lineWidth = 7; g.fillStyle = '#ffe84d';
+    const sc = 0.85 + Math.sin(Math.min(1, rp * 2.5) * Math.PI / 2) * 0.25;
+    g.translate(w / 2, h / 2); g.scale(sc, sc);
+    g.strokeText('⚡ 逆轉復活！！ ⚡', 0, -14); g.fillText('⚡ 逆轉復活！！ ⚡', 0, -14);
+    g.font = '900 18px sans-serif'; g.fillStyle = '#ffffff';
+    g.fillText('RUSH 確定！！', 0, 26);
+    g.restore();
+  }
+
+  // ⑤ 柏青哥招牌「一擊按鈕（PUSH!!）」
+  if (a?.phase === 'push') {
+    const pp = Math.min(1, (now - a.pushT0) / 1800);
+    const pulse = 1 + Math.sin(t * 24) * 0.08;
+    g.save();
+    g.fillStyle = 'rgba(10, 4, 22, .62)'; g.fillRect(0, 0, w, h);
+    // 外圍倒數光環
+    g.strokeStyle = '#ffde59'; g.lineWidth = 7; g.shadowColor = '#ff8c00'; g.shadowBlur = 18;
+    g.beginPath(); g.arc(w / 2, h / 2, 74, -Math.PI / 2, -Math.PI / 2 + (1 - pp) * Math.PI * 2); g.stroke();
+    // 震動紅金大鈕
+    g.translate(w / 2 + (Math.random() - 0.5) * 4, h / 2 + (Math.random() - 0.5) * 4); g.scale(pulse, pulse);
+    const bg = g.createRadialGradient(-16, -18, 6, 0, 0, 62);
+    bg.addColorStop(0, '#fff4a8'); bg.addColorStop(0.35, '#ff3b2f'); bg.addColorStop(1, '#7a0606');
+    g.fillStyle = bg; g.beginPath(); g.arc(0, 0, 60, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ffe88a'; g.lineWidth = 4; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 26px sans-serif'; g.fillStyle = '#fff'; g.fillText('PUSH!!', 0, -6);
+    g.font = 'bold 12px sans-serif'; g.fillStyle = '#ffe89a'; g.fillText('點擊 / Space', 0, 20);
+    g.restore();
+  }
+
+  // 金幣粒子
+  if (a?.particles?.length) {
+    for (let i = a.particles.length - 1; i >= 0; i--) {
+      const p = a.particles[i];
+      p.x += p.vx * (SL_TICK / 1000); p.y += p.vy * (SL_TICK / 1000);
+      p.vy += 680 * (SL_TICK / 1000); p.rot += p.vr * (SL_TICK / 1000);
+      p.life -= SL_TICK / 1000;
+      if (p.life <= 0) { a.particles.splice(i, 1); continue; }
+      g.save(); g.translate(p.x, p.y); g.scale(Math.cos(p.rot), 1);
+      g.fillStyle = '#ffd84d'; g.strokeStyle = '#a86400'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(0, 0, p.r, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.restore();
+    }
+  }
+
+  // 分級大獎 / 免費遊戲觸發 / 免費遊戲結算橫幅
+  if (revealed && a?.phase === 'win' && (a.tier || last?.fsAward || last?.fsEnded)) {
+    const prog = Math.min(1, (now - a.winT0) / Math.max(400, a.winDur || 1200));
+    const shown = Math.floor((last?.fsEnded ? last.fsTotalWin : (last?.pay || 0)) * prog);
+    a.shownWin = shown;
+    const fmt = n => Math.floor(n).toLocaleString('en-US');
+    const title = last?.fsAward && !last?.isFs ? `RUSH 突入！FREE ×${last.fsAward}`
+      : last?.fsEnded ? 'FREE SPINS 結算'
+      : last?.fsAward ? `加贈 +${last.fsAward} 免費轉!`
+      : a.tier;
+    g.save();
+    g.fillStyle = 'rgba(14, 6, 26, .78)';
+    g.beginPath(); g.roundRect(w * 0.12, h * 0.24, w * 0.76, h * 0.52, 16); g.fill();
+    g.strokeStyle = last?.fsAward ? '#e086ff' : '#ffd84d'; g.lineWidth = 4; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 28px sans-serif'; g.fillStyle = last?.fsAward ? '#f2b8ff' : '#ffe866';
+    g.shadowColor = '#000'; g.shadowBlur = 8;
+    g.fillText(title, w / 2, h * 0.42);
+    if (shown > 0) {
+      g.font = '900 34px sans-serif'; g.fillStyle = '#ffffff';
+      g.fillText(`+${fmt(shown)}`, w / 2, h * 0.62);
+    }
+    g.restore();
+    const winEl = document.getElementById('slWinLed');
+    if (winEl) winEl.textContent = fmt(shown);
+  }
+
+  // 引爆白金閃光
+  if (a && a.flashUntil > now) {
+    g.fillStyle = `rgba(255, 250, 220, ${(a.flashUntil - now) / 240 * 0.7})`;
+    g.fillRect(0, 0, w, h);
+  }
+  g.restore();
+
+  // 更新莊家表情
+  let mood = '';
+  if (a?.phase === 'spin') mood = teasingNow ? '💦' : (a.cutin && dt >= a.cutin.triggerAt ? '⚡' : '');
+  else if (a?.phase === 'revive_crack' || a?.phase === 'push' || last?.fsAward || a?.tier) mood = '😱';
+  else if (M.fs?.left > 0) mood = '🔥';
+  slDrawOwner(M.owner, mood);
+}
+
+function slTick() {
+  const M = S.sl; if (!M) return;
+  const a = M.anim, now = performance.now();
+  if (a && a.phase === 'spin' && now - a.t0 >= a.stopAt[4] + 120) {
+    const last = M.last;
+    M.revealAt = now;
+    if (last?.newSticky?.length && !a.lockPlayed) {
+      a.lockPlayed = true; a.lockAt = now; slSfxThunder();
+    }
+    if (a.wantRevive) {
+      a.phase = 'revive_fake'; a.reviveT0 = now;
+    } else if (a.wantPush) {
+      a.phase = 'push'; a.pushT0 = now;
+      if (S.tableOpen && S.tableView?.game === 'slots') {
+        const go = document.querySelector('.sl-start');
+        if (go) go.textContent = 'PUSH!!';
+      }
+    } else if (a.tier || last?.fsAward || last?.fsEnded) {
+      slEnterWinPhase(M, now);
+    } else {
+      if ((last?.pay || 0) > 0) slSfxWin(false);
+      slFinish();
+      return;
+    }
+  } else if (a && a.phase === 'revive_fake' && now - a.reviveT0 >= 560) {
+    a.phase = 'revive_crack'; a.reviveT0 = now; a.shakeUntil = now + 520;
+    slSfxShatter();
+  } else if (a && a.phase === 'revive_crack' && now - a.reviveT0 >= 780) {
+    if (a.wantPush) { a.phase = 'push'; a.pushT0 = now; }
+    else slEnterWinPhase(M, now);
+  } else if (a && a.phase === 'push' && now - a.pushT0 >= 1800) {
+    slSfxBoom();
+    slEnterWinPhase(M, now);
+  } else if (a && a.phase === 'win') {
+    if (now - a.lastCoinSfx > 85 && now - a.winT0 < a.winDur) { a.lastCoinSfx = now; slSfxCoin(); }
+  }
+  slDrawBoard();
+}
+
+function slFinish() {
+  const M = S.sl; if (!M) return;
+  const wasBig = !!(M.anim?.tier || M.last?.fsAward || M.last?.fsEnded);
+  M.anim = null; M.pending = false;
+  clearTimeout(M.to); M.to = 0; clearTimeout(M.guard); M.guard = 0;
+  // 若有超過 1 條中獎線，保留慢速定時器做逐線輪播（不耗資源，離開或開下一把就停）
+  if ((M.last?.hits?.length || 0) > 1) {
+    if (!M.iv) M.iv = setInterval(slDrawBoard, 120);
+  } else {
+    clearInterval(M.iv); M.iv = 0;
+  }
+  // 觸發免費遊戲時暫停一般 Auto Spin 讓玩家體驗；免費遊戲結束時關掉免費自動轉（避免多扣一般籌碼）
+  if (M.last?.fsAward && !M.last?.isFs) { M.auto = 0; M.fsAuto = false; }
+  if (M.last?.fsEnded || !(M.fs?.left > 0)) M.fsAuto = false;
+  if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
+  // 自動轉排程（一般 Auto Spin 或 免費遊戲自動續轉）
+  const v = S.tableView;
+  if (S.tableOpen && v?.game === 'slots' && v.role === 'seat' && v.phase === 'playing') {
+    const inFs = (M.fs?.left || 0) > 0;
+    if (inFs && M.fsAuto) {
+      clearTimeout(M.autoTo);
+      M.autoTo = setTimeout(() => {
+        if (!S.tableOpen || S.tableView?.game !== 'slots' || !S.sl || S.sl.anim || S.sl.pending || !S.sl.fsAuto || !(S.sl.fs?.left > 0)) return;
+        slTriggerSpin();
+      }, M.turbo ? 320 : (wasBig ? 900 : 620));
+    } else if (!inFs && M.auto > 0) {
+      const chipsNow = Math.floor(v.sl?.chips || 0);
+      if (chipsNow >= S.slBet) {
+        clearTimeout(M.autoTo);
+        M.autoTo = setTimeout(() => {
+          if (!S.tableOpen || S.tableView?.game !== 'slots' || !S.sl || S.sl.anim || S.sl.pending || S.sl.auto <= 0) return;
+          S.sl.auto--;
+          slTriggerSpin();
+        }, M.turbo ? 320 : (wasBig ? 900 : 620));
+      } else {
+        M.auto = 0;
+        if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
+      }
+    }
+  }
+}
+
+function slGiveUp() {
   const M = S.sl; if (!M || M.anim || !M.pending) return;
-  M.pending = false; slClearSpin(M);
+  M.pending = false; M.auto = 0; slClearSpin(M);
   if (S.tableOpen && S.tableView?.game === 'slots') buildTable();
   toast('沒有回應，可以再拉', 1800);
 }
-function slResultText(sl, my) {   // 停輪後的一行說明：每條中獎線與九格相同各自的入帳
-  const fmt = n => Math.floor(n).toLocaleString('en-US');
-  const bits = (my.hits || []).map(h => `${sl.lines?.[h.i]?.name || ''} ${SL_NM[h.sym] || ''} +${fmt(h.pay)}`);
-  if (my.full) bits.push(`九格相同 +${fmt(my.full)}`);
-  return bits.length ? `${bits.join('、')}　共 ${fmt(my.pay)}` : '沒中';
+
+function slTriggerSpin() {
+  const v = S.tableView, M = S.sl;
+  if (!v || v.game !== 'slots' || v.phase !== 'playing' || v.role !== 'seat' || !M) return;
+  if (M.anim) { slQuickStop(); return; }
+  if (M.pending) return;
+  const inFs = (M.fs?.left || 0) > 0;
+  const chipsNow = Math.floor(v.sl?.chips || 0);
+  if (!inFs && chipsNow < S.slBet) { M.auto = 0; toast('籌碼不足', 1600); buildTable(); return; }
+  M.pending = true; M.hoverLine = null;
+  M.prevSticky = (M.fs?.sticky || []).map(c => [...c]);
+  clearTimeout(M.autoTo); M.autoTo = 0;
+  sfxWake(); slSfxSpin();
+  S.net?.tbl?.({ a: 'sspin', bet: S.slBet });
+  clearTimeout(M.guard); M.guard = setTimeout(slGiveUp, 6500);
+  buildTable();
 }
+
+function slKey(e) {
+  if (e.code !== 'Space' && e.key !== ' ') return false;
+  if (S.tableView?.phase !== 'playing' || S.tableView?.role !== 'seat') return false;
+  if (S.sl?.payOpen) { S.sl.payOpen = false; buildTable(); e.preventDefault(); return true; }
+  e.preventDefault();
+  slTriggerSpin();
+  return true;
+}
+
 function buildSlots(box, v, mk, gd) {
   const sl = v.sl, seat = v.role === 'seat', playing = v.phase === 'playing';
-  const M = (S.sl ||= { seq: sl ? sl.seq : 0, anim: null, pending: false });
-  M.strips = sl?.strips; M.lines = sl?.lines; M.last = sl?.last || null;
-  if (playing && sl && sl.seq !== M.seq) {   // 新的一次拉霸：開始轉。轉完 seq 對上，按鈕回到可按，不會把這一局結束
-    M.seq = sl.seq; M.pending = false; slClearSpin(M);
+  const M = (S.sl ||= { seq: sl ? sl.seq : 0, anim: null, pending: false, turbo: false, auto: 0, hoverLine: null, payOpen: false, prevSticky: [] });
+  M.strips = sl?.strips; M.lines = sl?.lines; M.last = sl?.last || null; M.fs = sl?.fs || null; M.owner = sl?.owner || null;
+  const inFs = (sl?.fs?.left || 0) > 0;
+
+  if (playing && sl && sl.seq !== M.seq) {
+    M.seq = sl.seq; M.pending = false; clearTimeout(M.guard); M.guard = 0; clearInterval(M.iv); M.iv = 0; clearTimeout(M.to); M.to = 0;
     if (sl.last) {
-      M.anim = { t0: performance.now() };
-      M.iv = setInterval(slDrawReels, SL_TICK);
-      M.to = setTimeout(slFinish, SL_ANIM_MS);   // 最後一輪停下就收尾解鎖
-      sfxWake(); sfxTones([[520, 0, .04], [620, .12, .04], [720, .24, .04]]);
+      M.anim = slPlanAnim(sl.last, M.turbo);
+      M.iv = setInterval(slTick, SL_TICK);
+      M.to = setTimeout(slFinish, M.anim.maxMs || (M.anim.stopAt[4] + (M.anim.winDur || 0) + 1200));
     }
   }
-  const spinning = !!(M.anim || M.pending), my = sl?.last, pay = my ? my.pay : 0;
+
+  const spinning = !!(M.anim || M.pending), my = sl?.last, pay = my ? (my.pay || 0) : 0;
   const chipsNow = Math.floor(sl?.chips || 0);
-  if (seat && typeof sl?.chips === 'number' && sl.chips !== S.chips && !xpServer()) { S.chips = Math.floor(sl.chips); chipsSave(); if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel(); }
-  if (playing && seat && !spinning) {   // 停輪後：這注付不起就改成付得起的最大一注，好讓拉霸馬上又能按
+  if (seat && typeof sl?.chips === 'number' && sl.chips !== S.chips && !xpServer()) {
+    S.chips = Math.floor(sl.chips); chipsSave();
+    if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel();
+  }
+  if (playing && seat && !spinning && !inFs) {
     S.slBet = slPickBet(sl?.bets);
     if (S.slBet > chipsNow) { const fit = slFitBet(chipsNow, sl?.bets); if (fit != null) S.slBet = fit; }
-  } else S.slBet = slPickBet(sl?.bets);
-  let status;
-  if (playing && seat) status = spinning ? '轉動中…' : chipsNow <= 0 && my ? `${pay > 0 ? slResultText(sl, my) + '。' : '沒中。'}籌碼用完了，還坐在位子上` : my ? `${slResultText(sl, my)}${pay > 0 ? '　可以再拉' : '，可以再拉'}` : '選好總注，按紅色 START（八條線一起算）';
-  else if (playing) status = spinning || !my ? `觀戰中：${v.seats[0]?.name || '玩家'} 正在玩（餘額只有本人看得到）` : `觀戰中：${slResultText(sl, my)}`;
-  else status = v.seats.length < v.min ? '等待玩家入座（單人機台）' : '按「準備」就開始（用籌碼下注）';
-  box.appendChild(mk('div', 'table-status' + (playing && seat ? ' mine' : '') + (!spinning && pay > 0 ? ' sl-win' : ''), status));
+  } else if (!inFs) S.slBet = slPickBet(sl?.bets);
+  const activeBet = inFs ? (sl.fs.bet || S.slBet) : S.slBet;
+  const fmt = n => Math.floor(n).toLocaleString('en-US');
+
+  // 機台外殼（鎖定 ≥ 4 顆 Sticky Wild 升級 OVERDRIVE 彩虹覺醒模式）
+  const overdrive = (inFs || my?.isFs) && ((sl?.fs?.sticky?.length || 0) >= 4);
+  const cab = mk('div', 'sl-cab' + (inFs || my?.isFs ? ' fs-mode' : '') + (overdrive ? ' overdrive' : ''));
+
+  // 頂部招牌 Marquee（莊家島主＋標題／動態訊息＋賠率表／極速鈕）
+  const mq = mk('div', 'sl-marquee');
+  const ob = mk('div', 'sl-owner-box');
+  const ocv = document.createElement('canvas'); ocv.className = 'sl-owner'; ocv.width = 52; ocv.height = 52;
+  ob.appendChild(ocv); ob.appendChild(mk('span', 'sl-owner-mood', ''));
+  mq.appendChild(ob);
+
+  const tw = mk('div', 'sl-title-wrap');
+  tw.appendChild(mk('div', 'sl-title', overdrive ? '⚡ OVERDRIVE 覺醒・滿盤百搭爆走中 ⚡' : inFs ? '✦ FREE SPINS・黏性百搭狂熱 ✦' : '★ 黃金肥龍寶庫 ★'));
+  let ticker = '20 固定線・島主金冠 Wild 最高 ×4・3 秘寶箱進免費遊戲';
+  if (!playing) ticker = v.seats.length < v.min ? '等待玩家入座（單人機台）' : '按「準備」開始（籌碼下注）';
+  else if (!seat) ticker = spinning ? `觀戰中：${v.seats[0]?.name || '玩家'} 轉動中…` : (my && pay > 0 ? `觀戰中：${v.seats[0]?.name || '玩家'} 中獎 +${fmt(pay)}！` : `觀戰中：${v.seats[0]?.name || '玩家'} 遊玩中`);
+  else if (spinning) ticker = M.anim?.tease?.some(Boolean) ? '✨ 秘寶箱聽牌中！期待奇蹟！' : (inFs || my?.isFs ? '免費轉進行中… 黏性百搭鎖定！' : '轉輪高速運轉中…（再按一次可快停）');
+  else if (my?.fsAward && !my.isFs) ticker = `🎉 秘寶箱 ×${my.scCount}！獲得 ${my.fsAward} 次免費遊戲（+${fmt(pay)}）！`;
+  else if (my?.fsEnded) ticker = `🏆 免費遊戲結束！本次總計贏得 +${fmt(my.fsTotalWin)}！`;
+  else if (inFs) ticker = `免費遊戲剩餘 ${sl.fs.left}/${sl.fs.total} 轉・已鎖定 ${sl.fs.sticky.length} 顆百搭・按 FREE 或空白鍵繼續`;
+  else if (pay > 0) ticker = `中 ${my.hits.length} 條線${my.scPay ? '＋秘寶箱' : ''}，共贏得 +${fmt(pay)}！`;
+  else if (chipsNow < S.slBet && my) ticker = '籌碼不足，可調低注額或離開補籌碼';
+  tw.appendChild(mk('div', 'sl-ticker' + (!spinning && pay > 0 ? ' win' : ''), ticker));
+  mq.appendChild(tw);
+
+  const tools = mk('div', 'sl-top-tools');
+  const pb = mk('button', 'sl-tool-btn' + (M.payOpen ? ' on' : ''), '賠率表');
+  pb.type = 'button'; pb.onclick = () => { M.payOpen = !M.payOpen; buildTable(); };
+  tools.appendChild(pb);
+  if (seat) {
+    const tb = mk('button', 'sl-tool-btn' + (M.turbo ? ' on' : ''), '⚡極速');
+    tb.type = 'button'; tb.onclick = () => { M.turbo = !M.turbo; buildTable(); };
+    tools.appendChild(tb);
+  }
+  mq.appendChild(tools);
+  cab.appendChild(mq);
+
+  // 主舞台：左 10 線燈 ＋ 5×3 Canvas ＋ 右 10 線燈
   const stage = mk('div', 'sl-stage');
-  const row = mk('div', 'sl-reels');
-  const cell = slCell();
-  for (let i = 0; i < 3; i++) { const cv = document.createElement('canvas'); cv.className = 'sl-reel'; cv.width = cell; cv.height = cell * 3; row.appendChild(cv); }
-  const ov = document.createElement('canvas'); ov.className = 'sl-overlay'; row.appendChild(ov);   // 中獎線畫在輪子上面，不擋點擊
-  stage.appendChild(row);
-  if (playing && seat) {   // 大紅 START 放在轉輪旁邊，不佔轉輪的高度，格子大小維持原樣
-    const broke = chipsNow < S.slBet;
-    const go = mk('button', 'sl-start' + (spinning ? ' busy' : '') + (!spinning && broke ? ' broke' : ''), 'START');
-    go.type = 'button';
-    go.disabled = spinning || broke;
-    go.title = spinning ? '轉動中' : broke ? '籌碼不足' : '拉霸';
-    go.setAttribute('aria-label', go.title);
-    go.onclick = () => {
-      if (M.anim || M.pending || chipsNow < S.slBet) { if (!M.anim && !M.pending && chipsNow < S.slBet) toast('籌碼不足', 1600); return; }
-      M.pending = true; go.disabled = true; go.classList.add('busy'); go.title = '轉動中';
-      S.net?.tbl?.({ a: 'sspin', bet: S.slBet });
-      clearTimeout(M.guard); M.guard = setTimeout(slGiveUp, SL_ANIM_MS + 2500);   // 結果沒回來也要把按鈕還原
-    };
-    stage.appendChild(go);
-  }
-  box.appendChild(stage);
-  slDrawReels();
-  if (sl?.lines) {   // 八條線的小圖：亮著的格子就是那一條看的位置（含直排）
-    const lr = mk('div', 'sl-lines');
-    sl.lines.forEach((ln, i) => {
-      const hot = !spinning && (my?.hits || []).some(h => h.i === i);
-      const col = mk('div', 'sl-ln' + (hot ? ' hot' : ''));
-      const mini = mk('div', 'sl-mini');
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) mini.appendChild(mk('i', (ln.cells || []).some(([reel, row]) => reel === c && row === r) ? 'on' : ''));
-      col.appendChild(mini); col.appendChild(mk('span', '', ln.name)); lr.appendChild(col);
-    });
-    box.appendChild(lr);
-  }
-  if (playing && seat) {   // 拉霸按鈕一直留在畫面上：轉的時候停用，停下就恢復；付不起才停用，不離座、不拿掉
-    const shown = chipsNow - (spinning ? pay : 0);   // 轉動中先不顯示這次贏的錢（扣款已在餘額裡）
-    const won = spinning ? 0 : pay;
-    const fmt = n => Math.floor(n).toLocaleString('en-US');
-    box.appendChild(mk('div', 'sl-meter', `餘額 ${fmt(shown)}　　總注 ${fmt(S.slBet)}　　這次贏得 ${fmt(won)}`));
-    const bs = mk('div', 'table-btns');
-    for (const a of sl.bets || []) {
-      const b = mk('button', 'ff-btn small' + (S.slBet === a ? ' active' : ''), a >= 1000 ? `${a / 1000}k` : `${a}`);
-      b.disabled = spinning || a > chipsNow; b.onclick = () => { if (spinning || a > chipsNow) return; S.slBet = a; buildTable(); };
-      bs.appendChild(b);
+  const cell = slCell(); M.cell = cell;
+  const hitSet = new Set((!spinning && my?.hits ? my.hits : []).map(h => h.i));
+  const makeLcol = (from, to) => {
+    const col = mk('div', 'sl-lcol');
+    for (let idx = from; idx < to; idx++) {
+      const b = mk('button', 'sl-lnum' + (hitSet.has(idx) ? ' hit' : '') + (M.hoverLine === idx ? ' preview' : ''), String(idx + 1));
+      b.type = 'button'; b.style.setProperty('--lc', SL_LINE_COLORS[idx % SL_LINE_COLORS.length]);
+      b.title = `第 ${idx + 1} 線：${sl?.lines?.[idx]?.name || ''}`;
+      b.onmouseenter = () => { M.hoverLine = idx; slDrawBoard(); };
+      b.onmouseleave = () => { if (M.hoverLine === idx) { M.hoverLine = null; slDrawBoard(); } };
+      b.onclick = () => { M.hoverLine = M.hoverLine === idx ? null : idx; slDrawBoard(); };
+      col.appendChild(b);
     }
-    box.appendChild(bs);
+    return col;
+  };
+  stage.appendChild(makeLcol(0, 10));
+  const bw = mk('div', 'sl-board-wrap');
+  const cv = document.createElement('canvas'); cv.className = 'sl-board';
+  cv.width = cell * 5 + SL_GAP * 4 + SL_PAD * 2; cv.height = cell * 3 + SL_PAD * 2;
+  cv.onclick = () => { if (seat && playing && M.anim) slQuickStop(); };
+  bw.appendChild(cv);
+  stage.appendChild(bw);
+  stage.appendChild(makeLcol(10, 20));
+  cab.appendChild(stage);
+
+  // LED 數碼儀表列
+  if (playing && seat) {
+    const meters = mk('div', 'sl-meters');
+    const shownChips = chipsNow - (spinning ? pay : 0);
+    const shownWin = M.anim?.phase === 'win' ? (M.anim.shownWin || 0) : (spinning ? 0 : pay);
+    const addLed = (lbl, val, cls, id) => {
+      const d = mk('div', 'sl-led' + (cls ? ' ' + cls : ''));
+      d.appendChild(mk('div', 'sl-led-lbl', lbl));
+      const vv = mk('div', 'sl-led-val', val); if (id) vv.id = id;
+      d.appendChild(vv); meters.appendChild(d);
+    };
+    addLed('CREDIT 餘額', fmt(shownChips));
+    addLed('TOTAL BET 總注', fmt(activeBet));
+    addLed('WIN 贏得', fmt(shownWin), shownWin > 0 ? 'win' : '', 'slWinLed');
+    if (inFs) addLed('FREE SPINS', `${sl.fs.left}/${sl.fs.total}  (+${fmt(sl.fs.win)})`, 'fs');
+    cab.appendChild(meters);
+
+    // 底部實體控台
+    const con = mk('div', 'sl-console');
+    const betsWrap = mk('div', 'sl-bets');
+    for (const a of sl.bets || []) {
+      const b = mk('button', 'sl-bet-btn' + (activeBet === a ? ' active' : ''), a >= 1000 ? `${a / 1000}k` : String(a));
+      b.type = 'button'; b.disabled = spinning || inFs || a > chipsNow;
+      b.onclick = () => { if (spinning || inFs || a > chipsNow) return; S.slBet = a; buildTable(); };
+      betsWrap.appendChild(b);
+    }
+    con.appendChild(betsWrap);
+
+    const mid = mk('div', 'sl-mid-ctrls');
+    const autoOn = inFs ? !!M.fsAuto : M.auto > 0;
+    const ab = mk('button', 'sl-ctrl-btn' + (autoOn ? ' on' : ''), inFs ? (M.fsAuto ? `AUTO (${sl.fs.left})` : 'AUTO') : (M.auto > 0 ? `AUTO (${M.auto})` : 'AUTO'));
+    ab.type = 'button'; ab.disabled = !inFs && !M.auto && chipsNow < S.slBet;
+    ab.onclick = () => {
+      if (inFs) {
+        M.fsAuto = !M.fsAuto;
+        if (!M.fsAuto) { clearTimeout(M.autoTo); buildTable(); return; }
+        if (!M.anim && !M.pending) slTriggerSpin(); else buildTable();
+        return;
+      }
+      if (M.auto > 0) { M.auto = 0; clearTimeout(M.autoTo); buildTable(); return; }
+      M.auto = 25;
+      if (!M.anim && !M.pending) { M.auto--; slTriggerSpin(); } else buildTable();
+    };
+    mid.appendChild(ab);
+    const mb = mk('button', 'sl-ctrl-btn', 'MAX');
+    mb.type = 'button'; mb.disabled = spinning || inFs || !sl?.bets?.length;
+    mb.onclick = () => {
+      if (spinning || inFs) return;
+      const fit = slFitBet(chipsNow, sl.bets);
+      if (fit != null) { S.slBet = fit; buildTable(); }
+    };
+    mid.appendChild(mb);
+    con.appendChild(mid);
+
+    const broke = !inFs && chipsNow < S.slBet;
+    const goLabel = M.anim ? 'STOP' : inFs ? `FREE\n${sl.fs.left}` : 'START';
+    const goCls = 'sl-start' + (M.anim ? ' stop' : inFs ? ' fs' : '') + (M.pending ? ' busy' : '') + (!spinning && broke ? ' broke' : '');
+    const go = mk('button', goCls, goLabel);
+    go.type = 'button'; go.style.whiteSpace = 'pre-line';
+    go.disabled = M.pending || (!M.anim && broke);
+    go.title = M.anim ? '快停（Space）' : inFs ? '免費轉（Space）' : broke ? '籌碼不足' : '拉霸（Space）';
+    go.onclick = slTriggerSpin;
+    con.appendChild(go);
+    cab.appendChild(con);
   }
+
+  // 內建即時換算賠率浮層
+  if (M.payOpen && sl?.pay) {
+    const pm = mk('div', 'sl-pay-modal');
+    const hd = mk('div', 'sl-pay-head');
+    const lb = Math.floor(activeBet / 20);
+    hd.appendChild(mk('h4', '', `賠率表（目前總注 ${fmt(activeBet)}・線注 ${fmt(lb)}）`));
+    const clsB = mk('button', 'ff-btn small', '關閉'); clsB.onclick = () => { M.payOpen = false; buildTable(); };
+    hd.appendChild(clsB); pm.appendChild(hd);
+    const grid = mk('div', 'sl-pay-grid');
+    for (const sym of ['gold_dragon', 'golem_machine', 'zombie_night', 'goblin_grass', 'slime_grass', 'frog', 'bunny', 'chicken']) {
+      const card = mk('div', 'sl-pay-card' + (sym === 'gold_dragon' ? ' hi' : ''));
+      const ic = document.createElement('canvas'); ic.className = 'sl-pay-ico'; ic.width = 38; ic.height = 38;
+      maryMob(ic.getContext('2d'), sym, 19, 19, 34, 0);
+      card.appendChild(ic);
+      const info = mk('div', '');
+      info.appendChild(mk('div', 'sl-pay-nm', SL_NM[sym] || sym));
+      const p = sl.pay[sym] || {};
+      const rows = [5, 4, 3, 2].filter(k => p[k]).map(k => `${k}連：${fmt(p[k] * lb)}`).join(' ／ ');
+      info.appendChild(mk('div', 'sl-pay-nums', rows));
+      card.appendChild(info); grid.appendChild(card);
+    }
+    pm.appendChild(grid);
+    pm.appendChild(mk('div', 'sl-pay-note',
+      `👑 島主金冠（Wild，2/3/4 輪）：替代除秘寶箱外所有符號，連線上每 1 顆讓該線倍率 +1（1 顆 ×2、2 顆 ×3、3 顆 ×4）。\n` +
+      `🎁 秘寶箱（Scatter，不限線）：任意 3 / 4 / 5 顆賠 ${fmt(activeBet * 2)} / ${fmt(activeBet * 10)} / ${fmt(activeBet * 50)} 並送 8 / 12 / 15 次免費遊戲！免費遊戲期間轉出的金冠全部「鎖定在原地」成為 Sticky Wild，再開 3+ 秘寶箱再加轉（上限 30 轉）。`));
+    cab.appendChild(pm);
+  }
+
+  box.appendChild(cab);
+  slDrawBoard();
+
   const btns = mk('div', 'table-btns');
   if (!playing) {
     if (seat) {
@@ -14906,6 +15785,7 @@ addEventListener('keydown', e => {
     else if (S.cw && cwKey(e, true)) { /* 人海衝鋒：← → ／ A D */ }
     else if (S.bub && bubKey(e, true)) { /* 泡泡射手：← → 空白 */ }
     else if (S.hk && hkKey(e, true)) { /* 空氣曲棍球：方向鍵／WASD */ }
+    else if (S.tableView?.game === 'slots' && slKey(e)) { /* 吃角子老虎機：空白鍵拉霸／快停 */ }
     else if (S.ty) typingKey(e);   // 英文打字競賽：英文字母
     else if (S.tableView?.game === 'blokus' && S.tableView.phase === 'playing' && S.tableView.role === 'seat') bkKey(e);
     else if (S.tableView?.game === 'trigon' && S.tableView.phase === 'playing' && S.tableView.role === 'seat') tgKey(e);   // Blokus Trigon：R 旋轉 60 度、F 翻面   // Blokus：R 旋轉、F 翻面
