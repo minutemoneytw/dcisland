@@ -1443,3 +1443,4 @@ body {
 #tableBody > .ar-play > .ar-main { width: min(calc(100cqh * var(--ar, 1)), calc(100cqw - var(--res, 0px))); }
 #tableBody > .ar-play > .ar-opps { flex: none; align-self: center; max-width: 330px; }
 #tableBody > .ar-cabs { width: 100%; box-sizing: border-box; margin: 6px 0; }
+.ro-wheel { width: 220px; height: 220px; flex: none; }

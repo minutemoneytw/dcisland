@@ -11367,7 +11367,7 @@ function buildSlots(box, v, mk, gd) {
 // ── 輪盤 ──
 const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const roCol = n => n === 0 ? 'green' : RO_RED.has(n) ? 'red' : 'black';
-const RO_AMTS = [10, 50, 100, 500, 1000, 5000], RO_ANIM_MS = 3600;
+const RO_AMTS = [10, 50, 100, 500, 1000, 5000], RO_ANIM_MS = 4200;
 function roMultC(key, n) {   // 與伺服器 roMult／ro_mult 同一套：這個下注鍵在開出 n 時的總賠率（客戶端只拿來亮出中獎格）
   if (key[0] === 'n') return Number(key.slice(1)) === n ? 36 : 0;
   if (n === 0) return 0;
@@ -11382,11 +11382,48 @@ function roTimerTick() {
   if (el) el.textContent = `${Math.ceil(left / 1000)} 秒`;
   if (left <= 0 && performance.now() - (S.roSentAt || 0) > 1200) { S.roSentAt = performance.now(); S.net?.tbl?.({ a: 'timeout' }); }
 }
+// 輪盤轉輪（2026-12-01，使用者要求「結算的時候真的有轉輪盤特效」）：歐式 37 格轉盤順時針慢轉、小球逆向繞外圈、減速後落進開出的那一格（結果伺服器早已決定，這裡純演出）
+const RO_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const RO_SEC = Math.PI * 2 / 37, RO_COLORS = { red: '#c0392b', black: '#1e1e24', green: '#1f8a4a' };
+function roDrawWheel(cv, wa, ball, hl) {   // wa：轉盤角度；ball：{ rel（球在轉盤座標的角度）, r（0～1 半徑比例）}或 null；hl：要亮框的號碼
+  const g = cv.getContext('2d'), W = cv.width, c = W / 2, R = c - 2;
+  g.clearRect(0, 0, W, W);
+  g.fillStyle = '#5a3a1e'; g.beginPath(); g.arc(c, c, R, 0, 7); g.fill();                       // 木框
+  g.strokeStyle = '#d8b050'; g.lineWidth = 2; g.beginPath(); g.arc(c, c, R, 0, 7); g.stroke();
+  g.fillStyle = '#2a1a0c'; g.beginPath(); g.arc(c, c, R * .88, 0, 7); g.fill();                  // 球道
+  const r1 = R * .8, r0 = R * .56;
+  RO_ORDER.forEach((n, i) => {
+    const a0 = wa + i * RO_SEC - Math.PI / 2 - RO_SEC / 2, a1 = a0 + RO_SEC;
+    g.fillStyle = RO_COLORS[roCol(n)]; g.beginPath(); g.arc(c, c, r1, a0, a1); g.arc(c, c, r0, a1, a0, true); g.closePath(); g.fill();
+    g.strokeStyle = '#d8c890'; g.lineWidth = 1; g.stroke();
+    if (n === hl) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
+    const am = (a0 + a1) / 2; g.save(); g.translate(c + Math.cos(am) * R * .68, c + Math.sin(am) * R * .68); g.rotate(am);
+    g.fillStyle = '#fff'; g.font = `bold ${Math.round(R * .1)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, 0); g.restore();
+  });
+  g.fillStyle = '#3a2a18'; g.beginPath(); g.arc(c, c, r0 * .86, 0, 7); g.fill();                  // 轉盤中心
+  g.strokeStyle = '#d8b050'; g.lineWidth = 3; for (let k = 0; k < 4; k++) { const a = wa + k * Math.PI / 2; g.beginPath(); g.moveTo(c, c); g.lineTo(c + Math.cos(a) * r0 * .86, c + Math.sin(a) * r0 * .86); g.stroke(); }
+  g.fillStyle = '#d8b050'; g.beginPath(); g.arc(c, c, R * .08, 0, 7); g.fill();
+  if (ball) {
+    const a = wa + ball.rel - Math.PI / 2, x = c + Math.cos(a) * R * ball.r, y = c + Math.sin(a) * R * ball.r;
+    g.fillStyle = '#f4f4f4'; g.beginPath(); g.arc(x, y, R * .045, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x - R * .015, y - R * .015, R * .015, 0, 7); g.fill();
+  }
+}
+function roWheelFrame() {   // 轉輪動畫迴圈（requestAnimationFrame）：每一幀重新找畫布（網路更新會把整個畫面重建）
+  const R = S.ro; if (!R?.anim) { if (R) R.raf = 0; return; }
+  const cv = document.getElementById('roWheel'), t = Math.min(1, (performance.now() - R.anim.t0) / RO_ANIM_MS), k = RO_ORDER.indexOf(S.tableView?.ro?.result ?? R.anim.res);
+  const wa = R.anim.wa0 + t * RO_ANIM_MS / 1000 * 0.9;                                           // 轉盤一直慢轉
+  const e = 1 - Math.pow(1 - t, 3);                                                               // 球減速
+  const rel = k * RO_SEC + (1 - e) * -Math.PI * 2 * 5;                                           // 球在轉盤座標：從逆向 5 圈收斂到那一格
+  const rr = .86 - .18 * Math.min(1, Math.max(0, (t - .6) / .35)) ** 2;                          // 後 40% 往內掉進格子
+  R.wa = wa;
+  if (cv) roDrawWheel(cv, wa, { rel, r: rr }, t >= 1 ? RO_ORDER[k] : -1);
+  R.raf = requestAnimationFrame(roWheelFrame);
+}
 function roBallTick() {   // 開球動畫：號碼快速跳動，時間到定在結果（setInterval，到時一定收尾並重建畫面亮出結算）
   const R = S.ro, el = document.getElementById('roBall'); if (!R?.anim) return;
   const dt = performance.now() - R.anim.t0;
   if (dt >= RO_ANIM_MS) { clearInterval(R.iv); R.iv = 0; R.anim = null; if (S.tableOpen && S.tableView?.game === 'roulette') buildTable(); return; }
-  if (el) { const n = Math.floor(Math.random() * 37); el.textContent = n; el.className = `ro-ball ${roCol(n)} spin`; }
 }
 function buildRoulette(box, v, mk, gd) {
   const r = v.ro, seat = v.role === 'seat', me = v.me;
@@ -11398,7 +11435,7 @@ function buildRoulette(box, v, mk, gd) {
   const R = (S.ro ||= { round: 0, anim: null });
   if (r.stage === 'result' && R.round !== r.round) {   // 新的一次開球：剛開出的才轉（中途進來、結果已經顯示一陣子的不轉）
     R.round = r.round; clearInterval(R.iv); R.iv = 0;
-    if (r.left > 5000) { R.anim = { t0: performance.now() }; R.iv = setInterval(roBallTick, 90); sfxWake(); sfxTones([[440, 0, .05], [520, .15, .05], [600, .3, .05]]); } else R.anim = null;
+    if (r.left > 5000) { R.anim = { t0: performance.now(), wa0: R.wa || 0, res: r.result }; R.iv = setInterval(roBallTick, 90); cancelAnimationFrame(R.raf); R.raf = requestAnimationFrame(roWheelFrame); sfxWake(); sfxTones([[440, 0, .05], [520, .15, .05], [600, .3, .05]]); } else R.anim = null;
   } else if (r.stage === 'bet') { R.round = r.round; R.anim = null; clearInterval(R.iv); R.iv = 0; }
   const my = seat ? r.p[me] : null, spinning = !!R.anim, revealed = r.stage === 'result' && !spinning;
   if (seat && typeof r.chips === 'number') {   // 籌碼同步：登入者＝機台餘額；訪客＝餘額＋下注階段已下的注（離座退注）
@@ -11415,7 +11452,11 @@ function buildRoulette(box, v, mk, gd) {
   box.appendChild(stat);
   // 球（開出的號碼）＋歷史
   const top = mk('div', 'ro-top');
-  const ball = mk('div', `ro-ball ${r.result == null || spinning ? 'idle' : roCol(r.result)}`, r.result == null ? '·' : spinning ? '0' : String(r.result)); ball.id = 'roBall';
+  const wheel = document.createElement('canvas'); wheel.id = 'roWheel'; wheel.className = 'ro-wheel'; wheel.width = wheel.height = 220;
+  const wk = r.result == null ? -1 : RO_ORDER.indexOf(r.result);
+  roDrawWheel(wheel, R.wa || 0, spinning ? null : wk >= 0 ? { rel: wk * RO_SEC, r: .68 } : null, revealed ? r.result : -1);   // 靜態：沒在轉的時候球停在開出的那格
+  top.appendChild(wheel);
+  const ball = mk('div', `ro-ball ${r.result == null || spinning ? 'idle' : roCol(r.result)}`, r.result == null ? '·' : spinning ? '?' : String(r.result)); ball.id = 'roBall';
   top.appendChild(ball);
   const hist = mk('div', 'ro-hist');
   for (const n of [...r.hist].reverse()) hist.appendChild(mk('span', `ro-h ${roCol(n)}`, String(n)));
