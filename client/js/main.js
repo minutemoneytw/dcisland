@@ -10361,6 +10361,7 @@ function slClearSpin(M) {
   clearTimeout(M.autoTo); M.autoTo = 0;
 }
 function slStop() {
+  slFxClear();
   if (!S.sl) return;
   slClearSpin(S.sl);
   S.sl.anim = null; S.sl.pending = false; S.sl.auto = 0; S.sl.fsAuto = false; S.sl.payOpen = false;
@@ -10486,6 +10487,521 @@ function slSfxBoom() {   // PUSH 一擊引爆衝擊波
   o.type = 'sine'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.45);
   g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
   o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.5);
+}
+
+// ── 《黃金肥龍寶庫》全螢幕破框衝擊特效層（熊熊龍炎噴火＋怪物群破框衝鋒＋勇者 VS 島主打鬥對決＋最大獎特大黃金肥龍正面噴火爆衝）──
+const SLFX = { cv: null, iv: 0, lastT: 0, fires: [], mobs: [], battle: null, drops: [], rings: [], flash: null, rays: null, dragon: null, shakeEnd: 0, shakeAmp: 0 };
+const SLFX_POOL = ['gold_dragon', 'ultima', 'alexander', 'slime_king', 'dragon', 'goblin'];
+
+function slFxEnsure() {
+  if (!SLFX.cv || !SLFX.cv.isConnected) {
+    const cv = document.createElement('canvas');
+    cv.id = 'slFxLayer';
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:999;';
+    document.body.appendChild(cv);
+    SLFX.cv = cv;
+  }
+  const w = window.innerWidth || 1200, h = window.innerHeight || 800;
+  if (SLFX.cv.width !== w || SLFX.cv.height !== h) { SLFX.cv.width = w; SLFX.cv.height = h; }
+  return SLFX.cv;
+}
+
+function slFxClear() {
+  clearInterval(SLFX.iv); SLFX.iv = 0;
+  SLFX.fires.length = 0; SLFX.mobs.length = 0; SLFX.drops.length = 0; SLFX.rings.length = 0;
+  SLFX.battle = null; SLFX.flash = null; SLFX.rays = null; SLFX.dragon = null; SLFX.shakeEnd = 0;
+  const cab = document.querySelector('.sl-cab'); if (cab) cab.style.transform = '';
+  if (SLFX.cv && SLFX.cv.isConnected) SLFX.cv.remove();
+  SLFX.cv = null;
+}
+
+function slBurstFx(level = 1, opts = {}) {
+  const cv = slFxEnsure(), W = cv.width, H = cv.height, now = performance.now();
+  const board = document.querySelector('canvas.sl-board');
+  const rc = board ? board.getBoundingClientRect() : { left: W * 0.25, top: H * 0.2, width: W * 0.5, height: H * 0.5 };
+  const ox = rc.left + rc.width / 2, oy = rc.top + rc.height / 2;
+  const pool = (opts.syms && opts.syms.length) ? opts.syms : SLFX_POOL;
+
+  if (level >= 2) {
+    SLFX.shakeEnd = Math.max(SLFX.shakeEnd, now + (level >= 4 ? 720 : level >= 3 ? 520 : 340));
+    SLFX.shakeAmp = Math.max(SLFX.shakeAmp, level >= 4 ? 12 : level >= 3 ? 8 : 5);
+  }
+
+  // 1) 金紅爆炎衝擊環
+  const ringCount = level >= 4 ? 3 : level >= 2 ? 2 : 1;
+  for (let i = 0; i < ringCount; i++) {
+    SLFX.rings.push({
+      x: ox, y: oy, t0: now + i * 75, dur: 520 + i * 110,
+      maxR: Math.max(W, H) * (level >= 3 ? 0.68 : level >= 2 ? 0.48 : 0.30) + i * 60,
+      col: i % 2 === 0 ? '#ffe259' : '#ff4d1a', lw: level >= 3 ? 12 : 7,
+    });
+  }
+
+  // 2) 熊熊龍炎噴火（鋸齒烈焰火牆＋火星，絕無海浪）
+  SLFX.fires.push({ t0: now, dur: level >= 4 ? 1550 : level >= 3 ? 1250 : level >= 2 ? 980 : 680, level });
+
+  if (level >= 3) {
+    SLFX.rays = { t0: now, dur: level >= 4 ? 1320 : 940, ox, oy, col: level >= 4 ? '#ffe259' : '#ff7b1a' };
+    SLFX.flash = { t0: now, dur: level >= 4 ? 400 : 260, col: level >= 4 ? 'rgba(255,210,60,0.48)' : 'rgba(255,120,24,0.34)' };
+  }
+
+  // 3) 怪物群破框衝出來（由 5×3 中心向四周高速衝鋒！）
+  const mCount = level >= 4 ? 22 : level >= 3 ? 15 : level >= 2 ? 10 : 6;
+  for (let i = 0; i < mCount; i++) {
+    const spread = level >= 3 ? 2.7 : level >= 2 ? 2.2 : 1.7;
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+    const spd = (level >= 3 ? 520 : level >= 2 ? 420 : 320) + Math.random() * 440;
+    const id = pool[i % pool.length];
+    const baseSize = level >= 4 ? 92 : level >= 3 ? 78 : level >= 2 ? 66 : 54;
+    SLFX.mobs.push({
+      id: id === 'wild' || id === 'scatter' ? 'gold_dragon' : id,
+      x: ox + (Math.random() - 0.5) * rc.width * 0.65,
+      y: oy + (Math.random() - 0.5) * rc.height * 0.45,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - (level >= 3 ? 150 : 85),
+      size: baseSize + Math.random() * (level >= 3 ? 58 : 32),
+      life: 0, maxLife: (level >= 3 ? 1.50 : 1.15) + Math.random() * 0.45,
+      trail: [], glow: level >= 3 || id === 'gold_dragon',
+    });
+  }
+
+  // 4) ⚔️ 勇者 VS 島主・破框打鬥對決動畫（BIG / 復活 / Cut-in / MEGA / 最大獎）
+  if (level >= 2) {
+    SLFX.battle = {
+      t0: now, dur: level >= 4 ? 1350 : level >= 3 ? 1200 : 1000,
+      boss: opts.titan || 'gold_dragon', ox, oy, level, clashDone: false,
+    };
+  }
+
+  // 5) 🐉 最大獎專屬（Level 4）：勇者斬擊後緊接特大黃金肥龍面向螢幕正面噴火爆衝！！
+  if (level >= 4) {
+    SLFX.dragon = { t0: now + 520, dur: 1550, ox, oy, hitDone: false };
+  }
+
+  // 6) 滿螢幕金幣、紅藍寶石與上升烈焰火星
+  const dCount = level >= 4 ? 140 : level >= 3 ? 90 : level >= 2 ? 56 : 26;
+  for (let i = 0; i < dCount; i++) {
+    const isEmber = i % 3 === 0;
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.9;
+    const spd = 260 + Math.random() * (level >= 3 ? 720 : 450);
+    SLFX.drops.push({
+      x: isEmber ? Math.random() * W : ox + (Math.random() - 0.5) * rc.width * 0.85,
+      y: isEmber ? H - Math.random() * 60 : oy + (Math.random() - 0.5) * rc.height * 0.5,
+      vx: isEmber ? (Math.random() - 0.5) * 140 : Math.cos(ang) * spd,
+      vy: isEmber ? -(260 + Math.random() * 440) : Math.sin(ang) * spd - 115,
+      r: isEmber ? 3 + Math.random() * 5 : 5 + Math.random() * (level >= 3 ? 8 : 5),
+      kind: isEmber ? 'ember' : i % 5 === 0 ? 'gem_r' : i % 7 === 0 ? 'gem_b' : 'coin',
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+      life: 0, maxLife: 0.95 + Math.random() * 0.9,
+    });
+  }
+
+  SLFX.lastT = now;
+  if (!SLFX.iv) SLFX.iv = setInterval(slFxTick, 22);
+}
+
+// 繪製奇幻龍炎火牆（多層尖銳火舌＋熾白火芯，取代海浪）
+function slDrawDragonFire(g, W, H, p, level) {
+  const env = p < 0.22 ? p / 0.22 : Math.max(0, 1 - (p - 0.22) / 0.78);
+  const ease = Math.sin(env * Math.PI / 2);
+  if (ease <= 0.01) return;
+  const layers = [
+    { h: H * (level >= 4 ? 0.34 : level >= 3 ? 0.27 : level >= 2 ? 0.20 : 0.13), col0: 'rgba(180,18,8,0.88)', col1: 'rgba(255,88,12,0.75)', step: 34, freq: 18, phase: 0 },
+    { h: H * (level >= 4 ? 0.24 : level >= 3 ? 0.19 : level >= 2 ? 0.14 : 0.09), col0: 'rgba(255,112,18,0.92)', col1: 'rgba(255,205,40,0.82)', step: 26, freq: 24, phase: 1.7 },
+    { h: H * (level >= 4 ? 0.14 : level >= 3 ? 0.11 : level >= 2 ? 0.08 : 0.05), col0: 'rgba(255,220,70,0.95)', col1: 'rgba(255,255,220,0.90)', step: 22, freq: 30, phase: 3.1 },
+  ];
+  g.save();
+  for (const ly of layers) {
+    const hh = ly.h * ease;
+    const gr = g.createLinearGradient(0, H - hh * 1.4, 0, H);
+    gr.addColorStop(0, ly.col1); gr.addColorStop(1, ly.col0);
+    g.fillStyle = gr;
+    g.beginPath(); g.moveTo(0, H);
+    for (let x = 0; x <= W + ly.step; x += ly.step) {
+      const flick = Math.abs(Math.sin(x * 0.035 + p * ly.freq + ly.phase));
+      const tipY = H - hh * (0.45 + 0.95 * flick);
+      g.lineTo(x - ly.step * 0.5, tipY);
+      g.lineTo(x, H - hh * 0.28);
+    }
+    g.lineTo(W, H); g.closePath(); g.fill();
+  }
+  g.restore();
+}
+
+// 繪製像素風披風勇者（手持發光聖劍向右突進）
+function slDrawHero(g, x, y, s, p, slashing) {
+  g.save(); g.translate(x, y);
+  // 藍色衝刺氣場＋飄揚紅披風
+  const capeW = s * (0.85 + Math.sin(p * 30) * 0.15);
+  g.fillStyle = '#d92626'; g.strokeStyle = '#ff9980'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(-s * 0.12, -s * 0.18);
+  g.quadraticCurveTo(-s * 0.65, -s * 0.05, -capeW, s * 0.30);
+  g.lineTo(-capeW * 0.85, s * 0.48);
+  g.quadraticCurveTo(-s * 0.45, s * 0.25, -s * 0.08, s * 0.24);
+  g.closePath(); g.fill(); g.stroke();
+  // 勇者鎧甲身軀
+  g.fillStyle = '#2563eb'; g.strokeStyle = '#e0f2fe'; g.lineWidth = 2.5;
+  g.beginPath(); g.roundRect(-s * 0.22, -s * 0.18, s * 0.44, s * 0.52, 8); g.fill(); g.stroke();
+  // 黃金胸甲徽章
+  g.fillStyle = '#ffe259'; g.fillRect(-s * 0.10, -s * 0.06, s * 0.20, s * 0.18);
+  // 頭部＋金色勇者頭帶
+  g.fillStyle = '#ffe0bd'; g.strokeStyle = '#7c2d12'; g.lineWidth = 2;
+  g.beginPath(); g.arc(0, -s * 0.36, s * 0.24, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.fillStyle = '#f59e0b'; g.fillRect(-s * 0.25, -s * 0.50, s * 0.50, s * 0.12);
+  g.fillStyle = '#0f172a'; g.fillRect(s * 0.06, -s * 0.38, s * 0.07, s * 0.08);
+  // 發光聖劍（突進或揮砍姿態）
+  g.save();
+  g.translate(s * 0.18, -s * 0.02);
+  g.rotate(slashing ? 0.55 : -0.65);
+  const swGr = g.createLinearGradient(0, 0, s * 1.15, 0);
+  swGr.addColorStop(0, '#ffffff'); swGr.addColorStop(0.5, '#60efff'); swGr.addColorStop(1, '#ffe259');
+  g.fillStyle = swGr; g.strokeStyle = '#ffffff'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(0, -s * 0.07); g.lineTo(s * 1.05, -s * 0.05); g.lineTo(s * 1.24, 0); g.lineTo(s * 1.05, s * 0.05); g.lineTo(0, s * 0.07);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f59e0b'; g.fillRect(-s * 0.05, -s * 0.18, s * 0.08, s * 0.36);
+  g.restore();
+  g.restore();
+}
+
+// 繪製「⚔️ 勇者 VS 島主」破框打鬥對決
+function slDrawHeroVsBoss(g, W, H, bt, now) {
+  const p = (now - bt.t0) / bt.dur;
+  if (p >= 1) return false;
+  const cy = bt.oy + 10;
+  const heroSize = Math.min(W, H) * 0.13;
+  const bossSize = Math.min(W, H) * 0.22;
+  g.save();
+  if (p < 0.42) {
+    // 階段 1：勇者由左高速衝刺 ＋ 島主由右噴出烈焰龍息對轟！
+    const k = p / 0.42, ease = 1 - Math.pow(1 - k, 2);
+    const hx = -heroSize + (bt.ox - heroSize * 1.35 + heroSize) * ease;
+    const bx = W + bossSize - (W + bossSize - (bt.ox + bossSize * 0.95)) * ease;
+    // 島主口中噴出赤金龍息火柱向左橫掃
+    const beamX1 = bx - bossSize * 0.35, beamX0 = bt.ox - (bt.ox - hx) * 0.15;
+    const bg = g.createLinearGradient(beamX1, cy, beamX0, cy);
+    bg.addColorStop(0, 'rgba(255, 250, 190, 0.96)');
+    bg.addColorStop(0.45, 'rgba(255, 115, 20, 0.90)');
+    bg.addColorStop(1, 'rgba(255, 36, 12, 0.0)');
+    g.fillStyle = bg;
+    g.beginPath();
+    g.moveTo(beamX1, cy - 18); g.lineTo(beamX0, cy - 58 * ease); g.lineTo(beamX0, cy + 58 * ease); g.lineTo(beamX1, cy + 18);
+    g.closePath(); g.fill();
+    // 勇者殘影
+    g.globalAlpha = 0.35; slDrawHero(g, hx - 38, cy, heroSize, p, false);
+    g.globalAlpha = 1; slDrawHero(g, hx, cy, heroSize, p, false);
+    // 島主（朝左迎擊）
+    g.save(); g.translate(bx, cy); g.scale(-1, 1);
+    maryMob(g, bt.boss, 0, 0, bossSize, 0);
+    g.restore();
+  } else {
+    // 階段 2 & 3：中央聖劍月牙斬擊 × 龍息爆裂 → 島主被震飛！
+    if (!bt.clashDone) {
+      bt.clashDone = true;
+      SLFX.shakeEnd = Math.max(SLFX.shakeEnd, now + 480); SLFX.shakeAmp = Math.max(SLFX.shakeAmp, 12);
+      SLFX.rings.push({ x: bt.ox, y: cy, t0: now, dur: 440, maxR: Math.max(W, H) * 0.56, col: '#60efff', lw: 13 });
+      SLFX.rings.push({ x: bt.ox, y: cy, t0: now + 45, dur: 480, maxR: Math.max(W, H) * 0.48, col: '#ffe259', lw: 10 });
+      slSfxBoom();
+    }
+    const k = (p - 0.42) / 0.58;
+    const al = k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1;
+    const hx = bt.ox - heroSize * 1.1 + k * 70;
+    const bx = bt.ox + bossSize * 0.95 + k * k * (W * 0.48);
+    const by = cy - Math.sin(k * Math.PI) * 90;
+    g.globalAlpha = al;
+    // 巨大藍金月牙劍氣斬（劈開龍息！）
+    const slashR = Math.min(W, H) * (0.28 + k * 0.24);
+    g.save(); g.translate(bt.ox + 15, cy); g.rotate(-0.45 + k * 0.5);
+    const sg = g.createRadialGradient(0, 0, slashR * 0.4, 0, 0, slashR);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.65, 'rgba(96,239,255,0.88)');
+    sg.addColorStop(0.88, 'rgba(255,230,100,0.96)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sg;
+    g.beginPath(); g.arc(0, 0, slashR, -1.15, 1.15); g.arc(-slashR * 0.22, 0, slashR * 0.85, 1.15, -1.15, true); g.closePath(); g.fill();
+    g.restore();
+    // 中央十字星爆火花
+    const starR = Math.min(W, H) * 0.32 * (1 - k * 0.7);
+    g.save(); g.translate(bt.ox, cy); g.fillStyle = '#fff9c4';
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, rr = i % 2 === 0 ? starR : starR * 0.18;
+      if (i === 0) g.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    g.closePath(); g.fill(); g.restore();
+    // 勇者揮斬收勢 ＋ 島主被震飛旋轉
+    slDrawHero(g, hx, cy, heroSize, p, true);
+    g.save(); g.translate(bx, by); g.rotate(k * 1.4); g.scale(-1, 1);
+    maryMob(g, bt.boss, 0, 0, bossSize * (1 - k * 0.2), 0);
+    g.restore();
+    // 討伐對決標題（若 Level 4 還沒進黑龍正面字樣前先顯示）
+    if (bt.level < 4 || k < 0.6) {
+      g.font = `900 ${Math.round(Math.min(44, W * 0.042))}px "Noto Sans TC", sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const ty = Math.max(54, H * 0.13);
+      g.lineWidth = 8; g.strokeStyle = '#1e1b4b';
+      const txt = bt.level >= 3 ? '⚔️ 勇者一閃・島主討伐！！ ⚔️' : '⚔️ 勇者 VS 島主・破框激戰！ ⚔️';
+      g.strokeText(txt, W / 2, ty);
+      g.fillStyle = '#ffe866'; g.fillText(txt, W / 2, ty);
+    }
+  }
+  g.restore();
+  return true;
+}
+
+function slFxTick() {
+  const cv = SLFX.cv;
+  if (!cv || !cv.isConnected) { slFxClear(); return; }
+  const now = performance.now(), dt = Math.min(0.05, (now - SLFX.lastT) / 1000);
+  SLFX.lastT = now;
+  const W = cv.width, H = cv.height, g = cv.getContext('2d');
+  g.clearRect(0, 0, W, H);
+
+  const cab = document.querySelector('.sl-cab');
+  if (cab) {
+    if (now < SLFX.shakeEnd) {
+      const amp = SLFX.shakeAmp * ((SLFX.shakeEnd - now) / 500);
+      cab.style.transform = `translate(${((Math.random() - 0.5) * amp * 2).toFixed(1)}px, ${((Math.random() - 0.5) * amp * 2).toFixed(1)}px)`;
+    } else { cab.style.transform = ''; SLFX.shakeAmp = 0; }
+  }
+
+  if (SLFX.rays) {
+    const p = (now - SLFX.rays.t0) / SLFX.rays.dur;
+    if (p >= 1) SLFX.rays = null;
+    else {
+      g.save(); g.globalAlpha = Math.sin(p * Math.PI) * 0.42;
+      g.translate(SLFX.rays.ox, SLFX.rays.oy); g.rotate(p * 0.9);
+      const R = Math.hypot(W, H);
+      for (let i = 0; i < 28; i++) {
+        const a = (i / 28) * Math.PI * 2;
+        g.fillStyle = i % 2 === 0 ? SLFX.rays.col : '#ffffff';
+        g.beginPath(); g.moveTo(Math.cos(a) * 140, Math.sin(a) * 140);
+        g.lineTo(Math.cos(a - 0.032) * R, Math.sin(a - 0.032) * R);
+        g.lineTo(Math.cos(a + 0.032) * R, Math.sin(a + 0.032) * R);
+        g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+  }
+
+  // 熊熊龍炎噴火（取代海浪）
+  for (let i = SLFX.fires.length - 1; i >= 0; i--) {
+    const fi = SLFX.fires[i], p = (now - fi.t0) / fi.dur;
+    if (p >= 1) { SLFX.fires.splice(i, 1); continue; }
+    slDrawDragonFire(g, W, H, p, fi.level);
+  }
+
+  for (let i = SLFX.rings.length - 1; i >= 0; i--) {
+    const rg = SLFX.rings[i], p = (now - rg.t0) / rg.dur;
+    if (p < 0) continue;
+    if (p >= 1) { SLFX.rings.splice(i, 1); continue; }
+    const rad = rg.maxR * (1 - Math.pow(1 - p, 3));
+    g.save(); g.globalAlpha = (1 - p) * 0.86;
+    g.strokeStyle = rg.col; g.lineWidth = rg.lw * (1 - p * 0.65);
+    g.beginPath(); g.arc(rg.x, rg.y, rad, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+
+  // 怪物群破框衝鋒
+  for (let i = SLFX.mobs.length - 1; i >= 0; i--) {
+    const m = SLFX.mobs[i];
+    m.life += dt;
+    if (m.life >= m.maxLife || m.y > H + 160) { SLFX.mobs.splice(i, 1); continue; }
+    m.trail.push([m.x, m.y]); if (m.trail.length > 6) m.trail.shift();
+    m.x += m.vx * dt; m.y += m.vy * dt; m.vy += 880 * dt;
+    const alpha = m.life > m.maxLife * 0.72 ? Math.max(0, 1 - (m.life - m.maxLife * 0.72) / (m.maxLife * 0.28)) : 1;
+    g.save();
+    for (let k = 0; k < m.trail.length; k++) {
+      const [tx, ty] = m.trail[k], frac = (k + 1) / m.trail.length;
+      g.globalAlpha = alpha * frac * 0.45;
+      g.fillStyle = m.glow ? '#ff7b1a' : '#ffe259';
+      g.beginPath(); g.arc(tx, ty, m.size * 0.22 * frac, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = alpha;
+    g.translate(m.x, m.y);
+    g.rotate(Math.max(-0.45, Math.min(0.45, m.vx * 0.0006)));
+    if (m.glow) {
+      const gl = g.createRadialGradient(0, 0, 4, 0, 0, m.size * 0.68);
+      gl.addColorStop(0, 'rgba(255, 220, 80, 0.72)'); gl.addColorStop(1, 'rgba(255, 70, 0, 0)');
+      g.fillStyle = gl; g.beginPath(); g.arc(0, 0, m.size * 0.68, 0, Math.PI * 2); g.fill();
+    }
+    maryMob(g, m.id, 0, 0, m.size, 0);
+    g.restore();
+  }
+
+  // ⚔️ 勇者 VS 島主打鬥動畫
+  if (SLFX.battle && !slDrawHeroVsBoss(g, W, H, SLFX.battle, now)) SLFX.battle = null;
+
+  // 金幣、紅藍寶石與上升烈焰火星
+  for (let i = SLFX.drops.length - 1; i >= 0; i--) {
+    const d = SLFX.drops[i];
+    d.life += dt;
+    if (d.life >= d.maxLife || d.y > H + 40 || d.y < -40) { SLFX.drops.splice(i, 1); continue; }
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.kind !== 'ember') d.vy += 780 * dt;
+    d.rot += d.vr * dt;
+    const al = Math.max(0, 1 - d.life / d.maxLife);
+    g.save(); g.globalAlpha = al; g.translate(d.x, d.y); g.rotate(d.rot);
+    if (d.kind === 'ember') {
+      g.fillStyle = '#ffaa22';
+      g.beginPath(); g.arc(0, 0, d.r, 0, Math.PI * 2); g.fill();
+    } else if (d.kind === 'coin') {
+      g.fillStyle = '#ffe259'; g.strokeStyle = '#b86200'; g.lineWidth = 1.6;
+      g.beginPath(); g.ellipse(0, 0, d.r, d.r * 0.68, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    } else {
+      g.fillStyle = d.kind === 'gem_r' ? '#ff4757' : '#38bdf8'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(0, -d.r); g.lineTo(d.r * 0.8, 0); g.lineTo(0, d.r); g.lineTo(-d.r * 0.8, 0); g.closePath(); g.fill(); g.stroke();
+    }
+    g.restore();
+  }
+
+  // 🐉 最大獎專屬：特大黃金肥龍面向螢幕正面噴火爆衝！！
+  if (SLFX.dragon) {
+    const dr = SLFX.dragon, p = (now - dr.t0) / dr.dur;
+    if (p >= 1) SLFX.dragon = null;
+    else if (p >= 0) {
+      let sc, al = 1;
+      if (p < 0.42) {
+        const k = p / 0.42;
+        sc = 0.16 + 1.32 * (k * k * (2.2 - 1.2 * k));
+      } else if (p < 0.62) {
+        if (!dr.hitDone) {
+          dr.hitDone = true;
+          SLFX.shakeEnd = Math.max(SLFX.shakeEnd, now + 540); SLFX.shakeAmp = 16;
+          SLFX.flash = { t0: now, dur: 340, col: 'rgba(255, 220, 110, 0.65)' };
+          SLFX.rings.push({ x: dr.ox, y: dr.oy, t0: now, dur: 460, maxR: Math.max(W, H) * 0.80, col: '#ffffff', lw: 16 });
+          SLFX.rings.push({ x: dr.ox, y: dr.oy, t0: now + 50, dur: 540, maxR: Math.max(W, H) * 0.66, col: '#ff4500', lw: 12 });
+          slSfxBoom();
+        }
+        const k = (p - 0.42) / 0.20;
+        sc = 1.48 + 0.18 * Math.sin(k * Math.PI * 0.5);
+      } else {
+        const k = (p - 0.62) / 0.38;
+        sc = 1.66 + 0.72 * k;
+        al = Math.max(0, 1 - k * 1.15);
+      }
+      const r = Math.min(W, H) * 0.24 * sc;
+      const sway = Math.sin(p * 20) * (p < 0.42 ? 0.09 : 0.03);
+      const cx = dr.ox + Math.sin(p * 16) * 12 * (1 - p);
+      const cy = dr.oy + (p < 0.42 ? (1 - p / 0.42) * 32 : -8);
+      g.save();
+      g.globalAlpha = al;
+      slDrawFrontDragon(g, cx, cy, r, p, sway);
+      if (p >= 0.32 && p < 0.88) {
+        const ba = p < 0.42 ? (p - 0.32) / 0.10 : p > 0.72 ? (0.88 - p) / 0.16 : 1;
+        g.globalAlpha = al * Math.max(0, Math.min(1, ba));
+        g.font = `900 ${Math.round(Math.min(54, W * 0.052))}px "Noto Sans TC", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        const ty = Math.max(58, H * 0.12);
+        g.lineWidth = 10; g.strokeStyle = '#5c0800';
+        g.strokeText('🔥 黃金肥龍・烈焰龍息直擊！！ 🔥', W / 2, ty);
+        const tg = g.createLinearGradient(0, ty - 28, 0, ty + 28);
+        tg.addColorStop(0, '#ffffff'); tg.addColorStop(0.5, '#ffe866'); tg.addColorStop(1, '#ff3b00');
+        g.fillStyle = tg;
+        g.fillText('🔥 黃金肥龍・烈焰龍息直擊！！ 🔥', W / 2, ty);
+      }
+      g.restore();
+    }
+  }
+
+  if (SLFX.flash) {
+    const p = (now - SLFX.flash.t0) / SLFX.flash.dur;
+    if (p >= 1) SLFX.flash = null;
+    else { g.save(); g.globalAlpha = 1 - p; g.fillStyle = SLFX.flash.col; g.fillRect(0, 0, W, H); g.restore(); }
+  }
+
+  if (!SLFX.fires.length && !SLFX.mobs.length && !SLFX.battle && !SLFX.drops.length && !SLFX.rings.length && !SLFX.flash && !SLFX.rays && !SLFX.dragon && now >= SLFX.shakeEnd) {
+    slFxClear();
+  }
+}
+
+// 繪製「正面面向螢幕暴衝」的特大黃金肥龍（帝王金冠＋展開赤金龍翼＋圓滾金鱗臉＋龍角＋烈焰紫金龍息！）
+function slDrawFrontDragon(g, cx, cy, r, p, sway) {
+  g.save();
+  g.translate(cx, cy);
+  g.rotate(sway);
+
+  const aura = g.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.72);
+  aura.addColorStop(0, 'rgba(255, 245, 160, 0.88)');
+  aura.addColorStop(0.45, 'rgba(255, 120, 28, 0.56)');
+  aura.addColorStop(1, 'rgba(120, 12, 60, 0)');
+  g.fillStyle = aura; g.beginPath(); g.arc(0, 0, r * 1.72, 0, Math.PI * 2); g.fill();
+
+  const flap = Math.sin(p * 24) * 0.18;
+  for (const s of [-1, 1]) {
+    g.save(); g.scale(s, 1); g.rotate(flap);
+    const wg = g.createLinearGradient(r * 0.5, -r * 0.4, r * 1.85, r * 0.4);
+    wg.addColorStop(0, '#c86800'); wg.addColorStop(0.55, '#e82c18'); wg.addColorStop(1, '#ffe259');
+    g.fillStyle = wg; g.strokeStyle = '#fff0a0'; g.lineWidth = Math.max(2.5, r * 0.03);
+    g.beginPath();
+    g.moveTo(r * 0.65, -r * 0.15);
+    g.quadraticCurveTo(r * 1.45, -r * 0.88, r * 1.88, -r * 0.22);
+    g.quadraticCurveTo(r * 1.55, r * 0.12, r * 1.65, r * 0.42);
+    g.quadraticCurveTo(r * 1.15, r * 0.25, r * 0.68, r * 0.38);
+    g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+
+  for (const s of [-1, 1]) {
+    g.save(); g.scale(s, 1);
+    g.fillStyle = '#fff2b0'; g.strokeStyle = '#9c4e00'; g.lineWidth = Math.max(2, r * 0.03);
+    g.beginPath();
+    g.moveTo(r * 0.36, -r * 0.68);
+    g.quadraticCurveTo(r * 0.72, -r * 1.25, r * 0.88, -r * 1.05);
+    g.quadraticCurveTo(r * 0.68, -r * 0.78, r * 0.56, -r * 0.56);
+    g.closePath(); g.fill(); g.stroke();
+    g.restore();
+  }
+
+  const bodyGr = g.createRadialGradient(0, -r * 0.15, r * 0.12, 0, 0, r * 0.96);
+  bodyGr.addColorStop(0, '#fff7ba');
+  bodyGr.addColorStop(0.45, '#f6b820');
+  bodyGr.addColorStop(0.85, '#c86804');
+  bodyGr.addColorStop(1, '#7a2e00');
+  g.fillStyle = bodyGr; g.strokeStyle = '#ffe875'; g.lineWidth = Math.max(3, r * 0.036);
+  g.beginPath(); g.ellipse(0, r * 0.04, r * 0.88, r * 0.86, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+
+  g.fillStyle = '#ffe259'; g.strokeStyle = '#8a3e00'; g.lineWidth = Math.max(2, r * 0.028);
+  g.beginPath();
+  g.moveTo(-r * 0.38, -r * 0.74);
+  g.lineTo(-r * 0.44, -r * 1.18); g.lineTo(-r * 0.16, -r * 0.94);
+  g.lineTo(0, -r * 1.26); g.lineTo(r * 0.16, -r * 0.94);
+  g.lineTo(r * 0.44, -r * 1.18); g.lineTo(r * 0.38, -r * 0.74);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ff2a3c';
+  g.beginPath(); g.arc(0, -r * 0.90, r * 0.09, 0, Math.PI * 2); g.fill();
+
+  for (const s of [-1, 1]) {
+    const ex = s * r * 0.42, ey = -r * 0.16, er = r * 0.17;
+    g.fillStyle = '#ff3824'; g.strokeStyle = '#5c0e00'; g.lineWidth = Math.max(2, r * 0.025);
+    g.beginPath(); g.arc(ex, ey, er, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#ffe866';
+    g.beginPath(); g.ellipse(ex, ey, er * 0.32, er * 0.75, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(ex - s * er * 0.25, ey - er * 0.28, er * 0.24, 0, Math.PI * 2); g.fill();
+  }
+
+  const mGr = g.createRadialGradient(0, r * 0.26, r * 0.05, 0, r * 0.28, r * 0.48);
+  mGr.addColorStop(0, '#fff7b0'); mGr.addColorStop(0.45, '#ff7b1a'); mGr.addColorStop(1, '#680814');
+  g.fillStyle = mGr; g.strokeStyle = '#ffe259'; g.lineWidth = Math.max(3, r * 0.042);
+  g.beginPath();
+  g.moveTo(-r * 0.48, r * 0.16);
+  g.quadraticCurveTo(0, -r * 0.02, r * 0.48, r * 0.16);
+  g.quadraticCurveTo(r * 0.36, r * 0.62, 0, r * 0.66);
+  g.quadraticCurveTo(-r * 0.36, r * 0.62, -r * 0.48, r * 0.16);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#ffffff';
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.moveTo(s * r * 0.28, r * 0.14); g.lineTo(s * r * 0.16, r * 0.15); g.lineTo(s * r * 0.22, r * 0.32); g.closePath(); g.fill();
+  }
+  const br = g.createRadialGradient(0, r * 0.34, r * 0.06, 0, r * 0.34, r * 0.72);
+  br.addColorStop(0, 'rgba(255, 255, 220, 0.92)');
+  br.addColorStop(0.45, 'rgba(255, 195, 50, 0.55)');
+  br.addColorStop(1, 'rgba(255, 70, 20, 0)');
+  g.fillStyle = br; g.beginPath(); g.arc(0, r * 0.34, r * 0.72, 0, Math.PI * 2); g.fill();
+
+  g.restore();
 }
 
 // ── 特殊符號繪製（島主金冠 Wild / 秘寶箱 Scatter）與單格符號渲染 ──
@@ -10649,6 +11165,10 @@ function slEnterWinPhase(M, now) {
   if (!a.winDur) a.winDur = 1400;
   const cv = document.querySelector('canvas.sl-board');
   if (cv) slSpawnCoins(a, cv.width, cv.height, a.tier === 'JACKPOT!' ? 130 : a.tier === 'SUPER WIN' ? 90 : a.tier === 'MEGA WIN' ? 60 : 34);
+  const hitSyms = (last?.hits || []).map(h => h.sym).filter(s => s && s !== 'wild' && s !== 'scatter');
+  const fxLv = (a.tier === 'JACKPOT!' || a.tier === 'SUPER WIN') ? 4
+    : (a.tier === 'MEGA WIN' || last?.fsAward) ? 3 : 2;
+  slBurstFx(fxLv, { syms: hitSyms.length ? hitSyms : SLFX_POOL, titan: M.owner || 'gold_dragon' });
   if (last?.fsAward || a.tier === 'JACKPOT!' || a.tier === 'SUPER WIN') slSfxFanfare();
   else slSfxWin(true);
   a.shakeUntil = now + 420;
@@ -10910,7 +11430,7 @@ function slDrawBoard() {
 
   // ② 電影寬銀幕 Cut-in 橫切特寫（10x+ 或 黃金肥龍 4~5 連）
   if (a?.phase === 'spin' && a.cutin && dt >= a.cutin.triggerAt && dt < a.cutin.triggerAt + a.cutin.dur) {
-    if (!a.cutin.played) { a.cutin.played = true; slSfxCutin(); a.shakeUntil = Math.max(a.shakeUntil, now + 450); }
+    if (!a.cutin.played) { a.cutin.played = true; slSfxCutin(); slBurstFx(3, { titan: a.cutin.sym || 'gold_dragon' }); a.shakeUntil = Math.max(a.shakeUntil, now + 450); }
     const cp = (dt - a.cutin.triggerAt) / a.cutin.dur;
     g.save();
     // 上下電影黑邊
@@ -11070,12 +11590,17 @@ function slTick() {
     } else if (a.tier || last?.fsAward || last?.fsEnded) {
       slEnterWinPhase(M, now);
     } else {
-      if ((last?.pay || 0) > 0) slSfxWin(false);
+      if ((last?.pay || 0) > 0) {
+        const hs = (last.hits || []).map(h => h.sym).filter(s => s && s !== 'wild' && s !== 'scatter');
+        slBurstFx(1, { syms: hs.length ? hs : SLFX_POOL });
+        slSfxWin(false);
+      }
       slFinish();
       return;
     }
   } else if (a && a.phase === 'revive_fake' && now - a.reviveT0 >= 560) {
     a.phase = 'revive_crack'; a.reviveT0 = now; a.shakeUntil = now + 520;
+    slBurstFx(2, { syms: ['gold_dragon', 'ultima', 'alexander'] });
     slSfxShatter();
   } else if (a && a.phase === 'revive_crack' && now - a.reviveT0 >= 780) {
     if (a.wantPush) { a.phase = 'push'; a.pushT0 = now; }

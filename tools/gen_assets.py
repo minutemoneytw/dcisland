@@ -1984,12 +1984,12 @@ TABLES_BY_TERRAIN = {
               # 彈珠台（2026-11-17 使用者要求：轉到側面、放到打磚塊底下）：貼東牆、面向左，在打磚塊下面隔 1 格
               dict(id="t19", game="pinball", cell=[83, 26], w=2, h=3),
               # 小瑪莉機台（2026-11-16，使用者要求：北牆最左邊的經典水果盤賭博機台，籌碼經濟的第一個客人；2026-11-18 撞號改編 t99——t21/t22/t23 連續被遠端的新機台用掉，使用者定低號留給遠端、小瑪莉跳 t99）：2×3 格、靠北牆，街機群左邊
-              dict(id="t99", game="mary", cell=[44.5, 2.5], w=2, h=3),   # 2026-11-23：原本 x=42 跟大螢幕（x 27～43）重疊、被螢幕蓋住，往右移到 44.5（離螢幕、離街機群各 1.5 格）
+              dict(id="t99", game="mary", cell=[46, 2.5], w=2, h=3),   # 2026-12-01：配合 t95/t97 整體右移，北牆三台機台等距 39／42.5／46（離西牆 x=38 留 1 格、離 21 點 x=50 留 2 格，名稱不重疊）
               # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌，放在隱藏房間小瑪莉右邊（隱藏房間 box [38,4,60,12]）
               dict(id="t98", game="blackjack", cell=[50, 5], w=3, h=2),
               # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間，北牆邊／牌桌排
-              dict(id="t95", game="fishslots", cell=[37.5, 2.5], w=2, h=3),
-              dict(id="t97", game="slots", cell=[41, 2.5], w=2, h=3),
+              dict(id="t95", game="fishslots", cell=[39, 2.5], w=2, h=3),
+              dict(id="t97", game="slots", cell=[42.5, 2.5], w=2, h=3),
               dict(id="t96", game="roulette", cell=[55, 5], w=3, h=2),
               # 麻將（2026-11-30，使用者要求：1～4 人、缺人補電腦、16張台麻／13張日麻；同日移到隱藏區 21 點旁邊，原本在 tbl_cell(4,2)）
               dict(id="t26", game="mahjong", cell=[50, 9], w=3, h=2),
@@ -2513,29 +2513,55 @@ def table_blackjack():
     return cv
 
 def table_slots():
-    """吃角子老虎機（32×48，畫 scale 2＝2×3 格）：深青藍機身、上方金色招牌「7」、中間三個轉輪視窗（各三格色塊，3×3）、右側拉霸桿、下方投幣口。"""
+    """吃角子老虎機《黃金肥龍寶庫》（32×48，畫 scale 2＝2×3 格）：機頂戴金冠展翼的黃金肥龍頭雕、奢華酒紅黑金機身、轉輪視窗、右側金桿紅球拉霸、滿溢金幣槽。"""
     cv = Canvas(32, 48)
-    body = hx("#2a6a8a"); dark = shade(body, .6); lite = shade(body, 1.3); gold = hx("#e8c060")
-    cv.rect(2, 0, 29, 47, body)
-    cv.rect(2, 0, 4, 47, dark); cv.rect(27, 0, 29, 47, dark)
-    cv.rect(5, 1, 26, 10, hx("#1a1a28")); cv.hline(5, 26, 1, gold); cv.hline(5, 26, 10, gold)   # 上方招牌
-    for k, c in enumerate(("#e04848", "#f0c020", "#e04848")):   # 招牌上三個 7
-        x = 8 + k * 6
-        cv.hline(x, x + 3, 3, hx(c)); cv.set(x + 3, 4, hx(c)); cv.set(x + 2, 5, hx(c)); cv.set(x + 2, 6, hx(c)); cv.set(x + 1, 7, hx(c)); cv.set(x + 1, 8, hx(c))
-    cv.rect(5, 13, 26, 28, hx("#0c0c14"))                        # 轉輪視窗外框
-    for k in range(3):
-        x = 6 + k * 7
-        cv.rect(x, 14, x + 5, 27, hx("#f4f0e4")); cv.rect(x, 14, x, 27, hx("#c8c0a8")); cv.rect(x + 5, 14, x + 5, 27, hx("#c8c0a8"))
-        for row, col in enumerate(("#e04848", "#3cb45a", "#f0c020")):   # 每條轉輪三格
-            cv.ellipse(x + 2.5, 17 + row * 4, 1.3, 1.15, hx(col))
-    for y in (17, 21, 25):                                       # 三條橫線的位置（畫在視窗左緣，不蓋住色塊）
-        cv.set(5, y, hx("#e03030"))
-    cv.rect(5, 30, 26, 31, dark)
-    for k, bc in enumerate(("#f0c020", "#3cb45a", "#e04848")):   # 下面一排鈕
-        cv.ellipse(10 + k * 6, 35, 1.8, 1.8, hx(bc)); cv.set(10 + k * 6 - 1, 34, shade(hx(bc), 1.4))
-    cv.rect(5, 38, 26, 39, dark)
-    cv.rect(11, 42, 20, 45, hx("#10101a")); cv.hline(11, 20, 42, lite)   # 投幣口／出幣口
-    cv.rect(27, 12, 29, 30, hx("#a8a8b8")); cv.ellipse(28, 11, 2.2, 2.2, hx("#e04848")); cv.set(27, 10, hx("#ffb0b0"))   # 右側拉霸桿
+    gold = hx("#f4c430"); bright = hx("#fff090"); deep_g = hx("#b87410")
+    ruby = hx("#e02838"); body = hx("#5a1222"); dark = hx("#2e0812"); velvet = hx("#180a1e")
+    # 機頂展開的赤金龍翼（左右伸出）
+    for s in (-1, 1):
+        cx = 15.5
+        for dx, dy0, dy1 in ((6, 4, 9), (7, 3, 9), (8, 2, 8), (9, 2, 7), (10, 3, 6), (11, 4, 6)):
+            x = int(round(cx + s * dx))
+            for y in range(dy0, dy1 + 1):
+                cv.set(x, y, gold if y == dy0 else ruby)
+    # 機頂中央圓滾滾「黃金肥龍」頭雕＋紅寶石帝王金冠
+    cv.ellipse(15.5, 7.5, 5.2, 4.0, gold)
+    cv.ellipse(15.5, 6.8, 3.8, 2.5, bright)
+    cv.set(13, 7, ruby); cv.set(18, 7, ruby)                                                        # 熾紅龍眼
+    cv.hline(14, 17, 9, deep_g); cv.set(14, 9, hx("#ffffff")); cv.set(17, 9, hx("#ffffff"))         # 小尖牙
+    # 頭頂金冠（三尖＋中央紅寶石）
+    cv.rect(12, 2, 19, 3, gold)
+    cv.set(12, 1, bright); cv.set(15, 0, bright); cv.set(16, 0, bright); cv.set(19, 1, bright)
+    cv.set(15, 2, ruby); cv.set(16, 2, ruby)
+    # 機身主體（y=11 起：奢華酒紅＋金邊框）
+    cv.rect(2, 11, 28, 47, body)
+    cv.rect(2, 11, 4, 47, deep_g); cv.rect(26, 11, 28, 47, deep_g)
+    cv.vline(2, 11, 47, dark); cv.vline(28, 11, 47, dark)
+    cv.hline(3, 27, 11, bright); cv.hline(3, 27, 12, gold)
+    # 上方紫金招牌條（寶石與火焰）
+    cv.rect(5, 13, 25, 17, velvet); cv.hline(5, 25, 13, gold); cv.hline(5, 25, 17, gold)
+    for x in (8, 13, 17, 22):
+        cv.set(x, 15, bright); cv.set(x + 1, 15, ruby if x in (8, 22) else gold)
+    # 5×3 寶庫轉輪視窗（四條暖金捲軸呈現密集五輪感）
+    cv.rect(5, 19, 25, 33, hx("#120816"))
+    for k in range(4):
+        x = 6 + k * 5
+        cv.rect(x, 20, x + 3, 32, hx("#fff5dc"))
+        for row, col in enumerate(("#e03040", "#f4b820", "#8b5cf6")):
+            cv.ellipse(x + 1.5, 22 + row * 4, 1.1, 1.0, hx(col))
+    # 控台按鈕列（紅寶石大鈕＋金邊）
+    cv.rect(5, 34, 25, 35, dark)
+    for x, bc in ((9, gold), (15, ruby), (21, gold)):
+        cv.ellipse(x + 0.5, 38.5, 1.8, 1.7, bc)
+        cv.set(x, 37, bright)
+    # 底部滿溢金幣的出幣槽
+    cv.rect(5, 41, 25, 42, dark)
+    cv.rect(9, 43, 21, 46, hx("#100a14")); cv.hline(9, 21, 43, gold)
+    for cx in (11, 13, 15, 17, 19):
+        cv.set(cx, 45, bright); cv.set(cx + 1, 45, gold)
+    # 右側經典金桿＋紅寶石大拉霸球
+    cv.rect(28, 16, 29, 33, gold); cv.vline(28, 16, 33, deep_g)
+    cv.ellipse(29, 14.5, 2.2, 2.2, ruby); cv.set(28, 13, hx("#ffb8c0"))
     cv.outline()
     return cv
 
