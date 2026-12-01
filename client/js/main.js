@@ -1,6 +1,7 @@
 // DC島 — 遊戲本體（世界生成、移動、繪圖、戰鬥、動物、裝飾、造型、UI）。多人同步在 net.js，連線時以伺服器（Worker／dev_server）為準
 import { initPets, addPet, removePet, stepPets, petEntries, syncRemotePets, stepRemotePets, remotePetEntries, petList, petDef, petLeftMs, petIconStyle, petAtPoint, petPat } from './pets.js';   // 扭蛋寵物跟隨（2026-11-19）
 import { buildMahjong, mjStopTimers, mjBind } from './mahjong.js';   // 麻將桌（t26）
+import { initFishSlots, buildFishSlots, fslStop, fslKey, fslOnErr } from './fishslots.js';   // 大漁滿載・豐收祭（t95）
 const CELL = 32, COLS = 108, ROWS = 72;   // 島放大：鏡頭跟隨（2026-11-09 前七座島半徑 ×1.5：88×56 → 108×72，島心 (43.5,27.5) → (53.5,35.5)；舊家具座標不遷移）
 const ISLAND_AREA = 2.25;   // 前七座島的面積倍數（半徑 1.5 倍）：野生動物數量照這個放大，素材（點綴物）本來就是每格機率，自動跟著多
 const VIEW_W = 29 * 32, VIEW_H = 17 * 32;
@@ -5215,7 +5216,7 @@ function openTable(tb) {
 }
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
@@ -5397,7 +5398,7 @@ function onNetTable(m) {   // 伺服器給我的牌桌畫面（v＝null：我已
 function tableXpLine(n) { (S.tableLocalLog ||= []).unshift(`你獲得 ${n} XP`); if (S.tableOpen && S.tableView) buildTable(); }
 const tableLogLines = v => [...(S.tableLocalLog || []), ...[...v.log].reverse()];
 function onNetTblInfo(info) { S.tblInfo = info || {}; }
-function onNetTblErr(m) { if (m?.id && m.id !== S.tableId) return; if (S.mary) S.mary.betLock = false; if (S.sl) { S.sl.pending = false; slClearSpin(S.sl); if (S.tableOpen && S.tableView?.game === 'slots' && !S.sl.anim) buildTable(); } toast(m?.text || '操作無效', 2200); }   // 小瑪莉等機台的操作被拒（籌碼不足／沒押注…）：只提示本人；開獎沒被接受就把改注鎖放開。吃角子老虎機把拉霸按鈕還原，不要停在停用
+function onNetTblErr(m) { if (m?.id && m.id !== S.tableId) return; if (S.mary) S.mary.betLock = false; if (S.sl) { S.sl.pending = false; slClearSpin(S.sl); if (S.tableOpen && S.tableView?.game === 'slots' && !S.sl.anim) buildTable(); } fslOnErr(); toast(m?.text || '操作無效', 2200); }   // 小瑪莉等機台的操作被拒（籌碼不足／沒押注…）：只提示本人；開獎沒被接受就把改注鎖放開。吃角子老虎機把拉霸按鈕還原，不要停在停用
 // 名牌後面的牌桌狀態：入座中的人顯示「入座中」（還沒開局）或「遊戲中」（牌局進行中），讓同島的人知道他們在玩（只看這座地形的桌子）
 function tableTag(p) {
   if (p.npc) return null;
@@ -5457,6 +5458,7 @@ mjBind({   // 麻將模組掛鉤（畫面在 mahjong.js；S／重建／離桌在
     host.appendChild(out);
   },
 });
+initFishSlots({ S, $, marySfxCtx, sfxWake, buildTable, tableLogLines, toast, chipsSave, xpServer, buildAvatarPanel });   // 大漁滿載・豐收祭模組掛鉤
 function buildTable() {
   const box = $('tableBody'), keep = typingKeepWrap();
   if (keep) { for (const c of [...box.children]) if (c !== keep) c.remove(); } else box.innerHTML = '';   // 中文打字比賽中：留著輸入框那一塊，其餘照常重畫
@@ -5504,7 +5506,8 @@ function buildTable() {
   if (tb?.game === 'g2048') { buildG2048(box, v, mk, gd); return; }   // 2048 有自己的畫面
   if (tb?.game === 'bubble') { buildBubble(box, v, mk, gd); return; }   // 泡泡射手有自己的畫面
   if (tb?.game === 'pinball') { buildPinball(box, v, mk, gd); return; }   // 彈珠台有自己的畫面（球檯）
-  if (tb?.game === 'slots') { buildSlots(box, v, mk, gd); return; }   // 吃角子老虎機有自己的畫面（三輪三列）
+  if (tb?.game === 'slots') { buildSlots(box, v, mk, gd); return; }   // 吃角子老虎機有自己的畫面（五輪三列）
+  if (tb?.game === 'fishslots') { buildFishSlots(box, v, mk, gd); return; }   // 大漁滿載・豐收祭有自己的畫面（五輪四列）
   if (tb?.game === 'roulette') { buildRoulette(box, v, mk, gd); return; }   // 輪盤有自己的畫面（下注盤）
   if (tb?.game === 'blackjack') { buildBlackjack(box, v, mk, gd); return; }   // 21 點有自己的畫面（莊家、各人的牌、下注與操作）
   if (tb?.game === 'mary') { buildMary(box, v, mk, gd); return; }   // 小瑪莉有自己的畫面（跑馬燈＋押注）
@@ -16939,6 +16942,7 @@ addEventListener('keydown', e => {
     else if (S.bub && bubKey(e, true)) { /* 泡泡射手：← → 空白 */ }
     else if (S.hk && hkKey(e, true)) { /* 空氣曲棍球：方向鍵／WASD */ }
     else if (S.tableView?.game === 'slots' && slKey(e)) { /* 吃角子老虎機：空白鍵拉霸／快停 */ }
+    else if (S.tableView?.game === 'fishslots' && fslKey(e)) { /* 大漁滿載・豐收祭：空白鍵拉霸／快停 */ }
     else if (S.ty) typingKey(e);   // 英文打字競賽：英文字母
     else if (S.tableView?.game === 'blokus' && S.tableView.phase === 'playing' && S.tableView.role === 'seat') bkKey(e);
     else if (S.tableView?.game === 'trigon' && S.tableView.phase === 'playing' && S.tableView.role === 'seat') tgKey(e);   // Blokus Trigon：R 旋轉 60 度、F 翻面   // Blokus：R 旋轉、F 翻面

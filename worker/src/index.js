@@ -642,8 +642,8 @@ async function exchangeToken(request, env) {
 // 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 // 與 tools/dev_server.py 的 TABLE_DEFS／om_* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
 // 牌桌狀態存 storage（key `table:<桌 id>`）：DO 會休眠，玩家想牌超過幾秒記憶體就沒了，不存的話牌局會憑空消失。
-const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
-const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], roulette: [1, 8], mahjong: [1, 8] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
+const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t95: "fishslots", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
+const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], fishslots: [1, 1], roulette: [1, 8], mahjong: [1, 8] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
 const TBL_TYP_CD_MS = 200;                       // 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（客戶端約每 250ms 一次）
 const TBL_POS_CD_MS = 60;                          // 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（客戶端實際約 8 次／秒）
 const TBL_CD_MS = 100;                             // 每條連線兩次牌桌操作的最短間隔
@@ -705,7 +705,7 @@ function tblResetSeats(t) {
 // 與 tools/dev_server.py 的同名邏輯同一套，改規則兩邊一起改。
 const TBL_HOLD_MS = 20000, TBL_RK_RE = /^[A-Za-z0-9_-]{16,48}$/;
 const tblRk = v => (typeof v === "string" && TBL_RK_RE.test(v) ? v : null);
-const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && t.game !== "mahjong") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
+const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && t.game !== "fishslots" && t.game !== "mahjong") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
 function tblJoin(t, cid, name, want, uid, rk) {
   if (tblFind(t, cid)[0]) return;
   const mx = GAME_LIMITS[t.game][1];
@@ -722,6 +722,7 @@ function tblLeave(t, cid) {
     if (t.game === "arcade") { arLeave(t, i); return; }   // 俄羅斯方塊：單人局作廢、聯機照當時分數排名，不中斷其他人
     if (t.game === "mary") return maLeave(t, i);
     if (t.game === "slots") return slLeave(t, i);   // 吃角子老虎機：虧損換島主經驗值，最後一人離開就回大廳
+    if (t.game === "fishslots") return fslLeave(t, i);   // 大漁滿載・豐收祭：免費遊戲自動跑完結算並計虧損換島主經驗值
     if (t.game === "roulette") return roLeave(t, i);   // 輪盤：同 21 點（下注階段退注、開球後離座放棄）
     if (t.game === "blackjack") return bjLeave(t, i);   // 21 點：下注階段退注、發牌後離座＝放棄（算虧損）；回傳值由呼叫端入帳，最後一人離開就回大廳   // 小瑪莉：獎池自動領回（回傳值由呼叫端入帳），最後一人離開就回大廳
     if (t.phase === "playing" && t.game === "trigon") { tgLeave(t, i, Date.now()); return; }   // Blokus Trigon：離開不中斷，棋子留在棋盤上、之後跳過
@@ -4049,8 +4050,8 @@ function tfRelay(t, cid, msg, scrOut) {
 // 與 tools/dev_server.py 的 bj_* 同一套，改規則兩邊一起改。
 const BJ_MAX_BET = 10000, BJ_BET_MS = 15000, BJ_TURN_MS = 20000, BJ_RESULT_MS = 7000;
 // 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "roulette", "mahjong"]);
-const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "pinball", "breakout", "bubble", "g2048", "crowd"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
+const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "fishslots", "roulette", "mahjong"]);
+const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "fishslots", "pinball", "breakout", "bubble", "g2048", "crowd"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 const CASINO_GAMES = new Set(["blackjack", "roulette"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
 const BJ_MSGS = new Set(["bbet", "bclr", "bok", "bhit", "bstand", "bdbl"]);
 function bjTotal(cards) {   // 手牌點數：[點數, 是否軟牌]。A 算 11 或 1，J／Q／K 算 10
@@ -4364,6 +4365,175 @@ function slView(t, cid, v) {   // 不放暗池（pool／nextTrigger／releaseLef
   };
   return v;
 }
+// ---- 大漁滿載・豐收祭（第 95 桌 t95，2026-12-01，第二台和風大漁老虎機：5×4、20 線、賞金魚收集＋漁夫升階＋神釣/水雷逆轉）----
+// 獨立暗池 storage key `fspool`，結構與 slpool 相同。基礎長期 RTP 約 93%（tools/fishslots_sim.py 驗證）。與 tools/dev_server.py 的 fsl_* 同一套。
+const FSL_CODE = {
+  P: "pearl_starfish", C: "conch", O: "octopus", U: "pufferfish",
+  L: "lobster", K: "king_crab", T: "golden_turtle", W: "starlight_whale",
+  F: "money_fish", S: "flag", M: "fisherman",
+};
+const FSL_RAW = [
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCSOOKTW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCOSOKTW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCCOOKTW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCOSOKTW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCCOOKTW",
+];
+const FSL_FS_RAW = [
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTWPPCCOOUUFPPCCOOLKW",
+  "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+];
+const FSL_HOT_RAW = [
+  "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+  "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+  "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+  "PPCCOOULKTSWWFPPCCOOUUFLKTWWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+  "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+];
+const FSL_STRIPS = FSL_RAW.map(s => [...s].map(c => FSL_CODE[c]));
+const FSL_FS_STRIPS = FSL_FS_RAW.map(s => [...s].map(c => FSL_CODE[c]));
+const FSL_HOT_STRIPS = FSL_HOT_RAW.map(s => [...s].map(c => FSL_CODE[c]));
+const FSL_PAY = {
+  pearl_starfish:  { 3: 8,  4: 26,  5: 85 },
+  conch:           { 3: 10, 4: 34,  5: 105 },
+  octopus:         { 3: 11, 4: 40,  5: 130 },
+  pufferfish:      { 3: 14, 4: 50,  5: 165 },
+  money_fish:      { 3: 10, 4: 36,  5: 115 },
+  lobster:         { 3: 25, 4: 90,  5: 300 },
+  king_crab:       { 3: 32, 4: 115, 5: 400 },
+  golden_turtle:   { 3: 45, 4: 160, 5: 540 },
+  starlight_whale: { 2: 11, 3: 75,  4: 300, 5: 1000 },
+};
+const FSL_FISH_VALS = [
+  ["clownfish", 1, 50], ["clownfish", 2, 30], ["rainbow_koi", 5, 12],
+  ["sailfish", 10, 5.0], ["goldfish_king", 25, 2.3], ["goldfish_king", 50, 0.7], ["goldfish_king", 100, 0.2],
+];
+const FSL_FISH_W_SUM = FSL_FISH_VALS.reduce((a, x) => a + x[2], 0);
+const FSL_SCATTER_FS = { 3: 10, 4: 15, 5: 20 };
+const FSL_STAGE_MULTS = [1, 2, 3, 10];
+const FSL_BETS = [20, 100, 200, 1000, 2000, 10000];
+const FSL_LINES = [
+  { name: "上橫", rows: [0, 0, 0, 0, 0] }, { name: "中上", rows: [1, 1, 1, 1, 1] },
+  { name: "中下", rows: [2, 2, 2, 2, 2] }, { name: "下橫", rows: [3, 3, 3, 3, 3] },
+  { name: "上V",  rows: [0, 1, 2, 1, 0] }, { name: "下V",  rows: [3, 2, 1, 2, 3] },
+  { name: "深V",  rows: [1, 2, 3, 2, 1] }, { name: "高拱", rows: [2, 1, 0, 1, 2] },
+  { name: "長降", rows: [0, 0, 1, 2, 3] }, { name: "長升", rows: [3, 3, 2, 1, 0] },
+  { name: "上梯", rows: [0, 1, 1, 1, 0] }, { name: "下梯", rows: [3, 2, 2, 2, 3] },
+  { name: "上凹", rows: [1, 0, 0, 0, 1] }, { name: "下凸", rows: [2, 3, 3, 3, 2] },
+  { name: "上波", rows: [0, 1, 0, 1, 0] }, { name: "下波", rows: [3, 2, 3, 2, 3] },
+  { name: "中波", rows: [1, 2, 1, 2, 1] }, { name: "反波", rows: [2, 1, 2, 1, 2] },
+  { name: "大浪", rows: [0, 2, 3, 2, 0] }, { name: "反浪", rows: [3, 1, 0, 1, 3] },
+];
+function fslRollFishVal(rng = Math.random) {
+  let x = rng() * FSL_FISH_W_SUM;
+  for (const [sp, mul, w] of FSL_FISH_VALS) { x -= w; if (x <= 0) return [sp, mul]; }
+  return [FSL_FISH_VALS[0][0], FSL_FISH_VALS[0][1]];
+}
+function fslRollStrips(strips, rng = Math.random) {
+  const stops = strips.map(st => Math.floor(rng() * st.length));
+  const grid = stops.map((stop, r) => [0, 1, 2, 3].map(k => strips[r][(stop + k) % strips[r].length]));
+  const fvals = [], fimgs = [];
+  for (let r = 0; r < 5; r++) {
+    const vc = [], ic = [];
+    for (let row = 0; row < 4; row++) {
+      if (grid[r][row] === "money_fish") { const [sp, mul] = fslRollFishVal(rng); vc.push(mul); ic.push(sp); }
+      else { vc.push(0); ic.push(null); }
+    }
+    fvals.push(vc); fimgs.push(ic);
+  }
+  return { stops, grid, fvals, fimgs };
+}
+function fslScoreLines(grid, bet) {
+  const lineBet = Math.floor(bet / FSL_LINES.length), hits = [];
+  let pay = 0;
+  FSL_LINES.forEach((ln, i) => {
+    const rows = ln.rows;
+    let sym = null;
+    for (let r = 0; r < 5; r++) {
+      const cur = grid[r][rows[r]];
+      if (cur === "flag") { sym = null; break; }
+      if (cur !== "fisherman") { sym = cur; break; }
+    }
+    if (!sym) return;
+    let cnt = 0;
+    for (let r = 0; r < 5; r++) {
+      const cur = grid[r][rows[r]];
+      if (cur === sym || cur === "fisherman") cnt++; else break;
+    }
+    const mul = (FSL_PAY[sym] && FSL_PAY[sym][cnt]) || 0;
+    if (mul > 0) { const p = lineBet * mul; pay += p; hits.push({ i, sym, cnt, pay: p }); }
+  });
+  return { pay, hits };
+}
+function fslStart(t) {
+  const o = MARY_OWNERS[Math.floor(Math.random() * MARY_OWNERS.length)];
+  t.g = { owner: o.id, seq: 0, last: null, credits: [], fsLeft: 0, fsTotal: 0, fsBet: 200, fsWin: 0, men: 0, stage: 0 };
+  t.result = null; t.phase = "playing"; t.turn = 0;
+  for (const s of t.seats) { s.ready = false; s.left = false; s.spent = 0; s.paid = 0; }
+  tblLog(t, `${t.seats[0].name} 開始大漁滿載・豐收祭（莊家：${o.name}）`);
+}
+function fslLeave(t, i) {   // 離座／斷線保護：自動跑完剩餘免費轉並透過 pot 結算入帳
+  const s = t.seats[i], g = t.g || {};
+  let pot = 0;
+  if ((g.fsLeft || 0) > 0) {
+    const bet = g.fsBet || 200;
+    let left = g.fsLeft, menTotal = g.men || 0, stage = g.stage || 0;
+    while (left > 0) {
+      left--;
+      const { grid, fvals } = fslRollStrips(FSL_FS_STRIPS);
+      let men = [], fishes = [];
+      for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) {
+        if (grid[r][rw] === "fisherman") men.push([r, rw]);
+        else if (grid[r][rw] === "money_fish") fishes.push([r, rw]);
+      }
+      if (men.length && !fishes.length && Math.random() < 0.35) {
+        const cands = [];
+        for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) if (grid[r][rw] !== "fisherman") cands.push([r, rw]);
+        const n = Math.min(2 + Math.floor(Math.random() * 2), cands.length);
+        for (let k = 0; k < n; k++) {
+          const idx = Math.floor(Math.random() * cands.length), [r, rw] = cands.splice(idx, 1)[0];
+          const [, mul] = fslRollFishVal(); grid[r][rw] = "money_fish"; fvals[r][rw] = mul; fishes.push([r, rw]);
+        }
+      } else if (!men.length && fishes.length >= 3 && Math.random() < 0.14) {
+        const cands = [];
+        for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) if (grid[r][rw] !== "money_fish") cands.push([r, rw]);
+        if (cands.length) { const [r, rw] = cands[Math.floor(Math.random() * cands.length)]; grid[r][rw] = "fisherman"; men.push([r, rw]); }
+      }
+      const lp = fslScoreLines(grid, bet).pay;
+      let cp = 0;
+      if (men.length) {
+        if (fishes.length) cp = fishes.reduce((a, [r, rw]) => a + fvals[r][rw] * bet, 0) * men.length * FSL_STAGE_MULTS[stage];
+        menTotal += men.length;
+        const ns = Math.min(3, Math.floor(menTotal / 4));
+        if (ns > stage) { left += (ns - stage) * 10; stage = ns; }
+      }
+      pot += lp + cp;
+    }
+    s.paid = (s.paid || 0) + pot;
+  }
+  const loss = Math.max(0, (s.spent || 0) - (s.paid || 0)), owner = g.owner || null;
+  t.seats.splice(i, 1);
+  if (!t.seats.length) tblResetSeats(t);
+  return { uid: s.uid || null, pot, owner, loss };
+}
+function fslView(t, cid, v) {
+  const g = t.g, [role, i] = cid === SCR_CID ? ["spec", -1] : tblFind(t, cid);
+  const stage = g ? (g.stage || 0) : 0;
+  v.fsl = {
+    owner: g ? g.owner : null, seq: g ? g.seq : 0, last: g ? g.last : null,
+    bets: FSL_BETS, strips: FSL_STRIPS, pay: FSL_PAY, lines: FSL_LINES,
+    fs: {
+      left: g ? (g.fsLeft || 0) : 0, total: g ? (g.fsTotal || 0) : 0,
+      bet: g ? (g.fsBet || 200) : 200, win: g ? (g.fsWin || 0) : 0,
+      men: g ? (g.men || 0) : 0, stage, mult: FSL_STAGE_MULTS[stage],
+    },
+    chips: role === "seat" ? Math.max(0, Math.floor(t.seats[i].chips || 0)) : null,
+  };
+  return v;
+}
 // ---- 輪盤（第 96 桌 t96，2026-11-24，使用者要求：放在 21 點右邊，紅黑格子的那種）----
 // 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
 // 下注鍵：n0～n36（單一數字 ×36，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
@@ -4658,7 +4828,7 @@ function hkEnd(t, cid, msg) {   // 桌主那台回報結束（有一隊到 HK_GO
   if (!Number.isInteger(msg.sa) || !Number.isInteger(msg.sb) || msg.sa < 0 || msg.sb < 0 || msg.sa > 99 || msg.sb > 99) return;
   hkFinish(t, msg.sa, msg.sb, msg.sa >= HK_GOALS || msg.sb >= HK_GOALS ? "" : "時間到");
 }
-const GAME_START = { purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, roulette: () => {}, mahjong: () => {} };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
+const GAME_START = { purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, fishslots: fslStart, roulette: () => {}, mahjong: () => {} };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
 // 給某條連線看的版本：自己的手牌完整，別人只有張數
 const SCR_CTL_CD_MS = 5000;   // 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
 const SCR_CD_MS = 5000;   // 大螢幕手動切台的冷卻（全島共用；2026-11-14 使用者要求）
@@ -4708,6 +4878,7 @@ function tblView(t, cid, jp = MARY_JP_SEED) {
     return v;
   }
   if (t.game === "slots") return slView(t, cid, v);   // 吃角子老虎機：最後一次拉霸的轉輪與賠額、賠率表、我的籌碼
+  if (t.game === "fishslots") return fslView(t, cid, v);   // 大漁滿載・豐收祭
   if (t.game === "roulette") return roView(t, cid, v);   // 輪盤：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
   if (t.game === "blackjack") return bjView(t, cid, v);   // 21 點：莊家、各座位的手牌與注、階段與剩餘時間（暗牌在結算前不送）、我的籌碼
   if (t.game === "mahjong") { mjView(t, cid, v); return v; }   // 麻將：大廳設定＋明星三缺一風桌面資料（手牌只給本人）
@@ -4833,6 +5004,8 @@ export class Island {
     this.maryJpReady = state.storage.get("maryjp").then(v => { this.maryJp = v ?? MARY_JP_SEED; }).catch(e => { this.maryJp = MARY_JP_SEED; this.log("err", "storage_error", { key: "maryjp", err: String(e) }); });   // 建構時先非同步載入（tblView 同步讀取，最多在最初幾毫秒顯示種子值）
     this.slPool = null;              // 吃角子老虎機暗池（storage key `slpool`；同樣獨立於牌桌，換人、重連、休眠都不歸零。不進 slView）
     this.slPoolReady = state.storage.get("slpool").then(v => { this.slPool = slPoolNorm(v); }).catch(e => { this.slPool = slPoolNorm(null); this.log("err", "storage_error", { key: "slpool", err: String(e) }); });
+    this.fsPool = null;              // 大漁滿載・豐收祭獨立暗池（storage key `fspool`）
+    this.fsPoolReady = state.storage.get("fspool").then(v => { this.fsPool = slPoolNorm(v); }).catch(e => { this.fsPool = slPoolNorm(null); this.log("err", "storage_error", { key: "fspool", err: String(e) }); });
     this.roomName = "local";         // 島名（guild:channel）；fetch 時更新並存 storage，醒來與管理員查詢都看得到
     this.logs = [];                  // 最近 LOG_RING_MAX（200）筆結構化事件（管理員查詢 API 用）
     this.lastTbl = new Map();        // ws → 上次牌桌操作的時間（TBL_CD_MS）
@@ -5843,6 +6016,117 @@ export class Island {
     await this.bjFlush(t, "slots_win");
     return [true, null];
   }
+  async fslSpin(t, i, msg) {   // 大漁滿載・豐收祭：免費遊戲期間不扣款並觸發賞金魚收集／漁夫升階／神釣與水雷逆轉
+    const s = t.seats[i], g = t.g;
+    if (t.phase !== "playing" || !g) return [false, null];
+    const isFs = (g.fsLeft || 0) > 0;
+    let bet, betSpent;
+    if (isFs) {
+      bet = g.fsBet || 200; betSpent = 0;
+    } else {
+      bet = msg.bet;
+      if (!FSL_BETS.includes(bet)) return [false, "押注格式不對"];
+      if (!(await this.bjSpend(s, bet, "fishslots_bet", t.id))) return [false, "籌碼不足"];
+      if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, bet, "fishslots_refund", t.id); return [false, null]; }
+      betSpent = bet;
+      g.fsTotal = 0; g.fsWin = 0; g.men = 0; g.stage = 0;
+    }
+    await this.fsPoolReady;
+    if (!this.fsPool) this.fsPool = slPoolNorm(null);
+    const pool = this.fsPool;
+    const poolBefore = pool.pool, relBefore = pool.releaseLeft, wasReleasing = pool.releaseLeft > 0;
+    const strips = isFs ? FSL_FS_STRIPS : (wasReleasing ? FSL_HOT_STRIPS : FSL_STRIPS);
+    const { stops, grid, fvals, fimgs } = fslRollStrips(strips);
+
+    let revive = null;
+    if (isFs) {
+      const men = [], fishes = [];
+      for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) {
+        if (grid[r][rw] === "fisherman") men.push([r, rw]);
+        else if (grid[r][rw] === "money_fish") fishes.push([r, rw]);
+      }
+      if (men.length && !fishes.length && Math.random() < 0.35) {
+        const cands = [];
+        for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) if (grid[r][rw] !== "fisherman") cands.push([r, rw]);
+        const n = Math.min(2 + Math.floor(Math.random() * 2), cands.length), added = [];
+        for (let k = 0; k < n; k++) {
+          const idx = Math.floor(Math.random() * cands.length), [r, rw] = cands.splice(idx, 1)[0];
+          const [sp, mul] = fslRollFishVal();
+          grid[r][rw] = "money_fish"; fvals[r][rw] = mul; fimgs[r][rw] = sp;
+          added.push([r, rw, mul, sp]);
+        }
+        revive = { kind: "bomb", cells: added };
+      } else if (!men.length && fishes.length >= 3 && Math.random() < 0.14) {
+        const cands = [];
+        for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) if (grid[r][rw] !== "money_fish") cands.push([r, rw]);
+        if (cands.length) {
+          const [r, rw] = cands[Math.floor(Math.random() * cands.length)];
+          grid[r][rw] = "fisherman";
+          revive = { kind: "hook", cell: [r, rw] };
+        }
+      }
+    }
+
+    const scored = fslScoreLines(grid, bet);
+    const menCells = [], fishCells = [], scCells = [];
+    for (let r = 0; r < 5; r++) for (let rw = 0; rw < 4; rw++) {
+      if (grid[r][rw] === "fisherman") menCells.push([r, rw]);
+      else if (grid[r][rw] === "money_fish") fishCells.push([r, rw, fvals[r][rw]]);
+      else if (grid[r][rw] === "flag") scCells.push([r, rw]);
+    }
+    const scKey = Math.min(scCells.length, 5);
+    const curMult = isFs ? FSL_STAGE_MULTS[g.stage || 0] : 1;
+    let collectPay = 0, stageUp = 0, fsAward = 0, fsEnded = false, fsTotalWin = 0, pay = scored.pay;
+
+    if (isFs) {
+      g.fsLeft--;
+      if (menCells.length) {
+        if (fishCells.length) collectPay = fishCells.reduce((a, x) => a + x[2] * bet, 0) * menCells.length * curMult;
+        g.men = (g.men || 0) + menCells.length;
+        const ns = Math.min(3, Math.floor(g.men / 4));
+        if (ns > (g.stage || 0)) {
+          const diff = ns - (g.stage || 0);
+          g.stage = ns; g.fsLeft += diff * 10; g.fsTotal += diff * 10;
+          stageUp = ns; fsAward = diff * 10;
+        }
+      }
+      pay = scored.pay + collectPay;
+      g.fsWin = (g.fsWin || 0) + pay;
+      if (g.fsLeft <= 0) { fsEnded = true; fsTotalWin = g.fsWin; }
+    } else if (FSL_SCATTER_FS[scKey]) {
+      const add = FSL_SCATTER_FS[scKey];
+      g.fsLeft = add; g.fsTotal = add; g.fsBet = bet; g.fsWin = pay; g.men = 0; g.stage = 0;
+      fsAward = add;
+    }
+
+    bjCredit(t, s, pay);
+    slApplyPool(pool, betSpent, pay);
+    try {
+      await this.state.storage.put("fspool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+    } catch (e) {
+      this.log("err", "storage_error", { key: "fspool", err: String(e) });
+    }
+    this.log("fishslots", "spin", {
+      ...seatActor(s), table: t.id, bet, spent: betSpent, win: pay, collect: collectPay,
+      lines: scored.hits.length, sc: scCells.length, isFs, fsLeft: g.fsLeft, stage: g.stage,
+      revive: revive ? revive.kind : null, mode: isFs ? "fs" : (wasReleasing ? "release" : "normal"),
+      poolBefore, poolAfter: pool.pool, releaseBefore: relBefore, releaseAfter: pool.releaseLeft, nextTrigger: pool.nextTrigger,
+    });
+    g.seq++;
+    g.last = {
+      stops, grid, fvals, fimgs, bet, pay, linePay: scored.pay, collectPay, collectMult: curMult,
+      menCells, fishCells, scCount: scCells.length, scCells, hits: scored.hits,
+      isFs, fsAward, stageUp, fsEnded, fsTotalWin, revive,
+    };
+    const prefix = isFs ? `${s.name} 大漁祭` : `${s.name} 大漁拉霸 ${bet}`;
+    if (fsAward && !isFs) tblLog(t, `${prefix}：大漁旗 ×${scCells.length}！觸發 ${fsAward} 次《大漁祭 RUSH》！`);
+    else if (fsEnded) tblLog(t, `${prefix}：大漁祭結束！總漁獲 +${fsTotalWin}`);
+    else if (collectPay > 0) tblLog(t, `${prefix}：漁夫收網 +${collectPay}（總計 +${pay}）${stageUp ? `【升階 ×${FSL_STAGE_MULTS[g.stage]} +10轉！】` : ""}`);
+    else if (pay > 0) tblLog(t, `${prefix}：中 ${scored.hits.length} 線共 +${pay}`);
+    else tblLog(t, `${prefix}：沒中`);
+    await this.bjFlush(t, "fishslots_win");
+    return [true, null];
+  }
   async roPlace(t, i, key, amount) {
     const g = t.g, s = t.seats[i];
     if (!g || g.stage !== "bet") return [false, "現在不能下注"];
@@ -6146,7 +6430,7 @@ export class Island {
       const wantRole = msg.role === "spec" ? "spec" : "seat";
       if (CAB_GAMES[game]) arJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
       else tblJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, tblRk(msg.rk));
-      if (game === "mary" || game === "slots") await this.maInitChips(t, att.id, msg.chips);
+      if (game === "mary" || game === "slots" || game === "fishslots") await this.maInitChips(t, att.id, msg.chips);
       else if (CASINO_GAMES.has(game)) await this.bjAfterSeat(t, att.id, msg.chips);   // 21 點：入座帶籌碼、第一個人入座就開桌
       else if (game === "mahjong") {   // 麻將：入座帶島上籌碼；開局由桌長開始、空位補電腦
         await this.maInitChips(t, att.id, msg.chips);
@@ -6290,10 +6574,10 @@ export class Island {
     else if (t.game === "bubble" && a === "over") buOver(t, att.id, msg);   // 泡泡射手：客戶端回報結束（最終分數、關卡）
     else if (t.game === "breakout" && a === "over") brOver(t, att.id, msg);   // 打磚塊：客戶端回報結束（最終分數、關卡）
     else if (t.game === "pinball" && a === "over") pbOver(t, att.id, msg);   // 彈珠台：客戶端回報結束（最終分數）
-    else if ((t.game === "blackjack" && (BJ_MSGS.has(a) || a === "timeout")) || (t.game === "roulette" && (RO_MSGS.has(a) || a === "timeout")) || (t.game === "slots" && a === "sspin")) {   // 21 點／輪盤／吃角子老虎機：一切都是伺服器權威；timeout＝逾時（任何人都能送，伺服器核對時鐘）
+    else if ((t.game === "blackjack" && (BJ_MSGS.has(a) || a === "timeout")) || (t.game === "roulette" && (RO_MSGS.has(a) || a === "timeout")) || (t.game === "slots" && a === "sspin") || (t.game === "fishslots" && a === "fspin")) {   // 21 點／輪盤／兩台老虎機：一切都是伺服器權威；timeout＝逾時（任何人都能送，伺服器核對時鐘）
       let r;
       if (a === "timeout") { r = [(t.game === "blackjack" ? bjTimeout : roTimeout)(t, now), null]; await this.bjFlush(t, t.game === "blackjack" ? "bj_win" : "ro_win"); }
-      else { const [role, i] = tblFind(t, att.id); if (role !== "seat") return; r = t.game === "blackjack" ? await this.bjMsg(t, i, a, msg, now) : t.game === "roulette" ? await this.roMsg(t, i, a, msg, now) : await this.slSpin(t, i, msg); }
+      else { const [role, i] = tblFind(t, att.id); if (role !== "seat") return; r = t.game === "blackjack" ? await this.bjMsg(t, i, a, msg, now) : t.game === "roulette" ? await this.roMsg(t, i, a, msg, now) : t.game === "slots" ? await this.slSpin(t, i, msg) : await this.fslSpin(t, i, msg); }
       const [changed, err] = r;
       if (err) { try { ws.send(JSON.stringify({ t: "tblerr", id: t.id, text: err })); } catch { /* 對方已斷線 */ } return; }
       if (!changed) return;
@@ -6334,7 +6618,7 @@ export class Island {
     else if (t.game === "kingdom" && KG_MSGS.has(a)) { if (!kgAct(t, att.id, msg, now)) return; }   // 列島建國：拿資源／保留／建造／交易／封鎖／跳過
     else if (t.game === "intel" && IT_MSGS.has(a)) itMsg(t, att.id, msg, now);   // 秘藥情報戰：投遞／收下／轉手／行動牌／逾時
     else if (a === "ready") tblReady(t, att.id, msg.v);
-    else if (a === "sit") { tblSit(t, att.id); if (t.game === "mary" || t.game === "slots") await this.maInitChips(t, att.id, msg.chips); else if (CASINO_GAMES.has(t.game)) await this.bjAfterSeat(t, att.id, msg.chips); else if (t.game === "mahjong") { await this.maInitChips(t, att.id, msg.chips); mjAttachLook(t, att.id, att, msg.look); mjEnsureOpts(t).host = mjHostIdx(t); } if (SINGLE_AUTO_GAMES.has(t.game)) this.singleAutoStart(t, att.id); }   // 單人機台入座就開局   // 小瑪莉／麻將：觀戰轉入座也要補上籌碼
+    else if (a === "sit") { tblSit(t, att.id); if (t.game === "mary" || t.game === "slots" || t.game === "fishslots") await this.maInitChips(t, att.id, msg.chips); else if (CASINO_GAMES.has(t.game)) await this.bjAfterSeat(t, att.id, msg.chips); else if (t.game === "mahjong") { await this.maInitChips(t, att.id, msg.chips); mjAttachLook(t, att.id, att, msg.look); mjEnsureOpts(t).host = mjHostIdx(t); } if (SINGLE_AUTO_GAMES.has(t.game)) this.singleAutoStart(t, att.id); }   // 單人機台入座就開局   // 小瑪莉／麻將：觀戰轉入座也要補上籌碼
     else if (a === "stand") tblStand(t, att.id);
     else if (a === "draw") { if (t.game === "uno") unDraw(t, att.id, now); else omDraw(t, att.id, msg.idx); }   // UNO：抽牌；抽鬼牌：抽對方的牌
     else if (a === "shuffle") omShuffle(t, att.id);

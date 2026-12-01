@@ -1988,6 +1988,7 @@ TABLES_BY_TERRAIN = {
               # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌，放在隱藏房間小瑪莉右邊（隱藏房間 box [38,4,60,12]）
               dict(id="t98", game="blackjack", cell=[50, 5], w=3, h=2),
               # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間，北牆邊／牌桌排
+              dict(id="t95", game="fishslots", cell=[37.5, 2.5], w=2, h=3),
               dict(id="t97", game="slots", cell=[41, 2.5], w=2, h=3),
               dict(id="t96", game="roulette", cell=[55, 5], w=3, h=2),
               # 麻將（2026-11-30，使用者要求：1～4 人、缺人補電腦、16張台麻／13張日麻；同日移到隱藏區 21 點旁邊，原本在 tbl_cell(4,2)）
@@ -2535,6 +2536,58 @@ def table_slots():
     cv.rect(5, 38, 26, 39, dark)
     cv.rect(11, 42, 20, 45, hx("#10101a")); cv.hline(11, 20, 42, lite)   # 投幣口／出幣口
     cv.rect(27, 12, 29, 30, hx("#a8a8b8")); cv.ellipse(28, 11, 2.2, 2.2, hx("#e04848")); cv.set(27, 10, hx("#ffb0b0"))   # 右側拉霸桿
+    cv.outline()
+    return cv
+
+def table_fishslots():
+    """大漁豐收老虎機（32×48，畫 scale 2＝2×3 格）：頂端斜插飄揚大漁旗（長竹竿＋紅金旭日海浪旗＋流蘇）＋黑鮪魚海浪招牌＋朱紅漆木框＋魚網轉輪＋太鼓按鈕。"""
+    cv = Canvas(32, 48)
+    wood = hx("#9a221c"); dark = shade(wood, .58); sea = hx("#0e325c"); gold = hx("#f2c448"); foam = hx("#e8fbff")
+    red = hx("#d4241a"); bright_gold = hx("#ffe266"); wave_b = hx("#1464b8")
+    # 頂端斜插的大漁旗（從左上方斜向右飄揚，波浪邊＋尾端金流蘇）
+    for k in range(13):
+        x = 5 + k // 3
+        y = 12 - k
+        cv.set(x, y, gold)
+    cv.set(9, 0, bright_gold); cv.set(10, 0, gold)                                                # 竹竿金球竿頭
+    for dx in range(1, 18):
+        fx = 9 + dx
+        wave_y = 0 if dx in (4, 5, 6, 7, 13, 14, 15) else 1                                       # 旗面波浪起伏
+        if dx == 17:                                                                               # 尾端金流蘇
+            for ty in (2, 4, 6, 8): cv.set(fx, ty + wave_y, bright_gold)
+            continue
+        for dy in range(8):
+            fy = 1 + wave_y + dy
+            if dy in (0, 7): col = gold                                                            # 上下金邊
+            elif dy == 5: col = foam                                                               # 浪花白線
+            elif dy == 6: col = wave_b                                                             # 底部海浪藍
+            else: col = red
+            cv.set(fx, fy, col)
+    cv.ellipse(16.5, 4, 2.6, 1.8, bright_gold)                                                     # 旗面旭日金圓
+    cv.hline(15, 18, 4, hx("#a8120c"))                                                             # 象徵「大漁」字紋
+    # 機身主體（y=11 起，讓大漁旗高高飄在機頂）
+    cv.rect(2, 11, 29, 47, sea)
+    cv.rect(2, 11, 4, 47, wood); cv.rect(27, 11, 29, 47, wood)
+    cv.vline(2, 11, 47, dark); cv.vline(29, 11, 47, dark)
+    # 招牌：朱紅底＋躍浪黑鮪魚（分叉尾＋背鰭＋銀腹）＋白浪花
+    cv.rect(5, 12, 26, 19, hx("#b8241c")); cv.hline(5, 26, 12, gold); cv.hline(5, 26, 19, gold)
+    for x in range(6, 26, 4): cv.set(x, 18, foam); cv.set(x + 1, 17, foam)
+    cv.ellipse(18, 15.2, 5.2, 2.0, hx("#1868c8")); cv.ellipse(18.5, 16.0, 4.0, 0.9, foam)
+    cv.set(17, 13, bright_gold); cv.set(18, 13, gold)                                              # 金背鰭
+    cv.set(11, 13, hx("#0c3470")); cv.set(12, 14, hx("#0c3470")); cv.set(12, 16, hx("#0c3470")); cv.set(11, 17, hx("#0c3470"))  # 彎月分叉尾
+    cv.set(21, 15, bright_gold)                                                                    # 金眼
+    # 5×4 海藍魚網轉輪視窗
+    cv.rect(5, 21, 26, 35, hx("#08182e"))
+    for k in range(4):
+        x = 6 + k * 5
+        cv.rect(x, 22, x + 3, 34, hx("#dff2ff"))
+        for row, col in enumerate(("#ff6b4a", "#f0b828", "#2ec4b6", "#228be6")):
+            cv.ellipse(x + 1.5, 23.5 + row * 3, 1.1, 0.85, hx(col))
+    cv.rect(5, 36, 26, 37, dark)
+    cv.ellipse(15.5, 40.5, 3.0, 2.3, gold); cv.ellipse(15.5, 40.5, 1.9, 1.4, hx("#e03828"))       # 中央大太鼓鈕
+    cv.ellipse(8.5, 40.5, 1.4, 1.4, foam); cv.ellipse(22.5, 40.5, 1.4, 1.4, foam)                 # 兩側祭典提燈
+    cv.rect(5, 43, 26, 44, dark)
+    cv.rect(10, 45, 21, 46, hx("#0c1424")); cv.hline(10, 21, 45, gold)
     cv.outline()
     return cv
 
@@ -4849,6 +4902,7 @@ def main():
     save(table_blackjack(), "table_blackjack.png", "games")
     save(table_mahjong(), "table_mahjong.png", "games")
     save(table_slots(), "table_slots.png", "games")
+    save(table_fishslots(), "table_fishslots.png", "games")
     save(table_roulette(), "table_roulette.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
     save(table_bubble(), "table_bubble.png", "games")

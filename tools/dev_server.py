@@ -858,8 +858,8 @@ def floor_to_list(floor):
 # ============ 和平島：遊戲桌（第一桌：抽鬼牌；2026-11-08，使用者要求）============
 # 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 # 與 worker/src/index.js 的 TABLE_DEFS／om* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
-TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
-GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "roulette": (1, 8), "mahjong": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)；麻將 1～8 人（標準 4 人／激鬥 4～8 人），開局由桌長按開始、空位可補電腦
+TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t95": "fishslots", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
+GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "fishslots": (1, 1), "roulette": (1, 8), "mahjong": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)；麻將 1～8 人（標準 4 人／激鬥 4～8 人），開局由桌長按開始、空位可補電腦
 TBL_TYP_CD = 0.2                              # 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（秒）
 TBL_POS_CD = 0.06                           # 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（秒，約 16 次／秒上限；客戶端實際約 8 次／秒）
 TBL_CD = 0.1                                # 每條連線兩次牌桌操作的最短間隔（秒）
@@ -940,7 +940,7 @@ def tbl_can_hold(t, s):
     if t["game"] == "planet":   # 星球合成單人局：盤面在客戶端，重連就接著打（t["phase"] 對機台一直是 lobby，改看座位的 st）；對戰邀請／對戰中不保留
         base = s.get("st") == "solo"
     else:
-        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "roulette", "mahjong")
+        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "fishslots", "roulette", "mahjong")
     return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手
 
 def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
@@ -971,6 +971,8 @@ def tbl_leave(t, cid, room=None):
             return ma_leave(t, i)
         if t["game"] == "slots":   # 吃角子老虎機：虧損換島主經驗值，最後一人離開就回大廳
             return sl_leave(t, i)
+        if t["game"] == "fishslots":   # 大漁滿載・豐收祭：免費遊戲自動跑完結算並計虧損換島主經驗值
+            return fsl_leave(t, i)
         if t["game"] == "roulette":   # 輪盤：同 21 點（下注階段退注、開球後離座放棄）
             return ro_leave(t, i, room=room)
         if t["game"] == "blackjack":   # 21 點：下注階段退注、發牌後離座＝放棄（算虧損）；回傳值由呼叫端入帳，最後一人離開就回大廳
@@ -5937,8 +5939,8 @@ def ma_leave(t, i):
 BJ_MAX_BET = 10000
 BJ_BET_MS, BJ_TURN_MS, BJ_RESULT_MS = 15000, 20000, 7000
 # 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "roulette", "mahjong"}
-SINGLE_AUTO_GAMES = {"mary", "slots", "pinball", "breakout", "bubble", "g2048", "crowd"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
+SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "fishslots", "roulette", "mahjong"}
+SINGLE_AUTO_GAMES = {"mary", "slots", "fishslots", "pinball", "breakout", "bubble", "g2048", "crowd"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 CASINO_GAMES = {"blackjack", "roulette"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
 BJ_MSGS = {"bbet", "bclr", "bok", "bhit", "bstand", "bdbl"}
 
@@ -6592,6 +6594,327 @@ def sl_view(t, cid, v):
     return v
 
 
+# ---- 大漁滿載・豐收祭（第 95 桌 t95，2026-12-01，第二台和風大漁老虎機：5×4、20 線、賞金魚收集＋漁夫升階＋神釣/水雷逆轉）----
+# 獨立暗池 Room.fs_pool（正式站 DO storage key `fspool`），結構與 sl_pool 相同。基礎長期 RTP 約 93%（tools/fishslots_sim.py 驗證）。
+FSL_CODE = {
+    "P": "pearl_starfish", "C": "conch", "O": "octopus", "U": "pufferfish",
+    "L": "lobster", "K": "king_crab", "T": "golden_turtle", "W": "starlight_whale",
+    "F": "money_fish", "S": "flag", "M": "fisherman",
+}
+FSL_RAW = (
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCSOOKTW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCOSOKTW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCCOOKTW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCOSOKTW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTSPPCCOOUUFPPCCOOKTW",
+)
+FSL_FS_RAW = (
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTWPPCCOOUUFPPCCOOLKW",
+    "PPCCOOUPPCCOOUULLKKTWWFPPCCOOUUFPCCOOLLKTMFPPCCOOUUPPCCOOLKW",
+)
+FSL_HOT_RAW = (
+    "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+    "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+    "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+    "PPCCOOULKTSWWFPPCCOOUUFLKTWWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+    "PPCCOOULKTSWWFPPCCOOUUFLKTSWPPCCOOULKTWWFPPCCOOUUFLKTWPPCCOW",
+)
+FSL_STRIPS = [tuple(FSL_CODE[c] for c in r) for r in FSL_RAW]
+FSL_FS_STRIPS = [tuple(FSL_CODE[c] for c in r) for r in FSL_FS_RAW]
+FSL_HOT_STRIPS = [tuple(FSL_CODE[c] for c in r) for r in FSL_HOT_RAW]
+FSL_PAY = {
+    "pearl_starfish":  {3: 8,  4: 26,  5: 85},
+    "conch":           {3: 10, 4: 34,  5: 105},
+    "octopus":         {3: 11, 4: 40,  5: 130},
+    "pufferfish":      {3: 14, 4: 50,  5: 165},
+    "money_fish":      {3: 10, 4: 36,  5: 115},
+    "lobster":         {3: 25, 4: 90,  5: 300},
+    "king_crab":       {3: 32, 4: 115, 5: 400},
+    "golden_turtle":   {3: 45, 4: 160, 5: 540},
+    "starlight_whale": {2: 11, 3: 75,  4: 300, 5: 1000},
+}
+FSL_FISH_VALS = (
+    ("clownfish", 1, 50), ("clownfish", 2, 30), ("rainbow_koi", 5, 12),
+    ("sailfish", 10, 5.0), ("goldfish_king", 25, 2.3), ("goldfish_king", 50, 0.7), ("goldfish_king", 100, 0.2),
+)
+FSL_FISH_W_SUM = sum(w for _, _, w in FSL_FISH_VALS)
+FSL_SCATTER_FS = {3: 10, 4: 15, 5: 20}
+FSL_STAGE_MULTS = (1, 2, 3, 10)
+FSL_BETS = [20, 100, 200, 1000, 2000, 10000]
+FSL_LINES = (
+    {"name": "上橫", "rows": (0, 0, 0, 0, 0)}, {"name": "中上", "rows": (1, 1, 1, 1, 1)},
+    {"name": "中下", "rows": (2, 2, 2, 2, 2)}, {"name": "下橫", "rows": (3, 3, 3, 3, 3)},
+    {"name": "上V",  "rows": (0, 1, 2, 1, 0)}, {"name": "下V",  "rows": (3, 2, 1, 2, 3)},
+    {"name": "深V",  "rows": (1, 2, 3, 2, 1)}, {"name": "高拱", "rows": (2, 1, 0, 1, 2)},
+    {"name": "長降", "rows": (0, 0, 1, 2, 3)}, {"name": "長升", "rows": (3, 3, 2, 1, 0)},
+    {"name": "上梯", "rows": (0, 1, 1, 1, 0)}, {"name": "下梯", "rows": (3, 2, 2, 2, 3)},
+    {"name": "上凹", "rows": (1, 0, 0, 0, 1)}, {"name": "下凸", "rows": (2, 3, 3, 3, 2)},
+    {"name": "上波", "rows": (0, 1, 0, 1, 0)}, {"name": "下波", "rows": (3, 2, 3, 2, 3)},
+    {"name": "中波", "rows": (1, 2, 1, 2, 1)}, {"name": "反波", "rows": (2, 1, 2, 1, 2)},
+    {"name": "大浪", "rows": (0, 2, 3, 2, 0)}, {"name": "反浪", "rows": (3, 1, 0, 1, 3)},
+)
+
+
+def fsl_roll_fish_val(rng=None):
+    rng = rng or random
+    x = rng.random() * FSL_FISH_W_SUM
+    for sp, mul, w in FSL_FISH_VALS:
+        x -= w
+        if x <= 0:
+            return sp, mul
+    return FSL_FISH_VALS[0][0], FSL_FISH_VALS[0][1]
+
+
+def fsl_roll_strips(strips, rng=None):
+    rng = rng or random
+    stops = [rng.randrange(len(st)) for st in strips]
+    grid = [[strips[r][(stops[r] + k) % len(strips[r])] for k in range(4)] for r in range(5)]
+    fvals, fimgs = [], []
+    for r in range(5):
+        vc, ic = [], []
+        for row in range(4):
+            if grid[r][row] == "money_fish":
+                sp, mul = fsl_roll_fish_val(rng)
+                vc.append(mul); ic.append(sp)
+            else:
+                vc.append(0); ic.append(None)
+        fvals.append(vc); fimgs.append(ic)
+    return stops, grid, fvals, fimgs
+
+
+def fsl_score_lines(grid, bet):
+    line_bet = bet // len(FSL_LINES)
+    hits, pay = [], 0
+    for i, ln in enumerate(FSL_LINES):
+        rows = ln["rows"]
+        sym = None
+        for r in range(5):
+            cur = grid[r][rows[r]]
+            if cur == "flag":
+                sym = None
+                break
+            if cur != "fisherman":
+                sym = cur
+                break
+        if sym is None:
+            continue
+        cnt = 0
+        for r in range(5):
+            cur = grid[r][rows[r]]
+            if cur == sym or cur == "fisherman":
+                cnt += 1
+            else:
+                break
+        mul = FSL_PAY[sym].get(cnt, 0)
+        if mul > 0:
+            p = line_bet * mul
+            pay += p
+            hits.append({"i": i, "sym": sym, "cnt": cnt, "pay": p})
+    return pay, hits
+
+
+def fsl_pool_of(room):
+    p = sl_pool_norm(getattr(room, "fs_pool", None))
+    room.fs_pool = p
+    return p
+
+
+def fsl_start(t):
+    o = random.choice(MA_OWNERS)
+    t["g"] = {"owner": o["id"], "seq": 0, "last": None, "fsLeft": 0, "fsTotal": 0, "fsBet": 200, "fsWin": 0, "men": 0, "stage": 0}
+    t["result"], t["phase"], t["turn"] = None, "playing", 0
+    for s in t["seats"]:
+        s.update(ready=False, left=False, spent=0, paid=0)
+    tbl_log(t, f"{t['seats'][0]['name']} 開始大漁滿載・豐收祭（莊家：{o['name']}）")
+
+
+def fsl_spin(t, i, msg, room=None):
+    s, g = t["seats"][i], t["g"]
+    if t["phase"] != "playing" or not g:
+        return False, None
+    is_fs = g.get("fsLeft", 0) > 0
+    if is_fs:
+        bet, bet_spent = g["fsBet"], 0
+    else:
+        bet = msg.get("bet")
+        if bet not in FSL_BETS or isinstance(bet, bool):
+            return False, "押注格式不對"
+        if not bj_spend(s, bet, room=room, reason="fishslots_bet", tid=t.get("id")):
+            return False, "籌碼不足"
+        bet_spent = bet
+        g["fsTotal"] = 0; g["fsWin"] = 0; g["men"] = 0; g["stage"] = 0
+
+    pool = fsl_pool_of(room) if room is not None else None
+    pool_before = pool["pool"] if pool is not None else 0
+    rel_before = pool["releaseLeft"] if pool is not None else 0
+    was_rel = rel_before > 0
+
+    strips = FSL_FS_STRIPS if is_fs else (FSL_HOT_STRIPS if was_rel else FSL_STRIPS)
+    stops, grid, fvals, fimgs = fsl_roll_strips(strips)
+
+    revive = None
+    if is_fs:
+        men = [[r, rw] for r in range(5) for rw in range(4) if grid[r][rw] == "fisherman"]
+        fishes = [[r, rw] for r in range(5) for rw in range(4) if grid[r][rw] == "money_fish"]
+        if men and not fishes and random.random() < 0.35:
+            cands = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] != "fisherman"]
+            chosen = random.sample(cands, min(random.randint(2, 3), len(cands)))
+            added = []
+            for r, rw in chosen:
+                sp, mul = fsl_roll_fish_val()
+                grid[r][rw] = "money_fish"; fvals[r][rw] = mul; fimgs[r][rw] = sp
+                added.append([r, rw, mul, sp])
+            revive = {"kind": "bomb", "cells": added}
+        elif not men and len(fishes) >= 3 and random.random() < 0.14:
+            cands = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] != "money_fish"]
+            if cands:
+                r, rw = random.choice(cands)
+                grid[r][rw] = "fisherman"
+                revive = {"kind": "hook", "cell": [r, rw]}
+
+    line_pay, hits = fsl_score_lines(grid, bet)
+    men_cells = [[r, rw] for r in range(5) for rw in range(4) if grid[r][rw] == "fisherman"]
+    fish_cells = [[r, rw, fvals[r][rw]] for r in range(5) for rw in range(4) if grid[r][rw] == "money_fish"]
+    sc_cells = [[r, rw] for r in range(5) for rw in range(4) if grid[r][rw] == "flag"]
+    sc_key = min(len(sc_cells), 5)
+
+    collect_pay = 0
+    stage_up = 0
+    fs_award = 0
+    fs_ended = False
+    fs_total_win = 0
+    cur_mult = FSL_STAGE_MULTS[g.get("stage", 0)] if is_fs else 1
+
+    if is_fs:
+        g["fsLeft"] -= 1
+        if men_cells:
+            if fish_cells:
+                collect_pay = sum(mul * bet for _, _, mul in fish_cells) * len(men_cells) * cur_mult
+            g["men"] = g.get("men", 0) + len(men_cells)
+            new_stage = min(3, g["men"] // 4)
+            if new_stage > g.get("stage", 0):
+                diff = new_stage - g["stage"]
+                g["stage"] = new_stage
+                g["fsLeft"] += diff * 10
+                g["fsTotal"] += diff * 10
+                stage_up = new_stage
+                fs_award = diff * 10
+        pay = line_pay + collect_pay
+        g["fsWin"] = g.get("fsWin", 0) + pay
+        if g["fsLeft"] <= 0:
+            fs_ended = True
+            fs_total_win = g["fsWin"]
+    else:
+        pay = line_pay
+        if sc_key in FSL_SCATTER_FS:
+            add = FSL_SCATTER_FS[sc_key]
+            g["fsLeft"] = add; g["fsTotal"] = add; g["fsBet"] = bet; g["fsWin"] = pay; g["men"] = 0; g["stage"] = 0
+            fs_award = add
+
+    bj_credit(s, pay, room=room, reason="fishslots_win", tid=t.get("id"))
+    if pool is not None:
+        sl_apply_pool(pool, bet_spent, pay)
+        room.log("fishslots", "spin", {
+            **seat_actor(s), "table": t.get("id"), "bet": bet, "spent": bet_spent, "win": pay,
+            "collect": collect_pay, "lines": len(hits), "sc": len(sc_cells), "isFs": is_fs,
+            "fsLeft": g["fsLeft"], "stage": g["stage"], "revive": revive["kind"] if revive else None,
+            "mode": "fs" if is_fs else ("release" if was_rel else "normal"),
+            "poolBefore": pool_before, "poolAfter": pool["pool"],
+            "releaseBefore": rel_before, "releaseAfter": pool["releaseLeft"], "nextTrigger": pool["nextTrigger"],
+        })
+
+    g["seq"] += 1
+    g["last"] = {
+        "stops": stops, "grid": grid, "fvals": fvals, "fimgs": fimgs, "bet": bet, "pay": pay,
+        "linePay": line_pay, "collectPay": collect_pay, "collectMult": cur_mult,
+        "menCells": men_cells, "fishCells": fish_cells, "scCount": len(sc_cells), "scCells": sc_cells,
+        "hits": hits, "isFs": is_fs, "fsAward": fs_award, "stageUp": stage_up,
+        "fsEnded": fs_ended, "fsTotalWin": fs_total_win, "revive": revive,
+    }
+    prefix = f"{s['name']} 大漁祭" if is_fs else f"{s['name']} 大漁拉霸 {bet}"
+    if fs_award and not is_fs:
+        tbl_log(t, f"{prefix}：大漁旗 ×{len(sc_cells)}！觸發 {fs_award} 次《大漁祭 RUSH》！")
+    elif fs_ended:
+        tbl_log(t, f"{prefix}：大漁祭結束！總漁獲 +{fs_total_win}")
+    elif collect_pay > 0:
+        tbl_log(t, f"{prefix}：漁夫收網 +{collect_pay}（總計 +{pay}）" + (f"【升階 ×{FSL_STAGE_MULTS[g['stage']]} +10轉！】" if stage_up else ""))
+    elif pay > 0:
+        tbl_log(t, f"{prefix}：中 {len(hits)} 線共 +{pay}")
+    else:
+        tbl_log(t, f"{prefix}：沒中")
+    return True, None
+
+
+def fsl_leave(t, i):
+    """離座／斷線保護：若尚有未轉完的大漁祭免費遊戲，自動跑完剩餘免費轉並透過 pot 結算入帳。"""
+    s, g = t["seats"][i], t["g"] or {}
+    pot = 0
+    if g.get("fsLeft", 0) > 0:
+        bet = g.get("fsBet", 200)
+        left, men_total, stage = g["fsLeft"], g.get("men", 0), g.get("stage", 0)
+        while left > 0:
+            left -= 1
+            _, grid, fvals, _ = fsl_roll_strips(FSL_FS_STRIPS)
+            men = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] == "fisherman"]
+            fishes = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] == "money_fish"]
+            if men and not fishes and random.random() < 0.35:
+                cands = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] != "fisherman"]
+                for r, rw in random.sample(cands, min(random.randint(2, 3), len(cands))):
+                    _, mul = fsl_roll_fish_val()
+                    grid[r][rw] = "money_fish"; fvals[r][rw] = mul
+                fishes = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] == "money_fish"]
+            elif not men and len(fishes) >= 3 and random.random() < 0.14:
+                cands = [(r, rw) for r in range(5) for rw in range(4) if grid[r][rw] != "money_fish"]
+                if cands:
+                    r, rw = random.choice(cands); grid[r][rw] = "fisherman"; men = [(r, rw)]
+            lpay, _ = fsl_score_lines(grid, bet)
+            cpay = 0
+            if men:
+                if fishes:
+                    cpay = sum(fvals[r][rw] * bet for r, rw in fishes) * len(men) * FSL_STAGE_MULTS[stage]
+                men_total += len(men)
+                ns = min(3, men_total // 4)
+                if ns > stage:
+                    left += (ns - stage) * 10
+                    stage = ns
+            pot += lpay + cpay
+        s["paid"] = s.get("paid", 0) + pot
+    loss, owner = max(0, s.get("spent", 0) - s.get("paid", 0)), g.get("owner")
+    t["seats"].pop(i)
+    if not t["seats"]:
+        tbl_reset_seats(t)
+    return {"uid": s.get("uid"), "pot": pot, "owner": owner, "loss": loss}
+
+
+def fsl_view(t, cid, v):
+    g = t["g"]
+    role, i = ("spec", -1) if cid == SCR_CID else tbl_find(t, cid)
+    stage = g.get("stage", 0) if g else 0
+    v["fsl"] = {
+        "owner": g["owner"] if g else None,
+        "seq": g["seq"] if g else 0,
+        "last": g["last"] if g else None,
+        "bets": FSL_BETS,
+        "strips": [list(s) for s in FSL_STRIPS],
+        "pay": FSL_PAY,
+        "lines": [{"name": ln["name"], "rows": list(ln["rows"])} for ln in FSL_LINES],
+        "fs": {
+            "left": g.get("fsLeft", 0) if g else 0,
+            "total": g.get("fsTotal", 0) if g else 0,
+            "bet": g.get("fsBet", 200) if g else 200,
+            "win": g.get("fsWin", 0) if g else 0,
+            "men": g.get("men", 0) if g else 0,
+            "stage": stage,
+            "mult": FSL_STAGE_MULTS[stage],
+        },
+        "chips": max(0, int(t["seats"][i].get("chips") or 0)) if role == "seat" else None,
+    }
+    return v
+
+
 # ---- 輪盤（第 96 桌 t96，2026-11-24，使用者要求：放在 21 點右邊，紅黑格子的那種）----
 # 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
 # 下注鍵：n0～n36（單一數字 ×36，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
@@ -7193,7 +7516,7 @@ def hk_end(t, cid, msg):
         return
     hk_finish(t, sa, sb, "" if sa >= HK_GOALS or sb >= HK_GOALS else "時間到")
 
-GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "roulette": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）；麻將改由桌長 mjstart 開局（可 1 人＋電腦）
+GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "fishslots": fsl_start, "roulette": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）；麻將改由桌長 mjstart 開局（可 1 人＋電腦）
 
 SCR_CID = "__screen__"   # 大螢幕轉播用的虛擬連線編號（tbl_view 把它當觀戰者）
 SCR_CTL_CD_MS = 5000       # 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
@@ -7254,6 +7577,8 @@ def tbl_view(t, cid):
             v["pb"] = {"seed": g["seed"], "t0": g["t0"], "sn": int(time.time() * 1000)}
     elif t["game"] == "slots":   # 吃角子老虎機：最後一次拉霸的轉輪與賠額、賠率表、我的籌碼
         sl_view(t, cid, v)
+    elif t["game"] == "fishslots":   # 大漁滿載・豐收祭
+        fsl_view(t, cid, v)
     elif t["game"] == "roulette":   # 輪盤：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
         ro_view(t, cid, v)
     elif t["game"] == "blackjack":   # 21 點：莊家、各座位的手牌與注、階段與剩餘時間（暗牌在結算前不送）、我的籌碼
@@ -7418,6 +7743,7 @@ class Room:
         self.lurk_seq = {}       # 地形 -> 怪物 tick 序號（只讓最新排程生效）
         self.tables = {}         # 桌 id -> 牌桌狀態（和平島的遊戲桌；只放記憶體）
         self.sl_pool = None      # 吃角子老虎機暗池（離開座位、換人都不清；本機重啟才歸零。正式站寫 DO storage）
+        self.fs_pool = None      # 大漁滿載・豐收祭獨立暗池（正式站寫 DO storage `fspool`）
         self.screen = {}         # 地形 -> 大螢幕目前轉播的桌 id（None＝關閉；2026-11-14，所有人共用）
         self.scr_last = {}       # 地形 -> 上一次送出的螢幕訊息（內容一樣就不重送）
         self.scr_cd = {}         # 地形 -> 手動切台冷卻到什麼時候（毫秒；全島共用，自動換台不算）
@@ -9198,7 +9524,7 @@ class Room:
                     tbl_join(t, cid, name, "spec" if msg.get("role") == "spec" else "seat", (c.get("user") or {}).get("id"), tbl_rk(msg.get("rk")))
                 j_role, _ = tbl_find(t, cid)
                 self.log("game", "join", {**client_actor(c), "name": name, "table": tid, "game": game, "role": j_role or "none"})
-                if game in ("mary", "slots"):
+                if game in ("mary", "slots", "fishslots"):
                     self.ma_init_chips(t, cid, msg.get("chips"))   # 小瑪莉／吃角子老虎機：入座就把籌碼餘額帶上機台（登入者讀 CHIPS_DB；訪客用 client 帶的本機餘額）
                 elif game in CASINO_GAMES:
                     self.bj_after_seat(t, cid, msg.get("chips"))   # 21 點：入座帶籌碼、第一個人入座就開桌
@@ -9332,7 +9658,7 @@ class Room:
                         tbl_ready(t, cid, msg.get("v"))
                     elif a == "sit":
                         tbl_sit(t, cid)
-                        if t["game"] in ("mary", "slots"):
+                        if t["game"] in ("mary", "slots", "fishslots"):
                             self.ma_init_chips(t, cid, msg.get("chips"))   # 小瑪莉：觀戰轉入座也要補上籌碼
                         elif t["game"] in CASINO_GAMES:
                             self.bj_after_seat(t, cid, msg.get("chips"))   # 21 點：觀戰轉入座
@@ -9426,11 +9752,11 @@ class Room:
                         br_over(t, cid, msg)
                     elif a == "over" and t["game"] == "pinball":   # 彈珠台：客戶端回報結束（最終分數）
                         pb_over(t, cid, msg)
-                    elif (t["game"] == "blackjack" and a in BJ_MSGS) or (t["game"] == "roulette" and a in RO_MSGS) or (t["game"] == "slots" and a == "sspin"):   # 21 點／輪盤／吃角子老虎機：一切都是伺服器權威
+                    elif (t["game"] == "blackjack" and a in BJ_MSGS) or (t["game"] == "roulette" and a in RO_MSGS) or (t["game"] == "slots" and a == "sspin") or (t["game"] == "fishslots" and a == "fspin"):   # 21 點／輪盤／兩台老虎機：一切都是伺服器權威
                         role, i = tbl_find(t, cid)
                         if role != "seat":
                             return [], None, None
-                        changed, err = (bj_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "roulette" else sl_spin(t, i, msg, self))
+                        changed, err = (bj_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "roulette" else sl_spin(t, i, msg, self) if t["game"] == "slots" else fsl_spin(t, i, msg, self))
                         if err:
                             out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
                             return out, None, None

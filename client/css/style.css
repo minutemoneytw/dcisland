@@ -981,6 +981,114 @@ body {
 .sl-pay-nums { font-size: 11px; color: #dfd0b0; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .sl-pay-note { font-size: 12px; color: #d8c8a8; line-height: 1.5; background: rgba(140, 60, 220, .14); border: 1px solid rgba(200, 120, 255, .35); border-radius: 8px; padding: 8px 10px; }
 
+/* 大漁滿載・豐收祭（t95，和風漁港祭典風 5×4 老虎機，2026-12-01） */
+.fsl-cab {
+  position: relative; margin: 42px auto 8px; padding: 14px 14px 14px; max-width: 840px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 100%, rgba(40, 175, 240, .28) 0%, transparent 56%),
+    repeating-radial-gradient(circle at 0 100%, rgba(120, 215, 255, .10) 0 8px, transparent 8px 16px),
+    repeating-radial-gradient(circle at 16px 100%, rgba(120, 215, 255, .08) 0 8px, transparent 8px 16px),
+    linear-gradient(180deg, #0b2442 0%, #07172d 52%, #0d2b4e 100%);
+  border: 5px solid #c42e22;
+  box-shadow: 0 0 0 3px #f2c458, 0 0 0 6px #6b120c, 0 12px 30px rgba(0, 0, 0, .62), inset 0 2px 0 rgba(160, 225, 255, .32);
+  transition: background .45s ease, border-color .45s ease, box-shadow .45s ease;
+}
+.fsl-cab.fs-mode {
+  background:
+    radial-gradient(circle at 50% 100%, rgba(255, 165, 36, .34) 0%, transparent 56%),
+    repeating-radial-gradient(circle at 0 100%, rgba(255, 215, 100, .11) 0 8px, transparent 8px 16px),
+    linear-gradient(180deg, #561e0c 0%, #2a0d08 50%, #44160a 100%);
+  border-color: #f6b83b;
+  box-shadow: 0 0 0 3px #c42818, 0 0 0 6px #ffe266, 0 0 32px rgba(255, 168, 40, .55), 0 12px 30px rgba(0, 0, 0, .65);
+}
+@keyframes fslGoldWave {
+  0%   { border-color: #ffe266; box-shadow: 0 0 0 3px #d82a18, 0 0 38px rgba(255, 215, 70, .9), 0 12px 30px rgba(0,0,0,.65); }
+  50%  { border-color: #ff6b35; box-shadow: 0 0 0 3px #ffe266, 0 0 46px rgba(255, 120, 40, .95), 0 12px 30px rgba(0,0,0,.65); }
+  100% { border-color: #ffe266; box-shadow: 0 0 0 3px #d82a18, 0 0 38px rgba(255, 215, 70, .9), 0 12px 30px rgba(0,0,0,.65); }
+}
+.fsl-cab.legend { animation: fslGoldWave 1.4s ease-in-out infinite; }
+@keyframes fslFlagWave {
+  0%, 100% { transform: rotate(-10deg) skewY(0deg); }
+  50%      { transform: rotate(-6deg) skewY(2.5deg); }
+}
+@keyframes fslTunaBob {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50%      { transform: translateY(-2.5px) scale(1.03); }
+}
+/* 頂部機台役物立牌（黑鮪魚躍浪＋斜插飄揚大漁旗＋注連繩） */
+.fsl-crown {
+  position: relative; display: flex; align-items: flex-end; justify-content: center;
+  height: 44px; margin: -42px 0 4px; pointer-events: none; z-index: 6;
+}
+.fsl-tuna-crest {
+  position: relative; width: 220px; height: 54px;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .65));
+  animation: fslTunaBob 2.6s ease-in-out infinite;
+}
+.fsl-cab.fs-mode .fsl-tuna-crest { filter: drop-shadow(0 0 12px rgba(255, 215, 70, .9)) drop-shadow(0 4px 8px rgba(0,0,0,.6)); }
+.fsl-flag-wrap {
+  position: absolute; left: 10px; top: -14px; width: 112px; height: 78px;
+  transform-origin: 18px 72px;
+  animation: fslFlagWave 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55));
+}
+.fsl-cab.fs-mode .fsl-flag-wrap { animation-duration: 1.3s; filter: drop-shadow(0 0 10px rgba(255, 195, 50, .85)); }
+.fsl-rope {
+  height: 7px; margin: -2px 6px 6px; border-radius: 4px;
+  background: repeating-linear-gradient(125deg, #e8c068 0 6px, #b88228 6px 10px, #fff0b4 10px 13px);
+  border: 1px solid #6e440c; box-shadow: 0 2px 5px rgba(0, 0, 0, .45);
+}
+.fsl-marquee {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px; margin-bottom: 6px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #981e18 0%, #c83022 50%, #981e18 100%);
+  border: 2px solid #f5cf6b; box-shadow: inset 0 0 14px rgba(0, 0, 0, .35);
+}
+.fsl-cab.fs-mode .fsl-marquee { background: linear-gradient(90deg, #a83c0c 0%, #e07014 50%, #a83c0c 100%); border-color: #fff0a0; }
+.fsl-lantern {
+  flex: 0 0 auto; width: 28px; height: 42px; border-radius: 12px;
+  background: radial-gradient(circle at 45% 40%, #fff8d6 0%, #ff5a36 55%, #b21810 100%);
+  border: 2px solid #ffd866; box-shadow: 0 0 10px rgba(255, 120, 50, .6);
+  display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #3a0800;
+  transition: background .25s, box-shadow .25s;
+}
+.fsl-lantern.blue { background: radial-gradient(circle at 45% 40%, #e8ffff 0%, #28b8ff 58%, #0a4e96 100%); box-shadow: 0 0 14px rgba(56, 200, 255, .85); }
+.fsl-lantern.gold { background: radial-gradient(circle at 45% 40%, #ffffff 0%, #ffe24c 52%, #e08200 100%); box-shadow: 0 0 18px rgba(255, 224, 70, .95); }
+.fsl-trail {
+  display: flex; align-items: center; gap: 4px; padding: 5px 10px; margin-bottom: 6px;
+  border-radius: 8px; background: rgba(6, 18, 36, .75); border: 1px solid rgba(245, 207, 107, .45);
+  font-size: 11px; color: #f6e4b8;
+}
+.fsl-trail-slots { display: flex; flex: 1 1 auto; gap: 3px; align-items: center; }
+.fsl-slot {
+  flex: 1 1 0; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .18); display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; color: #8aa2bc;
+}
+.fsl-slot.on { background: linear-gradient(180deg, #ffe266 0%, #e67e22 100%); border-color: #fff2a8; color: #3a0c00; box-shadow: 0 0 8px rgba(255, 195, 50, .65); }
+.fsl-slot.mile { border-color: #ffd058; font-weight: 900; }
+.fsl-board-wrap {
+  position: relative; flex: 0 1 auto; border-radius: 10px; padding: 6px;
+  background: linear-gradient(180deg, #08182e 0%, #102a4c 50%, #08182e 100%);
+  border: 3px solid #f0be52; box-shadow: inset 0 0 20px rgba(0, 0, 0, .82);
+}
+.fsl-cab.fs-mode .fsl-board-wrap { background: linear-gradient(180deg, #240c06 0%, #441a0c 50%, #240c06 100%); border-color: #ffe266; }
+.fsl-taiko {
+  flex: 0 0 auto; width: 92px; height: 92px; border-radius: 50%; cursor: pointer;
+  font-family: inherit; font-size: 17px; font-weight: 900; letter-spacing: 1px; color: #4a1204;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+  background: radial-gradient(circle at 38% 32%, #fff8dc 0%, #f5dca0 58%, #d2a452 100%);
+  border: 6px solid #b8281c;
+  box-shadow: 0 0 0 4px #f2c458, 0 6px 0 #6e140c, 0 10px 14px rgba(0, 0, 0, .45), inset 0 2px 6px rgba(0, 0, 0, .2);
+  transition: transform .08s, filter .15s;
+}
+.fsl-taiko:hover:not(:disabled) { filter: brightness(1.08); }
+.fsl-taiko:active:not(:disabled) { transform: translateY(4px); }
+.fsl-taiko.stop { background: radial-gradient(circle at 38% 32%, #ffe88a 0%, #ff8c1a 55%, #b83804 100%); color: #fff; text-shadow: 0 2px 0 #5a1200; }
+.fsl-taiko.fs { background: radial-gradient(circle at 38% 32%, #fff0a0 0%, #f59e0b 50%, #c42818 100%); color: #fff; text-shadow: 0 2px 0 #5a0a00; box-shadow: 0 0 0 4px #ffe266, 0 6px 0 #6e140c, 0 0 18px rgba(255, 190, 40, .7); }
+.fsl-taiko:disabled { filter: grayscale(.6) brightness(.65); cursor: not-allowed; }
+
 .rules-table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 13px; }
 .rules-table th, .rules-table td { padding: 4px 8px; border-bottom: 1px solid rgba(224, 160, 32, .28); text-align: left; }
 .rules-table th { color: #e0a020; font-size: 12px; }
