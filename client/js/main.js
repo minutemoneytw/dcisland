@@ -12702,6 +12702,7 @@ function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
 const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 290, CW_ROW = 440,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（170／230 → 230／340 → 290／440），一次看不到太後面的閘門（見 cwDraw 的 FAR）
    CW_SCORE_MAX = 99999999;
+const cwRate = n => Math.min(45, 10 + n * .5), cwDmg = n => 1 + Math.floor(n / 10);   // 自動連射：每秒子彈數、每發傷害（人越多越強；2026-12-01 使用者要求）
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
 const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
 const cwApply = (n, o) => o.op === '+' ? n + o.n : o.op === '-' ? Math.max(1, n - o.n) : o.op === 'x' ? n * o.n : Math.max(1, Math.round(n / o.n));
@@ -12714,10 +12715,11 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝[{z, kind:'gat
   };
   let z = CW_ROW, best = n0;
   for (let i = 0; i < cnt; i++, z += CW_ROW) {
-    if (i >= 1 && lv >= 2 && i % 2 === 1 && rnd() < .6) {   // 陷阱列：1～2 個鋸子（第 4 關起可能兩個）
-      const k = 1 + (lv >= 4 && rnd() < .5 ? 1 : 0), saws = [];
-      for (let j = 0; j < k; j++) saws.push(Math.round(CW_X0 + 40 + rnd() * (CW_X1 - CW_X0 - 80)));
-      rows.push({ z, kind: 'trap', saws }); continue;
+    if (i >= 1 && lv >= 2 && i % 2 === 1 && rnd() < .6) {   // 陷阱列：1～2 個鋸子（第 4 關起可能兩個），要打碎才不會被撞
+      const k = lv >= 2 ? 1 + (lv >= 4 && rnd() < .5 ? 1 : 0) : 0, saws = [], xs = [];
+      const pick = () => { for (let t = 0; t < 12; t++) { const x = Math.round(CW_X0 + 40 + rnd() * (CW_X1 - CW_X0 - 80)); if (xs.every(q => Math.abs(q - x) > 80)) { xs.push(x); return x; } } const x = Math.round(CW_X0 + 40 + rnd() * (CW_X1 - CW_X0 - 80)); xs.push(x); return x; };
+      for (let j = 0; j < k; j++) saws.push({ x: pick(), hp: Math.max(4, Math.round(cwRate(n0) * cwDmg(n0) * (.4 + .05 * lv))) });
+      if (saws.length) { rows.push({ z, kind: 'trap', saws }); continue; }
     }
     let a, b;
     if (lv >= 2 && rnd() < .22 + Math.min(.13, lv * .02)) {   // 兩邊都減少（2026-11-30 使用者要求：讓玩家快速反應哪邊損失較少）：兩個不同大小的「－／÷」，選損失小的
@@ -12725,19 +12727,21 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝[{z, kind:'gat
       if (cwApply(n0, a) === cwApply(n0, b) || (a.op === b.op && a.n === b.n)) b = { op: '-', n: Math.max(2, a.n + 2 + Math.floor(rnd() * 6)) };
     } else { a = mkOpt(false); b = rnd() < .5 + Math.min(.3, lv * .04) ? mkOpt(true) : mkOpt(false); }
     if (rnd() < .5) [a, b] = [b, a];
+    const hpOf = () => Math.max(6, Math.round(cwRate(best) * cwDmg(best) * (.9 + Math.min(1.1, lv * .07) + rnd() * .5)));   // 閘門血量（2026-12-01 使用者要求）：照「到這一排時最好的人數」的火力算，約要連射 1～2.5 秒；血量打掉了才獲得閘門的效果
+    a.hp = hpOf(); b.hp = hpOf();
     rows.push({ z, kind: 'gate', l: a, r: b });
     best = Math.max(cwApply(best, a), cwApply(best, b));
   }
-  return { rows, endZ: z + 40, enemy: Math.max(3, Math.floor(best * Math.min(1.15, .4 + .04 * lv))) };
+  return { rows, endZ: z + 40, enemy: Math.max(3, Math.floor(best * Math.min(1.0, .3 + .03 * lv))) };
 }
 function cwMake(v) {
   const z = v.cw, mid = (CW_X0 + CW_X1) / 2;
   const B = { key: z.seed + ':' + z.t0, t0: z.t0, seed: z.seed, off: z.sn - Date.now(), role: v.role === 'seat' ? 'seat' : 'spec', over: false, lv: 1, score: 0, n: 1,
-    x: mid, tx: mid, keys: { l: 0, r: 0 }, z: 0, ph: 'run', last: performance.now(), fx: [], note: null, flash: 0 };
+    x: mid, tx: mid, keys: { l: 0, r: 0 }, z: 0, ph: 'run', last: performance.now(), fx: [], note: null, flash: 0, bul: [], fire: 0 };
   cwLoad(B); return B;
 }
 function cwLoad(B) {   // 進入新的一關：第 2 關起先倒數 3 秒才開始跑（2026-11-30 使用者要求；第 1 關用伺服器的開局倒數）
-  B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.fight = null; B.dn = B.de = null; B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 };
+  B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.bul = []; B.fire = 0; B.hp = {}; B.fight = null; B.dn = B.de = null; B.note = { t: `第 ${B.lv} 關`, until: performance.now() + 1400 };
   if (B.lv > 1) { B.ph = 'count'; B.cdUntil = performance.now() + 3000; } else B.ph = 'run';
 }
 function cwStart(v) { cwStop(); S.cw = cwMake(v); S.cwRaf = requestAnimationFrame(cwFrame); }
@@ -12767,22 +12771,41 @@ function cwStep(B, dt) {
     const r = cwRadius(B.n), tx = Math.max(CW_X0 + r * .6, Math.min(CW_X1 - r * .6, B.tx));
     B.x += Math.max(-520 * dt, Math.min(520 * dt, tx - B.x));
     const z0 = B.z; B.z += CW_SPEED * dt;
-    for (const row of B.L.rows) {   // 閘門：這一格剛好跑過去，依人群中心在左半邊還是右半邊決定穿哪一扇
-      if (row.kind !== 'gate' || row.z <= z0 || row.z > B.z) continue;
-      const o = B.x < (CW_X0 + CW_X1) / 2 ? row.l : row.r;
-      B.n = cwApply(B.n, o);
-      B.fx.push({ x: B.x, y: CW_PY - 30, t: cwSym(o), good: o.op === '+' || o.op === 'x', until: now + 900 });
-      if (B.n <= 0) { cwFinish(B); return; }
+    // 自動連射（2026-12-01 使用者要求）：人群越多火力越強；子彈往前飛，打中寶箱／鋸子就扣 1 點血（打碎寶箱得人數、打碎鋸子就不會被撞）
+    const tg = [], midX = (CW_X0 + CW_X1) / 2;   // 目標：閘門的兩扇（左右各半個跑道）與鋸子
+    for (const [i, row] of B.L.rows.entries()) {
+      if (row.kind === 'gate') {
+        [row.l, row.r].forEach((o, side) => { const key = i * 10 + 6 + side; if (!B.hit.has(key)) tg.push({ key, z: row.z, x: side ? (midX + CW_X1 + 6) / 2 : (CW_X0 - 6 + midX) / 2, hw: (CW_X1 - CW_X0 + 12) / 4, kind: 'gate', hp0: o.hp, o }); });
+      } else if (row.kind === 'trap') row.saws.forEach((sw, j) => { const key = i * 10 + j; if (!B.hit.has(key)) tg.push({ key, z: row.z, x: sw.x, hw: 20, kind: 'saw', hp0: sw.hp }); });
     }
-    for (const [i, row] of B.L.rows.entries()) {   // 鋸子：碰到損失 25%（至少 3 隻）；每個鋸子只算一次
-      if (row.kind !== 'trap') continue;
-      row.saws.forEach((sx, j) => {
-        const key = i * 10 + j;
-        if (B.hit.has(key) || Math.abs(row.z - B.z) > 18 || Math.abs(sx - B.x) > 16 + cwRadius(B.n)) return;
-        B.hit.add(key);
-        const lose = Math.max(3, Math.ceil(B.n * .25)); B.n = Math.max(0, B.n - lose); B.flash = now + 350;
-        B.fx.push({ x: B.x, y: CW_PY - 30, t: `－${lose}`, good: false, until: now + 900 });
-      });
+    B.fire += cwRate(B.n) * dt;
+    const rr = cwRadius(B.n);
+    while (B.fire >= 1) { B.fire -= 1; B.bul.push({ x: Math.max(CW_X0, Math.min(CW_X1, B.x + (Math.random() - .5) * rr * 1.5)), z: B.z + 6, d: cwDmg(B.n) }); }
+    const BSPD = 760;
+    for (const bl of B.bul) {
+      const z1 = bl.z + BSPD * dt;
+      let hit = null;
+      for (const t of tg) if (!B.hit.has(t.key) && t.z > bl.z && t.z <= z1 && Math.abs(t.x - bl.x) <= t.hw && (!hit || t.z < hit.z)) hit = t;
+      if (hit) {
+        bl.dead = true;
+        B.hp[hit.key] = (B.hp[hit.key] ?? hit.hp0) - bl.d;
+        if (B.hp[hit.key] <= 0) {
+          B.hit.add(hit.key);
+          if (hit.kind === 'gate') {   // 閘門被打碎：這時才獲得它的效果
+            B.n = cwApply(B.n, hit.o);
+            B.fx.push({ x: B.x, y: CW_PY - 30, t: cwSym(hit.o), good: hit.o.op === '+' || hit.o.op === 'x', until: now + 900 });
+            if (B.n <= 0) { cwFinish(B); return; }
+          }
+          B.brk = (B.brk || []).concat({ x: hit.x, d: hit.z, kind: hit.kind, until: now + 450 });
+        }
+      } else bl.z = z1;
+    }
+    B.bul = B.bul.filter(bl => !bl.dead && bl.z - B.z < 960);
+    for (const t of tg) {   // 鋸子沒打碎就撞上去：損失 25%（至少 3 隻）；每個只算一次（閘門沒打碎就直接穿過去，沒有效果）
+      if (t.kind !== 'saw' || B.hit.has(t.key) || Math.abs(t.z - B.z) > 18 || Math.abs(t.x - B.x) > t.hw - 4 + cwRadius(B.n)) continue;
+      B.hit.add(t.key);
+      const lose = Math.max(3, Math.ceil(B.n * .25)); B.n = Math.max(0, B.n - lose); B.flash = now + 350;
+      B.fx.push({ x: B.x, y: CW_PY - 30, t: `－${lose}`, good: false, until: now + 900 });
       if (B.n <= 0) { cwFinish(B); return; }
     }
     if (B.z >= B.L.endZ) { B.ph = 'fight'; B.fight = { t0: now, n0: B.n, e0: B.L.enemy }; }
@@ -12827,7 +12850,7 @@ function cwDraw(B, cv, t) {
   for (let dd = 80 - (B.z % 80); dd < FAR; dd += 80) { const s = cwScale(dd), y = cwY(s); g.beginPath(); g.moveTo(mid + xl * s, y); g.lineTo(mid + xr * s, y); g.stroke(); }
   g.strokeStyle = '#2c5a6c'; g.beginPath(); g.moveTo(mid, yF); g.lineTo(mid, yN); g.stroke();   // 中線
   const items = [];   // 由遠到近畫（遠的先畫）
-  for (const row of L.rows) { const d = row.z - B.z; if (d < -120 || d > FAR) continue; items.push({ d, row }); }
+  L.rows.forEach((row, i) => { const d = row.z - B.z; if (d < -120 || d > FAR) return; items.push({ d, row, i }); });
   items.push({ d: L.endZ - B.z, end: true });
   items.sort((a, b) => b.d - a.d);
   const e = B.ph === 'fight' ? (B.de ?? L.enemy) : B.ph === 'win' ? 0 : L.enemy;
@@ -12841,18 +12864,34 @@ function cwDraw(B, cv, t) {
     const row = it.row;
     if (row.kind === 'gate') {
       for (const [side, o] of [[0, row.l], [1, row.r]]) {
+        const gkey = it.i * 10 + 6 + side; if (B.hit.has(gkey)) continue;   // 打碎的那扇不畫（效果已經拿到）
         const x0 = side ? mid : CW_X0 - 6, w = (CW_X1 - CW_X0 + 12) / 2, good = o.op === '+' || o.op === 'x', H = 70, px = mid + (x0 - mid) * s, pw = w * s;
         g.fillStyle = good ? 'rgba(60,130,240,.55)' : 'rgba(230,70,70,.55)'; g.fillRect(px + 1, y - H * s, pw - 2, H * s);
         g.strokeStyle = good ? '#9cc4ff' : '#ffb0b0'; g.lineWidth = Math.max(1, 2 * s); g.strokeRect(px + 1, y - H * s, pw - 2, H * s);
         g.font = `bold ${Math.max(10, 28 * s)}px "Microsoft JhengHei"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(cwSym(o), px + pw / 2, y - H * s / 2);
+        const hp = Math.max(0, B.hp[gkey] ?? o.hp);   // 血量條＋數字（打到 0 才獲得效果）
+        g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(px + pw * .1, y - H * s - 9 * s, pw * .8, Math.max(3, 6 * s));
+        g.fillStyle = good ? '#7ce08a' : '#ffb04a'; g.fillRect(px + pw * .1, y - H * s - 9 * s, pw * .8 * hp / o.hp, Math.max(3, 6 * s));
+        g.font = `bold ${Math.max(9, 13 * s)}px "Microsoft JhengHei"`; g.fillStyle = '#fff'; g.fillText(String(Math.ceil(hp)), px + pw / 2, y - H * s * .22);
       }
-    } else row.saws.forEach(sx => {
-      const px = mid + (sx - mid) * s;
-      g.save(); g.translate(px, y - 12 * s); g.scale(1, .8); g.rotate(now / 120); g.fillStyle = '#c9ced8'; g.beginPath();
-      for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = (k % 2 ? 11 : 17) * s; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-      g.closePath(); g.fill(); g.fillStyle = '#6a7080'; g.beginPath(); g.arc(0, 0, 5 * s, 0, Math.PI * 2); g.fill(); g.restore();
-    });
+    } else {
+      const drawHp = (px, top, w, hp, hp0) => { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(px - w / 2, top, w, Math.max(2, 4 * s)); g.fillStyle = '#7ce08a'; g.fillRect(px - w / 2, top, w * Math.max(0, hp) / hp0, Math.max(2, 4 * s)); };
+      row.saws.forEach((sw, j) => {
+        const key = it.i * 10 + j; if (B.hit.has(key)) return;
+        const px = mid + (sw.x - mid) * s;
+        g.save(); g.translate(px, y - 12 * s); g.scale(1, .8); g.rotate(now / 120); g.fillStyle = '#c9ced8'; g.beginPath();
+        for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, r = (k % 2 ? 11 : 17) * s; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        g.closePath(); g.fill(); g.fillStyle = '#6a7080'; g.beginPath(); g.arc(0, 0, 5 * s, 0, Math.PI * 2); g.fill(); g.restore();
+        drawHp(px, y - 40 * s, 34 * s, B.hp[key] ?? sw.hp, sw.hp);
+      });
+    }
   }
+  for (const bl of B.bul) {   // 子彈
+    const d = bl.z - B.z; if (d < -20 || d > FAR) continue;
+    const s = cwScale(d); g.fillStyle = '#fff3a0'; g.beginPath(); g.arc(mid + (bl.x - mid) * s, cwY(s) - 16 * s, Math.max(1.4, 2.6 * s), 0, Math.PI * 2); g.fill();
+  }
+  B.brk = (B.brk || []).filter(b => b.until > now);
+  for (const b of B.brk) { const s = cwScale(b.d - B.z), a = (b.until - now) / 450; g.globalAlpha = a; g.fillStyle = b.kind === 'chest' ? '#f0c850' : '#c9ced8'; for (let k = 0; k < 8; k++) { const an = k * .785, r = (1 - a) * 28 * s; g.fillRect(mid + (b.x - mid) * s + Math.cos(an) * r - 2, cwY(s) - 18 * s + Math.sin(an) * r * .7 - 2, 4, 4); } g.globalAlpha = 1; }
   const n = B.ph === 'fight' ? (B.dn ?? B.n) : B.n;
   if (now < B.flash) { g.fillStyle = 'rgba(255,80,80,.3)'; g.fillRect(0, CW_HOR, CW_W, CW_H - CW_HOR); }
   if (n > 0) cwBlob(g, B.x, 0, n, '#ffe08a', '#403010');
@@ -12872,7 +12911,7 @@ function buildCrowd(box, v, mk, gd) {
   if (!playing || v.role !== 'seat') cwStop();
   const B = S.cw;
   let status;
-  if (playing && B) status = '人海衝鋒：← → ／ A D 左右移動，穿過閘門、閃開鋸子，跑道盡頭人數比敵人多才過關';
+  if (playing && B) status = '人海衝鋒：← → ／ A D 左右移動（自動連射，人越多傷害越高），把閘門的血量打光才會獲得它的效果、打碎鋸子才不會被撞，跑道盡頭人數比敵人多才過關';
   else if (playing) status = '遊戲進行中（觀戰看不到畫面）';
   else status = v.seats.length < v.min ? '等待玩家入座（單人）' : '按「準備」就開始（分數進排行榜）';
   box.appendChild(mk('div', 'table-status' + (playing && B ? ' mine' : ''), status));
