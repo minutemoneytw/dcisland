@@ -391,7 +391,30 @@ body {
 .pb-wrap { display: flex; justify-content: center; margin: 8px auto; }
 .pb-canvas { display: block; height: min(844px, calc(100vh - 210px)); width: auto; aspect-ratio: 1 / 2; border: 2px solid #8aa0e0; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
 .brk-canvas { display: block; max-width: 100%; max-height: calc(100vh - 290px); width: auto; height: auto; border: 2px solid #1f9a8a; box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: none; }
-.mary-canvas { display: block; margin: 10px auto; max-width: 100%; height: auto; border: 2px solid #c04878; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.mary-canvas { display: block; margin: 0 auto; max-width: 100%; height: auto; border: 2px solid #c99238; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.68), 0 0 18px rgba(232,140,40,.22); user-select: none; -webkit-user-select: none; }
+.mary-layout { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; margin: 8px auto 4px; max-width: 720px; }
+.mary-main { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; }
+.mary-side { flex: 1 1 230px; max-width: 260px; min-width: 210px; display: flex; flex-direction: column; gap: 10px; }
+.mary-box { background: linear-gradient(180deg, rgba(36, 22, 26, .92), rgba(22, 14, 18, .95)); border: 1px solid rgba(208, 152, 64, .45); border-radius: 8px; padding: 9px 11px; box-shadow: inset 0 1px 0 rgba(255, 220, 140, .12), 0 4px 12px rgba(0, 0, 0, .35); }
+.mary-box-h { font-size: 11px; font-weight: bold; color: #f0c870; letter-spacing: 1px; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+.mary-dealer { display: flex; align-items: center; gap: 10px; }
+.mary-dealer-cv { width: 48px; height: 48px; border-radius: 6px; border: 1px solid rgba(255, 210, 90, .5); background: radial-gradient(circle at 50% 40%, #2a5aa8, #12264a); flex-shrink: 0; image-rendering: pixelated; }
+.mary-dealer-info { flex: 1; min-width: 0; }
+.mary-dealer-nm { font-size: 13px; font-weight: bold; color: #ffe4a0; }
+.mary-dealer-quote { font-size: 11px; color: #d8c8b0; line-height: 1.45; margin-top: 2px; }
+.mary-hist { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; min-height: 54px; }
+.mary-hcell { position: relative; aspect-ratio: 1; border-radius: 4px; background: #1e161a; border: 1px solid rgba(180, 140, 80, .35); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.mary-hcell.latest { border-color: #ffd24a; box-shadow: 0 0 6px rgba(255, 210, 74, .65); }
+.mary-hcell.more { background: #1c5a32; border-color: #5ce08a; color: #d8ffe4; font-size: 8px; font-weight: bold; line-height: 1.05; text-align: center; }
+.mary-hcell.jackpot { background: linear-gradient(135deg, #6a440c, #b87e18); border-color: #ffe27a; }
+.mary-hcell canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.mary-hist-empty { grid-column: 1 / -1; text-align: center; color: #8a7c70; font-size: 11px; padding: 14px 0; }
+.mary-exch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mary-exch-meta { font-size: 11px; color: #c8bfa8; line-height: 1.4; }
+.mary-exch-meta b { color: #8be08b; }
+.mary-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 11px; color: #c8bca8; }
+.mary-keys kbd { display: inline-block; padding: 1px 4px; font-size: 10px; font-family: monospace; color: #ffe090; background: #2c1e22; border: 1px solid rgba(208, 152, 64, .45); border-radius: 3px; margin-right: 4px; }
+.mary-side .table-log { max-height: 148px; margin: 0; font-size: 11px; }
 .pl-canvas { display: block; max-width: 100%; max-height: calc(100vh - 290px); width: auto; height: auto; border: 2px solid #6a78c8; box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: none; }
 .pl-vs { gap: 12px; align-items: flex-start; }   /* 星球合成對戰：兩個盤面並排（自己大、對手小；觀戰者兩邊一樣大） */
 .pl-half { max-height: calc((100vh - 290px) * .8); }
