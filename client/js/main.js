@@ -12701,7 +12701,7 @@ function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B
 // 一群小人（人數 B.n）自動往前跑，左右移動（只有 A D／← →，沒有滑鼠控制）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
 const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 290, CW_ROW = 440,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（170／230 → 230／340 → 290／440），一次看不到太後面的閘門（見 cwDraw 的 FAR）
-   CW_SCORE_MAX = 99999999, CW_BOSS_MS = 7000;   // 關底 Boss：限時 7 秒內把血量打光才過關（2026-12-01 使用者要求）
+   CW_SCORE_MAX = 99999999, CW_BOSS_HIT_MS = 3000;   // 關底 Boss：雙方都有血條，Boss 每 3 秒打我方一次（人數＝我方血量），把 Boss 血量打光才過關（2026-12-01 使用者要求，不再用倒數秒數結算）
 const cwRate = n => Math.min(45, 10 + n * .5), cwDmg = n => 1 + Math.floor(n / 10);   // 自動連射：每秒子彈數、每發傷害（人越多越強；2026-12-01 使用者要求）
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
 const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
@@ -12722,9 +12722,9 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝閘門 gate／
       for (let j = 0; j < k; j++) saws.push(rx(40));
       rows.push({ z, kind: 'trap', saws }); continue;
     }
-    if (i >= 1 && r < .28) {   // 血量型障礙（2026-12-01 使用者要求）：帶數字的箱子／牆，把數字打到 0 才能通過，打不完撞上去扣人
-      const hw = 38 + Math.round(rnd() * 34);
-      rows.push({ z, kind: 'block', x: rx(hw + 6), hw, hp: Math.max(6, Math.round(dps(best) * (.7 + Math.min(1, lv * .06) + rnd() * .4))) }); continue;
+    if (i >= 1 && r < .28) {   // 血量型障礙（2026-12-01 使用者要求）：整條跑道寬的磚牆，把數字打到 0 才能通過，打不完撞上去扣人
+      const hw = (CW_X1 - CW_X0 + 12) / 2;   // 2026-12-01 使用者要求：磚牆橫跨整條跑道（不能閃，一定要打碎才能通過）
+      rows.push({ z, kind: 'block', x: (CW_X0 + CW_X1) / 2, hw, hp: Math.max(6, Math.round(dps(best) * (.7 + Math.min(1, lv * .06) + rnd() * .4))) }); continue;
     }
     if (i >= 1 && r < .4) {   // 拯救隊友：被關在籠子裡，打碎籠子（血量打到 0）就收進隊伍；沒打碎只是穿過去，沒有懲罰
       const add = Math.max(3, Math.ceil(n0 * (.25 + .3 * rnd())));
@@ -12742,7 +12742,7 @@ function cwLevel(seed, lv, n0) {   // 這一關的內容：rows＝閘門 gate／
     rows.push({ z, kind: 'gate', l: a, r: b });
     best = Math.max(cwApply(best, a), cwApply(best, b));
   }
-  return { rows, endZ: z + 40, bossHp: Math.max(20, Math.round(dps(best) * (5 + .1 * lv))) };   // Boss 血量＝照「全部選最好」的人數火力 ×（5＋0.1×關卡）秒，限時 CW_BOSS_MS 內要打光
+  return { rows, endZ: z + 40, bossHp: Math.max(20, Math.round(dps(best) * (5 + .1 * lv))), bossAtk: Math.max(2, Math.ceil(best * (.18 + .012 * lv))) };   // Boss 血量＝照「全部選最好」的人數火力 ×（5＋0.1×關卡）秒；Boss 每 CW_BOSS_HIT_MS 打我方 bossAtk 隻（照最好人數的 18%＋1.2%×關卡）
 }
 function cwMake(v) {
   const z = v.cw, mid = (CW_X0 + CW_X1) / 2;
@@ -12806,7 +12806,7 @@ function cwStep(B, dt) {
       if (row.kind === 'squad' && !B.sp.has(i) && B.z + 900 >= row.z) { B.sp.add(i); B.ens.push({ key: i * 10, x: row.x, z: B.z + 900, n0: row.n, ehp: row.ehp }); B.hp[i * 10] = row.n * row.ehp; }
     }
     for (const e of B.ens) { e.z -= 120 * dt; e.x += Math.max(-60 * dt, Math.min(60 * dt, B.x - e.x)); }   // 朝玩家衝過來（橫向追得比玩家慢，可以閃開）
-    if (B.z >= B.L.endZ) { B.ph = 'boss'; B.z = B.L.endZ; B.boss = { hp0: B.L.bossHp, hp: B.L.bossHp, t0: now }; B.ens = []; B.bul = []; }
+    if (B.z >= B.L.endZ) { B.ph = 'boss'; B.z = B.L.endZ; B.boss = { hp0: B.L.bossHp, hp: B.L.bossHp, t0: now, next: now + CW_BOSS_HIT_MS, n0: B.n }; B.ens = []; B.bul = []; }
   }
   // 自動連射（2026-12-01 使用者要求）：人群越多火力越強；子彈往前飛，打中目標就扣血
   const tg = [];   // 目標：{key, z, x, hw, kind, hp0, ref}
@@ -12846,7 +12846,12 @@ function cwStep(B, dt) {
       if (B.n <= 0) { cwFinish(B); return; }
     }
     B.ens = B.ens.filter(e => !B.hit.has(e.key) && e.z > B.z - 40);   // 被清掉、撞到、或擦身而過（閃開了）的就移除
-  } else if (B.boss && B.boss.hp > 0 && now - B.boss.t0 > CW_BOSS_MS) { B.n = 0; cwFinish(B); }   // 限時內沒把 Boss 打倒
+  } else if (B.boss && B.boss.hp > 0 && now >= B.boss.next) {   // Boss 每 3 秒打一次：我方損失 bossAtk 隻（人數歸零＝結束）
+    B.boss.next = now + CW_BOSS_HIT_MS; B.boss.hitAt = now;
+    B.n = Math.max(0, B.n - B.L.bossAtk); B.flash = now + 350;
+    B.fx.push({ x: B.x, y: CW_PY - 30, t: `－${B.L.bossAtk}`, good: false, until: now + 900 });
+    if (B.n <= 0) cwFinish(B);
+  }
 }
 function cwFrame() {
   const B = S.cw, v = S.tableView;
@@ -12946,7 +12951,16 @@ function cwDraw(B, cv, t) {
   for (const f of B.fx) { const a = (f.until - now) / 900; g.globalAlpha = Math.min(1, a * 1.5); g.font = 'bold 26px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = f.good ? '#8cf0a0' : '#ff8c8c'; g.fillText(f.t, mid + (f.x - mid), f.y - (1 - a) * 40); g.globalAlpha = 1; }
   g.fillStyle = 'rgba(8,16,22,.7)'; g.fillRect(0, 0, CW_W, 34);
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = 'bold 16px "Microsoft JhengHei"'; g.fillStyle = '#ffe08a'; g.fillText(`第 ${B.lv} 關　${Math.round(B.score)} 分`, 12, 17);
-  g.textAlign = 'right'; g.font = '12px "Microsoft JhengHei"'; g.fillStyle = '#b8d0dc'; g.fillText(B.ph === 'boss' ? `Boss 剩 ${Math.max(0, (CW_BOSS_MS - (now - B.boss.t0)) / 1000).toFixed(1)} 秒` : B.role === 'seat' ? '← → ／ A D 移動（自動連射）' : '觀戰中', CW_W - 10, 17);
+  g.textAlign = 'right'; g.font = '12px "Microsoft JhengHei"'; g.fillStyle = '#b8d0dc'; g.fillText(B.role === 'seat' ? '← → ／ A D 移動（自動連射）' : '觀戰中', CW_W - 10, 17);
+  if (B.ph === 'boss' && B.boss) {   // Boss 戰：我方血條（人數）＋Boss 下一擊的倒數條
+    const bw = 220, bx = (CW_W - bw) / 2, by = CW_H - 34, hit = B.boss.hitAt && now - B.boss.hitAt < 300;
+    g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(bx, by, bw, 14); g.fillStyle = hit ? '#ff6a6a' : '#7ce08a'; g.fillRect(bx, by, bw * Math.max(0, Math.min(1, B.n / B.boss.n0)), 14);
+    g.strokeStyle = '#b8d0dc'; g.lineWidth = 1; g.strokeRect(bx, by, bw, 14);
+    g.font = 'bold 12px "Microsoft JhengHei"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(`我方 ${Math.max(0, Math.round(B.n))} / ${B.boss.n0}`, CW_W / 2, by + 7);
+    const nx = Math.max(0, Math.min(1, 1 - (B.boss.next - now) / CW_BOSS_HIT_MS));
+    g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(bx, by + 17, bw, 5); g.fillStyle = '#ff9a4a'; g.fillRect(bx, by + 17, bw * nx, 5);
+    g.font = '11px "Microsoft JhengHei"'; g.fillStyle = '#ffd0a0'; g.fillText('Boss 下一擊', CW_W / 2, by + 30);
+  }
   let msg = null;
   if (t < 0) msg = String(Math.ceil(-t)); else if (B.ph === 'count') msg = String(Math.ceil((B.cdUntil - now) / 1000)); else if (B.over) msg = '遊戲結束'; else if (B.ph === 'win') msg = '過關！'; else if (B.note && B.note.until > now) msg = B.note.t;
   if (msg) { g.fillStyle = 'rgba(16,24,30,.55)'; g.fillRect(0, CW_H / 2 - 36, CW_W, 56); g.font = 'bold 28px "Microsoft JhengHei"'; g.textAlign = 'center'; g.fillStyle = '#ffe08a'; g.fillText(msg, CW_W / 2, CW_H / 2 - 8); }
