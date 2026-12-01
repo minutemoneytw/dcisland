@@ -11367,7 +11367,7 @@ function buildSlots(box, v, mk, gd) {
 // ── 輪盤 ──
 const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const roCol = n => n === 0 ? 'green' : RO_RED.has(n) ? 'red' : 'black';
-const RO_AMTS = [10, 50, 100, 500, 1000, 5000], RO_ANIM_MS = 4200;
+const RO_AMTS = [10, 50, 100, 500, 1000, 5000], RO_ANIM_MS = 6000;
 function roMultC(key, n) {   // 與伺服器 roMult／ro_mult 同一套：這個下注鍵在開出 n 時的總賠率（客戶端只拿來亮出中獎格）
   if (key[0] === 'n') return Number(key.slice(1)) === n ? 36 : 0;
   if (n === 0) return 0;
@@ -11413,9 +11413,11 @@ function roWheelFrame() {   // 轉輪動畫迴圈（requestAnimationFrame）：�
   const R = S.ro; if (!R?.anim) { if (R) R.raf = 0; return; }
   const cv = document.getElementById('roWheel'), t = Math.min(1, (performance.now() - R.anim.t0) / RO_ANIM_MS), k = RO_ORDER.indexOf(S.tableView?.ro?.result ?? R.anim.res);
   const wa = R.anim.wa0 + t * RO_ANIM_MS / 1000 * 0.9;                                           // 轉盤一直慢轉
-  const e = 1 - Math.pow(1 - t, 3);                                                               // 球減速
-  const rel = k * RO_SEC + (1 - e) * -Math.PI * 2 * 5;                                           // 球在轉盤座標：從逆向 5 圈收斂到那一格
-  const rr = .86 - .18 * Math.min(1, Math.max(0, (t - .6) / .35)) ** 2;                          // 後 40% 往內掉進格子
+  const u = Math.max(0, (t - .6) / .4);                                                           // 落盤之後（後 40%）：球在格子之間跳來跳去、慢慢滾到定點
+  const wob = Math.sin(u * Math.PI * 7) * (1 - u) ** 1.6 * .3 * (u > 0 ? 1 : 0);                 // 前後跳動（弧度，約 ±2 格，衰減）
+  const rel = k * RO_SEC - Math.PI * 2 * 7 * Math.pow(1 - t, 2.2) + wob;                          // 球在轉盤座標：逆向 7 圈、越轉越慢（尾巴很長＝咕嚕咕嚕滾），最後收在那一格
+  const drop = Math.min(1, Math.max(0, (t - .5) / .15)), hop = Math.abs(Math.sin(u * Math.PI * 6)) * (1 - u) ** 2 * .05;
+  const rr = .86 - .18 * drop * drop + hop * (u > 0 ? 1 : 0);                                     // 先貼著外圈跑，t=.5～.65 往內掉進格子，之後小幅彈跳
   R.wa = wa;
   if (cv) roDrawWheel(cv, wa, { rel, r: rr }, t >= 1 ? RO_ORDER[k] : -1);
   R.raf = requestAnimationFrame(roWheelFrame);
@@ -11436,7 +11438,7 @@ function buildRoulette(box, v, mk, gd) {
   if (r.stage === 'result' && R.shown !== r.round) {   // R.shown＝已經處理過（轉過或略過）開球的那一局；下注階段不能動它，否則同一局的開球永遠被當成「已處理」
     R.shown = r.round;   // 新的一次開球：剛開出的才轉（中途進來、結果已經顯示一陣子的不轉）
     clearInterval(R.iv); R.iv = 0;
-    if (r.left > 5000) { R.anim = { t0: performance.now(), wa0: R.wa || 0, res: r.result }; R.iv = setInterval(roBallTick, 90); cancelAnimationFrame(R.raf); R.raf = requestAnimationFrame(roWheelFrame); sfxWake(); sfxTones([[440, 0, .05], [520, .15, .05], [600, .3, .05]]); } else R.anim = null;
+    if (r.left > 6500) { R.anim = { t0: performance.now(), wa0: R.wa || 0, res: r.result }; R.iv = setInterval(roBallTick, 90); cancelAnimationFrame(R.raf); R.raf = requestAnimationFrame(roWheelFrame); sfxWake(); sfxTones([[440, 0, .05], [520, .15, .05], [600, .3, .05]]); } else R.anim = null;
   } else if (r.stage === 'bet') { R.anim = null; clearInterval(R.iv); R.iv = 0; }
   const my = seat ? r.p[me] : null, spinning = !!R.anim, revealed = r.stage === 'result' && !spinning;
   if (seat && typeof r.chips === 'number') {   // 籌碼同步：登入者＝機台餘額；訪客＝餘額＋下注階段已下的注（離座退注）
