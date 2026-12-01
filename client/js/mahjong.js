@@ -1036,12 +1036,12 @@ function buildLobby(box, v, mj) {
   if (host) {
     const form = el('div', 'mj-lobby-form');
     form.appendChild(el('div', 'table-label', '開桌設定'));
-    const sendOpts = () => {
+    let curMagic = !!mj.magic;
+    const sendOpts = (nextMagic = curMagic) => {
       const mode = form.querySelector('input[name=mjmode]:checked')?.value || mj.mode || 'tw16';
-      const magic = !!form.querySelector('input[name=mjmagic]')?.checked;
       const base = Math.max(1, +(form.querySelector('[data-k=base]')?.value) || mj.base || 500);
       const unit = Math.max(1, +(form.querySelector('[data-k=unit]')?.value) || mj.unit || 100);
-      H.tbl({ a: 'mjopt', mode, magic, base, unit });
+      H.tbl({ a: 'mjopt', mode, magic: !!nextMagic, base, unit });
     };
     const modes = el('div', 'mj-radios');
     for (const [val, lab] of [['tw16', '16張台麻（144張含花）'], ['jp13', '13張日麻（136張立直）']]) {
@@ -1049,23 +1049,30 @@ function buildLobby(box, v, mj) {
       const inp = document.createElement('input');
       inp.type = 'radio'; inp.name = 'mjmode'; inp.value = val;
       inp.checked = (mj.mode || 'tw16') === val;
-      inp.onchange = sendOpts;
+      inp.onchange = () => sendOpts(curMagic);
       labEl.appendChild(inp);
       labEl.appendChild(document.createTextNode(' ' + lab));
       modes.appendChild(labEl);
     }
     form.appendChild(modes);
 
-    // 魔幻模式開關（適用 13張日麻／16張台麻）
-    const magicBox = el('label', 'mj-magic-opt' + (mj.magic ? ' on' : ''));
-    const mInp = document.createElement('input');
-    mInp.type = 'checkbox'; mInp.name = 'mjmagic'; mInp.checked = !!mj.magic;
-    mInp.onchange = sendOpts;
-    magicBox.appendChild(mInp);
+    // 魔幻模式開關（適用 13張日麻／16張台麻；用 button 切換確保在 Discord 內點擊任何位置都能生效）
+    const magicBox = el('button', 'mj-magic-opt' + (curMagic ? ' on' : ''));
+    magicBox.type = 'button';
+    magicBox.setAttribute('aria-pressed', curMagic ? 'true' : 'false');
+    const chk = el('span', 'mj-magic-chk', curMagic ? '✓' : '');
+    magicBox.appendChild(chk);
     const mTxt = el('div', 'mj-magic-opt-txt');
     mTxt.appendChild(el('div', 'mj-magic-opt-title', '✨ 魔幻模式（每局開局各抽 1 張效果卡）'));
     mTxt.appendChild(el('div', 'mj-magic-opt-desc', '16 種卡型 × 上／中／下三階（共 48 張效果卡，每局 4 家不重複）· 下藍／中紫／上金'));
     magicBox.appendChild(mTxt);
+    magicBox.onclick = () => {
+      curMagic = !curMagic;
+      magicBox.classList.toggle('on', curMagic);
+      magicBox.setAttribute('aria-pressed', curMagic ? 'true' : 'false');
+      chk.textContent = curMagic ? '✓' : '';
+      sendOpts(curMagic);
+    };
     form.appendChild(magicBox);
 
     const nums = el('div', 'mj-nums');
@@ -1074,7 +1081,7 @@ function buildLobby(box, v, mj) {
       wrap.appendChild(document.createTextNode(lab + ' '));
       const inp = document.createElement('input');
       inp.type = 'number'; inp.min = '1'; inp.max = '100000'; inp.step = '50'; inp.value = def; inp.dataset.k = k;
-      inp.onchange = sendOpts;
+      inp.onchange = () => sendOpts(curMagic);
       wrap.appendChild(inp);
       nums.appendChild(wrap);
     }

@@ -1415,7 +1415,7 @@ body {
   transition: width .22s linear;
 }
 .mj-actions {
-  position: sticky; bottom: 8px; z-index: 12;
+  position: relative; z-index: 12;
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
   margin: 6px auto 4px; padding: 8px 12px; max-width: 760px; border-radius: 8px;
   background: rgba(18, 18, 16, .95); border: 1px solid var(--gold-dim);
@@ -1483,15 +1483,26 @@ body {
 
 /* 魔幻模式：大廳開關、效果卡、預視情報列與增益標籤 */
 .mj-magic-opt {
-  display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 7px;
-  border: 1px solid rgba(176, 124, 255, .45); background: rgba(46, 22, 78, .48);
+  width: 100%; font: inherit;
+  display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border-radius: 7px;
+  border: 1.5px solid rgba(176, 124, 255, .48); background: rgba(46, 22, 78, .52);
   cursor: pointer; text-align: left; transition: border-color .15s, background .15s, box-shadow .15s;
 }
+.mj-magic-opt:hover { border-color: #c896ff; background: rgba(64, 30, 112, .65); }
 .mj-magic-opt.on {
-  border-color: #d4a6ff; background: rgba(76, 34, 132, .72);
-  box-shadow: 0 0 14px rgba(176, 110, 255, .45);
+  border-color: #e2b8ff; background: rgba(84, 36, 146, .78);
+  box-shadow: 0 0 14px rgba(176, 110, 255, .55);
 }
-.mj-magic-opt input { margin-top: 3px; accent-color: #c88cff; }
+.mj-magic-chk {
+  flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; line-height: 1;
+  border: 1.5px solid #bfa0eb; background: rgba(16, 8, 28, .75); color: #fff;
+}
+.mj-magic-opt.on .mj-magic-chk {
+  border-color: #ffe28a; background: linear-gradient(135deg, #8c3cf0, #c85aff);
+  box-shadow: 0 0 8px rgba(210, 130, 255, .85);
+}
 .mj-magic-opt-title { font-size: 13.5px; font-weight: bold; color: #f2dcff; }
 .mj-magic-opt-desc { font-size: 11.5px; color: #ccb6e8; margin-top: 2px; }
 
@@ -1746,7 +1757,7 @@ body {
 .mj-stage.mj-s3q {
   position: relative;
   display: flex; flex-direction: column; justify-content: flex-end;
-  min-height: 675px;
+  min-height: 590px;
   padding: 8px 10px 8px;
   border-radius: 14px;
   overflow: hidden;
@@ -1799,9 +1810,9 @@ body {
   background: rgba(24, 18, 12, .85); border: 1px solid rgba(255, 204, 88, .55);
 }
 
-/* 2. 超大桌後三位人物（照參考圖比例：上家下家大立繪靠在梯形桌左右斜邊、對家坐正後方） */
+/* 2. 超大桌後三位人物（全身自然坐在牌桌後方，下半身被紅木桌緣自然遮擋，不再硬切浮空） */
 .mj-s3q-actors {
-  position: absolute; left: 0; right: 0; top: 34px; height: 340px;
+  position: absolute; left: 0; right: 0; top: 38px; height: 320px;
   z-index: 2; pointer-events: none;
 }
 .mj-actor {
@@ -1810,13 +1821,13 @@ body {
   transition: transform .25s ease, filter .25s ease;
 }
 .mj-actor.pos-top {
-  left: 50%; top: 8px; width: 250px; height: 265px; transform: translateX(-50%); z-index: 2;
+  left: 50%; top: 34px; width: 225px; height: 245px; transform: translateX(-50%); z-index: 2;
 }
 .mj-actor.pos-left {
-  left: -18px; top: 32px; width: 270px; height: 310px; z-index: 4;
+  left: 4px; top: 62px; width: 230px; height: 260px; z-index: 2;
 }
 .mj-actor.pos-right {
-  right: -18px; top: 32px; width: 270px; height: 310px; z-index: 4;
+  right: 4px; top: 62px; width: 230px; height: 260px; z-index: 2;
 }
 .mj-actor.turn {
   filter: drop-shadow(0 0 20px rgba(255, 222, 102, .78)) drop-shadow(0 10px 20px rgba(0, 0, 0, .75));
@@ -1837,22 +1848,22 @@ body {
 }
 .mj-actor-bust canvas {
   width: 100% !important; height: 100% !important;
-  object-fit: contain; image-rendering: pixelated;
+  object-fit: contain; object-position: bottom center; image-rendering: pixelated;
 }
 .mj-bust-svg { width: 100%; height: 100%; overflow: visible; }
 
-/* 3. 2.5D 強透視大梯形經典綠絨牌桌（上窄下寬，兩側自然讓位給左右大人物） */
+/* 3. 2.5D 強透視大梯形經典綠絨牌桌（壓在人物下半身前方，自然呈現三人圍桌而坐） */
 .mj-s3q-persp {
   position: relative; z-index: 3;
   perspective: 540px;
   width: 100%;
-  margin: 152px auto 0;
+  margin: 122px auto 0;
 }
 .mj-felt.mj-s3q-table {
   width: 85%; margin: 0 auto;
   transform: rotateX(37deg);
   transform-origin: 50% 92%;
-  min-height: 390px;
+  min-height: 345px;
   padding: 10px 12px 34px;
   border-radius: 12px;
   border: 8px solid #593319;

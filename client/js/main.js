@@ -5434,22 +5434,24 @@ mjBind({   // 麻將模組掛鉤（畫面在 mahjong.js；S／重建／離桌在
     S.chips = nv; chipsSave();
     if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel();
   },
-  // 明星三缺一頭像：用島上角色／NPC look 畫正面待機幀（裁上頭與肩）
+  // 明星三缺一頭像：用島上角色／NPC look 畫正面待機幀（桌後大立繪畫全身貼底、由牌桌自然遮住下半身；小頭像才裁上頭與肩）
   paintLook: (host, look, opts = {}) => {
     const L = look || (opts.you ? myLook() : null);
     if (!L || !S.avatar?.frames) return;
     const fi = (S.avatar.frames.states?.down_idle || [0])[0];
     const src = charSprite(L, fi);
     if (!src) return;
-    const size = 96;
+    const size = opts.bust ? 128 : 96;
     const out = document.createElement('canvas');
     out.width = size; out.height = size;
     const g = out.getContext('2d');
     g.imageSmoothingEnabled = false;
-    const sw = src.width, sh = Math.floor(src.height * 0.58);
+    const sw = src.width;
+    const sh = opts.bust ? src.height : Math.floor(src.height * 0.58);
     const sc = size / Math.max(sw, sh);
     const dw = Math.floor(sw * sc), dh = Math.floor(sh * sc);
-    g.drawImage(src, 0, 0, sw, sh, Math.floor((size - dw) / 2), Math.floor((size - dh) / 2) + 6, dw, dh);
+    const dy = opts.bust ? (size - dh) : (Math.floor((size - dh) / 2) + 6);
+    g.drawImage(src, 0, 0, sw, sh, Math.floor((size - dw) / 2), dy, dw, dh);
     out.className = 'mj-av-canvas';
     out.style.width = '100%'; out.style.height = '100%';
     host.appendChild(out);
