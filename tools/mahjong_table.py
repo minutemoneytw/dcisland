@@ -525,7 +525,79 @@ def mj_act(t, cid, a, msg, now_ms, room=None, log_fn=None):
         mj_tick(t, now_ms, room=room, log_fn=log_fn)
         return True, None
 
+    if a == "mjchat":
+        try:
+            idx = int(msg.get("idx"))
+        except (TypeError, ValueError):
+            return ticked, None
+        if idx < 0 or idx >= MJ_CHAT_COUNT:
+            return ticked, None
+        g = mj_ensure_opts(t)
+        prev = (g.get("chats") or {}).get(str(i))
+        if prev and now_ms - (prev.get("at") or 0) < MJ_CHAT_CD_MS:
+            return ticked, "講太快啦，稍等一下"
+        _mj_push_chat(t, i, idx, now_ms)
+        _mj_maybe_bot_reply(t, m, i, idx, now_ms)
+        return True, None
+
     return ticked, None
+
+
+MJ_CHAT_COUNT = 24
+MJ_CHAT_CD_MS = 2000
+MJ_CHAT_TTL_MS = 4500
+MJ_BOT_CHAT_CD_MS = 9000
+
+
+def _mj_push_chat(t, seat_idx, idx, now_ms):
+    g = mj_ensure_opts(t)
+    chats = g.setdefault("chats", {})
+    seq = int(g.get("chat_seq") or 0) + 1
+    g["chat_seq"] = seq
+    chats[str(seat_idx)] = {"idx": idx, "seq": seq, "at": now_ms}
+    return seq
+
+
+def _mj_maybe_bot_reply(t, m, player_seat, player_idx, now_ms):
+    g = mj_ensure_opts(t)
+    if now_ms - int(g.get("last_bot_chat_at") or 0) < MJ_BOT_CHAT_CD_MS:
+        return
+    bots = [k for k, s in enumerate(m.seats) if k != player_seat and s.get("bot")]
+    if not bots or random.random() >= 0.42:
+        return
+    b_seat = random.choice(bots)
+    if player_idx <= 4:
+        pool = [1, 15, 16, 19, 20, 23]
+    elif player_idx <= 9:
+        pool = [6, 13, 14, 15, 18, 20]
+    elif player_idx <= 14:
+        pool = [14, 15, 18, 20, 21, 23]
+    elif player_idx <= 19:
+        pool = [5, 6, 10, 12, 22, 23]
+    else:
+        pool = [11, 12, 20, 21, 22, 23]
+    g["last_bot_chat_at"] = now_ms
+    _mj_push_chat(t, b_seat, random.choice(pool), now_ms)
+
+
+def _mj_maybe_bot_action_chat(t, m, r, now_ms):
+    g = mj_ensure_opts(t)
+    if m.phase in ("settle", "over") and isinstance(m.hand_result, dict) and m.hand_result.get("winner") is not None:
+        w = m.hand_result["winner"]
+        if isinstance(w, int) and 0 <= w < len(m.seats) and m.seats[w].get("bot") and random.random() < 0.65:
+            g["last_bot_chat_at"] = now_ms
+            _mj_push_chat(t, w, random.choice([10, 11, 12, 22, 23]), now_ms)
+        return
+    bidx = r.get("bot") if isinstance(r, dict) else None
+    if not isinstance(bidx, int) or bidx < 0 or bidx >= len(m.seats) or not m.seats[bidx].get("bot"):
+        return
+    if now_ms - int(g.get("last_bot_chat_at") or 0) < MJ_BOT_CHAT_CD_MS:
+        return
+    if random.random() >= 0.14:
+        return
+    pool = [10, 11, 13, 14] if r.get("action") == "magic" else [0, 1, 5, 6, 8, 9, 13, 16, 17, 20, 21, 22]
+    g["last_bot_chat_at"] = now_ms
+    _mj_push_chat(t, bidx, random.choice(pool), now_ms)
 
 
 def mj_tick(t, now_ms, room=None, log_fn=None):
@@ -562,6 +634,7 @@ def mj_tick(t, now_ms, room=None, log_fn=None):
             log_fn(t, f"✨ {m.seats[bidx]['name']} 發動「{card.get('name') or '魔幻卡'}」")
         if m.phase == "draw":
             m.draw(m.turn)
+        _mj_maybe_bot_action_chat(t, m, r, now_ms)
         if m.phase in ("settle", "over"):
             break
     if changed:
@@ -577,6 +650,11 @@ def mj_view(t, cid, v):
     g = mj_ensure_opts(t)
     role, i = _find(t, cid)
     host_idx = mj_host_idx(t) if t["phase"] == "lobby" else g.get("host", 0)
+    now_ms = int(time.time() * 1000)
+    active_chats = {}
+    for k, c in (g.get("chats") or {}).items():
+        if isinstance(c, dict) and now_ms - int(c.get("at") or 0) < MJ_CHAT_TTL_MS:
+            active_chats[str(k)] = {"idx": c.get("idx"), "seq": c.get("seq"), "at": c.get("at")}
     v["mj"] = {
         "mode": g.get("mode"),
         "magic": bool(g.get("magic")),
@@ -587,7 +665,8 @@ def mj_view(t, cid, v):
         "winds": WINDS,
         "doc": JP_HOST_SCORING_DOC if g.get("mode") == "jp13" else None,
         "scoringDoc": JP_HOST_SCORING_DOC,
-        "sn": int(time.time() * 1000),
+        "chats": active_chats,
+        "sn": now_ms,
     }
     m = mj_match(t)
     if not m:
@@ -647,4 +726,4 @@ def _find(t, cid):
     return None, -1
 
 
-MJ_MSGS = {"mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjvote", "mjyes", "mjno", "mjnext"}
+MJ_MSGS = {"mjopt", "mjstart", "mjdisc", "mjclaim", "mjhu", "mjkong", "mjcard", "mjchat", "mjvote", "mjyes", "mjno", "mjnext"}

@@ -29,7 +29,7 @@
 export const WINDS = ["東", "南", "西", "北"];
 export const MJ_ACTION_MS = 9000;
 export const MJ_TURN_MS = 20000;
-export const MJ_SETTLE_MS = 7000;
+export const MJ_SETTLE_MS = 20000;
 export const MJ_BOT_MS = [600, 1000];
 
 const SUITS = ["m", "p", "s"];

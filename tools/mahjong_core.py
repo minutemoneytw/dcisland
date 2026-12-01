@@ -33,7 +33,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 WINDS = ["東", "南", "西", "北"]
 MJ_ACTION_MS = 9000
 MJ_TURN_MS = 20000
-MJ_SETTLE_MS = 7000
+MJ_SETTLE_MS = 20000
 MJ_BOT_MS = (600, 1000)
 
 SUITS = ("m", "p", "s")
