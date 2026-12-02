@@ -17511,6 +17511,10 @@ const keys = {};
 const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
+  if (!$('adminLogBox').classList.contains('hidden')) {
+    if (k === 'escape') { e.preventDefault(); closeAdminLogs(); }
+    return;
+  }
   if (S.signOpen) {                                             // 看板視窗開著：Esc 取消、Ctrl+Enter 儲存，其他鍵留給輸入框
     if (k === 'escape') { e.preventDefault(); closeSign(); }
     else if (k === 'enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveSign(); }
@@ -17846,6 +17850,78 @@ $('nickInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.pre
 document.addEventListener('click', e => {   // 點齒輪與選單以外的地方就收起來
   if (!(e.target instanceof Element) || !e.target.closest('#settingsBox')) $('settingsMenu')?.classList.add('hidden');
 });
+// ---- 管理員系統日誌檢視器（僅 ADMIN_IDS 成員可見；呼叫 /api/admin/logs 並提供一鍵複製 JSON）----
+function updateAdminUI() {
+  $('menuLogs')?.classList.toggle('hidden', !S.admin);
+}
+function closeAdminLogs() {
+  $('adminLogBox')?.classList.add('hidden');
+}
+async function fetchAdminLogs() {
+  const meta = $('adminLogMeta'), pre = $('adminLogPre');
+  const room = S.net?.room || 'local';
+  const cat = $('adminLogCat').value;
+  const limit = $('adminLogLimit').value || '100';
+  if (!S.session) {
+    meta.textContent = `房間：${room} · 尚未取得登入憑證（需正式 Discord 登入且帳號在 ADMIN_IDS）`;
+    pre.textContent = '';
+    S.adminLogRaw = '';
+    return;
+  }
+  meta.textContent = `載入中（房間：${room}）…`;
+  try {
+    const qs = new URLSearchParams({ room, limit });
+    if (cat) qs.set('category', cat);
+    const res = await fetch(`/api/admin/logs?${qs}`, {
+      headers: { Authorization: `Bearer ${S.session}` },
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch {}
+    if (!res.ok) {
+      meta.textContent = `查詢失敗（HTTP ${res.status}）：${data?.error || text.slice(0, 120)}`;
+      pre.textContent = text;
+      S.adminLogRaw = text;
+      return;
+    }
+    const pretty = data ? JSON.stringify(data, null, 2) : text;
+    S.adminLogRaw = pretty;
+    meta.textContent = `房間：${data?.room ?? room} · 環形緩衝共 ${data?.total ?? '?'} 筆，顯示 ${data?.count ?? '?'} 筆${cat ? `（分類：${cat}）` : ''}`;
+    pre.textContent = pretty;
+  } catch (err) {
+    meta.textContent = `查詢發生錯誤：${err?.message || err}`;
+    pre.textContent = '';
+    S.adminLogRaw = '';
+  }
+}
+function openAdminLogs() {
+  $('settingsMenu').classList.add('hidden');
+  if (!S.admin) { toast('需要管理員權限', 1800); return; }
+  $('adminLogBox').classList.remove('hidden');
+  fetchAdminLogs();
+}
+async function copyAdminLogs() {
+  const text = S.adminLogRaw || $('adminLogPre').textContent || '';
+  if (!text) { toast('目前沒有可複製的日誌內容', 1600); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('已複製系統日誌 JSON', 1800);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    toast(ok ? '已複製系統日誌 JSON' : '複製失敗，請手動選取複製', 1800);
+  }
+}
+$('menuLogs').onclick = openAdminLogs;
+$('adminLogClose').onclick = closeAdminLogs;
+$('adminLogRefresh').onclick = fetchAdminLogs;
+$('adminLogCat').onchange = fetchAdminLogs;
+$('adminLogLimit').onchange = fetchAdminLogs;
+$('adminLogCopy').onclick = copyAdminLogs;
+updateAdminUI();
 // 視窗的父子關係（2026-11-13，使用者要求）：從某個視窗裡面打開的視窗是它的「子視窗」，**關掉父視窗時子視窗要跟著關**（反過來關子視窗不影響父視窗），
 // 這樣不用一個一個關。目前：造型面板（角色）→ 稱號一覽、外觀一覽、選色視窗。之後新增「從某視窗裡開的視窗」，把它的關閉函式加進該父視窗的 closeXxx。
 function closeAvatar() { closeColor(false); closeGlams(); closeTitles(); $('avatarPanel').classList.add('hidden'); }
@@ -18075,7 +18151,7 @@ async function boot() {
     onHeal: onNetHeal,       // 補師的群補事件（各客戶端自判自己是否在半徑內）
     onPunch: punchFx,        // 別人空手出拳：算打到誰、畫衝擊星（純特效）
     onSkillEvent,            // 職業技能事件（群盾自判、別人畫面上的特效）
-    onAdmin: v => { S.admin = !!v; updateDecorUI(); },
+    onAdmin: v => { S.admin = !!v; updateDecorUI(); updateAdminUI(); },
     onMe: onNetMe,           // 登入結果：決定 XP 記帳走伺服器；伺服器沒紀錄時一次性上繳本機存檔
     onXp: onNetXp,           // 伺服器的 XP 記帳結果（更新本機映像＋飄字／升級演出）
     onChips: onNetChips,     // 伺服器的籌碼記帳結果（init／XP 加碼同步；登入者以伺服器為準）

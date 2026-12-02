@@ -30,6 +30,7 @@
 <button id="menuHp" class="settings-item">血量條：顯示</button>
 <button id="menuXp" class="settings-item">經驗條：顯示</button>
 <button id="menuSfx" class="settings-item">提示音效：開</button>
+<button id="menuLogs" class="settings-item hidden">系統日誌</button>
         </div>
       </div>
       <div id="emoteBox"><button id="btnEmote" class="ff-btn" title="表情符號">表情</button><div id="emoteMenu" class="hidden"></div></div>
@@ -159,6 +160,38 @@
 
   <!-- 暱稱設定（設定 → 暱稱設定；Esc 關閉） -->
   <div id="nickBox" class="hidden"><div class="ff-panel nick-panel"><div class="ff-panel-title">暱稱設定</div><div id="nickHint" class="nick-hint"></div><input id="nickInput" type="text" maxlength="12" autocomplete="off" spellcheck="false"><div class="table-btns"><button id="nickSave" class="ff-btn">儲存</button><button id="nickReset" class="ff-btn small">恢復預設</button><button id="nickCancel" class="ff-btn small">取消</button></div></div></div>
+
+  <!-- 管理員系統日誌檢視器（僅管理員可見；Esc 關閉） -->
+  <div id="adminLogBox" class="hidden">
+    <div class="ff-panel admin-log-panel">
+      <div class="table-head">
+        <div class="ff-panel-title">系統日誌（管理員）</div>
+        <button id="adminLogClose" class="ff-btn small">關閉（Esc）</button>
+      </div>
+      <div class="admin-log-bar">
+        <select id="adminLogCat" class="admin-log-sel">
+          <option value="">全部分類</option>
+          <option value="err">錯誤 (err)</option>
+          <option value="conn">連線 (conn)</option>
+          <option value="mary">小瑪莉 (mary)</option>
+          <option value="slots">老虎機 (slots)</option>
+          <option value="game">遊戲桌 (game)</option>
+          <option value="econ">籌碼/經濟 (econ)</option>
+          <option value="island">島嶼 (island)</option>
+          <option value="beacon">前端回報 (beacon)</option>
+        </select>
+        <select id="adminLogLimit" class="admin-log-sel">
+          <option value="50">最新 50 筆</option>
+          <option value="100" selected>最新 100 筆</option>
+          <option value="200">最新 200 筆</option>
+        </select>
+        <button id="adminLogRefresh" class="ff-btn small">重新整理</button>
+        <button id="adminLogCopy" class="ff-btn small">複製 JSON</button>
+      </div>
+      <div id="adminLogMeta" class="admin-log-meta">尚未載入</div>
+      <pre id="adminLogPre" class="admin-log-pre"></pre>
+    </div>
+  </div>
 
   <!-- 和平島遊戲桌的遊戲畫面（全螢幕；Esc 離開） -->
   <div id="tableBox" class="hidden">
