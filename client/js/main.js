@@ -3170,7 +3170,8 @@ function charFrame(p) {
   const rk = rodFrameNow(p), rl = rk != null && st[`rod_${d}`];
   if (rl) return { fi: rl[rk], mirror: false };
   const ak = atkAnimNow(p), al = ak && st[`${ak.kind}_${d}`];
-  if (al) return { fi: al[Math.min(al.length - 1, Math.floor(ak.q * al.length))], mirror: false };
+  const ownR = !!ownRaceOf(p === S.players[0] ? S.me.race : p.look?.race);   // 新風格人物沒有攻擊幀（借 LPC 的攻擊幀會退回待機姿勢）：邊走邊攻擊（按著左鍵）時身體會卡在同一個姿勢，改播走路幀（2026-12-02 使用者要求至少要有走路動作）；武器揮動另外畫，照常
+  if (al && !(ownR && p.moving)) return { fi: al[Math.min(al.length - 1, Math.floor(ak.q * al.length))], mirror: false };
   let list = st[`${d}_${mode}`], mirror = false;
   if (!list && CHAR_MIRROR[d]) { list = st[`${CHAR_MIRROR[d]}_${mode}`]; mirror = !!list; }
   if (!list) list = st[`${d.startsWith('up') ? 'up' : 'down'}_${mode}`] || st.down_idle;
