@@ -40,6 +40,11 @@ cd worker && npx wrangler dev --port 8790   # 本機預覽 Worker 版（含 Dura
 - **沒有自動化測試**，也沒有前端 build step。
 - `tools/` 只用 Python 標準庫；前端不要引入 npm/打包工具（除非使用者同意）。
 
+## 除錯與 Log 查詢
+- **遊戲內管理員檢視器**：Discord User ID 列在 Cloudflare Worker 環境變數 `ADMIN_IDS` 的管理員登入後，點右上角齒輪（設定）→「**系統日誌**」（`#menuLogs`），會自動以當前 `S.session` 查詢該房間 `/api/admin/logs`（最新 200 筆結構化日誌，支援分類篩選與「複製 JSON」）。
+- **API 查詢**：`GET /api/admin/logs?room=<guild:channel>&category=<cat>&limit=100`（Header 帶 `Authorization: Bearer <session>` 或 `X-Session: <session>`；正式站與 `dev_server.py` 皆採嚴格驗證，詳見 `docs/cloudflare-deploy.md`）。
+- **AI agent 注意**：VM 無 Cloudflare 登入權限時無法直接 `wrangler tail`，也**絕不要求使用者貼出 `session` 或 Cloudflare token**；請使用者從遊戲內「系統日誌 → 複製 JSON」或 Cloudflare Dashboard Logs 貼回日誌內容即可。
+
 ## 架構
 | 路徑 | 職責 |
 |---|---|
