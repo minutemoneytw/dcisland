@@ -1089,6 +1089,198 @@ body {
 .fsl-taiko.fs { background: radial-gradient(circle at 38% 32%, #fff0a0 0%, #f59e0b 50%, #c42818 100%); color: #fff; text-shadow: 0 2px 0 #5a0a00; box-shadow: 0 0 0 4px #ffe266, 0 6px 0 #6e140c, 0 0 18px rgba(255, 190, 40, .7); }
 .fsl-taiko:disabled { filter: grayscale(.6) brightness(.65); cursor: not-allowed; }
 
+/* 戰神賽特・沙漠秘境（t94，商業級古埃及神殿全景 6×5 全盤消除老虎機，2026-12-02 視覺重製） */
+.st-cab {
+  position: relative; margin: 6px auto 8px; padding: 12px 16px 14px; max-width: 960px;
+  border-radius: 14px; overflow: hidden;
+  background-color: #0b0614;
+  background-image:
+    radial-gradient(ellipse at 50% 44%, rgba(8, 4, 18, .28) 0%, rgba(8, 4, 18, .12) 48%, rgba(5, 2, 12, .62) 100%),
+    var(--st-bg, url('../assets/games/sethslots/bg.jpg'));
+  background-size: cover; background-position: center 22%;
+  border: 3px solid #c9942a;
+  box-shadow:
+    0 0 0 2px #2b1806,
+    0 0 0 5px #8a5e14,
+    0 18px 46px rgba(0, 0, 0, .82),
+    inset 0 1px 0 rgba(255, 232, 150, .42),
+    inset 0 0 48px rgba(0, 0, 0, .65);
+  transition: border-color .45s ease, box-shadow .45s ease;
+}
+.st-cab::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(180deg, rgba(8, 4, 16, .68) 0%, rgba(8, 4, 16, .08) 20%, rgba(8, 4, 16, .08) 74%, rgba(6, 3, 14, .82) 100%);
+  transition: background .45s ease;
+}
+.st-cab > * { position: relative; z-index: 1; }
+.st-cab.fs-mode {
+  border-color: #38e8ff;
+  box-shadow:
+    0 0 0 2px #1a0936,
+    0 0 0 5px #d49b24,
+    0 0 44px rgba(56, 232, 255, .52),
+    0 18px 46px rgba(0, 0, 0, .86),
+    inset 0 0 56px rgba(56, 232, 255, .28);
+}
+.st-cab.fs-mode::before {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(56, 232, 255, .20) 0%, rgba(88, 28, 135, .32) 55%, rgba(10, 4, 24, .84) 100%);
+}
+@keyframes stStormPulse {
+  0%, 100% { box-shadow: 0 0 0 2px #1a0936, 0 0 0 5px #f2c438, 0 0 38px rgba(56, 232, 255, .72), 0 18px 46px rgba(0,0,0,.85); }
+  50%      { box-shadow: 0 0 0 2px #1a0936, 0 0 0 5px #38e8ff, 0 0 54px rgba(255, 210, 70, .90), 0 18px 46px rgba(0,0,0,.85); }
+}
+.st-cab.fs-mode.high-mult { animation: stStormPulse 1.3s ease-in-out infinite; }
+
+/* 鍛金神殿門楣頂欄 */
+.st-marquee {
+  display: flex; align-items: center; gap: 10px; padding: 6px 12px; margin-bottom: 10px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28, 17, 10, .92) 0%, rgba(14, 9, 18, .92) 100%);
+  border: 2px solid #c9942a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 230, 145, .38), inset 0 -1px 0 rgba(0, 0, 0, .7);
+}
+.st-cab.fs-mode .st-marquee {
+  background: linear-gradient(180deg, rgba(22, 12, 48, .92) 0%, rgba(10, 26, 46, .92) 100%);
+  border-color: #67e8f9;
+}
+.st-cab .sl-title {
+  font-size: 17px; font-weight: 900; letter-spacing: 1.5px; color: #ffe885;
+  text-shadow: 0 2px 0 #3b1c04, 0 0 12px rgba(245, 194, 66, .55);
+}
+.st-cab.fs-mode .sl-title {
+  color: #a5f3fc;
+  text-shadow: 0 2px 0 #1e0a3c, 0 0 14px rgba(56, 232, 255, .85);
+}
+.st-cab .sl-ticker { color: #d9c7a0; font-size: 11px; text-shadow: 0 1px 2px #000; }
+.st-cab .sl-ticker.win { color: #ffe47a; font-weight: 800; }
+
+/* 神殿總倍數能量座 */
+.st-mult-badge {
+  flex: 0 0 auto; min-width: 88px; padding: 4px 10px; border-radius: 8px; text-align: center;
+  background: radial-gradient(circle at 50% 35%, #3d240b 0%, #160c08 100%);
+  border: 2px solid #d49b28;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .7), inset 0 0 12px rgba(245, 194, 66, .24);
+}
+.st-mult-badge .lbl { font-size: 9px; font-weight: 800; color: #e2c58a; letter-spacing: .8px; text-transform: uppercase; }
+.st-mult-badge .val { font-size: 17px; font-weight: 900; color: #ffe37a; text-shadow: 0 2px 4px #000, 0 0 10px rgba(255, 204, 64, .75); }
+.st-mult-badge.hot {
+  border-color: #38e8ff;
+  background: radial-gradient(circle at 50% 35%, #0e4a6b 0%, #1c0a3a 100%);
+  box-shadow: 0 0 16px rgba(56, 232, 255, .65), inset 0 0 14px rgba(56, 232, 255, .35);
+}
+.st-mult-badge.hot .val { color: #9cf2ff; text-shadow: 0 2px 4px #000, 0 0 14px rgba(56, 232, 255, .95); }
+
+/* 6×5 盤面神殿石室鍛金框（精準置中於兩側男/女戰神之間） */
+.st-board-wrap {
+  position: relative; margin: 0 auto 10px; width: fit-content; border-radius: 10px; padding: 5px;
+  background: linear-gradient(180deg, #4b3110 0%, #1c1108 50%, #3a240b 100%);
+  border: 3px solid #d9a132;
+  box-shadow:
+    0 0 0 2px #140b04,
+    0 12px 32px rgba(0, 0, 0, .82),
+    inset 0 1px 0 rgba(255, 238, 170, .48),
+    inset 0 0 18px rgba(0, 0, 0, .92);
+}
+.st-cab.fs-mode .st-board-wrap {
+  border-color: #38e8ff;
+  box-shadow:
+    0 0 0 2px #1a0836,
+    0 0 26px rgba(56, 232, 255, .52),
+    0 12px 32px rgba(0, 0, 0, .86),
+    inset 0 0 22px rgba(56, 232, 255, .35);
+}
+.st-board { display: block; border-radius: 6px; }
+
+/* 鍛金銘牌儀表與控制區 */
+.st-cab .sl-meters { gap: 8px; margin-bottom: 8px; }
+.st-cab .sl-led {
+  background: linear-gradient(180deg, rgba(22, 14, 12, .92) 0%, rgba(10, 7, 12, .94) 100%);
+  border: 1.5px solid #b88424;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 224, 130, .25), inset 0 -2px 6px rgba(0, 0, 0, .75);
+}
+.st-cab .sl-led-lbl { color: #c7a96b; letter-spacing: .8px; }
+.st-cab .sl-led-val { color: #fff2c2; text-shadow: 0 2px 4px #000; }
+.st-cab .sl-led.win { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255, 200, 60, .45), inset 0 0 12px rgba(255, 200, 60, .22); }
+.st-cab .sl-led.win .sl-led-val { color: #ffe46b; }
+.st-cab .sl-led.fs { border-color: #38e8ff; background: linear-gradient(180deg, rgba(14, 34, 58, .92) 0%, rgba(22, 10, 44, .94) 100%); }
+
+.st-cab .sl-console {
+  background: linear-gradient(180deg, rgba(24, 15, 10, .88) 0%, rgba(10, 7, 12, .94) 100%);
+  border: 1.5px solid rgba(201, 148, 42, .65);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 225, 135, .25);
+}
+.st-cab .sl-bet-btn {
+  background: linear-gradient(180deg, #2a1d12 0%, #150e0a 100%);
+  border: 1.5px solid #8a6220; color: #e8cfa0;
+}
+.st-cab .sl-bet-btn.active {
+  background: linear-gradient(180deg, #d99b26 0%, #8c5608 100%);
+  border-color: #fff0a8; color: #1a0c04; font-weight: 900;
+  box-shadow: 0 0 12px rgba(245, 194, 66, .65);
+}
+.st-cab .sl-ctrl-btn, .st-cab .sl-tool-btn {
+  background: linear-gradient(180deg, #2d1e14 0%, #160e0b 100%);
+  border: 1.5px solid #9c7126; color: #f2dfb8;
+}
+.st-cab .sl-ctrl-btn.on, .st-cab .sl-tool-btn.on {
+  background: linear-gradient(180deg, #0e7490 0%, #1e1b4b 100%);
+  border-color: #67e8f9; color: #e0f9ff;
+}
+
+/* 黃金鍛造聖甲蟲旋轉鈕 */
+.st-spin-btn {
+  flex: 0 0 auto; width: 90px; height: 90px; border-radius: 50%; cursor: pointer;
+  font-family: inherit; font-size: 16px; font-weight: 900; letter-spacing: 1.5px; color: #241202;
+  text-shadow: 0 1px 0 rgba(255, 245, 190, .8);
+  background:
+    radial-gradient(circle at 35% 28%, #fff6c2 0%, #f5c038 42%, #b56f0c 78%, #6e3d04 100%);
+  border: 4px solid #fff0a8;
+  box-shadow:
+    0 0 0 3px #8a5608,
+    0 0 0 5px #221204,
+    0 6px 0 #4d2804,
+    0 12px 22px rgba(0, 0, 0, .75),
+    inset 0 2px 6px rgba(255, 255, 255, .6);
+  transition: transform .08s, filter .15s;
+}
+.st-spin-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.st-spin-btn:active:not(:disabled) { transform: translateY(4px); }
+.st-spin-btn.stop {
+  background: radial-gradient(circle at 35% 28%, #d8f8ff 0%, #22b8cf 50%, #0b4a6e 100%);
+  color: #fff; text-shadow: 0 2px 4px #06182c; border-color: #a5f3fc;
+}
+.st-spin-btn.fs {
+  background: radial-gradient(circle at 35% 28%, #fae8ff 0%, #9333ea 50%, #4c1d95 100%);
+  color: #fff; text-shadow: 0 2px 4px #240642; border-color: #ffe266;
+}
+.st-spin-btn:disabled { filter: grayscale(.6) brightness(.6); cursor: not-allowed; }
+
+.st-buy-btn {
+  padding: 5px 11px; border-radius: 7px; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 900;
+  color: #fff6d0;
+  background: linear-gradient(180deg, #9a3412 0%, #7c2d12 45%, #431407 100%);
+  border: 1.5px solid #f5c242;
+  box-shadow: 0 0 12px rgba(245, 158, 11, .45), inset 0 1px 0 rgba(255, 232, 160, .4);
+}
+.st-buy-btn:hover:not(:disabled) { filter: brightness(1.15); }
+.st-buy-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.st-buy-modal {
+  position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 3, 14, .84); backdrop-filter: blur(3px); border-radius: 12px;
+}
+.st-buy-card {
+  width: min(380px, 90%); padding: 18px 20px; border-radius: 12px; text-align: center;
+  background: linear-gradient(180deg, #27150a 0%, #120916 100%);
+  border: 2px solid #d9a132;
+  box-shadow: 0 0 36px rgba(217, 161, 50, .4), 0 16px 36px rgba(0, 0, 0, .85);
+  color: #f8ecd4;
+}
+.st-buy-card h4 { margin: 0 0 8px; font-size: 17px; color: #ffe47a; letter-spacing: 1px; }
+.st-buy-card p { margin: 0 0 14px; font-size: 13px; line-height: 1.6; color: #e2d5bc; }
+.st-buy-actions { display: flex; justify-content: center; gap: 10px; }
+
 .rules-table { width: 100%; border-collapse: collapse; margin: 6px 0 4px; font-size: 13px; }
 .rules-table th, .rules-table td { padding: 4px 8px; border-bottom: 1px solid rgba(224, 160, 32, .28); text-align: left; }
 .rules-table th { color: #e0a020; font-size: 12px; }

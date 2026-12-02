@@ -2012,6 +2012,7 @@ TABLES_BY_TERRAIN = {
               # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌，放在隱藏房間小瑪莉右邊（隱藏房間 box [38,4,60,12]）
               dict(id="t98", game="blackjack", cell=[50, 5], w=3, h=2),
               # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間，北牆邊／牌桌排
+              dict(id="t94", game="sethslots", cell=[39, 8.5], w=2, h=3),
               dict(id="t95", game="fishslots", cell=[39, 2.5], w=2, h=3),
               dict(id="t97", game="slots", cell=[42.5, 2.5], w=2, h=3),
               dict(id="t96", game="roulette", cell=[55, 5], w=3, h=2),
@@ -2638,6 +2639,52 @@ def table_fishslots():
     cv.ellipse(8.5, 40.5, 1.4, 1.4, foam); cv.ellipse(22.5, 40.5, 1.4, 1.4, foam)                 # 兩側祭典提燈
     cv.rect(5, 43, 26, 44, dark)
     cv.rect(10, 45, 21, 46, hx("#0c1424")); cv.hline(10, 21, 45, gold)
+    cv.outline()
+    return cv
+
+def table_sethslots():
+    """戰神賽特・沙漠秘境老虎機（32×48，畫 scale 2＝2×3 格）：機頂胡狼戰神賽特金冠頭像＋左右神殿金翼、黑曜石古埃及金框機身、6×5 寶石發光盤面、聖甲蟲金鈕。"""
+    cv = Canvas(32, 48)
+    obs = hx("#161024"); dark = hx("#0a0614"); gold = hx("#f2c438"); bright = hx("#fff2a0"); deep_g = hx("#a86e14")
+    cyan = hx("#38e8ff"); purp = hx("#a855f7"); ruby = hx("#ef4444"); emer = hx("#22c55e")
+    # 機頂左右展開的古埃及金藍神殿翼
+    for s in (-1, 1):
+        cx = 15.5
+        for dx, dy0, dy1 in ((6, 4, 9), (7, 3, 9), (8, 3, 8), (9, 4, 7), (10, 5, 7)):
+            x = int(round(cx + s * dx))
+            for y in range(dy0, dy1 + 1):
+                cv.set(x, y, bright if y == dy0 else (cyan if y == dy0 + 1 else gold))
+    # 機頂中央胡狼戰神賽特頭像（高聳胡狼雙耳＋黑曜石面龐＋發光藍眼＋紅金法老頭冠）
+    cv.rect(12, 0, 13, 4, obs); cv.vline(12, 0, 4, gold)                                            # 左胡狼長耳
+    cv.rect(18, 0, 19, 4, obs); cv.vline(19, 0, 4, gold)                                            # 右胡狼長耳
+    cv.ellipse(15.5, 6.5, 4.4, 3.8, obs)
+    cv.hline(13, 18, 4, gold); cv.set(15, 3, ruby); cv.set(16, 3, ruby)                             # 法老冠飾
+    cv.set(13, 6, cyan); cv.set(18, 6, cyan)                                                        # 發光電藍雙眼
+    cv.hline(14, 17, 9, gold)                                                                       # 黃金頸飾
+    # 機身主體（y=11 起：黑曜石＋古埃及黃金柱框）
+    cv.rect(2, 11, 29, 47, obs)
+    cv.rect(2, 11, 4, 47, deep_g); cv.rect(27, 11, 29, 47, deep_g)
+    cv.vline(2, 11, 47, dark); cv.vline(29, 11, 47, dark)
+    cv.hline(3, 28, 11, bright); cv.hline(3, 28, 12, gold)
+    # 招牌條：紫金雷暴底＋發光荷魯斯之眼／雷電紋
+    cv.rect(5, 13, 26, 17, hx("#281244")); cv.hline(5, 26, 13, gold); cv.hline(5, 26, 17, gold)
+    cv.ellipse(15.5, 15, 4.0, 1.4, bright); cv.set(15, 15, cyan); cv.set(16, 15, cyan)
+    for x in (7, 9, 22, 24): cv.set(x, 15, purp)
+    # 6×5 寶石發光盤面（無直線分隔，密集寶石矩陣）
+    cv.rect(5, 19, 26, 35, hx("#0c081a"))
+    gem_cols = (cyan, emer, purp, ruby, gold, bright)
+    for r in range(5):
+        for c in range(6):
+            gx = 6 + c * 3 + (1 if c >= 3 else 0)
+            gy = 20 + r * 3
+            col = gem_cols[(r * 2 + c) % len(gem_cols)]
+            cv.rect(gx, gy, gx + 1, gy + 1, col)
+    # 控台：中央聖甲蟲黃金大鈕＋左右靈魂之火球
+    cv.rect(5, 36, 26, 37, dark)
+    cv.ellipse(15.5, 40.5, 3.0, 2.3, gold); cv.ellipse(15.5, 40.5, 1.8, 1.4, cyan)
+    cv.ellipse(8.5, 40.5, 1.5, 1.5, ruby); cv.ellipse(22.5, 40.5, 1.5, 1.5, purp)
+    cv.rect(5, 43, 26, 44, dark)
+    cv.rect(10, 45, 21, 46, hx("#0a0612")); cv.hline(10, 21, 45, gold)
     cv.outline()
     return cv
 
@@ -4953,6 +5000,7 @@ def main():
     save(table_mahjong(), "table_mahjong.png", "games")
     save(table_slots(), "table_slots.png", "games")
     save(table_fishslots(), "table_fishslots.png", "games")
+    save(table_sethslots(), "table_sethslots.png", "games")
     save(table_roulette(), "table_roulette.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
