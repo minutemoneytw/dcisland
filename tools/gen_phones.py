@@ -96,6 +96,21 @@ def phones_bottom(kind, x0, y0, rows, step=0, **kw):
         if y >= R:
             continue
         g.px[(x, y)] = SHT[SHT_IDX[min(MCH.index(ch), 6)]]
+    if kind != 'left' or step == 0:                         # 褲管等寬（2026-12-03 使用者要求）：每排左右對稱地裁到「這個姿勢最窄那排」的寬度，不再上寬下窄
+        widths = {}
+        for (x, y) in g.px:
+            lo, hi = widths.get(y, (999, -999))
+            widths[y] = (min(lo, x), max(hi, x))
+        W = min(hi - lo + 1 for lo, hi in widths.values())
+        for y, (lo, hi) in widths.items():
+            cut = (hi - lo + 1 - W)
+            l, r = cut // 2, cut - cut // 2
+            for x in range(lo, hi + 1):
+                if x < lo + l or x > hi - r:
+                    g.px.pop((x, y), None)
+            for x in (lo + l, hi - r):
+                if (x, y) in g.px:
+                    g.px[(x, y)] = SHT[1]
     y = R - 1                                               # 褲腳：最後一排淺一階，前後視角兩條腿貼在一起就切成兩條
     full = [x for (x, yy) in g.src if yy == y]
     keep = _legs(full) if kind != 'left' else full
