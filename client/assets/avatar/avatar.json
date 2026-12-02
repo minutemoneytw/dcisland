@@ -2528,6 +2528,13 @@
        }
       },
       {
+       "id": "catee_tee",
+       "name": "貓咪Ｔ恤",
+       "sheets": {
+        "top": "human2_c_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -2648,6 +2655,13 @@
        }
       },
       {
+       "id": "catee_shorts",
+       "name": "牛仔短褲",
+       "sheets": {
+        "bottom": "human2_c_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -2750,6 +2764,13 @@
        "name": "黑色高筒球鞋",
        "sheets": {
         "shoes": "human2_h_shoes.png"
+       }
+      },
+      {
+       "id": "catee_sandals",
+       "name": "綁帶涼鞋",
+       "sheets": {
+        "shoes": "human2_c_shoes.png"
        }
       },
       {
@@ -2874,6 +2895,13 @@
        "hairCutDy": -2,
        "sheets": {
         "hat": "human2_h_hat.png"
+       }
+      },
+      {
+       "id": "catee_shades",
+       "name": "太陽眼鏡",
+       "sheets": {
+        "hat": "human2_c_hat.png"
        }
       },
       {
@@ -3726,6 +3754,65 @@
      },
      {
       "slot": "top",
+      "style": "catee_tee",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#eeeef1",
+       "#ffffff",
+       "#dedde3",
+       "#ceccd4",
+       "#bdbac6",
+       "#aca9b8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "catee_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#617b9c",
+       "#2c3e62",
+       "#3e5275",
+       "#4f6789",
+       "#738faf",
+       "#84a4c3"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "catee_sandals",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#76543e",
+       "#2e1c18",
+       "#462f25",
+       "#5e4131",
+       "#8e674b",
+       "#a67957"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "catee_shades",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1b1b21",
+       "#0a0a0e",
+       "#2b2c35",
+       "#3c3d48",
+       "#4d4e5b"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -4108,6 +4195,13 @@
        }
       },
       {
+       "id": "catee_tee",
+       "name": "貓咪Ｔ恤",
+       "sheets": {
+        "top": "human2_c_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -4228,6 +4322,13 @@
        }
       },
       {
+       "id": "catee_shorts",
+       "name": "牛仔短褲",
+       "sheets": {
+        "bottom": "human2_c_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -4330,6 +4431,13 @@
        "name": "黑色高筒球鞋",
        "sheets": {
         "shoes": "human2_h_shoes.png"
+       }
+      },
+      {
+       "id": "catee_sandals",
+       "name": "綁帶涼鞋",
+       "sheets": {
+        "shoes": "human2_c_shoes.png"
        }
       },
       {
@@ -4454,6 +4562,13 @@
        "hairCutDy": -2,
        "sheets": {
         "hat": "human2_h_hat.png"
+       }
+      },
+      {
+       "id": "catee_shades",
+       "name": "太陽眼鏡",
+       "sheets": {
+        "hat": "human2_c_hat.png"
        }
       },
       {
@@ -5308,6 +5423,65 @@
      },
      {
       "slot": "top",
+      "style": "catee_tee",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#eeeef1",
+       "#ffffff",
+       "#dedde3",
+       "#ceccd4",
+       "#bdbac6",
+       "#aca9b8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "catee_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#617b9c",
+       "#2c3e62",
+       "#3e5275",
+       "#4f6789",
+       "#738faf",
+       "#84a4c3"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "catee_sandals",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#76543e",
+       "#2e1c18",
+       "#462f25",
+       "#5e4131",
+       "#8e674b",
+       "#a67957"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "catee_shades",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1b1b21",
+       "#0a0a0e",
+       "#2b2c35",
+       "#3c3d48",
+       "#4d4e5b"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5691,6 +5865,13 @@
        }
       },
       {
+       "id": "catee_tee",
+       "name": "貓咪Ｔ恤",
+       "sheets": {
+        "top": "human2_c_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -5811,6 +5992,13 @@
        }
       },
       {
+       "id": "catee_shorts",
+       "name": "牛仔短褲",
+       "sheets": {
+        "bottom": "human2_c_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -5913,6 +6101,13 @@
        "name": "黑色高筒球鞋",
        "sheets": {
         "shoes": "human2_h_shoes.png"
+       }
+      },
+      {
+       "id": "catee_sandals",
+       "name": "綁帶涼鞋",
+       "sheets": {
+        "shoes": "human2_c_shoes.png"
        }
       },
       {
@@ -6037,6 +6232,13 @@
        "hairCutDy": -2,
        "sheets": {
         "hat": "human2_h_hat.png"
+       }
+      },
+      {
+       "id": "catee_shades",
+       "name": "太陽眼鏡",
+       "sheets": {
+        "hat": "human2_c_hat.png"
        }
       },
       {
@@ -6890,6 +7092,65 @@
      },
      {
       "slot": "top",
+      "style": "catee_tee",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#eeeef1",
+       "#ffffff",
+       "#dedde3",
+       "#ceccd4",
+       "#bdbac6",
+       "#aca9b8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "catee_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#617b9c",
+       "#2c3e62",
+       "#3e5275",
+       "#4f6789",
+       "#738faf",
+       "#84a4c3"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "catee_sandals",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#76543e",
+       "#2e1c18",
+       "#462f25",
+       "#5e4131",
+       "#8e674b",
+       "#a67957"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "catee_shades",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1b1b21",
+       "#0a0a0e",
+       "#2b2c35",
+       "#3c3d48",
+       "#4d4e5b"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -7271,6 +7532,13 @@
        }
       },
       {
+       "id": "catee_tee",
+       "name": "貓咪Ｔ恤",
+       "sheets": {
+        "top": "dwarf2_c_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -7391,6 +7659,13 @@
        }
       },
       {
+       "id": "catee_shorts",
+       "name": "牛仔短褲",
+       "sheets": {
+        "bottom": "dwarf2_c_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -7493,6 +7768,13 @@
        "name": "黑色高筒球鞋",
        "sheets": {
         "shoes": "dwarf2_h_shoes.png"
+       }
+      },
+      {
+       "id": "catee_sandals",
+       "name": "綁帶涼鞋",
+       "sheets": {
+        "shoes": "dwarf2_c_shoes.png"
        }
       },
       {
@@ -7617,6 +7899,13 @@
        "hairCutDy": -2,
        "sheets": {
         "hat": "dwarf2_h_hat.png"
+       }
+      },
+      {
+       "id": "catee_shades",
+       "name": "太陽眼鏡",
+       "sheets": {
+        "hat": "dwarf2_c_hat.png"
        }
       },
       {
@@ -8469,6 +8758,65 @@
      },
      {
       "slot": "top",
+      "style": "catee_tee",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#eeeef1",
+       "#ffffff",
+       "#dedde3",
+       "#ceccd4",
+       "#bdbac6",
+       "#aca9b8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "catee_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#617b9c",
+       "#2c3e62",
+       "#3e5275",
+       "#4f6789",
+       "#738faf",
+       "#84a4c3"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "catee_sandals",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#76543e",
+       "#2e1c18",
+       "#462f25",
+       "#5e4131",
+       "#8e674b",
+       "#a67957"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "catee_shades",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1b1b21",
+       "#0a0a0e",
+       "#2b2c35",
+       "#3c3d48",
+       "#4d4e5b"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -8853,6 +9201,13 @@
        }
       },
       {
+       "id": "catee_tee",
+       "name": "貓咪Ｔ恤",
+       "sheets": {
+        "top": "giant2_c_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -8973,6 +9328,13 @@
        }
       },
       {
+       "id": "catee_shorts",
+       "name": "牛仔短褲",
+       "sheets": {
+        "bottom": "giant2_c_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -9075,6 +9437,13 @@
        "name": "黑色高筒球鞋",
        "sheets": {
         "shoes": "giant2_h_shoes.png"
+       }
+      },
+      {
+       "id": "catee_sandals",
+       "name": "綁帶涼鞋",
+       "sheets": {
+        "shoes": "giant2_c_shoes.png"
        }
       },
       {
@@ -9199,6 +9568,13 @@
        "hairCutDy": -2,
        "sheets": {
         "hat": "giant2_h_hat.png"
+       }
+      },
+      {
+       "id": "catee_shades",
+       "name": "太陽眼鏡",
+       "sheets": {
+        "hat": "giant2_c_hat.png"
        }
       },
       {
@@ -10051,6 +10427,65 @@
      },
      {
       "slot": "top",
+      "style": "catee_tee",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#eeeef1",
+       "#ffffff",
+       "#dedde3",
+       "#ceccd4",
+       "#bdbac6",
+       "#aca9b8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "catee_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#617b9c",
+       "#2c3e62",
+       "#3e5275",
+       "#4f6789",
+       "#738faf",
+       "#84a4c3"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "catee_sandals",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#76543e",
+       "#2e1c18",
+       "#462f25",
+       "#5e4131",
+       "#8e674b",
+       "#a67957"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "catee_shades",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1b1b21",
+       "#0a0a0e",
+       "#2b2c35",
+       "#3c3d48",
+       "#4d4e5b"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -10514,6 +10949,26 @@
    ]
   },
   {
+   "id": "catee_tee",
+   "name": "貓咪Ｔ恤",
+   "glam": true,
+   "dye": [
+    "#eeeef1",
+    "#ffffff",
+    "#dedde3",
+    "#ceccd4",
+    "#bdbac6",
+    "#aca9b8"
+   ],
+   "dye2": [
+    "#d2a46e",
+    "#8e5932",
+    "#bc8b5a",
+    "#e8bd82",
+    "#ffd696"
+   ]
+  },
+  {
    "id": "plate",
    "name": "騎士板甲",
    "sheet": "char_top_plate_m.png",
@@ -10852,6 +11307,19 @@
    ]
   },
   {
+   "id": "catee_shorts",
+   "name": "牛仔短褲",
+   "glam": true,
+   "dye": [
+    "#617b9c",
+    "#2c3e62",
+    "#3e5275",
+    "#4f6789",
+    "#738faf",
+    "#84a4c3"
+   ]
+  },
+  {
    "id": "plate_legs",
    "name": "騎士腿甲",
    "sheet": "char_bottom_plate_m.png",
@@ -11094,6 +11562,19 @@
     "#3c3c44",
     "#484851",
     "#54545e"
+   ]
+  },
+  {
+   "id": "catee_sandals",
+   "name": "綁帶涼鞋",
+   "glam": true,
+   "dye": [
+    "#76543e",
+    "#2e1c18",
+    "#462f25",
+    "#5e4131",
+    "#8e674b",
+    "#a67957"
    ]
   },
   {
@@ -11369,6 +11850,19 @@
     "#3c3c44",
     "#484851",
     "#54545e"
+   ]
+  },
+  {
+   "id": "catee_shades",
+   "name": "太陽眼鏡",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#1b1b21",
+    "#0a0a0e",
+    "#2b2c35",
+    "#3c3d48",
+    "#4d4e5b"
    ]
   },
   {
