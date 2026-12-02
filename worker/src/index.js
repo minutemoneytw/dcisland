@@ -6301,6 +6301,7 @@ export class Island {
   }
   async stSpin(t, i, action, msg) {   // 戰神賽特・沙漠秘境：6×5 全盤消除＋連鎖掉落＋靈魂之火最高 ×500＋免費倍數永久累積＋100× 買免費
     const s = t.seats[i], g = t.g;
+    if (t.phase !== "playing" || !g) return [false, null];
     const isBuy = action === "stbuy", isFs = (g.fsLeft || 0) > 0;
     if (isBuy && isFs) return [false, "免費遊戲中無法購買"];
     let bet, cost = 0;
@@ -6357,7 +6358,7 @@ export class Island {
       mode: isBuy ? "buy" : (isFs ? "fs" : (wasReleasing ? "release" : "normal")),
       poolBefore, poolAfter: pool.pool, releaseBefore: relBefore, releaseAfter: pool.releaseLeft, nextTrigger: pool.nextTrigger,
     });
-    bjCredit(s, pay);
+    bjCredit(t, s, pay);
     g.seq++;
     g.last = {
       bet, cost, isBuy, isFs, steps: res.steps, finalGrid: res.finalGrid, finalOrbs: res.finalOrbs,
