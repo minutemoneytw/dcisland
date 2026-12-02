@@ -1115,6 +1115,58 @@ def widen_cell(cl, y0=30, big=4, small=2):
     layers = list(cl)
     n = len(cl[layers[0]])
     W = CELL
+    # 頭髮的過渡（2026-12-02，使用者回報巨人的長髮／雙馬尾在肩膀以下會偏移）：第 y0 排起整個身體加寬 4 欄，貼在身體兩側的髮絲／馬尾會被推開 ±2 欄，
+    # 但 y0 以上的排沒有加寬，所以髮尾在 y0 那排會突然錯開 2 欄（髮尾尖端看起來飛走）。解法：y0 以上的 RAMP 排，只對「髮型圖層」逐排漸進加寬（1→big 欄，做法同下面），讓髮絲斜斜地推開。
+    RAMP = 6
+    hl = [l for l in layers if l.startswith('hair')]
+    for i, y in enumerate(range(max(0, y0 - RAMP), y0)):
+        k = round(big * (i + 1) / (RAMP + 1))
+        if not hl or k <= 0:
+            continue
+        occ = [any(cl[l][y][x] is not None for l in hl) for x in range(W)]
+        runs, x = [], 0
+        while x < W:
+            if occ[x]:
+                a_ = x
+                while x < W and occ[x]:
+                    x += 1
+                runs.append((a_, x - 1))
+            else:
+                x += 1
+        dup = {}
+        for a_, b_ in runs:
+            w_ = b_ - a_ + 1
+            if w_ < 12:
+                continue
+            for j in range(k):
+                xx = a_ + (j + 1) * w_ // (k + 1)
+                dup[xx] = dup.get(xx, 0) + 1
+        add = sum(dup.values())
+        narrow = [(a_, b_) for a_, b_ in runs if b_ - a_ + 1 < 12]
+        if not add and not narrow:
+            continue
+        sd = max(1, round((big // 2) * (i + 1) / (RAMP + 1)))              # 窄的髮絲（馬尾、垂髮）往外推的欄數：漸進到 big//2（＝下面整個身體加寬後每側被推開的量）
+        for l in hl:
+            src = cl[l][y]
+            out = [None] * W
+            for a_, b_ in runs:
+                if b_ - a_ + 1 >= 12:
+                    # 寬的一整片：複製欄加寬（做法同下面），再左右置中
+                    seg = []
+                    for x in range(a_, b_ + 1):
+                        seg.append(src[x]); seg.extend([src[x]] * dup.get(x, 0))
+                    cut = len(seg) - (b_ - a_ + 1)
+                    seg = seg[cut // 2: len(seg) - (cut - cut // 2)]
+                    for t, v in enumerate(seg):
+                        if v is not None and 0 <= a_ + t < W:
+                            out[a_ + t] = v
+                else:
+                    sign = -1 if (a_ + b_) / 2 < W / 2 else 1
+                    for x in range(a_, b_ + 1):
+                        xx = x + sign * sd
+                        if src[x] is not None and 0 <= xx < W:
+                            out[xx] = src[x]
+            cl[l][y] = out
     for y in range(y0, n):
         occ = [any(cl[l][y][x] is not None for l in layers) for x in range(W)]
         runs, x = [], 0
