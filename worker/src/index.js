@@ -3991,7 +3991,8 @@ function buRelay(t, cid, msg, scrOut) {
 }
 // ---- 人海衝鋒（第二十五桌 t25，2026-11-30，使用者要求：做一台 Count Master 類型的單人機台）：單人、一關接一關、關底人數對決、分數進排行榜；
 // 跟打磚塊／泡泡射手同一套做法：玩法（跑道、閘門、陷阱、關底對決）全在客戶端用 seed 決定性產生並計算，伺服器只開局、收結算（分數 sc、打到第幾關 lv，限幅）。
-// **沒有轉播快照**（觀戰者與大螢幕只看到名單、不看畫面）。有人離開＝這一局不算（一般桌子的規則）。與 tools/dev_server.py 的 cw_* 同一套，改規則兩邊一起改。
+// 轉播（2026-12-02 使用者要求觀戰＋大螢幕）：玩家那台每秒約 6 次送快照 cws，伺服器驗證後轉給觀戰者（tcw）與大螢幕（sttm／w:tcw）；觀戰端用同一個 seed＋關卡＋這關起始人數 n0 自己重建關卡，再套上快照（人數、位置、已打碎的東西、血量、敵人、Boss）。
+// 有人離開＝這一局不算（一般桌子的規則）。與 tools/dev_server.py 的 cw_* 同一套，改規則兩邊一起改。
 const CW_COUNTDOWN_MS = 1500, CW_XP = 4, CW_XP_MIN = 1000, CW_SCORE_MAX = 99999999, CW_LV_MAX = 999;
 function cwStart(t) {
   t.g = { seed: Math.floor(Math.random() * 2147483648), t0: Date.now() + CW_COUNTDOWN_MS };
@@ -4008,6 +4009,22 @@ function cwOver(t, cid, msg) {   // 客戶端回報這局結束（最終分數 s
     ranking: [{ name: s.name, uid: s.uid || null, score: sc, left: false }], xp: [sc >= CW_XP_MIN ? CW_XP : 0], gs: [gsMk({}, { best: sc, lv })] };   // best＝最高分、lv＝最高關卡（都取最大）
   tblLog(t, t.result.text);
   tblResetSeats(t);
+}
+// 進行中的快照：lv 關卡、n0 這關起始人數、z 位置、x 橫向、n 人數、ph 階段（0 跑／1 Boss／2 過關／3 倒數）、sc 分數、hit 已打碎的目標 key、hp 受傷目標的 [key, 剩餘血量, …]、
+// en 敵人群 [key, x, z, …]、bh Boss 剩餘血量（-1＝還沒開打）、bt 距離 Boss 下一擊的毫秒、b0 Boss 戰開始時的人數。只轉給觀戰者與大螢幕。回 [[cid, msg]…]
+function cwRelay(t, cid, msg, scrOut) {
+  const [role, i] = tblFind(t, cid);
+  if (t.game !== "crowd" || role !== "seat" || t.phase !== "playing" || !t.g) return [];
+  const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+  const arr = (v, max, mul, ok) => Array.isArray(v) && v.length <= max && v.length % mul === 0 && v.every((x, k) => ok(x, k % mul));
+  if (!(mzInt(msg.lv, 1, CW_LV_MAX) && mzInt(msg.n0, 1, 1000000) && mzInt(msg.n, 0, 1000000) && mzInt(msg.sc, 0, CW_SCORE_MAX) && mzInt(msg.ph, 0, 3) && mzInt(msg.bt, 0, 3000) && mzInt(msg.b0, 0, 1000000) &&
+        num(msg.z, 0, 300000) && num(msg.x, -100, 500) && num(msg.bh, -1, 1e9))) return [];
+  if (!arr(msg.hit, 100, 1, x => mzInt(x, 0, 2000)) || !arr(msg.hp, 60, 2, (x, k) => k === 0 ? mzInt(x, 0, 2000) : num(x, -1e9, 1e9)) ||
+      !arr(msg.en, 60, 3, (x, k) => k === 0 ? mzInt(x, 0, 2000) : k === 1 ? num(x, -100, 500) : num(x, -1000, 300000))) return [];
+  const data = { t: "tcw", lv: msg.lv, n0: msg.n0, z: Math.round(msg.z), x: Math.round(msg.x), n: msg.n, ph: msg.ph, sc: msg.sc, hit: msg.hit, hp: msg.hp.map(Math.round), en: msg.en.map((x, k) => k % 3 ? Math.round(x) : x), bh: Math.round(msg.bh), bt: msg.bt, b0: msg.b0 };
+  t.seats[i].sc = msg.sc;
+  if (scrOut) scrOut.push(data);
+  return t.specs.filter(m => m.cid != null).map(m => [m.cid, data]);
 }
 // ---- 2048（第二十三桌 t23，2026-11-17，使用者要求：泡泡射手下方再放一台）：單人、4×4 滑動合併、分數進排行榜；
 // 跟泡泡射手同一套做法：玩法全在客戶端跑（新方塊用 seed 決定性產生），伺服器只開局、收結算（分數、最大方塊指數，限幅）、把每一步的盤面 tfs 轉給觀戰者與大螢幕（ttf／sttm）。
@@ -6336,7 +6353,7 @@ export class Island {
   }
   async tableMsg(ws, att, msg) {
     const now = Date.now(), a = msg.a;
-    if (a === "pos" || a === "word" || a === "tb" || a === "ms" || a === "mp" || a === "hp" || a === "hs" || a === "pbs" || a === "brs" || a === "bus" || a === "tfs" || a === "pls") {   // 躲彈幕的位置回報、英文打字競賽的分數回報、豆豆迷宮的快照／幽靈位置：自己的限流，不影響 hit／finish 等操作
+    if (a === "pos" || a === "word" || a === "tb" || a === "ms" || a === "mp" || a === "hp" || a === "hs" || a === "pbs" || a === "brs" || a === "bus" || a === "tfs" || a === "pls" || a === "cws") {   // 躲彈幕的位置回報、英文打字競賽的分數回報、豆豆迷宮的快照／幽靈位置：自己的限流，不影響 hit／finish 等操作
       if (now - (this.lastTblPos.get(ws) || 0) < TBL_POS_CD_MS) return;
       this.lastTblPos.set(ws, now);
     } else if (a === "typ" || a === "sync") {   // 英文打字競賽的打字進度（只轉發給觀戰者）、見習驅魔師的每秒對時：自己的限流
@@ -6462,6 +6479,12 @@ export class Island {
       for (const [cid, m] of hkRelay(t, att.id, msg)) this.sendToId(cid, m);
       const resBefore = t.result;
       if (hkTick(t, now)) { await this.saveTable(t); this.tableNotify(t); await this.tableBroadcastInfo(terr); this.logTableSettle(t, resBefore); await this.tableXp(t, resBefore); }
+      return;
+    }
+    if (t.game === "crowd" && a === "cws") {   // 人海衝鋒：進行中的快照，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）
+      const scrOut = [];
+      for (const [cid, m] of cwRelay(t, att.id, msg, scrOut)) this.sendToId(cid, m);
+      for (const d of scrOut) this.scrFwd(terr, t, { ...d, w: "tcw", t: "sttm" });
       return;
     }
     if (t.game === "g2048" && a === "tfs") {   // 2048：每一步的盤面，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）

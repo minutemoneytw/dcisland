@@ -7355,6 +7355,7 @@ def bu_relay(t, cid, msg, scr=None):
 
 # ---- 人海衝鋒（第二十五桌 t25，2026-11-30，使用者要求：做一台 Count Master 類型的單人機台）：單人、一關接一關、關底人數對決、分數進排行榜；
 # 跟打磚塊／泡泡射手同一套做法：玩法全在客戶端用 seed 決定性產生並計算，伺服器只開局、收結算（分數 sc、打到第幾關 lv，限幅）。**沒有轉播快照**（觀戰者與大螢幕只看到名單）。
+# 轉播（2026-12-02 使用者要求觀戰＋大螢幕）：玩家那台每秒約 6 次送快照 cws → 驗證後轉給觀戰者（tcw）與大螢幕（sttm／w:tcw）；觀戰端用 seed＋關卡＋起始人數 n0 重建關卡再套快照。
 # 有人離開＝這一局不算（一般桌子的規則）。與 worker/src/index.js 的 cw* 同一套，改規則兩邊一起改。
 CW_COUNTDOWN_MS, CW_XP, CW_XP_MIN, CW_SCORE_MAX, CW_LV_MAX = 1500, 4, 1000, 99999999, 999
 
@@ -7365,6 +7366,28 @@ def cw_start(t):
     for s in t["seats"]:
         s.update(ready=False, left=False, sc=0)
     tbl_log(t, f"{t['seats'][0]['name']} 開始玩人海衝鋒")
+
+def cw_relay(t, cid, msg, scr=None):
+    """進行中的快照（欄位說明見 worker/src/index.js 的 cwRelay）：只轉給觀戰者與大螢幕。回 [(cid, msg)]。"""
+    role, i = tbl_find(t, cid)
+    if t["game"] != "crowd" or role != "seat" or t["phase"] != "playing" or not t.get("g"):
+        return []
+    def num(v, lo, hi):
+        return type(v) in (int, float) and not isinstance(v, bool) and math.isfinite(v) and lo <= v <= hi
+    def arr(v, mx, mul, ok):
+        return isinstance(v, list) and len(v) <= mx and len(v) % mul == 0 and all(ok(x, k % mul) for k, x in enumerate(v))
+    g = lambda k: msg.get(k)
+    if not (_mz_int(g("lv"), 1, CW_LV_MAX) and _mz_int(g("n0"), 1, 1000000) and _mz_int(g("n"), 0, 1000000) and _mz_int(g("sc"), 0, CW_SCORE_MAX) and _mz_int(g("ph"), 0, 3)
+            and _mz_int(g("bt"), 0, 3000) and _mz_int(g("b0"), 0, 1000000) and num(g("z"), 0, 300000) and num(g("x"), -100, 500) and num(g("bh"), -1, 1e9)):
+        return []
+    if not arr(g("hit"), 100, 1, lambda x, k: _mz_int(x, 0, 2000)) or not arr(g("hp"), 60, 2, lambda x, k: _mz_int(x, 0, 2000) if k == 0 else num(x, -1e9, 1e9))             or not arr(g("en"), 60, 3, lambda x, k: _mz_int(x, 0, 2000) if k == 0 else (num(x, -100, 500) if k == 1 else num(x, -1000, 300000))):
+        return []
+    data = {"t": "tcw", "lv": g("lv"), "n0": g("n0"), "z": round(g("z")), "x": round(g("x")), "n": g("n"), "ph": g("ph"), "sc": g("sc"), "hit": g("hit"),
+            "hp": [round(x) for x in g("hp")], "en": [x if k % 3 == 0 else round(x) for k, x in enumerate(g("en"))], "bh": round(g("bh")), "bt": g("bt"), "b0": g("b0")}
+    t["seats"][i]["sc"] = g("sc")
+    if scr is not None:
+        scr.append(data)
+    return [(c["cid"], data) for c in t["specs"] if c["cid"] is not None]
 
 def cw_over(t, cid, msg):
     """客戶端回報這局結束（最終分數 sc、打到第幾關 lv）：記進結果與排行榜。"""
@@ -9554,6 +9577,12 @@ class Room:
                     self._table_notify_locked(t, out)
                     self._table_collect_xp(t, before)
                     return out, self.table_info_msg(c.get("table_terr") or terr), c.get("table_terr") or terr
+                if t["game"] == "crowd" and a == "cws":   # 人海衝鋒：進行中的快照，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）
+                    scr = []
+                    out = cw_relay(t, cid, msg, scr)
+                    for d in scr:
+                        self._scr_fwd(terr, t, {**d, "w": "tcw", "t": "sttm"}, out)
+                    return out, None, None
                 if t["game"] == "g2048" and a == "tfs":   # 2048：每一步的盤面，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）
                     scr = []
                     out = tf_relay(t, cid, msg, scr)
@@ -10260,7 +10289,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                     xp_grant(c, -loss, "petkill", room=room)
                 elif t == "tbl":   # 和平島遊戲桌（join／leave／ready／sit／draw）；牌局邏輯全在伺服器
                     now = time.time()
-                    if msg.get("a") in ("pos", "word", "tb", "ms", "mp", "hp", "hs", "pbs", "brs", "bus", "tfs", "pls"):   # 躲彈幕的位置回報、英文打字競賽的分數回報：自己的限流，不影響 hit／finish 等操作
+                    if msg.get("a") in ("pos", "word", "tb", "ms", "mp", "hp", "hs", "pbs", "brs", "bus", "tfs", "pls", "cws"):   # 躲彈幕的位置回報、英文打字競賽的分數回報：自己的限流，不影響 hit／finish 等操作
                         if now - last_pos < TBL_POS_CD:
                             continue
                         last_pos = now

@@ -6586,6 +6586,7 @@ function onNetScrTb(msg) {   // 俄羅斯方塊的盤面快照（每台約 4 次
 }
 function onNetScrMz(m) {   // 大螢幕轉播豆豆迷宮／彈珠台：套到螢幕自己的那份狀態（螢幕沒開這桌就忽略）
   if (m.w === 'tpb') { onNetScrPb(m); return; }
+  if (m.w === 'tcw') { if (S.scrCw) { cwApplySnap(S.scrCw, m); S.scrDirty = true; } return; }
   if (m.w === 'ttf') { if (S.scrTf) { tfApplySnap(S.scrTf, m); S.scrDirty = true; } return; }
   if (m.w === 'tbu') { if (S.scrBub) { bubApplySnap(S.scrBub, m); S.scrDirty = true; } return; }
   if (m.w === 'tpl') { if (S.scr?.game === 'planet' && Number.isInteger(m.cab)) { const sp = ((S.scrPl ||= {})[m.cab] ||= plMakeSpec()); if (!sp.frozen) plApplySnap(sp, m); S.scrDirty = true; } return; }
@@ -6943,7 +6944,8 @@ function scrSeatTag(v, s, k) {
   if (gm === 'g2048') return `${Math.max(s.sc ?? 0, S.scrTf?.score ?? 0)} 分`;
   if (gm === 'bubble') return `${Math.max(s.sc ?? 0, S.scrBub?.score ?? 0)} 分`;
   if (isPlGame(gm)) return `${Math.max(s.sc ?? 0, S.scrPl?.[s.cab]?.score ?? 0)} 分`;   // 星球合成：大螢幕上最新的快照分數
-  if (gm === 'breakout' || gm === 'crowd') return `${s.sc ?? 0} 分`;
+  if (gm === 'crowd') return `${Math.max(s.sc ?? 0, S.scrCw?.score ?? 0)} 分`;
+  if (gm === 'breakout') return `${s.sc ?? 0} 分`;
   if (gm === 'intel') return s.out ? '出局' : '';
   return '';
 }
@@ -7008,6 +7010,7 @@ function scrRender() {
     else if (sc.game === 'maze' && playing && v.mz) { scrMaze(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'pinball' && playing && v.pb) { scrPinball(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'g2048' && playing && v.tf) { scrG2048(g, v, MX, MY, MW, MH); drew = true; }
+    else if (sc.game === 'crowd' && playing && v.cw) { scrCrowd(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'bubble' && playing && v.bu) { scrBubble(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'mary' && playing && v.ma) { scrMary(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'planet' && playing) { scrPlanet(g, v, MX, MY, MW, MH); drew = true; }
@@ -7067,7 +7070,7 @@ function buildScrPick() {
 }
 // 島上的螢幕物件：外框＋離屏 canvas 的內容（沒收到過畫面時先畫成關閉的樣子）
 function drawScreenProp(pr, r) {
-  if (!S.scrCv || S.scrDirty || (S.scr && (S.scr.v?.ty || S.scr.game === 'maze' || S.scr.game === 'pinball' || S.scr.game === 'bubble' || S.scr.game === 'g2048') && S.scr.v.phase === 'playing') || (S.scr?.game === 'planet' && S.scr.v?.seats?.some(x => x.play)) || (S.scr?.game === 'mary' && S.scr.v?.phase === 'playing' && (S.scrMary?.spin || S.scrMary?.showPlay))) { S.scrDirty = false; scrRender(); }   // 小瑪莉：跑馬燈／勇者演出播放中每幀重畫   // 打字競賽進行中：每幀重畫（倒數的秒數會動）
+  if (!S.scrCv || S.scrDirty || (S.scr && (S.scr.v?.ty || S.scr.game === 'maze' || S.scr.game === 'pinball' || S.scr.game === 'bubble' || S.scr.game === 'g2048' || S.scr.game === 'crowd') && S.scr.v.phase === 'playing') || (S.scr?.game === 'planet' && S.scr.v?.seats?.some(x => x.play)) || (S.scr?.game === 'mary' && S.scr.v?.phase === 'playing' && (S.scrMary?.spin || S.scrMary?.showPlay))) { S.scrDirty = false; scrRender(); }   // 小瑪莉：跑馬燈／勇者演出播放中每幀重畫   // 打字競賽進行中：每幀重畫（倒數的秒數會動）
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#12141c'; ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = '#2a2e3c'; ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
@@ -13229,7 +13232,7 @@ function onNetTtf(m) { const B = S.tf; if (B && B.role === 'spec') tfApplySnap(B
 // 一群小人（人數 B.n）自動往前跑，左右移動（只有 A D／← →，沒有滑鼠控制）穿過成對的閘門（＋－×÷）、閃開鋸子，跑道盡頭跟一群敵人對撞：人數比較多就過關，剩下的人（最多 8＋6×下一關 個）帶進下一關；否則結束。
 // 計分：過關 150×關卡＋剩下人數×10。關底敵人數＝「這關閘門都選最好的那一邊」能到的人數 × 係數（0.4＋0.04×關卡，最多 1.15）→ 前面幾關選得好穩過、亂選會輸；全選最好的也只撐得到約第 15 關。閘門只會把人數減到剩 1（不會扣光），鋸子才會讓人歸零。模擬（Node）：每個閘門選對 90% 的人平均約第 4～5 關、80% 約第 3 關；全選對撐到約第 15 關、分數約 4～5 萬。以上數值助手定。
 const CW_W = 360, CW_H = 560, CW_X0 = 30, CW_X1 = 330, CW_PY = 470, CW_SPEED = 290, CW_ROW = 800,   // 2026-11-30 使用者要求：閘門距離拉遠、跑得快一點（170／230 → 230／340 → 290／440），一次看不到太後面的閘門（見 cwDraw 的 FAR）
-   CW_SCORE_MAX = 99999999, CW_BOSS_HIT_MS = 3000, CW_WALL_GAP = 200;   // 磚牆擋在閘門前面 150（2026-12-01 使用者要求）；   // 關底 Boss：雙方都有血條，Boss 每 3 秒打我方一次（人數＝我方血量），把 Boss 血量打光才過關（2026-12-01 使用者要求，不再用倒數秒數結算）
+   CW_SCORE_MAX = 99999999, CW_BOSS_HIT_MS = 3000, CW_WALL_GAP = 200, CW_SNAP_MS = 160;   // 磚牆擋在閘門前面 150（2026-12-01 使用者要求）；   // 關底 Boss：雙方都有血條，Boss 每 3 秒打我方一次（人數＝我方血量），把 Boss 血量打光才過關（2026-12-01 使用者要求，不再用倒數秒數結算）
 const cwRate = n => Math.min(45, 10 + n * .5), cwDmg = n => 1 + Math.floor(n / 10);   // 自動連射：每秒子彈數、每發傷害（人越多越強；2026-12-01 使用者要求）
 const cwNow = B => (Date.now() + B.off - B.t0) / 1000;
 const cwSym = o => `${o.op === 'x' ? '×' : o.op === '/' ? '÷' : o.op === '-' ? '－' : '＋'}${o.n}`;
@@ -13281,7 +13284,7 @@ function cwMake(v) {
 }
 function cwLoad(B) {   // 進入新的一關：第 2 關起先倒數 3 秒才開始跑（2026-11-30 使用者要求；第 1 關用伺服器的開局倒數）
   if (B.lv > 1) B.n = Math.min(B.n, 8 + 6 * B.lv);   // 新的一關從新的起始人數開始：最多 8＋6×關卡（人數才不會滾雪球；2026-12-01 使用者要求改成下一關開始時才套用，不在結算時突然扣人）
-  B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.bul = []; B.fire = 0; B.hp = {}; B.ens = []; B.sp = new Set(); B.brk = []; B.boss = null;
+  B.n0 = B.n; B.L = cwLevel(B.seed, B.lv, B.n); B.z = 0; B.hit = new Set(); B.bul = []; B.fire = 0; B.hp = {}; B.ens = []; B.sp = new Set(); B.brk = []; B.boss = null;
   B.note = { t: B.lv > 1 ? `第 ${B.lv} 關　起始 ${B.n} 人` : `第 ${B.lv} 關`, until: performance.now() + 2600 };
   if (B.lv > 1) { B.ph = 'count'; B.cdUntil = performance.now() + 3000; } else B.ph = 'run';
 }
@@ -13302,9 +13305,63 @@ function cwFinish(B) {   // 結束：回報最終分數與打到第幾關（人�
   B.over = true; B.ph = 'dead';
   tblFinal({ a: 'over', sc: Math.min(CW_SCORE_MAX, Math.round(B.score)), lv: Math.max(1, Math.min(999, B.lv)) });
 }
+function cwTargets(B) {   // 可以被射的目標：{key, z, x, hw, kind, hp0, ref}（閘門前的磚牆、籠子、敵人群、Boss）；玩家自己與觀戰端共用
+  const tg = [], mid = (CW_X0 + CW_X1) / 2;
+  if (B.ph === 'run') {
+    for (const [i, row] of B.L.rows.entries()) {
+      if (row.kind === 'cage' && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z, x: row.x, hw: 30, kind: 'cage', hp0: row.hp, row });
+      if (row.kind === 'gate' && row.wall && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z - CW_WALL_GAP, x: row.wall.x, hw: row.wall.hw, kind: 'block', hp0: row.wall.hp, row });
+    }
+    for (const e of B.ens) if (!B.hit.has(e.key)) tg.push({ key: e.key, z: e.z, x: e.x, hw: Math.max(18, cwRadius(Math.ceil(B.hp[e.key] / e.ehp)) * .9), kind: 'squad', hp0: e.n0 * e.ehp, ref: e });
+  } else if (B.boss && B.boss.hp > 0) tg.push({ key: 'boss', z: B.L.endZ + 90, x: mid, hw: 170, kind: 'boss', hp0: B.boss.hp0 });
+  return tg;
+}
+// ---- 轉播（2026-12-02 使用者要求觀戰＋大螢幕）：玩家那台每 CW_SNAP_MS 送一次快照 cws；觀戰端用 seed＋關卡＋起始人數重建關卡，套上快照，z／敵人／子彈自己往前推 ----
+function cwSnap(B, now) {
+  if (now - (B.snapAt || 0) < CW_SNAP_MS) return;
+  B.snapAt = now;
+  const hit = [], hp = [], en = [];
+  for (const k of B.hit) if (typeof k === 'number' && hit.length < 100) hit.push(k);
+  for (const k of Object.keys(B.hp)) { const n = Number(k); if (Number.isInteger(n) && !B.hit.has(n) && hp.length < 60) hp.push(n, Math.round(B.hp[k])); }
+  for (const e of B.ens) if (!B.hit.has(e.key) && en.length < 60) en.push(e.key, Math.round(e.x), Math.round(e.z));
+  const ph = B.ph === 'boss' ? 1 : B.ph === 'win' ? 2 : B.ph === 'count' ? 3 : 0;
+  S.net?.tbl?.({ a: 'cws', lv: B.lv, n0: Math.max(1, Math.min(1000000, B.n0)), z: Math.round(B.z), x: Math.round(B.x), n: Math.max(0, Math.min(1000000, Math.round(B.n))), ph, sc: Math.min(CW_SCORE_MAX, Math.round(B.score)),
+    hit, hp, en, bh: B.boss ? Math.round(B.boss.hp) : -1, bt: B.boss ? Math.max(0, Math.min(CW_BOSS_HIT_MS, Math.round(B.boss.next - now))) : 0, b0: B.boss ? Math.min(1000000, B.boss.n0) : 0 });
+}
+function cwApplySnap(B, m) {   // 觀戰端／大螢幕：套用快照
+  const now = performance.now();
+  if (!B.L || m.lv !== B.lv || m.n0 !== B.n0) {   // 換關：用同一個 seed 重建這一關
+    B.lv = m.lv; B.n0 = m.n0; B.L = cwLevel(B.seed, m.lv, m.n0); B.hit = new Set(); B.hp = {}; B.ens = []; B.bul = []; B.brk = []; B.boss = null; B.sp = new Set();
+  }
+  B.score = m.sc; B.n = m.n; B.tx = m.x; B.z = m.z; if (B.x == null || B.ph === 'count') B.x = m.x;
+  B.hit = new Set(m.hit); B.hp = {};
+  for (let i = 0; i < m.hp.length; i += 2) B.hp[m.hp[i]] = m.hp[i + 1];
+  B.ens = [];
+  for (let i = 0; i < m.en.length; i += 3) { const row = B.L.rows[Math.floor(m.en[i] / 10)]; if (row && row.kind === 'squad') { B.ens.push({ key: m.en[i], x: m.en[i + 1], z: m.en[i + 2], n0: row.n, ehp: row.ehp }); if (B.hp[m.en[i]] == null) B.hp[m.en[i]] = row.n * row.ehp; } }
+  if (m.ph === 1) { B.ph = 'boss'; B.z = B.L.endZ; B.boss = { hp0: B.L.bossHp, hp: m.bh, next: now + m.bt, n0: m.b0 || B.n, t0: now }; }
+  else { const was = B.ph; B.boss = null; B.ph = m.ph === 2 ? 'win' : m.ph === 3 ? 'count' : 'run'; if (B.ph === 'count' && was !== 'count') B.cdUntil = now + 3000; }
+  B.snapT = now;
+}
+function cwSpecStep(B, dt) {   // 觀戰端：自己往前推（z、敵人）、畫子彈（只是畫面，不算傷害）
+  const now = performance.now();
+  if (B.ph === 'run') { B.z = Math.min(B.L.endZ, B.z + CW_SPEED * dt); for (const e of B.ens) e.z -= 120 * dt; }
+  B.x += (B.tx - B.x) * Math.min(1, dt * 8);
+  if (B.ph === 'win' || B.ph === 'count' || B.n <= 0) { B.bul = []; return; }
+  const tg = cwTargets(B), rr = cwRadius(B.n);
+  B.fire += Math.min(cwRate(B.n), 24) * dt;
+  while (B.fire >= 1) { B.fire -= 1; B.bul.push({ x: Math.max(CW_X0, Math.min(CW_X1, B.x + (Math.random() - .5) * rr * 1.5)), z: B.z + 6 }); }
+  for (const bl of B.bul) {
+    const z1 = bl.z + 760 * dt;
+    if (tg.some(t => t.z > bl.z && t.z <= z1 && Math.abs(t.x - bl.x) <= t.hw)) bl.dead = true; else bl.z = z1;
+  }
+  B.bul = B.bul.filter(bl => !bl.dead && bl.z - B.z < 960);
+  B.brk = B.brk.filter(b => b.until > now);
+}
+function onNetTcw(m) { const B = S.cw; if (B && B.role === 'spec') cwApplySnap(B, m); }   // 觀戰者：玩家那台的快照
 function cwStep(B, dt) {
   const now = performance.now(), mid = (CW_X0 + CW_X1) / 2;
   if (B.role !== 'seat' || B.over || cwNow(B) < 0) return;
+  cwSnap(B, now);   // 轉播快照（觀戰者與大螢幕）
   if (B.ph === 'count') { if (now >= B.cdUntil) B.ph = 'run'; return; }
   if (B.ph === 'win') { if (now > B.winUntil) { B.lv++; cwLoad(B); } return; }
   if (B.ph !== 'run' && B.ph !== 'boss') return;
@@ -13339,14 +13396,7 @@ function cwStep(B, dt) {
     if (B.z >= B.L.endZ) { B.ph = 'boss'; B.z = B.L.endZ; B.boss = { hp0: B.L.bossHp, hp: B.L.bossHp, t0: now, next: now + CW_BOSS_HIT_MS, n0: B.n }; B.ens = []; B.bul = []; }
   }
   // 自動連射（2026-12-01 使用者要求）：人群越多火力越強；子彈往前飛，打中目標就扣血
-  const tg = [];   // 目標：{key, z, x, hw, kind, hp0, ref}
-  if (B.ph === 'run') {
-    for (const [i, row] of B.L.rows.entries()) {
-      if (row.kind === 'cage' && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z, x: row.x, hw: 30, kind: 'cage', hp0: row.hp, row });
-      if (row.kind === 'gate' && row.wall && !B.hit.has(i * 10)) tg.push({ key: i * 10, z: row.z - CW_WALL_GAP, x: row.wall.x, hw: row.wall.hw, kind: 'block', hp0: row.wall.hp, row });
-    }
-    for (const e of B.ens) if (!B.hit.has(e.key)) tg.push({ key: e.key, z: e.z, x: e.x, hw: Math.max(18, cwRadius(Math.ceil(B.hp[e.key] / e.ehp)) * .9), kind: 'squad', hp0: e.n0 * e.ehp, ref: e });
-  } else if (B.boss && B.boss.hp > 0) tg.push({ key: 'boss', z: B.L.endZ + 90, x: mid, hw: 170, kind: 'boss', hp0: B.boss.hp0 });
+  const tg = cwTargets(B);
   B.fire += cwRate(B.n) * dt;
   const rr = cwRadius(B.n);
   while (B.fire >= 1) { B.fire -= 1; B.bul.push({ x: Math.max(CW_X0, Math.min(CW_X1, B.x + (Math.random() - .5) * rr * 1.5)), z: B.z + 6, d: cwDmg(B.n) }); }
@@ -13389,7 +13439,8 @@ function cwFrame() {
   if (!B || !S.tableOpen || !v || v.game !== 'crowd') { S.cwRaf = 0; return; }
   S.cwRaf = requestAnimationFrame(cwFrame);
   const now = performance.now(), dt = Math.min(.05, (now - B.last) / 1000); B.last = now;
-  cwStep(B, dt); cwDraw(B, $('cwCanvas'), cwNow(B));
+  if (B.role === 'spec') cwSpecStep(B, dt); else cwStep(B, dt);
+  cwDraw(B, $('cwCanvas'), cwNow(B));
 }
 // 斜視角（透視）：世界距離 d（正＝前方）→ 畫面。地平線在 CW_HOR，玩家腳下（d＝0）在 CW_PY；越遠縮越小（s＝CW_FOC／(CW_FOC＋d)），跑道往遠方收窄
 const CW_HOR = 64, CW_FOC = 420, CW_DRAW_MAX = 400;
@@ -13504,12 +13555,12 @@ function cwDraw(B, cv, t) {
 }
 function buildCrowd(box, v, mk, gd) {
   const playing = v.phase === 'playing', z = v.cw;
-  if (playing && z && v.role === 'seat' && (!S.cw || S.cw.key !== z.seed + ':' + z.t0)) cwStart(v);
-  if (!playing || v.role !== 'seat') cwStop();
+  if (playing && z && (!S.cw || S.cw.key !== z.seed + ':' + z.t0 || S.cw.role !== (v.role === 'seat' ? 'seat' : 'spec'))) cwStart(v);   // 觀戰者也開一份（吃快照 tcw）
+  if (!playing) cwStop();
   const B = S.cw;
   let status;
   if (playing && B) status = '人海衝鋒：← → ／ A D 左右移動（自動連射，人越多傷害越高）：穿過閘門、打碎障礙、救出隊友、清掉敵人，跑道盡頭限時打倒 Boss 才過關';
-  else if (playing) status = '遊戲進行中（觀戰看不到畫面）';
+  else if (playing) status = '觀戰中（即時轉播玩家的畫面）';
   else status = v.seats.length < v.min ? '等待玩家入座（單人）' : '按「準備」就開始（分數進排行榜）';
   box.appendChild(mk('div', 'table-status' + (playing && B ? ' mine' : ''), status));
   const r = v.result;
@@ -13525,7 +13576,7 @@ function buildCrowd(box, v, mk, gd) {
     });
     for (let i = v.seats.length; i < v.max; i++) row.appendChild(mk('div', 'table-seat empty', '空位'));
     box.appendChild(row);
-  } else if (v.role === 'seat') {
+  } else {
     const wrap = mk('div', 'pb-wrap'), cv = document.createElement('canvas');
     cv.id = 'cwCanvas'; cv.width = CW_W; cv.height = CW_H; cv.className = 'tf-canvas';   // 只能用鍵盤（← → ／ A D），沒有滑鼠／觸控控制（2026-11-30 使用者要求）
     wrap.appendChild(cv); box.appendChild(wrap);
@@ -13545,6 +13596,15 @@ function buildCrowd(box, v, mk, gd) {
   box.appendChild(log);
 }
 // 大螢幕：2048——盤面縮小畫在左邊（同一個 tfDraw，只吃快照），右邊座位欄是分數
+function scrCrowd(g, v, MX, MY, MW, MH) {   // 大螢幕：人海衝鋒——同一個 cwDraw 畫在離屏畫布再縮小，只吃快照 tcw
+  const key = v.cw.seed + ':' + v.cw.t0;
+  if (!S.scrCw || S.scrCw.key !== key) S.scrCw = cwMake({ ...v, role: 'spec' });
+  const B = S.scrCw, cv = (S.scrCwCv ||= Object.assign(document.createElement('canvas'), { width: CW_W, height: CW_H })), now = performance.now(), dt = Math.min(.1, (now - (B.scrLast || now)) / 1000);
+  B.scrLast = now; cwSpecStep(B, dt); cwDraw(B, cv, 1);
+  const k = Math.min(MW / CW_W, MH / CW_H), FW = SCR_W - MX * 2;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(cv, MX + (FW - CW_W * k) / 2, MY + (MH - CW_H * k) / 2, CW_W * k, CW_H * k);
+}
 function scrG2048(g, v, MX, MY, MW, MH) {
   const key = v.tf.seed + ':' + v.tf.t0;
   if (!S.scrTf || S.scrTf.key !== key) S.scrTf = tfMake({ ...v, role: 'spec' });
@@ -18034,7 +18094,7 @@ async function boot() {
     onThp: onNetThp,           // 空氣曲棍球：別人的握把位置
     onThs: onNetThs,           // 空氣曲棍球：桌主的圓盤快照
     onTblInfo: onNetTblInfo,   // 和平島各桌的人數／狀態
-    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
+    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTcw: onNetTcw, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
     onCraftDb: onNetCraftDb,   // 登入後伺服器送來的合成解鎖紀錄（素材圖鑑／配方筆記）
     onKills: onNetKills,       // 登入後／擊倒島主時伺服器送來的擊倒紀錄（跟著帳號）
     onNick: nick => { S.nick = nick || ''; applyMyName(); },
