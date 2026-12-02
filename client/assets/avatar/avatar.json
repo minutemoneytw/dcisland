@@ -2535,6 +2535,13 @@
        }
       },
       {
+       "id": "phones_jacket",
+       "name": "耳機連帽外套",
+       "sheets": {
+        "top": "human2_e_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -2662,6 +2669,13 @@
        }
       },
       {
+       "id": "phones_shorts",
+       "name": "黑色短褲",
+       "sheets": {
+        "bottom": "human2_e_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -2771,6 +2785,13 @@
        "name": "綁帶涼鞋",
        "sheets": {
         "shoes": "human2_c_shoes.png"
+       }
+      },
+      {
+       "id": "phones_sneakers",
+       "name": "紫條長襪白球鞋",
+       "sheets": {
+        "shoes": "human2_e_shoes.png"
        }
       },
       {
@@ -2902,6 +2923,13 @@
        "name": "太陽眼鏡",
        "sheets": {
         "hat": "human2_c_hat.png"
+       }
+      },
+      {
+       "id": "phones_cans",
+       "name": "耳罩式耳機",
+       "sheets": {
+        "hat": "human2_e_hat.png"
        }
       },
       {
@@ -3813,6 +3841,63 @@
      },
      {
       "slot": "top",
+      "style": "phones_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#e1e2e8",
+       "#f8f8fc",
+       "#cbcbd5",
+       "#b4b5c1",
+       "#9d9fad",
+       "#87889a"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "phones_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#17171e",
+       "#0a0a10",
+       "#23232c",
+       "#30303a",
+       "#3d3d48"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "phones_sneakers",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#ffffff",
+       "#e0e0e6",
+       "#c1c1cd",
+       "#a2a2b4",
+       "#84829a"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "phones_cans",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1f202a",
+       "#0e0e16",
+       "#31313e",
+       "#424352",
+       "#535566"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -4202,6 +4287,13 @@
        }
       },
       {
+       "id": "phones_jacket",
+       "name": "耳機連帽外套",
+       "sheets": {
+        "top": "human2_e_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -4329,6 +4421,13 @@
        }
       },
       {
+       "id": "phones_shorts",
+       "name": "黑色短褲",
+       "sheets": {
+        "bottom": "human2_e_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -4438,6 +4537,13 @@
        "name": "綁帶涼鞋",
        "sheets": {
         "shoes": "human2_c_shoes.png"
+       }
+      },
+      {
+       "id": "phones_sneakers",
+       "name": "紫條長襪白球鞋",
+       "sheets": {
+        "shoes": "human2_e_shoes.png"
        }
       },
       {
@@ -4569,6 +4675,13 @@
        "name": "太陽眼鏡",
        "sheets": {
         "hat": "human2_c_hat.png"
+       }
+      },
+      {
+       "id": "phones_cans",
+       "name": "耳罩式耳機",
+       "sheets": {
+        "hat": "human2_e_hat.png"
        }
       },
       {
@@ -5482,6 +5595,63 @@
      },
      {
       "slot": "top",
+      "style": "phones_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#e1e2e8",
+       "#f8f8fc",
+       "#cbcbd5",
+       "#b4b5c1",
+       "#9d9fad",
+       "#87889a"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "phones_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#17171e",
+       "#0a0a10",
+       "#23232c",
+       "#30303a",
+       "#3d3d48"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "phones_sneakers",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#ffffff",
+       "#e0e0e6",
+       "#c1c1cd",
+       "#a2a2b4",
+       "#84829a"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "phones_cans",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1f202a",
+       "#0e0e16",
+       "#31313e",
+       "#424352",
+       "#535566"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5872,6 +6042,13 @@
        }
       },
       {
+       "id": "phones_jacket",
+       "name": "耳機連帽外套",
+       "sheets": {
+        "top": "human2_e_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -5999,6 +6176,13 @@
        }
       },
       {
+       "id": "phones_shorts",
+       "name": "黑色短褲",
+       "sheets": {
+        "bottom": "human2_e_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -6108,6 +6292,13 @@
        "name": "綁帶涼鞋",
        "sheets": {
         "shoes": "human2_c_shoes.png"
+       }
+      },
+      {
+       "id": "phones_sneakers",
+       "name": "紫條長襪白球鞋",
+       "sheets": {
+        "shoes": "human2_e_shoes.png"
        }
       },
       {
@@ -6239,6 +6430,13 @@
        "name": "太陽眼鏡",
        "sheets": {
         "hat": "human2_c_hat.png"
+       }
+      },
+      {
+       "id": "phones_cans",
+       "name": "耳罩式耳機",
+       "sheets": {
+        "hat": "human2_e_hat.png"
        }
       },
       {
@@ -7151,6 +7349,63 @@
      },
      {
       "slot": "top",
+      "style": "phones_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#e1e2e8",
+       "#f8f8fc",
+       "#cbcbd5",
+       "#b4b5c1",
+       "#9d9fad",
+       "#87889a"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "phones_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#17171e",
+       "#0a0a10",
+       "#23232c",
+       "#30303a",
+       "#3d3d48"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "phones_sneakers",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#ffffff",
+       "#e0e0e6",
+       "#c1c1cd",
+       "#a2a2b4",
+       "#84829a"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "phones_cans",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1f202a",
+       "#0e0e16",
+       "#31313e",
+       "#424352",
+       "#535566"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -7539,6 +7794,13 @@
        }
       },
       {
+       "id": "phones_jacket",
+       "name": "耳機連帽外套",
+       "sheets": {
+        "top": "dwarf2_e_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -7666,6 +7928,13 @@
        }
       },
       {
+       "id": "phones_shorts",
+       "name": "黑色短褲",
+       "sheets": {
+        "bottom": "dwarf2_e_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -7775,6 +8044,13 @@
        "name": "綁帶涼鞋",
        "sheets": {
         "shoes": "dwarf2_c_shoes.png"
+       }
+      },
+      {
+       "id": "phones_sneakers",
+       "name": "紫條長襪白球鞋",
+       "sheets": {
+        "shoes": "dwarf2_e_shoes.png"
        }
       },
       {
@@ -7906,6 +8182,13 @@
        "name": "太陽眼鏡",
        "sheets": {
         "hat": "dwarf2_c_hat.png"
+       }
+      },
+      {
+       "id": "phones_cans",
+       "name": "耳罩式耳機",
+       "sheets": {
+        "hat": "dwarf2_e_hat.png"
        }
       },
       {
@@ -8817,6 +9100,63 @@
      },
      {
       "slot": "top",
+      "style": "phones_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#e1e2e8",
+       "#f8f8fc",
+       "#cbcbd5",
+       "#b4b5c1",
+       "#9d9fad",
+       "#87889a"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "phones_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#17171e",
+       "#0a0a10",
+       "#23232c",
+       "#30303a",
+       "#3d3d48"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "phones_sneakers",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#ffffff",
+       "#e0e0e6",
+       "#c1c1cd",
+       "#a2a2b4",
+       "#84829a"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "phones_cans",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1f202a",
+       "#0e0e16",
+       "#31313e",
+       "#424352",
+       "#535566"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -9208,6 +9548,13 @@
        }
       },
       {
+       "id": "phones_jacket",
+       "name": "耳機連帽外套",
+       "sheets": {
+        "top": "giant2_e_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -9335,6 +9682,13 @@
        }
       },
       {
+       "id": "phones_shorts",
+       "name": "黑色短褲",
+       "sheets": {
+        "bottom": "giant2_e_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -9444,6 +9798,13 @@
        "name": "綁帶涼鞋",
        "sheets": {
         "shoes": "giant2_c_shoes.png"
+       }
+      },
+      {
+       "id": "phones_sneakers",
+       "name": "紫條長襪白球鞋",
+       "sheets": {
+        "shoes": "giant2_e_shoes.png"
        }
       },
       {
@@ -9575,6 +9936,13 @@
        "name": "太陽眼鏡",
        "sheets": {
         "hat": "giant2_c_hat.png"
+       }
+      },
+      {
+       "id": "phones_cans",
+       "name": "耳罩式耳機",
+       "sheets": {
+        "hat": "giant2_e_hat.png"
        }
       },
       {
@@ -10486,6 +10854,63 @@
      },
      {
       "slot": "top",
+      "style": "phones_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#e1e2e8",
+       "#f8f8fc",
+       "#cbcbd5",
+       "#b4b5c1",
+       "#9d9fad",
+       "#87889a"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "phones_shorts",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#17171e",
+       "#0a0a10",
+       "#23232c",
+       "#30303a",
+       "#3d3d48"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "phones_sneakers",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#ffffff",
+       "#e0e0e6",
+       "#c1c1cd",
+       "#a2a2b4",
+       "#84829a"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "phones_cans",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#1f202a",
+       "#0e0e16",
+       "#31313e",
+       "#424352",
+       "#535566"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -10969,6 +11394,26 @@
    ]
   },
   {
+   "id": "phones_jacket",
+   "name": "耳機連帽外套",
+   "glam": true,
+   "dye": [
+    "#e1e2e8",
+    "#f8f8fc",
+    "#cbcbd5",
+    "#b4b5c1",
+    "#9d9fad",
+    "#87889a"
+   ],
+   "dye2": [
+    "#8178b8",
+    "#9990cd",
+    "#6960a3",
+    "#b0a8e3",
+    "#c8c0f8"
+   ]
+  },
+  {
    "id": "plate",
    "name": "騎士板甲",
    "sheet": "char_top_plate_m.png",
@@ -11320,6 +11765,18 @@
    ]
   },
   {
+   "id": "phones_shorts",
+   "name": "黑色短褲",
+   "glam": true,
+   "dye": [
+    "#17171e",
+    "#0a0a10",
+    "#23232c",
+    "#30303a",
+    "#3d3d48"
+   ]
+  },
+  {
    "id": "plate_legs",
    "name": "騎士腿甲",
    "sheet": "char_bottom_plate_m.png",
@@ -11575,6 +12032,25 @@
     "#5e4131",
     "#8e674b",
     "#a67957"
+   ]
+  },
+  {
+   "id": "phones_sneakers",
+   "name": "紫條長襪白球鞋",
+   "glam": true,
+   "dye": [
+    "#ffffff",
+    "#e0e0e6",
+    "#c1c1cd",
+    "#a2a2b4",
+    "#84829a"
+   ],
+   "dye2": [
+    "#8178b8",
+    "#6960a3",
+    "#9990cd",
+    "#b0a8e3",
+    "#c8c0f8"
    ]
   },
   {
@@ -11863,6 +12339,26 @@
     "#2b2c35",
     "#3c3d48",
     "#4d4e5b"
+   ]
+  },
+  {
+   "id": "phones_cans",
+   "name": "耳罩式耳機",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#1f202a",
+    "#0e0e16",
+    "#31313e",
+    "#424352",
+    "#535566"
+   ],
+   "dye2": [
+    "#8178b8",
+    "#6960a3",
+    "#9990cd",
+    "#b0a8e3",
+    "#c8c0f8"
    ]
   },
   {
