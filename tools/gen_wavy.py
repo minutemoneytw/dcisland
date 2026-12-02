@@ -436,9 +436,184 @@ def back_maps():
     return _grid(top, W, H), _grid(lng, W, H), _grid({}, W, H)
 
 
+# ---- 2026-12-02 使用者要求「整體太寬、照這些 1:1 重新畫」，並給了六張手畫的 1:1 圖（正面／背面／側面各一組：上面的前髮與下面的長髮）：
+# 公主頭的三個方向改用這六張圖（取代上面舊的 FRONT_HAIR／FRONT_SIDE／BACK_TOP／BACK_LONG／SIDE_HAIR 等資料；舊資料留著沒刪，只是不再使用）。
+# 字母：n 外框、d 深、m 基本、l 淺、h 高光；q／r／R 是蝴蝶結的暗紅色階（不在髮色表裡，換髮色不會變）。圖的尺寸比舊版窄（上面 26 格、下面 30 格）。
+BACK_TOP_NEW = [   # 使用者手畫的 1:1 圖（26×17）
+    '........nnnnnnnnnn........',
+    '.......nddlmmmddlmn.......',
+    '......nndmmmmmdmmmnn......',
+    '.....nmmmdmmmmdmmmmmn.....',
+    '...nnmmmmmmmmmmmmmmmmnn...',
+    '...nmhmmmmmmmmmmmmmmhmn...',
+    '..nmhhmhhmmmmmmmmhhmhhmn..',
+    '.nmdddqqqqdmhdmmqqqqmmmmn.',
+    '.nlmdqqRRrqqmdqqrRRqqmmmn.',
+    'ndmmqRRRRrrqqqqrrRRRRqdddn',
+    'nmddqrrrrrrqrRqrrrrrrqddmn',
+    'nmddqrrrrrrqqqqrrrrrrqdmmn',
+    'nmlmmqqrrrqqrrqqrrrqqmmlln',
+    'nmmmmmqqqqqrmdrqqqqqmmlmmn',
+    '..........qr..rq..........',
+    '.........qr....rq.........',
+    '.........qr....rq.........',
+]
+
+BACK_LONG_NEW = [   # 使用者手畫的 1:1 圖（30×24）
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '...nmmlmmdmlmmmmmmlmdmmlmmn...',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '....nmmmmmdmmmmmmmmdmmmmmn....',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '...nmmmmmdmmmmmmmmmmdmmmmmn...',
+    '..nmmmmmdmmmdmmmmdmmmdmmmmmn..',
+    '..nmmmmmdmmmdmmmmdmmmdmmmmmn..',
+    '.nmmmmmdmmmdmmmmmmdmmmdmmmmmn.',
+    '.nmmmmmdmmmdmmmmmmdmmmdmmmmmn.',
+    'nldmlmmdmlmmmmmmmmmmlmdmmlmdln',
+    'nmdmmmmdmmmmmmmmmmmmmmdmmmmdmn',
+    'nndnmmmnmmmnmmmmmmnmmmnmmmndnn',
+    'n.n.nmn.nmn.nmmmmn.nmn.nmn.n.n',
+    '..nnnn..nn..nm..mn..nn..nnnn..',
+    '..n.n...n...n....n...n...n.n..',
+]
+
+FRONT_TOP_NEW = [   # 使用者手畫的 1:1 圖（26×17）
+    '........nnnnnnnnnn........',
+    '.......ndlmmmdmmldn.......',
+    '......nnldlmldmmmmnn......',
+    '.....nmldlmlmddmmlmdn.....',
+    '...nnmldlmlmmddmmmmlmnn...',
+    '...nmllldlmmldddmmlmmdn...',
+    '..nmmlmddmmlmmddmmmmlmdn..',
+    '.nmmmmmmmmmmmmmmmmmmmmmmn.',
+    '.nmmhhmmmmmmmmmmmmmmhhmmn.',
+    'nmmmhhmhhmmhhhhmmhhmhhmmdn',
+    'nmdmmmmhhmmhhhhmmhhmmmmmmn',
+    'nmddmmmmm.mmmmmm.mmmmmddmn',
+    'nmmmmmmm..mmlmmm..mmmmmmmn',
+    'nmmmddml..mlmmml..mlddmmmn',
+    '.ndmdm....lmmmlm....mdmmn.',
+    '.nmmdl......ml......mdmmn.',
+    '............lm............',
+]
+
+FRONT_LONG_NEW = [   # 使用者手畫的 1:1 圖（30×23）
+    '....nd..................dn....',
+    '.....nm...mm......mm...mn.....',
+    '.....nm...mm......mm...mn.....',
+    '.....nm.mmmm......mmmm.mn.....',
+    '.....nm.mmmmmm..mmmmmm.mn.....',
+    '....nmmmmmmmmm..mmmmmmmmmn....',
+    '....nmmmmmmmmmmmmmmmmmmmmn....',
+    '....nmmmmmmmmmmmmmmmmmmmmn....',
+    '....nmmmmmmmmmmmmmmmmmmmmn....',
+    '....nmmmmmmmmmmmmmmmmmmmmn....',
+    '...nmmmmmmmmmmmmmmmmmmmmmmn...',
+    '...nmmmmmmmmmmmmmmmmmmmmmmn...',
+    '...nmmmmmmmmmmmmmmmmmmmmmmn...',
+    '..nmmmmmmmmmmmmmmmmmmmmmmmmn..',
+    '..nmmmmmmmmmmmmmmmmmmmmmmmmn..',
+    '.nmmmmmmmmmmmmmmmmmmmmmmmmmmn.',
+    '.nmmmmmmmmmmmmmmmmmmmmmmmmmmn.',
+    'nldmlmmmmmmmmmmmmmmmmmmmmlmdln',
+    'nmdmmmmmmmmmmmmmmmmmmmmmmmmdmn',
+    'nndnmmmmmmmmmmmmmmmmmmmmmmndnn',
+    'n.n.nmn................nmn.n.n',
+    '..nnnn..................nnnn..',
+    '..n.n....................n.n..',
+]
+
+SIDE_TOP_NEW = [   # 使用者手畫的 1:1 圖（27×28）
+    '...........nnnnnn..........',
+    '........nnnmmdddmnn........',
+    '......nnmmmmmdddddnn.......',
+    '.....nddmmmmmmdddddmnn.....',
+    '....nddddmmmmmmmddmmmn.....',
+    '...nmdmddddmmmmmmdddddnn...',
+    '..nmmmmmddddddmmmmdddddn...',
+    '.nmmmmmmmmmmmmmmmmmmmmmmn..',
+    '.nmmmhhmmmmmmmmmmmmmmmmmn..',
+    'nmmmmhhmmhhmmhhmmhhmmhmqqq.',
+    'nmmmmmmmmhhmmhhmmhhmmmmRRqq',
+    'nmmmmmmmmmmmmmmmmmmmmmmrrrq',
+    'nmm.dddddlmmmmmmmmmmmmmrrqq',
+    'nm..dddddddmmmmmmmmmmmqqqq.',
+    '.m...dddddddddmmmmmmmmrq...',
+    '.m....ddmmddddddddddmmrq...',
+    '......mmdmmmdmmmdmmmmmrq...',
+    '.......mdmmmdmmmdmmmmmrq...',
+    '........dmlmdmlmdmlmlm.....',
+    '........dmmmdmmmdmmmmm.....',
+    '........dmmm....dmmdmm.....',
+    '........dmlm....dmldlm.....',
+    '........nmmm....dmmd.......',
+    '........nmm.....dmmdm......',
+    '........nml.....dmld.......',
+    '........nnn.....dmm........',
+    '........n..................',
+    '........n..................',
+]
+
+SIDE_LONG_NEW = [   # 使用者手畫的 1:1 圖（13×21；2026-12-02 使用者再修了一版：比第一版短 3 排、窄 1 格）
+    '.......mmmmm.',
+    '.......mmmmm.',
+    '.......mmmmn.',
+    'nnmm...dmmmn.',
+    '..nm...dmmmn.',
+    '..nm...dmmmn.',
+    '..nd...d.mmn.',
+    '..nd...dmmln.',
+    '..nd...dmmmn.',
+    '..nmmmmdmmmn.',
+    '..nmmmmdmmmn.',
+    '..nmlmmdmlmn.',
+    '..ndmmmmdmmn.',
+    '..ndmmmmdmmmn',
+    '..ndmmmmdmmmn',
+    '..nmdmlmmdmn.',
+    '..nmdmmmmdmn.',
+    '..nmdmmmmdn..',
+    '..ndnmmndmn..',
+    '..nn.nn.nn...',
+    '...n..n..n...',
+]
+
+
+def _blank(w):
+    return ['.' * w]
+
+
+def front_maps_new():
+    """正面：前髮（hair 層，26 寬）＋下面接的長髮（hairbk 層，30 寬；從前髮第 11 排起，跟舊版的接法一樣）。回 (hair, hairbg, hairbk)。"""
+    w = len(FRONT_LONG_NEW[0])
+    return FRONT_TOP_NEW, _blank(1), ['.' * w] * 11 + FRONT_LONG_NEW
+
+
+def back_maps_new():
+    """背面：頭頂（hair 層，26 寬，含蝴蝶結）＋長髮（hairbg 層，30 寬；從頭頂第 11 排起）。"""
+    w = len(BACK_LONG_NEW[0])
+    return BACK_TOP_NEW, ['.' * w] * 11 + BACK_LONG_NEW, _blank(1)
+
+
+def side_maps_new():
+    """側面（臉朝左）：上面的頭髮（hair 層，27 寬×28 排）＋垂在背後的長髮（hairbk 層，13 寬×21 排；左緣離頭髮左緣 12 格、從頭髮第 17 排起：第二版比第一版少了最上面 3 排細髮絲，所以起點往下 3 排，主體位置不變）。"""
+    pad = '.' * 12
+    w = 12 + len(SIDE_LONG_NEW[0])
+    return SIDE_TOP_NEW, _blank(1), ['.' * w] * 17 + [pad + l for l in SIDE_LONG_NEW]
+
+
 def wavy_hair_sheets(sheets):
     """回傳 {'hair': Img, 'hairbg': Img, 'hairbk': Img}（對位同 gs.hair_style_sheet：圖的髮頂放在頭頂上方 5 排、正面／背面置中、側面左緣在頭前緣）。"""
-    maps = {'down': front_maps(), 'up': back_maps(), 'left': side_maps()}
+    maps = {'down': front_maps_new(), 'up': back_maps_new(), 'left': side_maps_new()}
     body = sheets['body']
     outs = {'hair': Img(gs.SHEET_W, gs.SHEET_H), 'hairbg': Img(gs.SHEET_W, gs.SHEET_H), 'hairbk': Img(gs.SHEET_W, gs.SHEET_H)}
     for d, row in gs.WALK_ROW.items():
