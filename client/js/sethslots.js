@@ -554,7 +554,7 @@ function stMakeAnim(last, turbo) {
   const dropDur = turbo ? 260 : 480;
   const stepShowDur = turbo ? 260 : 480;
   const stepPopDur = turbo ? 200 : 340;
-  const hasOrbZap = (last?.tumblePay || 0) > 0 && (last?.orbCells?.length || 0) > 0;
+  const hasOrbZap = (last?.tumblePay || 0) > 0 && ((last?.orbCells?.length || 0) > 0 || (last?.effMult || 1) > 1);
   const orbDur = hasOrbZap ? (turbo ? 420 : 820) : 0;
   const maxMs = dropDur + steps.length * (stepShowDur + stepPopDur) + orbDur + winDur + 1200;
   return {
@@ -663,10 +663,10 @@ function stDrawBoard() {
   }
 
   // 靈魂之火倍數球：左右男/女戰神權杖發射青藍/赤金分形閃電轟擊倍數球並匯聚至中央神諭銘牌！
-  if (a?.phase === 'orb_zap' && last?.orbCells?.length) {
+  if (a?.phase === 'orb_zap' && ((last?.orbCells?.length || 0) > 0 || (last?.effMult || 1) > 1)) {
     const zp = Math.min(1, (now - a.phaseT0) / a.orbDur);
     g.save();
-    for (const [c, r, val] of last.orbCells) {
+    for (const [c, r, val] of (last.orbCells || [])) {
       const sx = ST_PAD + c * (cell + ST_GAP) + cell / 2;
       const sy = ST_PAD + r * (cell + ST_GAP) + cell / 2;
       // 雙側神杖射入倍數球
@@ -689,7 +689,9 @@ function stDrawBoard() {
     g.fillStyle = pg; g.strokeStyle = '#f5c242'; g.lineWidth = 3;
     g.beginPath(); g.roundRect(w * 0.14, h * 0.34, w * 0.72, h * 0.32, 12); g.fill(); g.stroke();
     stDrawMetalText(g, `🔥 靈魂之火總倍數 ×${last.effMult}！`, w / 2, h * 0.44, 20, '#ffffff', '#7ce6ff', '#0284c7', '#081828');
-    const curPay = Math.round(last.tumblePay + (last.pay - last.tumblePay) * zp);
+    const curPay = Math.round((last.tumblePay || 0) + ((last.pay || 0) - (last.tumblePay || 0)) * zp);
+    a.runningWin = curPay;
+    const led = document.getElementById('stWinLed'); if (led) led.textContent = curPay.toLocaleString();
     stDrawMetalText(g, `+${curPay.toLocaleString()}`, w / 2, h * 0.57, 30, '#ffffff', '#ffe878', '#d97706', '#210a00');
     g.restore();
   }
@@ -697,7 +699,8 @@ function stDrawBoard() {
   // 大獎 / 免費遊戲觸發橫幅（商業級金屬 3D 擠出字）
   if (a?.phase === 'win') {
     const wp = Math.min(1, (now - a.phaseT0) / Math.max(1, a.winDur));
-    const shown = Math.round((last?.pay || 0) * Math.min(1, wp * 1.15));
+    const bigAmt = last?.fsEnded ? (last.fsTotalWin || 0) : (last?.pay || 0);
+    const shown = Math.round(bigAmt * Math.min(1, wp * 1.15));
     a.shownWin = shown;
     const led = document.getElementById('stWinLed'); if (led) led.textContent = shown.toLocaleString();
     g.save();
@@ -713,8 +716,7 @@ function stDrawBoard() {
       : a.tier === 'MEGA 雷暴！' ? 'MEGA WIN'
       : 'BIG WIN';
     stDrawMetalText(g, title, w / 2, h * 0.39, 28, '#ffffff', '#ffe680', '#ea580c', '#1e0900');
-    const bigAmt = last?.fsEnded ? last.fsTotalWin : (last?.pay || 0);
-    stDrawMetalText(g, `+${Math.round(bigAmt * Math.min(1, wp * 1.15)).toLocaleString()}`, w / 2, h * 0.58, 40, '#ffffff', '#fff099', '#d97706', '#210a00');
+    stDrawMetalText(g, `+${shown.toLocaleString()}`, w / 2, h * 0.58, 40, '#ffffff', '#fff099', '#d97706', '#210a00');
     g.restore();
   }
 }
@@ -904,7 +906,8 @@ export function buildSethSlots(box, v, mk) {
   if (playing && seat) {
     const meters = mk('div', 'sl-meters');
     const shownChips = chipsNow - (spinning ? pay : 0);
-    const shownWin = M.anim ? (M.anim.phase === 'win' ? (M.anim.shownWin || 0) : (M.anim.runningWin || 0)) : pay;
+    const finalWin = my?.fsEnded ? (my.fsTotalWin || 0) : pay;
+    const shownWin = M.anim ? (M.anim.phase === 'win' ? (M.anim.shownWin || 0) : (M.anim.runningWin || 0)) : finalWin;
     const addLed = (lbl, val, cls, id) => {
       const d = mk('div', 'sl-led' + (cls ? ' ' + cls : ''));
       d.appendChild(mk('div', 'sl-led-lbl', lbl));
@@ -913,7 +916,7 @@ export function buildSethSlots(box, v, mk) {
     };
     addLed('CREDIT 餘額', fmt(shownChips));
     addLed('TOTAL BET 總注', fmt(activeBet));
-    addLed('WIN 得分', fmt(shownWin), shownWin > 0 ? 'win' : '', 'stWinLed');
+    addLed((my?.fsEnded && !spinning) ? 'TOTAL WIN 總獎金' : 'WIN 得分', fmt(shownWin), shownWin > 0 ? 'win' : '', 'stWinLed');
     if (inFs) addLed('FREE SPINS', `${st.fs.left}/${st.fs.total}  (+${fmt(st.fs.win)})`, 'fs');
     cab.appendChild(meters);
 
