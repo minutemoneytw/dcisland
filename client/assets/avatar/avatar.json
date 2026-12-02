@@ -2521,6 +2521,13 @@
        }
       },
       {
+       "id": "hoodie_jacket",
+       "name": "黑色連帽夾克",
+       "sheets": {
+        "top": "human2_h_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -2634,6 +2641,13 @@
        }
       },
       {
+       "id": "hoodie_pants",
+       "name": "黑色鍊條寬褲",
+       "sheets": {
+        "bottom": "human2_h_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -2729,6 +2743,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "hoodie_shoes",
+       "name": "黑色高筒球鞋",
+       "sheets": {
+        "shoes": "human2_h_shoes.png"
        }
       },
       {
@@ -2844,6 +2865,15 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "hoodie_cap",
+       "name": "黑色鴨舌帽",
+       "hairFromHat": true,
+       "hairCutDy": -2,
+       "sheets": {
+        "hat": "human2_h_hat.png"
        }
       },
       {
@@ -3632,6 +3662,70 @@
      },
      {
       "slot": "top",
+      "style": "hoodie_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "hoodie_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "hoodie_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "hoodie_cap",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -4007,6 +4101,13 @@
        }
       },
       {
+       "id": "hoodie_jacket",
+       "name": "黑色連帽夾克",
+       "sheets": {
+        "top": "human2_h_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -4120,6 +4221,13 @@
        }
       },
       {
+       "id": "hoodie_pants",
+       "name": "黑色鍊條寬褲",
+       "sheets": {
+        "bottom": "human2_h_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -4215,6 +4323,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "hoodie_shoes",
+       "name": "黑色高筒球鞋",
+       "sheets": {
+        "shoes": "human2_h_shoes.png"
        }
       },
       {
@@ -4330,6 +4445,15 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "hoodie_cap",
+       "name": "黑色鴨舌帽",
+       "hairFromHat": true,
+       "hairCutDy": -2,
+       "sheets": {
+        "hat": "human2_h_hat.png"
        }
       },
       {
@@ -5120,6 +5244,70 @@
      },
      {
       "slot": "top",
+      "style": "hoodie_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "hoodie_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "hoodie_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "hoodie_cap",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -5496,6 +5684,13 @@
        }
       },
       {
+       "id": "hoodie_jacket",
+       "name": "黑色連帽夾克",
+       "sheets": {
+        "top": "human2_h_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -5609,6 +5804,13 @@
        }
       },
       {
+       "id": "hoodie_pants",
+       "name": "黑色鍊條寬褲",
+       "sheets": {
+        "bottom": "human2_h_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -5704,6 +5906,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "hoodie_shoes",
+       "name": "黑色高筒球鞋",
+       "sheets": {
+        "shoes": "human2_h_shoes.png"
        }
       },
       {
@@ -5819,6 +6028,15 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "hoodie_cap",
+       "name": "黑色鴨舌帽",
+       "hairFromHat": true,
+       "hairCutDy": -2,
+       "sheets": {
+        "hat": "human2_h_hat.png"
        }
       },
       {
@@ -6608,6 +6826,70 @@
      },
      {
       "slot": "top",
+      "style": "hoodie_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "hoodie_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "hoodie_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "hoodie_cap",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -6982,6 +7264,13 @@
        }
       },
       {
+       "id": "hoodie_jacket",
+       "name": "黑色連帽夾克",
+       "sheets": {
+        "top": "dwarf2_h_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -7095,6 +7384,13 @@
        }
       },
       {
+       "id": "hoodie_pants",
+       "name": "黑色鍊條寬褲",
+       "sheets": {
+        "bottom": "dwarf2_h_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -7190,6 +7486,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "dwarf2_k_shoes.png"
+       }
+      },
+      {
+       "id": "hoodie_shoes",
+       "name": "黑色高筒球鞋",
+       "sheets": {
+        "shoes": "dwarf2_h_shoes.png"
        }
       },
       {
@@ -7305,6 +7608,15 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "dwarf2_f_hat.png"
+       }
+      },
+      {
+       "id": "hoodie_cap",
+       "name": "黑色鴨舌帽",
+       "hairFromHat": true,
+       "hairCutDy": -2,
+       "sheets": {
+        "hat": "dwarf2_h_hat.png"
        }
       },
       {
@@ -8093,6 +8405,70 @@
      },
      {
       "slot": "top",
+      "style": "hoodie_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "hoodie_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "hoodie_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "hoodie_cap",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -8470,6 +8846,13 @@
        }
       },
       {
+       "id": "hoodie_jacket",
+       "name": "黑色連帽夾克",
+       "sheets": {
+        "top": "giant2_h_top.png"
+       }
+      },
+      {
        "id": "sailor_top",
        "name": "水手服上衣",
        "sheets": {
@@ -8583,6 +8966,13 @@
        }
       },
       {
+       "id": "hoodie_pants",
+       "name": "黑色鍊條寬褲",
+       "sheets": {
+        "bottom": "giant2_h_bottom.png"
+       }
+      },
+      {
        "id": "sailor_skirt",
        "name": "水手服百褶裙",
        "sheets": {
@@ -8678,6 +9068,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "giant2_k_shoes.png"
+       }
+      },
+      {
+       "id": "hoodie_shoes",
+       "name": "黑色高筒球鞋",
+       "sheets": {
+        "shoes": "giant2_h_shoes.png"
        }
       },
       {
@@ -8793,6 +9190,15 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "giant2_f_hat.png"
+       }
+      },
+      {
+       "id": "hoodie_cap",
+       "name": "黑色鴨舌帽",
+       "hairFromHat": true,
+       "hairCutDy": -2,
+       "sheets": {
+        "hat": "giant2_h_hat.png"
        }
       },
       {
@@ -9581,6 +9987,70 @@
      },
      {
       "slot": "top",
+      "style": "hoodie_jacket",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "hoodie_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "hoodie_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "hoodie_cap",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#24242a",
+       "#0c0c10",
+       "#18181d",
+       "#303037",
+       "#3c3c44",
+       "#484851",
+       "#54545e"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "bard_garb",
       "layers": [
        "top"
@@ -10023,6 +10493,27 @@
    ]
   },
   {
+   "id": "hoodie_jacket",
+   "name": "黑色連帽夾克",
+   "glam": true,
+   "dye": [
+    "#24242a",
+    "#0c0c10",
+    "#18181d",
+    "#303037",
+    "#3c3c44",
+    "#484851",
+    "#54545e"
+   ],
+   "dye2": [
+    "#adafb9",
+    "#c2c4ce",
+    "#999ba5",
+    "#d6d8e2",
+    "#858791"
+   ]
+  },
+  {
    "id": "plate",
    "name": "騎士板甲",
    "sheet": "char_top_plate_m.png",
@@ -10347,6 +10838,20 @@
    ]
   },
   {
+   "id": "hoodie_pants",
+   "name": "黑色鍊條寬褲",
+   "glam": true,
+   "dye": [
+    "#24242a",
+    "#0c0c10",
+    "#18181d",
+    "#303037",
+    "#3c3c44",
+    "#484851",
+    "#54545e"
+   ]
+  },
+  {
    "id": "plate_legs",
    "name": "騎士腿甲",
    "sheet": "char_bottom_plate_m.png",
@@ -10575,6 +11080,20 @@
     "#775842",
     "#8c684d",
     "#a07858"
+   ]
+  },
+  {
+   "id": "hoodie_shoes",
+   "name": "黑色高筒球鞋",
+   "glam": true,
+   "dye": [
+    "#24242a",
+    "#0c0c10",
+    "#18181d",
+    "#303037",
+    "#3c3c44",
+    "#484851",
+    "#54545e"
    ]
   },
   {
@@ -10835,6 +11354,21 @@
     "#a93339",
     "#bf3a3f",
     "#d44246"
+   ]
+  },
+  {
+   "id": "hoodie_cap",
+   "name": "黑色鴨舌帽",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#24242a",
+    "#0c0c10",
+    "#18181d",
+    "#303037",
+    "#3c3c44",
+    "#484851",
+    "#54545e"
    ]
   },
   {
