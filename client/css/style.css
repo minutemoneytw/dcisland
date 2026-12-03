@@ -75,6 +75,9 @@ body {
   background: var(--gold); color: #161922; border-color: var(--gold); font-weight: bold;
 }
 .ff-btn.small { padding: 3px 10px; font-size: 11px; }
+/* 確定按鈕（2026-12-03 使用者要求：所有「確定」要顯眼）：金色填色，跟麻將的開始鈕同一組色；加在 class 上（ff-btn ok） */
+.ff-btn.ok { background: linear-gradient(180deg, #b88428, #885d14); border-color: #ffe08a; color: #fffaf0; font-weight: bold; }
+.ff-btn.ok:hover:not(:disabled) { filter: brightness(1.15); color: #fff; }
 .ff-btn.warn { border-color: #8a3a3a; color: #d88; }
 .ff-btn.warn:hover { border-color: #c9544f; color: #fff; }
 

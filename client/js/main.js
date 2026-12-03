@@ -6172,7 +6172,7 @@ function buildKingdom(box, v, mk, gd) {
           row.appendChild(b);
         }
         pd.appendChild(row);
-        const bs = mk('div', 'table-btns'), ok = mk('button', 'ff-btn', '確定'), no = mk('button', 'ff-btn small', '取消'), rs = mk('button', 'ff-btn small', '重選');
+        const bs = mk('div', 'table-btns'), ok = mk('button', 'ff-btn ok', '確定'), no = mk('button', 'ff-btn small', '取消'), rs = mk('button', 'ff-btn small', '重選');
         ok.disabled = dropped !== p.over; ok.onclick = () => { S.net?.tbl?.({ ...p.msg, drop: p.drop }); o.sel = null; o.take = []; o.pend = null; buildTable(); };
         no.onclick = () => { o.pend = null; buildTable(); }; rs.onclick = () => { p.drop = {}; buildTable(); };
         bs.appendChild(ok); bs.appendChild(rs); bs.appendChild(no); pd.appendChild(bs); box.appendChild(pd);
@@ -10330,7 +10330,7 @@ function buildBlackjack(box, v, mk, gd) {
         bs.appendChild(bt);
       }
       const cl = mk('button', 'ff-btn small', '清空'); cl.disabled = !(my.bet > 0); cl.onclick = () => S.net?.tbl?.({ a: 'bclr' }); bs.appendChild(cl);
-      const ok = mk('button', 'ff-btn', '確定發牌'); ok.disabled = !(my.bet > 0) || my.ok; ok.onclick = () => S.net?.tbl?.({ a: 'bok' }); bs.appendChild(ok);
+      const ok = mk('button', 'ff-btn ok', '確定發牌'); ok.disabled = !(my.bet > 0) || my.ok; ok.onclick = () => S.net?.tbl?.({ a: 'bok' }); bs.appendChild(ok);
     } else {
       const mine = b.stage === 'play' && b.turn === me && my.st === 'play';
       const hit = mk('button', 'ff-btn', '要牌'), stand = mk('button', 'ff-btn', '停牌'), dbl = mk('button', 'ff-btn small', '雙倍');
@@ -12063,7 +12063,7 @@ function buildRoulette(box, v, mk, gd) {
     const bet = r.stage === 'bet';
     const cl = mk('button', 'ff-btn small', '清空'); cl.disabled = !bet || !(my.bet > 0); cl.onclick = () => S.net?.tbl?.({ a: 'rclr' }); bs.appendChild(cl);
     const rp = mk('button', 'ff-btn small', '重複上局'); rp.disabled = !bet || my.bet > 0 || !r.canRep; rp.onclick = () => S.net?.tbl?.({ a: 'rrep' }); bs.appendChild(rp);
-    const ok = mk('button', 'ff-btn', my.bet > 0 || !my.ok ? '確定' : '本局不下注'); ok.disabled = !bet || my.ok; ok.onclick = () => S.net?.tbl?.({ a: 'rok' }); bs.appendChild(ok);
+    const ok = mk('button', 'ff-btn ok', my.bet > 0 || !my.ok ? '確定' : '本局不下注'); ok.disabled = !bet || my.ok; ok.onclick = () => S.net?.tbl?.({ a: 'rok' }); bs.appendChild(ok);
     box.appendChild(bs);
   } else if (v.seats.length < v.max) {
     const bs = mk('div', 'table-btns'), sb = mk('button', 'ff-btn', '入座'); sb.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); bs.appendChild(sb); box.appendChild(bs);
@@ -14444,7 +14444,7 @@ function itSkillPanel(box, v, mk, send, cx) {
       box2.appendChild(mk('div', 'table-tag', `選 2 張要棄掉的手牌（已選 ${sk.hand.length}/2），再選要洗白的咒函：`));
       itHandPick(box2, mk, hand, sk.hand, 2, k => { sk.hand = sk.hand.includes(k) ? sk.hand.filter(x => x !== k) : sk.hand.length < 2 ? [...sk.hand, k] : sk.hand; buildTable(); });
       const ib = mk('div', 'table-btns'); blk.forEach(k => { const b = mk('button', 'ff-btn small' + (sk.intel === k ? ' active' : ''), itLabel(sm.intel[k])); b.onclick = () => { sk.intel = k; buildTable(); }; ib.appendChild(b); }); box2.appendChild(ib);
-      const ok = mk('button', 'ff-btn', '確定'); ok.disabled = !(sk.hand.length === 2 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: sk.k, hand: sk.hand, intel: sk.intel }); box2.appendChild(ok);
+      const ok = mk('button', 'ff-btn ok', '確定'); ok.disabled = !(sk.hand.length === 2 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: sk.k, hand: sk.hand, intel: sk.intel }); box2.appendChild(ok);
     } else if (sk.kind === 'deck') {
       box2.appendChild(mk('div', 'table-tag', '牌堆裡的雙色牌，選一張加入手牌：'));
       const hw = mk('div', 'it-hand'); (v.deckDouble || []).forEach(c => { const e = itCardEl(c); e.onclick = () => send({ a: 'iskill', k: 2, c }); hw.appendChild(e); }); box2.appendChild(hw);
@@ -14466,19 +14466,19 @@ function itSkillPanel(box, v, mk, send, cx) {
       const list = sk.kind === 'smoke' ? v.seats.map((x, i) => i).filter(i => alive(i)) : others;
       box2.appendChild(mk('div', 'table-tag', sk.kind === 'smoke' ? '煙霧彈（一局一次）：選要阻擋的玩家（可以多選）' : '亂槍打鳥：選要鎖定的玩家（可以多選）'));
       const ib = mk('div', 'table-btns'); list.forEach(i => { const b = mk('button', 'ff-btn small' + (sk.sel.includes(i) ? ' active' : ''), nm(i)); b.onclick = () => { sk.sel = sk.sel.includes(i) ? sk.sel.filter(x => x !== i) : [...sk.sel, i]; buildTable(); }; ib.appendChild(b); }); box2.appendChild(ib);
-      const ok = mk('button', 'ff-btn', '確定'); ok.disabled = !sk.sel.length; ok.onclick = () => send({ a: 'iskill', k: sk.kind === 'smoke' ? 2 : 1, tgts: sk.sel }); box2.appendChild(ok);
+      const ok = mk('button', 'ff-btn ok', '確定'); ok.disabled = !sk.sel.length; ok.onclick = () => send({ a: 'iskill', k: sk.kind === 'smoke' ? 2 : 1, tgts: sk.sel }); box2.appendChild(ok);
     } else if (sk.kind === 'trade') {   // 交易：選 4 張手牌、對象、他情報區的一張情報
       box2.appendChild(mk('div', 'table-tag', `交易：選 4 張要交給他的手牌（已選 ${sk.hand.length}/4）`));
       itHandPick(box2, mk, hand, sk.hand, 4, k => { sk.hand = sk.hand.includes(k) ? sk.hand.filter(x => x !== k) : sk.hand.length < 4 ? [...sk.hand, k] : sk.hand; buildTable(); });
       const ib = mk('div', 'table-btns'); ib.appendChild(mk('span', 'table-tag', '交給誰：'));
       others.filter(i => (v.seats[i].intel || []).length > 0).forEach(i => { const b = mk('button', 'ff-btn small' + (sk.tgt === i ? ' active' : ''), nm(i)); b.onclick = () => { sk.tgt = i; sk.intel = -1; buildTable(); }; ib.appendChild(b); }); box2.appendChild(ib);
       if (sk.tgt >= 0) { const ib2 = mk('div', 'table-btns'); ib2.appendChild(mk('span', 'table-tag', '拿走他的哪一張情報（放進你的手牌）：')); (v.seats[sk.tgt].intel || []).forEach((c, k) => { const b = mk('button', 'ff-btn small' + (sk.intel === k ? ' active' : ''), itLabel(c)); b.onclick = () => { sk.intel = k; buildTable(); }; ib2.appendChild(b); }); box2.appendChild(ib2); }
-      const ok = mk('button', 'ff-btn', '確定交易'); ok.disabled = !(sk.hand.length === 4 && sk.tgt >= 0 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: 1, hand: sk.hand, tgt: sk.tgt, intel: sk.intel }); box2.appendChild(ok);
+      const ok = mk('button', 'ff-btn ok', '確定交易'); ok.disabled = !(sk.hand.length === 4 && sk.tgt >= 0 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: 1, hand: sk.hand, tgt: sk.tgt, intel: sk.intel }); box2.appendChild(ok);
     } else if (sk.kind === 'clear') {   // 撇清：棄 2 張手牌，丟棄自己情報區的一張非咒函
       box2.appendChild(mk('div', 'table-tag', `撇清：選 2 張要棄掉的手牌（已選 ${sk.hand.length}/2），再選要丟棄的情報（不能是咒函）：`));
       itHandPick(box2, mk, hand, sk.hand, 2, k => { sk.hand = sk.hand.includes(k) ? sk.hand.filter(x => x !== k) : sk.hand.length < 2 ? [...sk.hand, k] : sk.hand; buildTable(); });
       const ib = mk('div', 'table-btns'); (sm.intel || []).forEach((c, k) => { if (itCols(c).includes('K')) return; const b = mk('button', 'ff-btn small' + (sk.intel === k ? ' active' : ''), itLabel(c)); b.onclick = () => { sk.intel = k; buildTable(); }; ib.appendChild(b); }); box2.appendChild(ib);
-      const ok = mk('button', 'ff-btn', '確定'); ok.disabled = !(sk.hand.length === 2 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: 1, hand: sk.hand, intel: sk.intel }); box2.appendChild(ok);
+      const ok = mk('button', 'ff-btn ok', '確定'); ok.disabled = !(sk.hand.length === 2 && sk.intel >= 0); ok.onclick = () => send({ a: 'iskill', k: 1, hand: sk.hand, intel: sk.intel }); box2.appendChild(ok);
     } else if (sk.kind === 'hinder') {   // 妨礙：覆蓋角色卡，指定一位玩家被阻擋
       box2.appendChild(mk('div', 'table-tag', '妨礙：覆蓋你的角色卡，並指定一位玩家本回不能收下情報'));
       const ib = mk('div', 'table-btns'); others.filter(i => !(it.blocked || []).includes(i)).forEach(i => { const b = mk('button', 'ff-btn small', nm(i)); b.onclick = () => send({ a: 'iskill', k: 0, tgt: i }); ib.appendChild(b); }); box2.appendChild(ib);
@@ -14514,7 +14514,7 @@ function itPromptPanel(box, v, mk, send, cx) {
     w.appendChild(cards(d.hand, st.take, k => { st.take = k; buildTable(); }));
     w.appendChild(mk('div', 'table-tag', '你要給他的牌：'));
     w.appendChild(cards(v.hand || [], st.give, k => { st.give = k; buildTable(); }));
-    const ok = mk('button', 'ff-btn', '確定併購'); ok.disabled = st.take < 0 || st.give < 0; ok.onclick = () => send({ a: 'iprompt', take: st.take, give: st.give }); w.appendChild(ok); w.appendChild(no('取消'));
+    const ok = mk('button', 'ff-btn ok', '確定併購'); ok.disabled = st.take < 0 || st.give < 0; ok.onclick = () => send({ a: 'iprompt', take: st.take, give: st.give }); w.appendChild(ok); w.appendChild(no('取消'));
   } else if (pr.kind === 'loot') {
     w.appendChild(mk('div', 'table-status mine', `【收藏家】${nm(d.victim)} 出局了：可以搜刮他的 1 張手牌，也可以偽造遺囑`));
     if (d.hand.length) { w.appendChild(mk('div', 'table-tag', '搜刮：點一張他的手牌（再點一次取消）'));
@@ -14522,7 +14522,7 @@ function itPromptPanel(box, v, mk, send, cx) {
       const dr = mk('div', 'table-btns'); for (const [val, lab] of [['hand', '放進我的手牌'], ['intel', '放進我的情報區']]) { const b = mk('button', 'ff-btn small' + (st.dest === val ? ' active' : ''), lab); b.onclick = () => { st.dest = val; buildTable(); }; dr.appendChild(b); } w.appendChild(dr); }
     if (d.will && d.intel.length) { w.appendChild(mk('div', 'table-tag', `偽造遺囑（一局一次）：把他情報區的 ${d.intel.length} 張情報全部納為你的手牌`));
       const b = mk('button', 'ff-btn small' + (st.will ? ' active' : ''), st.will ? '✔ 要偽造遺囑' : '偽造遺囑'); b.onclick = () => { st.will = !st.will; buildTable(); }; w.appendChild(b); }
-    const ok = mk('button', 'ff-btn', '確定'); ok.onclick = () => send({ a: 'iprompt', take: st.take >= 0 ? st.take : null, dest: st.dest, will: st.will }); w.appendChild(ok); w.appendChild(no('什麼都不拿'));
+    const ok = mk('button', 'ff-btn ok', '確定'); ok.onclick = () => send({ a: 'iprompt', take: st.take >= 0 ? st.take : null, dest: st.dest, will: st.will }); w.appendChild(ok); w.appendChild(no('什麼都不拿'));
   } else if (pr.kind === 'layout') {   // 布局
     w.appendChild(mk('div', 'table-status mine', `【暗殺者】布局：你即將收下這封情報${d.card ? `（${itLabel(d.card)}）` : ''}，要直接放進別人的情報區嗎？`));
     const tb = mk('div', 'table-btns'); v.seats.forEach((x, i) => { if (i === me || x.out || x.left) return; const b = mk('button', 'ff-btn small', x.name); b.onclick = () => send({ a: 'iprompt', tgt: i }); tb.appendChild(b); }); w.appendChild(tb);
