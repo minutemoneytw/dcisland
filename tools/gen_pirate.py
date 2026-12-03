@@ -53,60 +53,64 @@ def outline(px, ramps):
     return out
 
 
+GLOVE = (118, 84, 60)        # 手套（不進輪廓線處理：手很細，全部畫成輪廓色會變成黑線）
+GLOVE_L = (140, 100, 70)
+
+
 def top_px(kind, x0, y0, rows, right=False, xc=None):
+    """白襯衫蓬袖＋深棕背心：手臂與背心用「位置」分（走路時手臂擺動，不能用每排左右邊緣算）：
+    正面／背面＝以身體中線為準（正面用中間的襯衫條 k 的位置，背面用頭的中心）、中線左右 4～5 格是背心、外面是袖子；
+    側面＝袖子沿著「肩 → 手」的斜線（手的位置每一步都不同）。"""
     g = G(x0, y0, rows)
     h = g.h
-    allx = [x for (x, y) in g.src]
-    for (x, y), ch in g.src.items():
-        e = g.ext(y)
-        if ch in SKIN:
-            g.px[(x, y)] = BROWN[3] if y % 2 == 0 else BROWN[2]                # 手套
-            continue
-        lo, hi = e
-        if kind == 'back' and xc is not None:                                 # 背面：背心以頭的中心為準（走路時手臂擺動，不能用每排的左右邊緣算）
-            dx = abs(x - xc)
-            if dx <= (4.5 if y <= 3 else 5.5):
-                c = BROWN[2] if (x + y) % 5 else BROWN[3]
-            else:
-                c = CREAM[4] if (x + y) % 5 else CREAM[5]
-        elif kind in ('front', 'back'):
-            u = x - lo; v = hi - x
-            side = min(u, v)
-            if y <= 3 and not (kind in ('front', 'back') and side >= 3):
-                c = CREAM[4] if (x + y) % 3 else CREAM[5]                     # 肩線
-            elif side <= 3:
-                c = CREAM[4] if side >= 1 else CREAM[3]                       # 蓬袖
-                if (y + x) % 5 == 0:
-                    c = CREAM[5]
-            else:
-                c = BROWN[2] if (x + y) % 5 else BROWN[3]                     # 背心
+    hands = [(x, y) for (x, y), ch in g.src.items() if ch in SKIN and y >= 11]
+    kxs = [x for (x, y), ch in g.src.items() if ch == 'k' and 5 <= y <= 14]
+    mid = (sum(kxs) / len(kxs)) if kxs else xc          # 正面的中線
+    if kind == 'back':
+        mid = xc
+    arm = None
+    if kind == 'left':
+        if hands:
+            hy = min(y for x, y in hands)
+            hx = sum(x for x, y in hands) / float(len(hands))
         else:
-            u = x - lo
+            hy, hx = 14, xc + 1
+        arm = (xc, 4, hx, hy)
+    for (x, y), ch in g.src.items():
+        if ch in SKIN:
+            g.px[(x, y)] = GLOVE if (x + y) % 3 else GLOVE_L                  # 手套
+            continue
+        if kind in ('front', 'back'):
+            dx = abs(x - mid)
+            if dx <= (3.5 if y <= 3 else 4.5):
+                c = BROWN[2] if (x + y) % 5 else BROWN[3]                   # 背心（一路連到脖子）
+            else:
+                c = CREAM[4] if (x + y) % 5 else CREAM[5]                   # 白襯衫（肩線、蓬袖）
+        else:
             if y <= 2:
                 c = CREAM[5]
-            elif 4 <= y <= h - 6 and 4 <= u <= 8:
-                c = CREAM[4] if u != 4 else CREAM[3]                          # 側面：手臂的蓬袖
             else:
-                c = BROWN[2] if (x + y) % 5 else BROWN[3]
+                sx, sy, hx, hy = arm
+                f = min(1.0, max(0.0, (y - sy) / float(max(1, hy - sy))))
+                ax = sx + (hx - sx) * f                                      # 手臂在這一排的中心
+                in_arm = sy <= y and abs(x - ax) <= 2.5 and y <= h - 4
+                c = (CREAM[4] if abs(x - ax) > 1 else CREAM[3]) if in_arm else (BROWN[2] if (x + y) % 5 else BROWN[3])
         g.px[(x, y)] = c
     # 袖口：手上面一排換深色束口
     skin = {p for p, ch in g.src.items() if ch in SKIN}
     for (x, y) in skin:
-        if (x, y - 1) in g.px and (x, y - 1) not in skin:
+        if (x, y - 1) in g.px and (x, y - 1) not in skin and g.px[(x, y - 1)] in CREAM:
             g.px[(x, y - 1)] = BROWN[1]
     # 背心鈕扣
-    cxm = None
     if kind == 'front':
-        e = g.ext(10)
-        cxm = (e[0] + e[1]) // 2
+        cxm = int(round(mid - 0.5))
         for y in range(7, h - 4, 3):
             g.px[(cxm, y)] = GOLD
             g.px[(cxm + 1, y)] = GOLD_D
         for y in range(1, h - 4):
-            if (cxm - 2, y) in g.px and g.px[(cxm - 2, y)] in BROWN:
-                g.px[(cxm - 2, y)] = BROWN[4]
-            if (cxm + 3, y) in g.px and g.px[(cxm + 3, y)] in BROWN:
-                g.px[(cxm + 3, y)] = BROWN[4]
+            for xx in (cxm - 3, cxm + 4):
+                if (xx, y) in g.px and g.px[(xx, y)] in BROWN:
+                    g.px[(xx, y)] = BROWN[4]
     elif kind == 'left':
         e = g.ext(8)
         for y in range(5, h - 4, 3):
