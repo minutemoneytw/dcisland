@@ -89,3 +89,19 @@ def add_sit_cells(sheets, cell, leg_len, names=('body', 'bottom', 'shoes'), geom
                 img.px[ROW_LEFT * cell + y][SIT_COL * cell + x] = c
                 img.px[ROW_RIGHT * cell + y][SIT_COL * cell + (cell - 1 - x)] = c   # 朝右＝朝左的左右鏡像（格子中線）
     return g
+
+
+def fill_sit_gap(sheets, cell, name='bottom'):
+    """坐姿格（第 9 欄）裡 name 層如果中間有空白排（大腿轉過去後跟腰之間斷開，例如巫女服的袴），把空白排用上一排補起來（2026-12-03 使用者：巫女服坐下身體跟褲子中間被截斷）。"""
+    img = sheets.get(name)
+    if img is None:
+        return
+    for r in (ROW_LEFT, ROW_RIGHT):
+        ys = [y for y in range(cell) if any(img.px[r * cell + y][SIT_COL * cell + x] is not None for x in range(cell))]
+        if not ys:
+            continue
+        for y in range(ys[0] + 1, ys[-1]):
+            if y in ys:
+                continue
+            for x in range(cell):
+                img.px[r * cell + y][SIT_COL * cell + x] = img.px[r * cell + y - 1][SIT_COL * cell + x]

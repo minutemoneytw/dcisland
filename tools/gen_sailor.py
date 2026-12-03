@@ -38,16 +38,23 @@ def _legs(xs):
     return xs
 
 
-def _bow(px, cx, cy):
-    """紅色領結（以 (cx, cy) 為中心）：左右各一片蝴蝶翼＋中間結＋兩條短垂尾。"""
+def _bow(px, cx, cy, kind='front'):
+    """紅色領結（以 (cx, cy) 為結的位置）：正面／背面＝左右各一個圓圓的蝴蝶翼、中間一顆深色結、結下面兩條往外張開的短垂尾；側面＝一顆結＋一個翼＋一條垂尾。"""
+    if kind == 'left':
+        for dx, dy, i in ((0, -1, 3), (1, -1, 3), (2, -1, 4), (0, 0, 2), (1, 0, 1), (2, 0, 3), (0, 1, 3), (1, 1, 3), (2, 1, 4), (1, 2, 2), (1, 3, 1), (2, 3, 2)):
+            px[(cx + dx, cy + dy)] = RED[i]
+        return
     for sgn in (-1, 1):
-        for dx in (1, 2):
-            for dy in (-1, 0, 1):
-                if dx == 2 and dy != 0:
-                    continue
-                px[(cx + sgn * dx, cy + dy)] = RED[4] if sgn < 0 else RED[3]
-    px[(cx, cy)] = RED[2]
-    px[(cx - 1, cy + 2)] = RED[2]; px[(cx, cy + 2)] = RED[1]; px[(cx - 1, cy + 3)] = RED[2]; px[(cx, cy + 3)] = RED[1]
+        lt = RED[4] if sgn < 0 else RED[3]
+        dk = RED[2]
+        for dx, dy in ((1, 0), (2, -1), (2, 0), (2, 1), (3, -1), (3, 0), (3, 1)):          # 翼：靠結那格最深、往外變亮
+            px[(cx + sgn * dx - (1 if sgn < 0 else 0), cy + dy)] = dk if dx == 1 else lt
+    px[(cx, cy)] = RED[1]; px[(cx - 1, cy)] = RED[1]                                       # 結（2 格寬）
+    for sgn in (-1, 1):                                                                     # 垂尾：結下面往外張開
+        x = cx - 1 if sgn < 0 else cx
+        px[(x, cy + 1)] = RED[2]
+        px[(x + sgn, cy + 2)] = RED[2]; px[(x + sgn, cy + 3)] = RED[1]
+        px[(x + 2 * sgn, cy + 3)] = RED[2]
 
 
 def sailor_top(kind, x0, y0, rows, right=False):
@@ -55,13 +62,23 @@ def sailor_top(kind, x0, y0, rows, right=False):
     ext = g.row_ext(g.h - 1)
     c = (ext[0] + ext[1]) // 2 + 0.5
     TORSO = 5.5
-    SLV = 11                                                  # 袖口那一排（以下的手臂是皮膚）
+    SLV = 10                                                  # 袖口那一排（以下的手臂不畫，露出身體層的手＝同貓咪Ｔ恤）
     for (x, y), ch in g.src.items():
         if _is_skin(ch):
-            g.px[(x, y)] = _SKIN_COL[ch]
-        else:
-            g.px[(x, y)] = WHITE[5 if ch in 'hijk' else WH_IDX[min(MCH.index(ch), 6)]]
-    # 短袖：袖口（SLV）以下、身體外面的手臂改成皮膚（外緣陰影），袖口一排藏青
+            continue                                          # 手：身體層的
+        g.px[(x, y)] = WHITE[5 if ch in 'hijk' else WH_IDX[min(MCH.index(ch), 6)]]
+    # 男式襯衫／領帶的中線與輪廓線：水手服沒有，抹成上衣色（正面中間一條亮線；側面胸前的暗線；同高領毛衣的做法）
+    if kind == 'front':
+        for (x, y), ch in g.src.items():
+            if _is_skin(ch) or y < 1:
+                continue
+            if abs(x - c) <= 3.5 and ch in 'aijk':
+                g.px[(x, y)] = WHITE[5]
+    elif kind == 'left':
+        for (x, y), ch in g.src.items():
+            if ch == 'a' and 3 <= y <= 12 and x - min(xx for (xx, yy) in g.src if yy == y) <= 5 and (x + 1, y) in g.src and (x - 1, y) in g.src:
+                g.px[(x, y)] = WHITE[5]
+    # 短袖：袖口（SLV）一排藏青，以下身體外面的手臂不畫（2026-12-03 使用者：手看起來不對，照貓咪Ｔ恤改）
     if kind != 'left':
         for (x, y), ch in list(g.src.items()):
             if _is_skin(ch) or abs(x - c) <= TORSO:
@@ -69,8 +86,7 @@ def sailor_top(kind, x0, y0, rows, right=False):
             if y == SLV:
                 g.px[(x, y)] = NAVY[3]
             elif y > SLV:
-                outer = (x - c) * (1 if x > c else -1) > TORSO + 2.5
-                g.px[(x, y)] = _SKIN_COL['m'] if outer else _SKIN_COL['l']
+                g.px.pop((x, y), None)
     else:
         hands = [(x, y) for (x, y), ch in g.src.items() if _is_skin(ch) and y >= 13]
         if hands:
@@ -78,7 +94,10 @@ def sailor_top(kind, x0, y0, rows, right=False):
             for (x, y), ch in list(g.src.items()):
                 if _is_skin(ch) or not (hy0 - 4 <= y < hy0) or not any(abs(x - hx) <= 2 for hx, _ in hands):
                     continue
-                g.px[(x, y)] = NAVY[3] if y == hy0 - 4 else _SKIN_COL['l']
+                if y == hy0 - 4:
+                    g.px[(x, y)] = NAVY[3]
+                else:
+                    g.px.pop((x, y), None)
     # 水手領（例圖：藏青色大領，正面是 V 字、兩片領子往胸前合到領結；背面是方領，下緣一條白邊）＋胸口紅色領結，腰間一圈藏青腰帶
     WAIST = g.h - 3
     def put(x, y, col):
@@ -96,7 +115,7 @@ def sailor_top(kind, x0, y0, rows, right=False):
             for x in range(int(c - 3), int(c + 4)):
                 if abs(x - c) < 2.5 and y == 2:
                     put(x, y, WHITE[4])
-        _bow(g.px, int(c), 5)
+        _bow(g.px, int(c) + 1, 5)
     elif kind == 'back':
         for y in range(1, 6):
             for x in range(int(c - 6), int(c + 7)):
@@ -107,28 +126,10 @@ def sailor_top(kind, x0, y0, rows, right=False):
         for y in range(1, 6):
             for x in range(fx, fx + 7 - (y > 3) * 2):
                 put(x, y, WHITE[6] if y == 5 else NAVY[3 if y < 4 else 2])
-        _bow(g.px, fx + 1, 6)
+        _bow(g.px, fx + 1, 6, 'left')
     for (x, y), ch in g.src.items():                          # 腰帶：腰間（上衣最下面 3 排）整圈藏青（手臂除外）
         if y >= WAIST and not _is_skin(ch) and (kind == 'left' or abs(x - c) <= TORSO):
             g.px[(x, y)] = NAVY[1] if y == WAIST else NAVY[2]
-    # 正面走路第 3 格（原圖：rows[11] 以 'nlld' 開頭）：左手是一把張開的手指（碎的），改成一隻乾淨的手（3 寬 4 高，手腕上一圈藏青袖口），手與身體之間補成白色
-    if kind == 'front' and rows[11][:4] == 'nlld':
-        for (x, y), ch in list(g.src.items()):
-            if _is_skin(ch) and x <= 9 and 10 <= y <= 15:
-                g.src[(x, y)] = 'd'
-                g.px[(x, y)] = WHITE[4]
-        for x in range(3, 6):
-            g.px[(x, 10)] = NAVY[3]
-        for y in range(11, 15):
-            for x in range(3, 6):
-                g.px[(x, y)] = _SKIN_COL['m'] if (x == 5 or y == 14) else _SKIN_COL['l']
-                g.src[(x, y)] = 'l'
-        for (x, y) in list(g.px):                              # 手以外、離身體太遠的零星像素（手指殘影）拿掉
-            if x < 3 and 9 <= y <= 15:
-                del g.px[(x, y)]
-    for (x, y), ch in g.src.items():                          # 手最後蓋回去
-        if _is_skin(ch):
-            g.px[(x, y)] = _SKIN_COL[ch]
     return g.out()
 
 
