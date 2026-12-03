@@ -4707,8 +4707,8 @@ function stView(t, cid, v) {
 // 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
 // 下注鍵：n0～n36（單一數字 ×37，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
 // 開出 0 時只有押 0 的人贏，外圍注（紅黑／單雙／大小／三打／三直欄）退回本金（2026-12-03 使用者要求接近 100%）。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點（共用 bjSpend／bjGive／bjCredit／bjFlush）。每種下注回收率都剛好 100%（37/37）。
-// 訊息：rbet {k, n}（在 k 加 n 份注）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 tools/dev_server.py 的 ro_* 同一套。
-const RO_MAX_SPOT = 10000, RO_MAX_TOTAL = 50000, RO_BET_MS = 25000, RO_RESULT_MS = 9000;
+// 訊息：rbet {k, n}（n＞0＝在 k 加 n 份注；n＜0＝在 k 退 |n| 份注、最多退到 0，開球前最後 RO_UNBET_LOCK_MS 不能退）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 tools/dev_server.py 的 ro_* 同一套。
+const RO_MAX_SPOT = 10000, RO_MAX_TOTAL = 50000, RO_BET_MS = 25000, RO_RESULT_MS = 9000, RO_UNBET_LOCK_MS = 1000;   // RO_UNBET_LOCK_MS：開球前最後 1 秒不能退注（2026-12-03 使用者要求）
 const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const RO_KEYS = new Set([...Array.from({ length: 37 }, (_, k) => `n${k}`), "red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "c1", "c2", "c3"]);
 const RO_MSGS = new Set(["rbet", "rclr", "rrep", "rok"]);
@@ -6377,7 +6377,17 @@ export class Island {
   async roPlace(t, i, key, amount) {
     const g = t.g, s = t.seats[i];
     if (!g || g.stage !== "bet") return [false, "現在不能下注"];
-    if (!RO_KEYS.has(key) || !Number.isInteger(amount) || amount <= 0 || amount > RO_MAX_SPOT) return [false, "押注格式不對"];
+    if (!RO_KEYS.has(key) || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > RO_MAX_SPOT) return [false, "押注格式不對"];
+    if (amount < 0) {   // 退注（右鍵減注）：最多退到 0；開球前最後 1 秒不能退。先改狀態再退款（同 roClear），退款走 bjGive 並寫 econ 日誌
+      if (g.dl - Date.now() <= RO_UNBET_LOCK_MS) return [false, "開球前 1 秒不能退注"];
+      const cur = s.bets[key] || 0;
+      if (!(cur > 0)) return [false, null];
+      const n = Math.min(-amount, cur);
+      s.bets[key] = cur - n; if (!s.bets[key]) delete s.bets[key];
+      s.bet -= n; s.ok = false;
+      await this.bjGive(s, n, "ro_unbet", t.id);
+      return [true, null];
+    }
     if ((s.bets[key] || 0) + amount > RO_MAX_SPOT) return [false, `單格最多押 ${RO_MAX_SPOT}`];
     if (s.bet + amount > RO_MAX_TOTAL) return [false, `一局最多押 ${RO_MAX_TOTAL}`];
     if (!(await this.bjSpend(s, amount, "ro_bet", t.id))) return [false, "籌碼不足"];

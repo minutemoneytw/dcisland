@@ -7224,9 +7224,10 @@ def st_view(t, cid, v):
 # 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
 # 下注鍵：n0～n36（單一數字 ×37，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
 # 開出 0 時只有押 0 的人贏，外圍注（紅黑／單雙／大小／三打／三直欄）退回本金（2026-12-03 使用者要求接近 100%）。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點。每種下注回收率都剛好 100%（37/37）。
-# 訊息：rbet {k, n}（在 k 加 n 份注）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 worker/src/index.js 的 ro* 同一套。
+# 訊息：rbet {k, n}（n＞0＝在 k 加 n 份注；n＜0＝在 k 退 |n| 份注、最多退到 0，開球前最後 RO_UNBET_LOCK_MS 不能退）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 worker/src/index.js 的 ro* 同一套。
 RO_MAX_SPOT, RO_MAX_TOTAL = 10000, 50000
 RO_BET_MS, RO_RESULT_MS = 25000, 9000
+RO_UNBET_LOCK_MS = 1000   # 開球前最後 1 秒不能退注（2026-12-03 使用者要求）
 RO_RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
 RO_KEYS = {f"n{k}" for k in range(37)} | {"red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "c1", "c2", "c3"}
 RO_MSGS = {"rbet", "rclr", "rrep", "rok"}
@@ -7288,12 +7289,26 @@ def ro_give(s, n, room=None, reason="ro_clear", tid=None):
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
 
 
-def ro_place(t, i, key, amount, room=None):
+def ro_place(t, i, key, amount, room=None, now=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet":
         return False, "現在不能下注"
-    if key not in RO_KEYS or not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0 or amount > RO_MAX_SPOT:
+    if key not in RO_KEYS or not isinstance(amount, int) or isinstance(amount, bool) or amount == 0 or abs(amount) > RO_MAX_SPOT:
         return False, "押注格式不對"
+    if amount < 0:   # 退注（右鍵減注）：最多退到 0；開球前最後 1 秒不能退。先改狀態再退款（同 ro_clear）
+        if g["dl"] - (now if now is not None else int(time.time() * 1000)) <= RO_UNBET_LOCK_MS:
+            return False, "開球前 1 秒不能退注"
+        cur = s["bets"].get(key, 0)
+        if cur <= 0:
+            return False, None
+        n = min(-amount, cur)
+        s["bets"][key] = cur - n
+        if not s["bets"][key]:
+            del s["bets"][key]
+        s["bet"] -= n
+        s["ok"] = False
+        ro_give(s, n, room=room, reason="ro_unbet", tid=t.get("id"))
+        return True, None
     if s["bets"].get(key, 0) + amount > RO_MAX_SPOT:
         return False, f"單格最多押 {RO_MAX_SPOT}"
     if s["bet"] + amount > RO_MAX_TOTAL:
@@ -7384,7 +7399,7 @@ def ro_timeout(t, now, room=None):
 
 def ro_msg(t, i, a, msg, now, room=None):
     if a == "rbet":
-        return ro_place(t, i, msg.get("k"), msg.get("n"), room=room)
+        return ro_place(t, i, msg.get("k"), msg.get("n"), room=room, now=now)
     if a == "rclr":
         return ro_clear(t, i, room=room)
     if a == "rrep":

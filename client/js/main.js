@@ -12009,7 +12009,7 @@ function buildRoulette(box, v, mk, gd) {
   S.roDl = performance.now() + r.left;
   if (!S.roTimer) S.roTimer = setInterval(roTimerTick, 250);
   let st;
-  if (r.stage === 'bet') st = seat ? (my.bet > 0 ? `已下注 ${my.bet}：可再加碼，按「確定」（全員確定就提早開球）` : '下注時間：選金額，點下注盤上的格子') : '下注時間（觀戰中）';
+  if (r.stage === 'bet') st = seat ? (my.bet > 0 ? `已下注 ${my.bet}：可再加碼（左鍵加注、右鍵退注），按「確定」（全員確定就提早開球）` : '下注時間：選金額，點下注盤上的格子') : '下注時間（觀戰中）';
   else st = spinning ? '輪盤轉動中…' : `開出 ${r.result}（${{ red: '紅', black: '黑', green: '綠' }[roCol(r.result)]}）`;
   const stat = mk('div', 'table-status' + (seat && r.stage === 'bet' ? ' mine' : ''), st + '　');
   const cnt = mk('span', 'bj-count', ''); cnt.id = 'roCount'; cnt.textContent = `${Math.ceil(r.left / 1000)} 秒`; stat.appendChild(cnt);
@@ -12033,6 +12033,12 @@ function buildRoulette(box, v, mk, gd) {
     if (mine[key]) b.appendChild(mk('span', 'ro-chip', mine[key] >= 1000 ? `${mine[key] / 1000}k` : String(mine[key])));
     b.disabled = !(seat && r.stage === 'bet');
     b.onclick = () => S.net?.tbl?.({ a: 'rbet', k: key, n: S.roAmt || 100 });
+    b.oncontextmenu = e => {   // 右鍵退注（2026-12-03 使用者要求）：照目前選的金額退，最多退到 0（伺服器夾）；開球前最後 1 秒不能退（伺服器也擋）
+      e.preventDefault();
+      if (!(seat && r.stage === 'bet') || !(mine[key] > 0)) return;
+      if (performance.now() >= S.roDl - 1000) { toast('開球前 1 秒不能退注', 1400); return; }
+      S.net?.tbl?.({ a: 'rbet', k: key, n: -(S.roAmt || 100) });
+    };
     board.appendChild(b);
   };
   cell('n0', '0', 'green', 1, 1, 1, 3);
