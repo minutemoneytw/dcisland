@@ -1309,6 +1309,20 @@ body {
 .ro-cell:disabled { cursor: default; opacity: .85; }
 .ro-cell:not(:disabled):hover { filter: brightness(1.25); }
 .ro-cell.ro-hit { outline: 2px solid #ffe08a; box-shadow: 0 0 8px #ffe08a; z-index: 1; }
+.sb-dice { display: block; }
+.sb-sum { min-width: 74px; text-align: center; padding: 4px 8px; border: 2px solid #d8b050; border-radius: 8px; background: #1a2a20; }
+.sb-sum-l { font-size: 11px; color: #d8c890; } .sb-sum-n { font-size: 38px; font-weight: bold; line-height: 1.1; color: #ffe08a; } .sb-sum-t { font-size: 12px; color: #fff; }
+.sb-sum.idle .sb-sum-n { color: #7a7a6a; } .sb-sum.tri { border-color: #ffe08a; box-shadow: 0 0 10px #ffe08a; }
+.sb-hist-l { font-size: 10px; color: #d8c890; align-self: center; margin-right: 2px; }
+.sb-sec { max-width: 560px; margin: 4px auto; }
+.sb-h { font-size: 11px; color: #d8c890; margin: 0 0 2px 2px; }
+.sb-row { display: grid; gap: 3px; } .sb-r5 { grid-template-columns: repeat(5, 1fr); } .sb-r7 { grid-template-columns: repeat(7, 1fr); } .sb-r6 { grid-template-columns: repeat(6, 1fr); }
+.sb-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 38px; padding: 2px; color: #fff; background: #14532a; border: 1px solid #d8c890; cursor: pointer; }
+.sb-cell.gold { background: #6a4a10; }
+.sb-cell .sb-l { font-size: 14px; font-weight: bold; } .sb-cell .sb-o { font-size: 10px; color: #ffe08a; }
+.sb-cell:disabled { cursor: default; opacity: .85; }
+.sb-cell:not(:disabled):hover { filter: brightness(1.25); }
+.sb-cell.ro-hit { outline: 2px solid #ffe08a; box-shadow: 0 0 8px #ffe08a; z-index: 1; }
 .ro-chip { position: absolute; right: -2px; top: -4px; min-width: 16px; padding: 0 3px; border-radius: 8px; background: #ffe08a; color: #3a2a08; font-size: 10px; line-height: 14px; }
 
 /* 麻將（t25）：商業級明星三缺一 × 雀魂風牌桌 */

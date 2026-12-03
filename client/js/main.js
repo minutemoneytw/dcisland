@@ -5537,6 +5537,7 @@ function buildTable() {
   if (tb?.game === 'fishslots') { buildFishSlots(box, v, mk, gd); return; }   // 大漁滿載・豐收祭有自己的畫面（五輪四列）
   if (tb?.game === 'sethslots') { buildSethSlots(box, v, mk, gd); return; }   // 戰神賽特・沙漠秘境有自己的畫面（6×5 全版消除＋累積倍數）
   if (tb?.game === 'roulette') { buildRoulette(box, v, mk, gd); return; }   // 輪盤有自己的畫面（下注盤）
+  if (tb?.game === 'sicbo') { buildSicbo(box, v, mk, gd); return; }   // 骰寶（同輪盤的 ro_* 流程）
   if (tb?.game === 'blackjack') { buildBlackjack(box, v, mk, gd); return; }   // 21 點有自己的畫面（莊家、各人的牌、下注與操作）
   if (tb?.game === 'mary') { buildMary(box, v, mk, gd); return; }   // 小瑪莉有自己的畫面（跑馬燈＋押注）
   if (tb?.game === 'maze') { buildMaze(box, v, mk, gd); return; }   // 豆豆迷宮有自己的畫面（迷宮）
@@ -11938,7 +11939,7 @@ function roMultC(key, n) {   // 與伺服器 roMult／ro_mult 同一套：這個
 }
 function roTimerTick() {
   const v = S.tableView;
-  if (!S.tableOpen || v?.game !== 'roulette' || !v.ro) { clearInterval(S.roTimer); S.roTimer = 0; return; }
+  if (!S.tableOpen || (v?.game !== 'roulette' && v?.game !== 'sicbo') || !v.ro) { clearInterval(S.roTimer); S.roTimer = 0; return; }
   const left = Math.max(0, S.roDl - performance.now()), el = document.getElementById('roCount');
   if (el) el.textContent = `${Math.ceil(left / 1000)} 秒`;
   if (left <= 0 && performance.now() - (S.roSentAt || 0) > 1200) { S.roSentAt = performance.now(); S.net?.tbl?.({ a: 'timeout' }); }
@@ -12075,6 +12076,143 @@ function buildRoulette(box, v, mk, gd) {
     const bs = mk('div', 'table-btns'), sb = mk('button', 'ff-btn', '入座'); sb.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); bs.appendChild(sb); box.appendChild(bs);
   }
   const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) if (!(spinning && /開出|贏|輸|平手|獲得/.test(l))) lg.appendChild(mk('div', '', l)); box.appendChild(lg);   // 轉動中不顯示開出結果的訊息
+}
+// ── 骰寶（2026-12-03，t93，放在麻將旁；使用者要求每種下注 RTP 都是 100%）──
+// 與伺服器 sbMult／sb_mult 同一套賠率表（改規則兩邊與 worker 一起改）：[分子, 分母]，含本金的總賠率。押注單位 10，所以分母 2、5 都除得盡。
+const SB_SUMS_C = { 4: [72, 1], 5: [36, 1], 6: [108, 5], 7: [72, 5], 8: [10, 1], 9: [17, 2], 10: [8, 1], 11: [8, 1], 12: [17, 2], 13: [10, 1], 14: [72, 5], 15: [108, 5], 16: [36, 1], 17: [72, 1] };
+function sbMultC(key, d) {
+  const tot = d[0] + d[1] + d[2], tri = d[0] === d[1] && d[1] === d[2], c = key[0], n = Number(key.slice(1));
+  if (key === 'small') return tri ? 1 : tot >= 4 && tot <= 10 ? 2 : 0;
+  if (key === 'big') return tri ? 1 : tot >= 11 && tot <= 17 ? 2 : 0;
+  if (key === 'odd') return tot % 2 ? 2 : 0;
+  if (key === 'even') return tot % 2 ? 0 : 2;
+  if (key === 'any3') return tri ? 36 : 0;
+  if (c === 'u') return [0, 2, 3, 21][d.filter(x => x === n).length];
+  if (c === 't') return tri && d[0] === n ? 216 : 0;
+  if (c === 'p') return d.filter(x => x === n).length >= 2 ? 13.5 : 0;
+  if (c === 'm') return d.includes(+key[1]) && d.includes(+key[2]) ? 7.2 : 0;
+  if (c === 's') return tot === n ? SB_SUMS_C[n][0] / SB_SUMS_C[n][1] : 0;
+  return 0;
+}
+const SB_ANIM_MS = 2600;
+function sbDrawDice(cv, vals, shake) {   // 三顆骰子畫在一張畫布上；shake＞0 時帶一點位移與旋轉（滾動中）
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, sz = 56;
+  g.clearRect(0, 0, W, H);
+  vals.forEach((n, i) => {
+    const cx = W / 2 + (i - 1) * 76 + (shake ? Math.sin(performance.now() / 55 + i * 2) * 5 * shake : 0), cy = H / 2 + (shake ? Math.cos(performance.now() / 47 + i * 3) * 6 * shake : 0);
+    g.save(); g.translate(cx, cy); g.rotate(shake ? Math.sin(performance.now() / 90 + i) * .35 * shake : 0);
+    g.fillStyle = '#f6f2e6'; g.strokeStyle = '#6a5a3a'; g.lineWidth = 2; g.beginPath(); g.roundRect(-sz / 2, -sz / 2, sz, sz, 9); g.fill(); g.stroke();
+    const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }[n] || [];
+    g.fillStyle = n === 1 ? '#c0392b' : '#1e1e24';
+    for (const [px, py] of P) { g.beginPath(); g.arc(px * 14, py * 14, n === 1 ? 7 : 4.6, 0, 7); g.fill(); }
+    g.restore();
+  });
+}
+function sbFrame() {   // 滾動動畫：每幀隨機換點數（越後面換得越慢），時間到停在伺服器開出的點數
+  const R = S.ro; if (!R?.anim) { if (R) R.raf = 0; return; }
+  const cv = document.getElementById('sbDice'), t = Math.min(1, (performance.now() - R.anim.t0) / SB_ANIM_MS), res = S.tableView?.ro?.result || R.anim.res;
+  if (t >= 1) { R.anim = null; R.raf = 0; if (S.tableOpen && S.tableView?.game === 'sicbo') buildTable(); return; }
+  if (cv) {
+    if (!R.sbv || performance.now() - (R.sbAt || 0) > 70 + t * 160) { R.sbv = [0, 1, 2].map(() => 1 + Math.floor(Math.random() * 6)); R.sbAt = performance.now(); }
+    sbDrawDice(cv, t > .85 ? res : R.sbv, 1 - t);
+  }
+  R.raf = requestAnimationFrame(sbFrame);
+}
+function buildSicbo(box, v, mk, gd) {
+  const r = v.ro, seat = v.role === 'seat', me = v.me;
+  if (!r) {
+    box.appendChild(mk('div', 'table-status', '桌子還沒開，有人入座就開桌'));
+    const bs = mk('div', 'table-btns'), sb = mk('button', 'ff-btn', '入座'); sb.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); bs.appendChild(sb); box.appendChild(bs);
+    return;
+  }
+  const R = (S.ro ||= { round: 0, anim: null });
+  if (r.stage === 'result' && R.shown !== r.round) {   // 新的一次開骰：剛開出的才演（中途進來、結果已顯示一陣子的不演）
+    R.shown = r.round; cancelAnimationFrame(R.raf); R.raf = 0;
+    if (r.left > 6500) { R.anim = { t0: performance.now(), res: r.result }; R.raf = requestAnimationFrame(sbFrame); sfxWake(); sfxTones([[330, 0, .05], [392, .12, .05], [440, .24, .05], [523, .36, .05]]); } else R.anim = null;
+  } else if (r.stage === 'bet') { R.anim = null; cancelAnimationFrame(R.raf); R.raf = 0; }
+  const my = seat ? r.p[me] : null, spinning = !!R.anim, revealed = r.stage === 'result' && !spinning, d = r.result;
+  if (seat && typeof r.chips === 'number') {
+    const nv = Math.floor(r.chips) + (!xpServer() && r.stage === 'bet' ? (my?.bet || 0) : 0);
+    if (nv !== S.chips) { S.chips = nv; chipsSave(); if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel(); }
+  }
+  S.roDl = performance.now() + r.left;
+  if (!S.roTimer) S.roTimer = setInterval(roTimerTick, 250);
+  let st;
+  if (r.stage === 'bet') st = seat ? (my.bet > 0 ? `已下注 ${my.bet}：可再加碼（左鍵加注、右鍵退注），按「確定」（全員確定就提早開骰）` : '下注時間：選金額，點下注盤上的格子（單位 10）') : '下注時間（觀戰中）';
+  else if (spinning) st = '骰子滾動中…';
+  else { const tot = d[0] + d[1] + d[2], tri = d[0] === d[1] && d[1] === d[2]; st = `開出 ${d.join('・')}　總和 ${tot}（${tri ? '圍骰' : tot >= 11 ? '大' : '小'}・${tot % 2 ? '單' : '雙'}）`; }
+  const stat = mk('div', 'table-status' + (seat && r.stage === 'bet' ? ' mine' : ''), st + '　');
+  const cnt = mk('span', 'bj-count', ''); cnt.id = 'roCount'; cnt.textContent = `${Math.ceil(r.left / 1000)} 秒`; stat.appendChild(cnt);
+  box.appendChild(stat);
+  const top = mk('div', 'ro-top');
+  const cv = document.createElement('canvas'); cv.id = 'sbDice'; cv.className = 'sb-dice'; cv.width = 260; cv.height = 90;
+  sbDrawDice(cv, spinning ? (R.sbv || [1, 1, 1]) : d || [1, 2, 3], 0); if (!d && !spinning) cv.style.opacity = '.35';
+  top.appendChild(cv);
+  const sum = d ? d[0] + d[1] + d[2] : 0, tri = d && d[0] === d[1] && d[1] === d[2];
+  const big = mk('div', 'sb-sum' + (!d || spinning ? ' idle' : tri ? ' tri' : ''));   // 本輪總和：大字放在骰子旁邊（滾動中顯示 ?）
+  big.appendChild(mk('div', 'sb-sum-l', '總和')); big.appendChild(mk('div', 'sb-sum-n', !d || spinning ? '?' : String(sum)));
+  if (d && !spinning) big.appendChild(mk('div', 'sb-sum-t', tri ? '圍骰' : (sum >= 11 ? '大' : '小') + '・' + (sum % 2 ? '單' : '雙')));
+  top.appendChild(big);
+  const hist = mk('div', 'ro-hist'); hist.title = '歷史總和（紅＝大、黑＝小、綠＝圍骰）';
+  hist.appendChild(mk('span', 'sb-hist-l', '歷史總和'));
+  for (const h of (spinning ? r.hist.slice(0, -1) : r.hist).slice(-10).reverse()) { const s = h[0] + h[1] + h[2]; hist.appendChild(mk('span', `ro-h ${h[0] === h[1] && h[1] === h[2] ? 'green' : s >= 11 ? 'red' : 'black'}`, String(s))); }   // 歷史只顯示總和：紅＝大、黑＝小、綠＝圍骰
+  top.appendChild(hist); box.appendChild(top);
+  const mine = my ? my.bets : {};
+  const cell = (parent, key, label, odds, cls = '') => {
+    const b = mk('button', 'sb-cell ' + cls + (revealed && d && sbMultC(key, d) > 0 && !(sbMultC(key, d) === 1 && /^(small|big)$/.test(key)) ? ' ro-hit' : ''));
+    b.appendChild(mk('span', 'sb-l', label)); b.appendChild(mk('span', 'sb-o', odds));
+    if (mine[key]) b.appendChild(mk('span', 'ro-chip', mine[key] >= 1000 ? `${mine[key] / 1000}k` : String(mine[key])));
+    b.disabled = !(seat && r.stage === 'bet');
+    b.onclick = () => S.net?.tbl?.({ a: 'rbet', k: key, n: S.roAmt || 100 });
+    b.oncontextmenu = e => {
+      e.preventDefault();
+      if (!(seat && r.stage === 'bet') || !(mine[key] > 0)) return;
+      if (performance.now() >= S.roDl - 1000) { toast('開骰前 1 秒不能退注', 1400); return; }
+      S.net?.tbl?.({ a: 'rbet', k: key, n: -(S.roAmt || 100) });
+    };
+    parent.appendChild(b);
+  };
+  const sec = (title, cls) => { const w = mk('div', 'sb-sec'); w.appendChild(mk('div', 'sb-h', title)); const row = mk('div', 'sb-row ' + cls); w.appendChild(row); box.appendChild(w); return row; };
+  const dot = n => '⚀⚁⚂⚃⚄⚅'[n - 1];
+  let row = sec('大小單雙（開圍骰時大小退本金）', 'sb-r5');
+  cell(row, 'small', '小 4–10', '×2'); cell(row, 'odd', '單', '×2'); cell(row, 'any3', '任意圍骰', '×36', 'gold'); cell(row, 'even', '雙', '×2'); cell(row, 'big', '大 11–17', '×2');
+  row = sec('單骰（出現 1／2／3 顆分別 ×2／×3／×21）', 'sb-r6');
+  for (let n = 1; n <= 6; n++) cell(row, `u${n}`, dot(n), '×2/3/21');
+  row = sec('指定圍骰（三顆都是它）', 'sb-r6');
+  for (let n = 1; n <= 6; n++) cell(row, `t${n}`, dot(n).repeat(3), '×216', 'gold');
+  row = sec('指定對子（至少兩顆是它）', 'sb-r6');
+  for (let n = 1; n <= 6; n++) cell(row, `p${n}`, dot(n).repeat(2), '×13.5');
+  row = sec('總和', 'sb-r7');
+  for (const k of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) cell(row, `s${k}`, String(k), `×${SB_SUMS_C[k][0] / SB_SUMS_C[k][1]}`);
+  row = sec('兩骰組合（兩個點數都有出現）', 'sb-r5');
+  for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) cell(row, `m${a}${b}`, dot(a) + dot(b), '×7.2');
+  const rowS = mk('div', 'table-seats bj-seats');
+  v.seats.forEach((s, k) => {
+    const p = r.p[k], el = mk('div', 'table-seat bj-seat' + (s.you ? ' you' : '') + (p.st === 'out' && r.stage === 'result' ? ' out' : ''));
+    el.appendChild(mk('div', 'table-name', s.name + (s.you ? '（你）' : '')));
+    let tag;
+    if (r.stage === 'bet') tag = p.bet > 0 ? `下注 ${p.bet}${p.ok ? '　✔' : ''}` : p.ok ? '本局不下注' : '尚未下注';
+    else if (!revealed) tag = p.bet > 0 ? `下注 ${p.bet}` : '本局觀望';
+    else if (p.st === 'out') tag = '本局觀望';
+    else tag = p.res === 'win' ? `贏 +${p.pay - p.bet}` : p.res === 'push' ? '平手（退注）' : `輸 -${p.bet - p.pay}`;
+    el.appendChild(mk('div', 'table-tag' + (revealed && p.res === 'win' ? ' bj-win' : revealed && p.res === 'lose' ? ' bj-lose' : ''), tag));
+    rowS.appendChild(el);
+  });
+  box.appendChild(rowS);
+  if (seat) {
+    box.appendChild(mk('div', 'table-tag bj-chips', `我的籌碼：${Math.floor(r.chips || 0).toLocaleString('en-US')}（單格最多 ${r.maxSpot}、一局最多 ${r.maxTotal}）`));
+    const bs = mk('div', 'table-btns bj-btns');
+    S.roAmt = RO_AMTS.includes(S.roAmt) ? S.roAmt : 100;
+    for (const a of RO_AMTS) { const b = mk('button', 'ff-btn small' + (S.roAmt === a ? ' active' : ''), a >= 1000 ? `${a / 1000}k` : `${a}`); b.onclick = () => { S.roAmt = a; buildTable(); }; bs.appendChild(b); }
+    const bet = r.stage === 'bet';
+    const cl = mk('button', 'ff-btn small', '清空'); cl.disabled = !bet || !(my.bet > 0); cl.onclick = () => S.net?.tbl?.({ a: 'rclr' }); bs.appendChild(cl);
+    const rp = mk('button', 'ff-btn small', '重複上局'); rp.disabled = !bet || my.bet > 0 || !r.canRep; rp.onclick = () => S.net?.tbl?.({ a: 'rrep' }); bs.appendChild(rp);
+    const ok = mk('button', 'ff-btn ok', my.bet > 0 || !my.ok ? '確定' : '本局不下注'); ok.disabled = !bet || my.ok; ok.onclick = () => S.net?.tbl?.({ a: 'rok' }); bs.appendChild(ok);
+    box.appendChild(bs);
+  } else if (v.seats.length < v.max) {
+    const bs = mk('div', 'table-btns'), sb = mk('button', 'ff-btn', '入座'); sb.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); bs.appendChild(sb); box.appendChild(bs);
+  }
+  const lg = mk('div', 'table-log'); for (const l of tableLogLines(v)) if (!(spinning && /骰出|贏|輸|平手|獲得/.test(l))) lg.appendChild(mk('div', '', l)); box.appendChild(lg);
 }
 function buildMary(box, v, mk, gd) {
   const playing = v.phase === 'playing', ma = v.ma;
