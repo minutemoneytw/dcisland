@@ -427,6 +427,39 @@ WALK_COLS = {0: (0, 3, 4, 7, 8), 1: (1, 2), 2: (5, 6)}   # 步 0（待機）／1
 ROW = {'down': 'front', 'up': 'back', 'left': 'left'}
 
 
+def fix_front_hand(rows):
+    """正面走路的兩格有破掉的手（農夫套裝 gen_farmer 也是同樣處理）：
+    第 3 格（原圖 rows[11] 以 'nlld' 開頭）：左手是一把張開的手指（nlll／nnnl 一條條細碎的皮膚，夾在袖子之間），畫出來是破碎的線；
+      改成一隻乾淨的手（3 寬 4 高：淺膚色、右緣與下緣一階陰影，x 3～5、y 11～14），夾在手與身體之間的皮膚改回外套。
+    第 2 格（原圖 rows[0] 以 '.....ba..k.aa' 開頭）：右邊袖子外面多一塊襯衫色（i）的灰色色塊、袖口也沒有手：去掉那塊，補上一隻跟左手對稱的手（y 14～16）。"""
+    if len(rows) < 17:
+        return rows
+    g = [list(r.ljust(24, '.')) for r in rows]
+    if rows[11][:4] == 'nlld':
+        for y in range(11, 16):
+            for x in range(0, 10):
+                if g[y][x] in 'lmn':
+                    g[y][x] = 'd' if x >= 6 else '.'
+        for y in range(11, 15):
+            for x in range(3, 6):
+                g[y][x] = 'm' if (x == 5 or y == 14) else 'l'
+    elif rows[0].startswith('.....ba..k.aa'):
+        for y in range(8, 13):
+            xs = [x for x in range(15, 24) if g[y][x] == 'i']
+            for x in xs:
+                g[y][x] = 'a' if x == xs[-1] else 'b'   # 改成袖子的顏色（外緣一格輪廓），同時蓋住身體層伸出來的那隻手臂
+        for x in (13, 14):
+            g[14][x] = 'l'
+        for x in (12, 13, 14):
+            g[15][x] = 'l'
+        g[15][15] = 'n'
+        for x in range(12, 16):
+            g[16][x] = 'n'
+    else:
+        return rows
+    return [''.join(r)[:max(len(rows[i]), 19)] for i, r in enumerate(g)]
+
+
 def male_sheets():
     """回傳 {'top': Img, 'bottom': Img, 'shoes': Img}（832×1856，只填走路列；右＝左的鏡像）。"""
     out = {n: Img(gs.SHEET_W, gs.SHEET_H) for n in ('top', 'bottom', 'shoes')}
@@ -434,6 +467,8 @@ def male_sheets():
         kind = ROW['left' if d == 'right' else d]
         for step, cols in WALK_COLS.items():
             for nm, (x0, y0, rows) in ((n, DATA[(kind, step)][n]) for n in ('top', 'bottom', 'shoes')):
+                if nm == 'top' and kind == 'front':
+                    rows = fix_front_hand(rows)
                 for yy, line in enumerate(rows):
                     for xx, ch in enumerate(line):
                         if ch == '.':
