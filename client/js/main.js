@@ -5216,6 +5216,30 @@ function openTable(tb) {
   else S.net.tbl({ a: 'join', id: tb.id, role: 'spec', cab: S.tableCab });             // 滿人或已開局（街機：這台有人）：直接觀戰
   buildTable(); $('tableBox').classList.remove('hidden');
 }
+// 遊戲桌面板自動縮放（2026-12-03，使用者要求：協作者的機台在較小的視窗要一直上下捲才看得到全部）：
+// 面板高度跟著視窗（96vh），但各遊戲畫面的內容高度是固定的；內容比面板剩下的高度高時，把 #tableBody 等比縮小到剛好放得下（只縮不放大、最小 50%）。
+// 用 transform（不用 zoom）：點擊座標照 getBoundingClientRect 算的畫布／按鈕不會偏。
+// 畫布吃滿剩餘高度的畫面型遊戲（pb-wrap／mz-wrap／ar-play）本來就剛好放得下，量到 k＝1 不會被縮。
+let tableFitRaf = 0;
+function tableFit() {
+  tableFitRaf = 0;
+  const panel = document.querySelector('.table-panel'), body = $('tableBody');
+  if (!panel || !body) return;
+  const set = (k, nat) => {
+    if (k >= .995) { body.style.transform = ''; body.style.transformOrigin = ''; body.style.marginBottom = ''; return; }
+    body.style.transformOrigin = 'top center'; body.style.transform = `scale(${k.toFixed(4)})`; body.style.marginBottom = `${(-nat * (1 - k)).toFixed(1)}px`;
+  };
+  if ($('tableBox').classList.contains('hidden')) { set(1, 0); return; }
+  const nat = Math.max(body.offsetHeight, body.scrollHeight);
+  const avail = panel.clientHeight - body.offsetTop - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - 4;   // 留幾 px 避免小數捨入與子元素外距造成多出一點捲軸
+  set(nat > 0 && avail > 0 ? Math.max(.5, Math.min(1, avail / nat)) : 1, nat);
+}
+const tableFitSoon = () => { if (!tableFitRaf) { tableFitRaf = 1; requestAnimationFrame(tableFit); setTimeout(tableFit, 150); } };   // 畫面在背景時 rAF 會被暫停，補一個計時器
+if (typeof ResizeObserver !== 'undefined') {   // 內容高度變了（換畫面、訊息變多）或視窗縮放就重算；transform／負的 margin 不會改到 #tableBody 自己的大小，不會互相觸發
+  const ro = new ResizeObserver(tableFitSoon);
+  ro.observe($('tableBody')); ro.observe(document.querySelector('.table-panel'));
+}
+window.addEventListener('resize', tableFitSoon);
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
   S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
