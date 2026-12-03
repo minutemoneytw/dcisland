@@ -4705,16 +4705,16 @@ function stView(t, cid, v) {
 }
 // ---- 輪盤（第 96 桌 t96，2026-11-24，使用者要求：放在 21 點右邊，紅黑格子的那種）----
 // 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
-// 下注鍵：n0～n36（單一數字 ×36，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
-// 開出 0 時只有押 0 的人贏。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點（共用 bjSpend／bjGive／bjCredit／bjFlush）。回收率約 97.3%。
+// 下注鍵：n0～n36（單一數字 ×37，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
+// 開出 0 時只有押 0 的人贏，外圍注（紅黑／單雙／大小／三打／三直欄）退回本金（2026-12-03 使用者要求接近 100%）。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點（共用 bjSpend／bjGive／bjCredit／bjFlush）。每種下注回收率都剛好 100%（37/37）。
 // 訊息：rbet {k, n}（在 k 加 n 份注）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 tools/dev_server.py 的 ro_* 同一套。
 const RO_MAX_SPOT = 10000, RO_MAX_TOTAL = 50000, RO_BET_MS = 25000, RO_RESULT_MS = 9000;
 const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const RO_KEYS = new Set([...Array.from({ length: 37 }, (_, k) => `n${k}`), "red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "c1", "c2", "c3"]);
 const RO_MSGS = new Set(["rbet", "rclr", "rrep", "rok"]);
 function roMult(key, n) {   // 某個下注鍵在開出 n 時的總賠率（含本金，沒中 0）
-  if (key[0] === "n") return Number(key.slice(1)) === n ? 36 : 0;
-  if (n === 0) return 0;
+  if (key[0] === "n") return Number(key.slice(1)) === n ? 37 : 0;
+  if (n === 0) return 1;   // 外圍注遇 0 退回本金（不輸不贏）
   const red = RO_RED.has(n);
   switch (key) {
     case "red": return red ? 2 : 0; case "black": return red ? 0 : 2;

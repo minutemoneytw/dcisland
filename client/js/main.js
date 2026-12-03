@@ -11906,8 +11906,8 @@ const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 3
 const roCol = n => n === 0 ? 'green' : RO_RED.has(n) ? 'red' : 'black';
 const RO_AMTS = [10, 50, 100, 500, 1000, 5000], RO_ANIM_MS = 6000;
 function roMultC(key, n) {   // 與伺服器 roMult／ro_mult 同一套：這個下注鍵在開出 n 時的總賠率（客戶端只拿來亮出中獎格）
-  if (key[0] === 'n') return Number(key.slice(1)) === n ? 36 : 0;
-  if (n === 0) return 0;
+  if (key[0] === 'n') return Number(key.slice(1)) === n ? 37 : 0;
+  if (n === 0) return 1;   // 外圍注遇 0 退回本金
   const red = RO_RED.has(n);
   return ({ red: red ? 2 : 0, black: red ? 0 : 2, odd: n % 2 === 1 ? 2 : 0, even: n % 2 === 0 ? 2 : 0, low: n <= 18 ? 2 : 0, high: n >= 19 ? 2 : 0,
     d1: n <= 12 ? 3 : 0, d2: n >= 13 && n <= 24 ? 3 : 0, d3: n >= 25 ? 3 : 0, c1: n % 3 === 1 ? 3 : 0, c2: n % 3 === 2 ? 3 : 0, c3: n % 3 === 0 ? 3 : 0 })[key] || 0;
@@ -12004,7 +12004,7 @@ function buildRoulette(box, v, mk, gd) {
   // 下注盤（歐式：0＋3 列×12 欄＋三直欄＋三打＋外圍注）
   const board = mk('div', 'ro-board'), mine = my ? my.bets : {};
   const cell = (key, label, cls, col, row, colSpan = 1, rowSpan = 1) => {
-    const b = mk('button', `ro-cell ${cls}` + (revealed && r.result != null && roMultC(key, r.result) > 0 ? ' ro-hit' : ''), label);
+    const b = mk('button', `ro-cell ${cls}` + (revealed && r.result != null && roMultC(key, r.result) > 1 ? ' ro-hit' : ''), label);
     b.style.gridColumn = `${col} / span ${colSpan}`; b.style.gridRow = `${row} / span ${rowSpan}`;
     if (mine[key]) b.appendChild(mk('span', 'ro-chip', mine[key] >= 1000 ? `${mine[key] / 1000}k` : String(mine[key])));
     b.disabled = !(seat && r.stage === 'bet');

@@ -7222,8 +7222,8 @@ def st_view(t, cid, v):
 
 # ---- 輪盤（第 96 桌 t96，2026-11-24，使用者要求：放在 21 點右邊，紅黑格子的那種）----
 # 賭桌型（同 21 點：沒有準備流程、1～8 人、隨時入座離開）。歐式輪盤 0～36，0 綠、RO_RED 紅、其餘黑。一局：bet 下注 25 秒（全員確定提早開球）→ result 開球與結算 9 秒 → 下一局。
-# 下注鍵：n0～n36（單一數字 ×36，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
-# 開出 0 時只有押 0 的人贏。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點。回收率約 97.3%。
+# 下注鍵：n0～n36（單一數字 ×37，含本金總賠率）、red／black／odd／even／low（1～18）／high（19～36）×2、d1／d2／d3（三打）×3、c1／c2／c3（三直欄：除 3 餘 1／2／0）×3；
+# 開出 0 時只有押 0 的人贏，外圍注（紅黑／單雙／大小／三打／三直欄）退回本金（2026-12-03 使用者要求接近 100%）。單格上限 RO_MAX_SPOT、一局總注上限 RO_MAX_TOTAL。扣款／退注／入帳與離座虧損換島主經驗值同 21 點。每種下注回收率都剛好 100%（37/37）。
 # 訊息：rbet {k, n}（在 k 加 n 份注）／rclr（清空退注）／rrep（照上一局重押）／rok（確定）；逾時與 21 點共用 timeout。與 worker/src/index.js 的 ro* 同一套。
 RO_MAX_SPOT, RO_MAX_TOTAL = 10000, 50000
 RO_BET_MS, RO_RESULT_MS = 25000, 9000
@@ -7235,9 +7235,9 @@ RO_MSGS = {"rbet", "rclr", "rrep", "rok"}
 def ro_mult(key, n):
     """某個下注鍵在開出 n 時的總賠率（含本金，沒中 0）。"""
     if key[0] == "n":
-        return 36 if int(key[1:]) == n else 0
+        return 37 if int(key[1:]) == n else 0
     if n == 0:
-        return 0
+        return 1   # 外圍注遇 0 退回本金（不輸不贏）
     red = n in RO_RED
     return {"red": 2 if red else 0, "black": 0 if red else 2, "odd": 2 if n % 2 == 1 else 0, "even": 2 if n % 2 == 0 else 0,
             "low": 2 if n <= 18 else 0, "high": 2 if n >= 19 else 0,
