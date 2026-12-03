@@ -2521,6 +2521,13 @@
        }
       },
       {
+       "id": "knit_sweater",
+       "name": "高領毛衣",
+       "sheets": {
+        "top": "human2_y_top.png"
+       }
+      },
+      {
        "id": "hoodie_jacket",
        "name": "黑色連帽夾克",
        "sheets": {
@@ -2655,6 +2662,13 @@
        }
       },
       {
+       "id": "knit_pants",
+       "name": "寬鬆反摺長褲",
+       "sheets": {
+        "bottom": "human2_y_bottom.png"
+       }
+      },
+      {
        "id": "hoodie_pants",
        "name": "黑色鍊條寬褲",
        "sheets": {
@@ -2771,6 +2785,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "knit_shoes",
+       "name": "厚底球鞋",
+       "sheets": {
+        "shoes": "human2_y_shoes.png"
        }
       },
       {
@@ -2907,6 +2928,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "knit_glasses",
+       "name": "細框圓眼鏡",
+       "sheets": {
+        "hat": "human2_y_hat.png"
        }
       },
       {
@@ -3782,6 +3810,54 @@
      },
      {
       "slot": "top",
+      "style": "knit_sweater",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#c7b59b",
+       "#ac9474",
+       "#b9a487",
+       "#d4c5ae",
+       "#e1d5c1",
+       "#efe6d5",
+       "#fcf6e8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "knit_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#373941",
+       "#1e2026",
+       "#2a2d33",
+       "#43464e",
+       "#4f535b",
+       "#5c5f69",
+       "#686c76"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "knit_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#b6a691",
+       "#96826a",
+       "#a6947d",
+       "#c6b8a4",
+       "#d6cab7",
+       "#e6dccb",
+       "#f6eede"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -4273,6 +4349,13 @@
        }
       },
       {
+       "id": "knit_sweater",
+       "name": "高領毛衣",
+       "sheets": {
+        "top": "human2_y_top.png"
+       }
+      },
+      {
        "id": "hoodie_jacket",
        "name": "黑色連帽夾克",
        "sheets": {
@@ -4407,6 +4490,13 @@
        }
       },
       {
+       "id": "knit_pants",
+       "name": "寬鬆反摺長褲",
+       "sheets": {
+        "bottom": "human2_y_bottom.png"
+       }
+      },
+      {
        "id": "hoodie_pants",
        "name": "黑色鍊條寬褲",
        "sheets": {
@@ -4523,6 +4613,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "knit_shoes",
+       "name": "厚底球鞋",
+       "sheets": {
+        "shoes": "human2_y_shoes.png"
        }
       },
       {
@@ -4659,6 +4756,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "knit_glasses",
+       "name": "細框圓眼鏡",
+       "sheets": {
+        "hat": "human2_y_hat.png"
        }
       },
       {
@@ -5536,6 +5640,54 @@
      },
      {
       "slot": "top",
+      "style": "knit_sweater",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#c7b59b",
+       "#ac9474",
+       "#b9a487",
+       "#d4c5ae",
+       "#e1d5c1",
+       "#efe6d5",
+       "#fcf6e8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "knit_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#373941",
+       "#1e2026",
+       "#2a2d33",
+       "#43464e",
+       "#4f535b",
+       "#5c5f69",
+       "#686c76"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "knit_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#b6a691",
+       "#96826a",
+       "#a6947d",
+       "#c6b8a4",
+       "#d6cab7",
+       "#e6dccb",
+       "#f6eede"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -6028,6 +6180,13 @@
        }
       },
       {
+       "id": "knit_sweater",
+       "name": "高領毛衣",
+       "sheets": {
+        "top": "human2_y_top.png"
+       }
+      },
+      {
        "id": "hoodie_jacket",
        "name": "黑色連帽夾克",
        "sheets": {
@@ -6162,6 +6321,13 @@
        }
       },
       {
+       "id": "knit_pants",
+       "name": "寬鬆反摺長褲",
+       "sheets": {
+        "bottom": "human2_y_bottom.png"
+       }
+      },
+      {
        "id": "hoodie_pants",
        "name": "黑色鍊條寬褲",
        "sheets": {
@@ -6278,6 +6444,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "human2_k_shoes.png"
+       }
+      },
+      {
+       "id": "knit_shoes",
+       "name": "厚底球鞋",
+       "sheets": {
+        "shoes": "human2_y_shoes.png"
        }
       },
       {
@@ -6414,6 +6587,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "knit_glasses",
+       "name": "細框圓眼鏡",
+       "sheets": {
+        "hat": "human2_y_hat.png"
        }
       },
       {
@@ -7290,6 +7470,54 @@
      },
      {
       "slot": "top",
+      "style": "knit_sweater",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#c7b59b",
+       "#ac9474",
+       "#b9a487",
+       "#d4c5ae",
+       "#e1d5c1",
+       "#efe6d5",
+       "#fcf6e8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "knit_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#373941",
+       "#1e2026",
+       "#2a2d33",
+       "#43464e",
+       "#4f535b",
+       "#5c5f69",
+       "#686c76"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "knit_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#b6a691",
+       "#96826a",
+       "#a6947d",
+       "#c6b8a4",
+       "#d6cab7",
+       "#e6dccb",
+       "#f6eede"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -7780,6 +8008,13 @@
        }
       },
       {
+       "id": "knit_sweater",
+       "name": "高領毛衣",
+       "sheets": {
+        "top": "dwarf2_y_top.png"
+       }
+      },
+      {
        "id": "hoodie_jacket",
        "name": "黑色連帽夾克",
        "sheets": {
@@ -7914,6 +8149,13 @@
        }
       },
       {
+       "id": "knit_pants",
+       "name": "寬鬆反摺長褲",
+       "sheets": {
+        "bottom": "dwarf2_y_bottom.png"
+       }
+      },
+      {
        "id": "hoodie_pants",
        "name": "黑色鍊條寬褲",
        "sheets": {
@@ -8030,6 +8272,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "dwarf2_k_shoes.png"
+       }
+      },
+      {
+       "id": "knit_shoes",
+       "name": "厚底球鞋",
+       "sheets": {
+        "shoes": "dwarf2_y_shoes.png"
        }
       },
       {
@@ -8166,6 +8415,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "dwarf2_f_hat.png"
+       }
+      },
+      {
+       "id": "knit_glasses",
+       "name": "細框圓眼鏡",
+       "sheets": {
+        "hat": "dwarf2_y_hat.png"
        }
       },
       {
@@ -9041,6 +9297,54 @@
      },
      {
       "slot": "top",
+      "style": "knit_sweater",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#c7b59b",
+       "#ac9474",
+       "#b9a487",
+       "#d4c5ae",
+       "#e1d5c1",
+       "#efe6d5",
+       "#fcf6e8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "knit_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#373941",
+       "#1e2026",
+       "#2a2d33",
+       "#43464e",
+       "#4f535b",
+       "#5c5f69",
+       "#686c76"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "knit_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#b6a691",
+       "#96826a",
+       "#a6947d",
+       "#c6b8a4",
+       "#d6cab7",
+       "#e6dccb",
+       "#f6eede"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -9534,6 +9838,13 @@
        }
       },
       {
+       "id": "knit_sweater",
+       "name": "高領毛衣",
+       "sheets": {
+        "top": "giant2_y_top.png"
+       }
+      },
+      {
        "id": "hoodie_jacket",
        "name": "黑色連帽夾克",
        "sheets": {
@@ -9668,6 +9979,13 @@
        }
       },
       {
+       "id": "knit_pants",
+       "name": "寬鬆反摺長褲",
+       "sheets": {
+        "bottom": "giant2_y_bottom.png"
+       }
+      },
+      {
        "id": "hoodie_pants",
        "name": "黑色鍊條寬褲",
        "sheets": {
@@ -9784,6 +10102,13 @@
        "name": "騎士靴",
        "sheets": {
         "shoes": "giant2_k_shoes.png"
+       }
+      },
+      {
+       "id": "knit_shoes",
+       "name": "厚底球鞋",
+       "sheets": {
+        "shoes": "giant2_y_shoes.png"
        }
       },
       {
@@ -9920,6 +10245,13 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "giant2_f_hat.png"
+       }
+      },
+      {
+       "id": "knit_glasses",
+       "name": "細框圓眼鏡",
+       "sheets": {
+        "hat": "giant2_y_hat.png"
        }
       },
       {
@@ -10795,6 +11127,54 @@
      },
      {
       "slot": "top",
+      "style": "knit_sweater",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#c7b59b",
+       "#ac9474",
+       "#b9a487",
+       "#d4c5ae",
+       "#e1d5c1",
+       "#efe6d5",
+       "#fcf6e8"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "knit_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#373941",
+       "#1e2026",
+       "#2a2d33",
+       "#43464e",
+       "#4f535b",
+       "#5c5f69",
+       "#686c76"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "knit_shoes",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#b6a691",
+       "#96826a",
+       "#a6947d",
+       "#c6b8a4",
+       "#d6cab7",
+       "#e6dccb",
+       "#f6eede"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -11374,6 +11754,20 @@
    ]
   },
   {
+   "id": "knit_sweater",
+   "name": "高領毛衣",
+   "glam": true,
+   "dye": [
+    "#c7b59b",
+    "#ac9474",
+    "#b9a487",
+    "#d4c5ae",
+    "#e1d5c1",
+    "#efe6d5",
+    "#fcf6e8"
+   ]
+  },
+  {
    "id": "catee_tee",
    "name": "貓咪Ｔ恤",
    "glam": true,
@@ -11752,6 +12146,20 @@
    ]
   },
   {
+   "id": "knit_pants",
+   "name": "寬鬆反摺長褲",
+   "glam": true,
+   "dye": [
+    "#373941",
+    "#1e2026",
+    "#2a2d33",
+    "#43464e",
+    "#4f535b",
+    "#5c5f69",
+    "#686c76"
+   ]
+  },
+  {
    "id": "catee_shorts",
    "name": "牛仔短褲",
    "glam": true,
@@ -12019,6 +12427,20 @@
     "#3c3c44",
     "#484851",
     "#54545e"
+   ]
+  },
+  {
+   "id": "knit_shoes",
+   "name": "厚底球鞋",
+   "glam": true,
+   "dye": [
+    "#b6a691",
+    "#96826a",
+    "#a6947d",
+    "#c6b8a4",
+    "#d6cab7",
+    "#e6dccb",
+    "#f6eede"
    ]
   },
   {
@@ -12327,6 +12749,12 @@
     "#484851",
     "#54545e"
    ]
+  },
+  {
+   "id": "knit_glasses",
+   "name": "細框圓眼鏡",
+   "sheet": null,
+   "glam": true
   },
   {
    "id": "catee_shades",
