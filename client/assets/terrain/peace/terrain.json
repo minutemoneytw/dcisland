@@ -421,7 +421,17 @@
    15
   ],
   "curtain": "secret_curtain.png",
-  "rug": "secret_rug.png"
+  "rug": "secret_rug.png",
+  "wall": "secret_wall.png",
+  "signFish": "secret_sign_fish.png",
+  "signSlots": "secret_sign_slots.png",
+  "signMary": "secret_sign_mary.png",
+  "signSeth": "secret_sign_seth.png",
+  "signJourney": "secret_sign_journey.png",
+  "plant": "secret_plant.png",
+  "lamp": "secret_lamp.png",
+  "chandelier": "secret_chandelier.png",
+  "rope": "secret_rope.png"
  },
  "props": [
   {

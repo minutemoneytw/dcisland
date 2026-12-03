@@ -318,20 +318,440 @@ def secret_curtain():
     return cv
 
 def secret_rug():
-    """隱藏區的地毯（368×144，畫 scale 2＝23×9 格）：深紫紅底、金色雙線外框、菱形花紋。"""
+    """隱藏區地板（368×144，畫 scale 2＝23×9 格）。左＝老虎機巷（深色木地板＋深金走道＋機腳亮磚），右＝牌桌區（大一倍的絨毯團花）。"""
     W, H = 368, 144
     cv = Canvas(W, H)
-    base, deep, line = hx("#40202e"), hx("#2a1420"), hx("#c8a44a")
-    cv.rect(0, 0, W - 1, H - 1, deep)
-    cv.rect(3, 3, W - 4, H - 4, base)
-    cv.rect(1, 1, W - 2, 1, line); cv.rect(1, H - 2, W - 2, H - 2, line); cv.rect(1, 1, 1, H - 2, line); cv.rect(W - 2, 1, W - 2, H - 2, line)
-    cv.rect(5, 5, W - 6, 5, line); cv.rect(5, H - 6, W - 6, H - 6, line); cv.rect(5, 5, 5, H - 6, line); cv.rect(W - 6, 5, W - 6, H - 6, line)
-    dia = shade(base, 1.45)
-    for k2, y in enumerate(range(16, H - 12, 16)):
-        for x in range(16 + (k2 % 2) * 8, W - 12, 16):
-            cv.set(x, y, line)
-            for d in (1, 2):
-                cv.set(x - d, y, dia); cv.set(x + d, y, dia); cv.set(x, y - d, dia); cv.set(x, y + d, dia)
+    alley, alley_d = hx("#24160e"), hx("#160e0a")
+    plank, plank_d = hx("#3a2416"), hx("#2a1a10")
+    walk, walk_l, walk_d = hx("#6a4e1c"), hx("#a07830"), hx("#3e2c10")
+    foot, foot_h, foot_e = hx("#e8b44a"), hx("#fff0a8"), hx("#6a4010")
+    felt, felt_d = hx("#5c1830"), hx("#2e0c18")
+    rose, gold = hx("#8a3050"), hx("#d8b050")
+    cv.rect(0, 0, W - 1, H - 1, alley_d)
+    # 巷道：細木條（8px 一條），跟右側 32px 團花拉出兩個尺度
+    for y in range(H):
+        c = plank if (y // 8) % 2 == 0 else plank_d
+        if y % 8 == 0:
+            c = alley
+        cv.hline(0, 175, y, c)
+    # 走道：北排機台腳前（世界 y 5.75～8，sy 28～64），只鋪到巷道，不伸進牌桌
+    cv.rect(4, 28, 168, 66, walk_d)
+    for y in range(30, 66):
+        c = walk_l if y % 8 == 1 else walk
+        if y % 8 == 0:
+            c = walk_d
+        cv.hline(6, 166, y, c)
+    cv.hline(6, 166, 30, hx("#f0d080")); cv.hline(6, 166, 65, hx("#f0d080"))
+    cv.vline(6, 30, 65, hx("#f0d080")); cv.vline(166, 30, 65, hx("#c8a050"))
+    # 機腳亮磚：北排落在走道下半（南邊招牌底邊是世界 y＝212，亮磚從那之後才開始），南排在機座前面
+    for sx, sy in ((32, 44), (88, 44), (144, 44), (32, 124), (88, 124)):
+        cv.rect(sx - 10, sy - 1, sx + 9, sy + 9, foot_e)
+        cv.rect(sx - 9, sy, sx + 8, sy + 8, foot)
+        cv.rect(sx - 6, sy + 2, sx + 5, sy + 6, foot_h)
+        cv.hline(sx - 9, sx + 8, sy, hx("#fff6c8"))
+        cv.hline(sx - 6, sx + 5, sy + 4, (255, 252, 236, 255))
+    # 繩欄那一格（世界 x＝49，sx 176～191）：深色，讓絨繩落在兩區中間
+    cv.rect(176, 0, 191, H - 1, hx("#120c0a"))
+    cv.vline(184, 8, H - 8, hx("#3a2414"))
+    # 牌桌區：大團花絨毯（菱形間距 32，舊圖是 16）
+    cv.rect(192, 0, W - 1, H - 1, felt_d)
+    cv.rect(196, 4, W - 5, H - 5, felt)
+    cv.rect(194, 2, W - 3, 2, gold); cv.rect(194, H - 3, W - 3, H - 3, gold)
+    cv.rect(194, 2, 194, H - 3, gold); cv.rect(W - 3, 2, W - 3, H - 3, gold)
+    cv.rect(198, 6, W - 7, 6, gold); cv.rect(198, H - 7, W - 7, H - 7, gold)
+    cv.rect(198, 6, 198, H - 7, gold); cv.rect(W - 7, 6, W - 7, H - 7, gold)
+    def diamond(cx, cy, r, col):
+        for dy in range(-r, r + 1):
+            w = r - abs(dy)
+            cv.hline(cx - w, cx + w, cy + dy, col)
+    for k2, y in enumerate(range(28, H - 20, 36)):
+        for x in range(220 + (k2 % 2) * 18, W - 24, 36):
+            diamond(x, y, 7, shade(felt, 1.18))
+            diamond(x, y, 5, rose)
+            diamond(x, y, 2, gold)
+            cv.set(x, y, hx("#fff0a8"))
+    return cv
+
+
+# 霓虹：亮核是格子中心，相鄰一格是燈管色，再外一格是暗邊。不暈開、不加半透明光。
+def neon_stamp(cv, cores, hue):
+    core = {(int(x), int(y)) for x, y in cores}
+    tube, edge = set(), set()
+    for x, y in core:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            p = (x + dx, y + dy)
+            if p not in core:
+                tube.add(p)
+    for x, y in tube:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            p = (x + dx, y + dy)
+            if p not in core and p not in tube:
+                edge.add(p)
+    hot = (255, 252, 236, 255)
+    for x, y in edge:
+        cv.set(x, y, shade(hue, .5))
+    for x, y in tube:
+        cv.set(x, y, hue)
+    for x, y in core:
+        cv.set(x, y, hot)
+
+
+def neon_bulb(cv, x, y, hue, on=True):
+    """一顆圓燈泡：中心白熱、四邊燈色、四角暗邊、下面一格燈座。"""
+    hot = (255, 252, 236, 255) if on else shade(hue, .35)
+    ring = hue if on else shade(hue, .28)
+    dim = shade(hue, .45) if on else shade(hue, .2)
+    for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        cv.set(x + dx, y + dy, dim)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        cv.set(x + dx, y + dy, ring)
+    cv.set(x, y, hot)
+    cv.set(x, y + 2, hx("#2a241c") if on else hx("#1a1612"))
+
+
+# 12×11 單像素筆畫。燈管只加在字的外側（洞裡維持底板），避免小字被第二圈光糊掉。
+_SIGN_GLYPH = {
+    "大": (
+        ".....#......",
+        ".....#......",
+        "###########.",
+        ".....#......",
+        ".....#......",
+        "....##......",
+        "...#.#......",
+        "..#..##.....",
+        ".#....#.....",
+        "#......#....",
+        "#.......##..",
+    ),
+    "漁": (
+        "#....#.#.#..",
+        ".#..#.....#.",
+        "#....#.#.#..",
+        "......#.....",
+        "#...#######.",
+        ".#..#.#...#.",
+        "#...#.###.#.",
+        "....#.#...#.",
+        "#...#######.",
+        ".#..#.....#.",
+        "#....#.#.#..",
+    ),
+    "老": (
+        ".....#......",
+        "...####..#..",
+        "..#..#...#..",
+        ".....#..##..",
+        "###########.",
+        "....###.....",
+        "...##...##..",
+        ".#######....",
+        "...##.....#.",
+        "...#......#.",
+        "...######...",
+    ),
+    "虎": (
+        ".....#####..",
+        ".....#....#.",
+        "..######..#.",
+        ".#..#.....#.",
+        ".#######....",
+        ".#..###.....",
+        ".#.#...##...",
+        ".#..####....",
+        "#...#...#...",
+        "#..#....#.#.",
+        "####....##..",
+    ),
+    "小": (
+        ".....#......",
+        ".....#......",
+        "..#..#..#...",
+        ".#...#...#..",
+        "#....#....#.",
+        "#....#....#.",
+        ".....#......",
+        "....##......",
+        "...#.#......",
+        "..#...#.....",
+        ".#.....#....",
+    ),
+    "瑪": (
+        ".###.######.",
+        "..#..#.#..#.",
+        ".###.#.##.#.",
+        "..#..#.#..#.",
+        ".###.######.",
+        "..#..#....#.",
+        ".###.#.##.#.",
+        "..#..#.#..#.",
+        ".###.######.",
+        "#.#..#....#.",
+        ".#....#.#.#.",
+    ),
+    "莉": (
+        "..#...#.....",
+        ".#########..",
+        "..#.#.#.....",
+        ".####.##....",
+        "...#..#.#...",
+        ".######.#...",
+        "...#..#.#...",
+        "..##..#.#...",
+        ".######.#...",
+        "#..#....#...",
+        ".#.#...###..",
+    ),
+    "賽": (
+        ".....#......",
+        ".#########..",
+        ".#..#.#..#..",
+        ".#########..",
+        "...#.#.#....",
+        ".#########..",
+        "....#.#.....",
+        "...#####....",
+        "..#..#..#...",
+        ".##.#.#.##..",
+        "#...#.#...#.",
+    ),
+    "特": (
+        ".#...#......",
+        "###.#####...",
+        ".#..#.......",
+        ".#.########.",
+        "######......",
+        ".#...#..#...",
+        ".#########..",
+        "###..#..#...",
+        ".#...#..#...",
+        ".#...#..##..",
+        ".#....###...",
+    ),
+    "火": (
+        ".....#......",
+        ".....#......",
+        "..#..#...#..",
+        ".#...#...#..",
+        ".#...#..#...",
+        "#...###.#...",
+        "....###.....",
+        "...##.##....",
+        "..##...##...",
+        ".##.....##..",
+        "#.........#.",
+    ),
+    "焰": (
+        "..#...####..",
+        "..#..#....#.",
+        ".#.#.#.##.#.",
+        "#.#.#.#..#.#",
+        "..#...####..",
+        ".#.#.#.#..#.",
+        "#...#.#.#..#",
+        ".#.#.#.##.#.",
+        "#...#.######",
+        ".#.#.#......",
+        "#...#.......",
+    ),
+    "山": (
+        ".....#......",
+        ".....#......",
+        "#....#....#.",
+        "#....#....#.",
+        "#....#....#.",
+        "#....#....#.",
+        "#....#....#.",
+        "#....#....#.",
+        "#....#....#.",
+        "###########.",
+        ".#########..",
+    ),
+}
+
+
+def _paint_neon_word(cv, letters, hue):
+    """單像素字：筆畫中段是白熱燈芯，兩端與轉角是燈色，外側一格暗邊。夾在兩筆之間的洞不填。"""
+    hot = (255, 252, 236, 255)
+    rim = shade(hue, .4)
+    corner = shade(hue, .28)
+    for x, y in letters:
+        horiz = (x - 1, y) in letters and (x + 1, y) in letters
+        vert = (x, y - 1) in letters and (x, y + 1) in letters
+        cv.set(x, y, hot if horiz or vert else hue)
+    for x, y in list(letters):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px, py = x + dx, y + dy
+            if (px, py) in letters or not (0 <= px < cv.w and 0 <= py < cv.h):
+                continue
+            n = sum((px + ex, py + ey) in letters for ex, ey in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if n == 1 and cv.buf[py][px][3] == 0:
+                cv.set(px, py, rim)
+        for dx, dy in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            px, py = x + dx, y + dy
+            if (px, py) in letters or (x + dx, y) in letters or (x, y + dy) in letters:
+                continue
+            if 0 <= px < cv.w and 0 <= py < cv.h and cv.buf[py][px][3] == 0:
+                cv.set(px, py, corner)
+
+
+def secret_sign(text, hue):
+    """機台小霓虹招牌。字是 12×11 的像素筆畫，金框，燈只沿筆畫外緣亮一格。"""
+    gw, gh, gap = 12, 11, 3
+    n = len(text)
+    inner_w = n * gw + (n - 1) * gap
+    W = inner_w + 6
+    H = gh + 6
+    cv = Canvas(W, H)
+    plaque = hx("#12080c")
+    cv.rect(1, 1, W - 2, H - 2, plaque)
+    gold, gold_h, gold_d = hx("#f2c438"), hx("#fff2a0"), hx("#a86e14")
+    cv.hline(1, W - 2, 1, gold_h); cv.hline(1, W - 2, H - 2, gold_d)
+    cv.vline(1, 1, H - 2, gold); cv.vline(W - 2, 1, H - 2, gold_d)
+    letters = set()
+    for i, ch in enumerate(text):
+        rows = _SIGN_GLYPH[ch]
+        ox, oy = 3 + i * (gw + gap), 3
+        for y, row in enumerate(rows):
+            if len(row) != gw or len(rows) != gh:
+                raise ValueError(f"{ch} 筆畫尺寸 {len(row)}×{len(rows)}")
+            for x, bit in enumerate(row):
+                if bit == "#":
+                    letters.add((ox + x, oy + y))
+    _paint_neon_word(cv, letters, hue)
+    cv.outline((12, 8, 10, 255))
+    return cv
+
+
+def secret_wall():
+    """隱藏房北牆一整面（368×48，23×3 格）：深色木護牆＋頂部像素霓虹跑馬燈。招牌另外畫在牆頂上方。"""
+    W, H = 368, 48
+    cv = Canvas(W, H)
+    ink = hx("#100c0a")
+    wood, wood_d, wood_l = hx("#3a2416"), hx("#24160e"), hx("#5a3a22")
+    gold, gold_h, gold_d = hx("#f2c438"), hx("#fff2a0"), hx("#a86e14")
+    cv.rect(0, 0, W - 1, H - 1, wood_d)
+    # 跑馬燈殼：黑槽、金唇、一排離散燈泡（每 4px 一顆，燈與燈之間有空格）
+    cv.rect(0, 0, W - 1, 8, ink)
+    cv.hline(0, W - 1, 0, gold_d)
+    cv.hline(0, W - 1, 8, gold_h)
+    cv.hline(0, W - 1, 7, gold)
+    warm, amber, cyan, pink = hx("#ffe08a"), hx("#ffb020"), hx("#38e8ff"), hx("#ff4d8a")
+    for i, x in enumerate(range(4, W - 2, 4)):
+        if i < 3 or i >= (W // 4) - 4:
+            hue = cyan if i % 2 == 0 else pink
+        elif i % 6 == 4:
+            hue = amber
+        else:
+            hue = warm
+        on = i % 7 != 5
+        neon_bulb(cv, x, 4, hue, on)
+    # 上段護牆（窄板，每格一塊，左上亮、右下暗）
+    for x0 in range(0, W, 16):
+        x1 = min(W - 1, x0 + 15)
+        cv.rect(x0, 9, x1, 31, wood_d)
+        cv.vline(x0, 9, 31, ink); cv.vline(x1, 9, 31, ink)
+        if x1 - x0 > 6:
+            cv.rect(x0 + 2, 11, x1 - 2, 29, wood)
+            cv.hline(x0 + 2, x1 - 2, 11, wood_l)
+            cv.vline(x0 + 2, 11, 29, wood_l)
+            cv.hline(x0 + 2, x1 - 2, 29, shade(wood, .7))
+            cv.vline(x1 - 2, 11, 29, shade(wood, .7))
+            for y in range(14, 28, 4):
+                cv.hline(x0 + 3, x1 - 3, y, shade(wood, .9))
+    cv.rect(0, 32, W - 1, 33, gold_d)
+    cv.hline(0, W - 1, 32, gold_h)
+    cv.hline(0, W - 1, 33, gold)
+    for x0 in range(0, W, 16):
+        x1 = min(W - 1, x0 + 15)
+        cv.rect(x0, 34, x1, 45, shade(wood, .85))
+        cv.vline(x0, 34, 45, ink)
+        if x1 - x0 > 6:
+            cv.rect(x0 + 2, 36, x1 - 2, 43, shade(wood, .75))
+            cv.hline(x0 + 2, x1 - 2, 36, wood_l)
+            cv.hline(x0 + 2, x1 - 2, 43, shade(wood, .55))
+    cv.rect(0, 46, W - 1, 47, ink)
+    cv.hline(0, W - 1, 46, hx("#3a2418"))
+    return cv
+
+
+def secret_plant():
+    """角落盆栽：深盆、金邊、圓葉。小，只佔牆角。"""
+    cv = Canvas(14, 16)
+    pot, pot_d, leaf, leaf_l = hx("#3a2418"), hx("#1c100c"), hx("#1e6a38"), hx("#3cb45a")
+    cv.rect(3, 9, 10, 14, pot)
+    cv.hline(3, 10, 9, hx("#f2c438")); cv.hline(3, 10, 14, pot_d)
+    cv.vline(3, 9, 14, pot_d); cv.hline(4, 9, 10, hx("#6a4630"))
+    cv.ellipse(7, 7, 4.2, 3.6, leaf)
+    cv.ellipse(4, 8, 2.4, 2.2, leaf_l)
+    cv.ellipse(10, 6, 2.2, 2.0, shade(leaf, 1.15))
+    cv.set(6, 5, leaf_l); cv.set(8, 4, hx("#d8ffc0"))
+    cv.outline()
+    return cv
+
+
+def secret_lamp():
+    """壁燈：牆上的鐵板、短金臂往下、一顆圓燈泡。左右牆都能用，不畫外框。"""
+    cv = Canvas(14, 16)
+    iron, gold, gold_d = hx("#2a2420"), hx("#f2c438"), hx("#a86e14")
+    warm = hx("#ffe08a")
+    cv.rect(2, 1, 11, 4, iron)
+    cv.hline(2, 11, 1, hx("#6a5c50")); cv.hline(2, 11, 4, hx("#14100c"))
+    cv.vline(6, 4, 8, gold); cv.vline(7, 4, 8, gold_d)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            cv.set(7 + dx, 11 + dy, (255, 252, 236, 255) if dx == dy == 0 else warm)
+    cv.set(7, 13, hx("#3a3428"))
+    return cv
+
+
+def secret_chandelier():
+    """走道上方的吊燈：長金鏈從跑馬燈垂下、金環、五顆分開的暖白燈泡、三滴水晶。不畫外框。"""
+    cv = Canvas(18, 92)
+    gold, gold_h, gold_d = hx("#f2c438"), hx("#fff2a0"), hx("#a86e14")
+    cv.rect(6, 0, 11, 2, gold_d); cv.hline(6, 11, 0, gold_h)
+    for y in range(2, 62):
+        cv.set(9, y, gold_h if y % 2 == 0 else gold_d)
+        cv.set(8, y, gold)
+    # 環跟燈泡錯開兩格，避免五顆燈糊成星形
+    for i in range(20):
+        a = i * math.pi / 10
+        x = int(round(9 + math.cos(a) * 4))
+        y = int(round(68 + math.sin(a) * 4))
+        cv.set(x, y, gold_h if y <= 68 else gold)
+        cv.set(x, y + 1, gold_d)
+    warm = hx("#ffe08a")
+    # 燈泡貼在環上（中間一格金臂），用實心 3×3，不做成脫離的十字星
+    for bx, by, ax, ay in ((9, 61, 9, 63), (3, 68, 5, 68), (15, 68, 13, 68), (5, 76, 6, 74), (13, 76, 12, 74)):
+        cv.set(ax, ay, gold_h)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                cv.set(bx + dx, by + dy, (255, 252, 236, 255) if dx == dy == 0 else warm)
+    for x, y in ((9, 84), (5, 82), (13, 82)):
+        cv.set(x, y, (255, 252, 240, 255)); cv.set(x, y + 1, gold_h); cv.set(x, y + 2, gold_d)
+        cv.set(x - 1, y + 1, gold); cv.set(x + 1, y + 1, gold)
+    return cv
+
+
+def secret_rope():
+    """低絨繩：三支金頭柱，柱間一條往巷道側垂下的酒紅絨繩。12×96，畫 2 倍。"""
+    cv = Canvas(12, 96)
+    gold, gold_h, gold_d = hx("#f2c438"), hx("#fff2a0"), hx("#a86e14")
+    velvet, vel_l, vel_d = hx("#8e2438"), hx("#e87890"), hx("#4a1020")
+    def post(y):
+        cv.rect(6, y + 8, 10, y + 16, hx("#3a2418"))
+        cv.vline(6, y + 8, y + 16, hx("#6a4630")); cv.hline(6, 10, y + 16, hx("#1c100c"))
+        cv.rect(7, y + 14, 9, y + 16, hx("#1c100c"))
+        neon_bulb(cv, 8, y + 3, gold)
+        cv.set(8, y + 2, gold_h); cv.set(8, y + 5, gold_d)
+    post(0); post(38); post(76)
+    for y0, y1 in ((14, 42), (52, 80)):
+        for y in range(y0, y1):
+            u = (y - y0) / max(1, y1 - y0 - 1)
+            sag = 2 if 0.2 < u < 0.8 else (1 if 0.08 < u < 0.92 else 0)
+            x = 7 - sag
+            cv.set(x, y, velvet); cv.set(x + 1, y, vel_l); cv.set(x - 1, y, vel_d)
+            cv.set(x, y, velvet)
     return cv
 
 def dither_tile(base, dot, seed, n=None):
@@ -5103,9 +5523,25 @@ def main():
                     td["roomBox"] = ROOM_BOX[t["id"]]
                     save(wall_face(), "wall.png", sub); save(wall_side(True), "wall_w.png", sub); save(wall_side(False), "wall_e.png", sub)
                     td["walls"] = dict(n="wall.png", w="wall_w.png", e="wall_e.png", h=WALL_H)   # 東北西三面牆（南面不畫）
-                    if t["id"] in SECRET:   # 隱藏區：門簾與地毯圖＋範圍（客戶端 secretOf）
-                        td["secret"] = dict(SECRET[t["id"]], curtain="secret_curtain.png", rug="secret_rug.png")
+                    if t["id"] in SECRET:   # 隱藏區：門簾、地毯，以及賭場小廳的牆／招牌／角落擺設（純外觀）
+                        td["secret"] = dict(SECRET[t["id"]], curtain="secret_curtain.png", rug="secret_rug.png",
+                                            wall="secret_wall.png",
+                                            signFish="secret_sign_fish.png", signSlots="secret_sign_slots.png",
+                                            signMary="secret_sign_mary.png", signSeth="secret_sign_seth.png",
+                                            signJourney="secret_sign_journey.png",
+                                            plant="secret_plant.png", lamp="secret_lamp.png",
+                                            chandelier="secret_chandelier.png", rope="secret_rope.png")
                         save(secret_curtain(), "secret_curtain.png", sub); save(secret_rug(), "secret_rug.png", sub)
+                        save(secret_wall(), "secret_wall.png", sub)
+                        save(secret_sign("大漁", hx("#ffb020")), "secret_sign_fish.png", sub)
+                        save(secret_sign("老虎", hx("#ff3058")), "secret_sign_slots.png", sub)
+                        save(secret_sign("小瑪莉", hx("#ff4d8a")), "secret_sign_mary.png", sub)
+                        save(secret_sign("賽特", hx("#38e8ff")), "secret_sign_seth.png", sub)
+                        save(secret_sign("火焰山", hx("#ff6a1a")), "secret_sign_journey.png", sub)
+                        save(secret_plant(), "secret_plant.png", sub)
+                        save(secret_lamp(), "secret_lamp.png", sub)
+                        save(secret_chandelier(), "secret_chandelier.png", sub)
+                        save(secret_rope(), "secret_rope.png", sub)
         if t["id"] in PROPS_BY_TERRAIN:   # 固定小物件（餐飲區等）：圖放在地形資料夾
             td["props"] = PROPS_BY_TERRAIN[t["id"]]
             save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）

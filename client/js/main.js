@@ -4562,11 +4562,67 @@ function buildEmoteMenu() {
     m.appendChild(b);
   });
 }
+function drawSecretSign(spr, cx, bottom) {   // 小霓虹招牌：底邊對齊 bottom（像素），水平置中在格子 cx。2 倍，跟地形同一格距
+  const dw = spr.fw * 2, dh = spr.fh * 2;
+  drawSpr(spr, 0, Math.round(cx * CELL - dw / 2), Math.round(bottom - dh), dw, dh);
+}
 function drawSecretRoom(sc, W, ims) {   // 隱藏房間：地毯、北／東／西牆，南面沿用主房間的北牆（門洞那段由門簾蓋住）
-  const [bx0, by0, bx1, by1] = sc.box, d = sc.door;
+  const [bx0, by0, bx1, by1] = sc.box;
+  ctx.imageSmoothingEnabled = false;
   if (ims[sc.rug]) drawSpr(ims[sc.rug], 0, bx0 * CELL, by0 * CELL, (bx1 - bx0 + 1) * CELL, (by1 - by0 + 1) * CELL);
-  if (W) drawRoomWalls({ ...W, h: 3 }, ims, sc.box);
+  const top = by0 - 3;
+  if (ims[sc.wall]) {   // 賭場小廳：北牆換成深色木護牆＋跑馬燈（主房間的壁紙不動）
+    drawSpr(ims[sc.wall], 0, bx0 * CELL, top * CELL, (bx1 - bx0 + 1) * CELL, 3 * CELL);
+    const w = W && ims[W.w], e = W && ims[W.e];
+    for (let y = top; y <= by1; y++) {
+      if (w) drawSpr(w, 0, (bx0 - 1) * CELL, y * CELL, CELL, CELL);
+      if (e) drawSpr(e, 0, (bx1 + 1) * CELL, y * CELL, CELL, CELL);
+    }
+    const g = ctx.createLinearGradient(0, by0 * CELL, 0, by0 * CELL + 12);
+    g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(bx0 * CELL, by0 * CELL, (bx1 - bx0 + 1) * CELL, 12);
+  } else if (W) drawRoomWalls({ ...W, h: 3 }, ims, sc.box);
+  // 北牆三台的招牌底邊壓在跑馬燈上沿（牆頂 +8px）。名稱基準約在格子頂 -6，提示再高 14px，招牌停在那之上
+  for (const [key, cx] of [['signFish', 40], ['signSlots', 43.5], ['signMary', 47]]) {
+    const spr = ims[sc[key]]; if (spr) drawSecretSign(spr, cx, top * CELL + 8);
+  }
   // 南面直接沿用主房間的北牆（2026-11-24 使用者回報：進隱藏房間後簾子同一側的牆壁會消失——原本在這裡把北牆整條蓋成深色背面，拿掉了；牆照常畫、門洞由門簾蓋住）
+}
+function secretDecorEntries(list, sc, ims) {   // 會跟人物一起排序的擺設：沒有碰撞、不在點擊矩形裡
+  if (!S.secretOpen) return;
+  const put = (spr, x, y, sortY) => {
+    if (!spr) return;
+    const dw = spr.fw * 2, dh = spr.fh * 2, dx = Math.round(x), dy = Math.round(y);
+    list.push({ y: sortY, draw: () => { ctx.imageSmoothingEnabled = false; drawSpr(spr, 0, dx, dy, dw, dh); } });
+  };
+  // 南邊兩台（賽特、火焰山）的招牌：底邊停在名稱／「按 F」上面（機台頂 272，提示約 238）
+  for (const [key, cx] of [['signSeth', 40], ['signJourney', 43.5]]) {
+    const spr = ims[sc[key]]; if (!spr) continue;
+    const dh = spr.fh * 2, bottom = 212;
+    put(spr, cx * CELL - spr.fw, bottom - dh, bottom);
+  }
+  const plant = ims[sc.plant];
+  if (plant) {
+    const dw = plant.fw * 2, dh = plant.fh * 2;
+    for (const [cx, cy] of [[38.4, 4.7], [59.65, 4.7], [38.4, 11.85], [59.65, 11.85]])
+      put(plant, cx * CELL - dw / 2, cy * CELL - dh, cy * CELL);
+  }
+  const lamp = ims[sc.lamp];
+  if (lamp) {   // 壁燈收在東西牆中段，不擋機台名稱、也不擋角落的盆栽
+    const dw = lamp.fw * 2, dh = lamp.fh * 2, ly = 6.6 * CELL, bx1 = sc.box[2];
+    put(lamp, 37.15 * CELL, ly, ly + dh);
+    put(lamp, (bx1 + 0.15) * CELL, ly, ly + dh);
+  }
+  const ch = ims[sc.chandelier];
+  if (ch) {   // 鏈子從跑馬燈垂到走道：掛在老虎機與小瑪莉中間的空檔，環落在走道上
+    const dw = ch.fw * 2, dh = ch.fh * 2, x = 45.7 * CELL - dw / 2, y = (sc.box[1] - 3) * CELL + 16;
+    put(ch, x, y, y + dh);
+  }
+  const rope = ims[sc.rope];
+  if (rope) {   // 走道與牌桌之間的低絨繩（右緣停在 x＝50 之前）。排序靠上緣，人畫在繩子前面
+    const x = 49.05 * CELL, y = 5.7 * CELL;
+    put(rope, x, y, y);
+  }
 }
 function drawBubble(x, y, text, alpha) {
   ctx.save(); ctx.globalAlpha = alpha;
@@ -16787,6 +16843,7 @@ function draw() {
     const d = secret.door;
     list.push({ y: (d[3] + 1) * CELL, draw: () => drawSpr(ims[secret.curtain], 0, d[0] * CELL, d[1] * CELL, (d[2] - d[0] + 1) * CELL, (d[3] - d[1] + 1) * CELL) });
   }
+  if (secret) secretDecorEntries(list, secret, ims);   // 隱藏房的吊燈、盆栽、絨繩、南邊招牌（純外觀）
   const shown = secret && !S.secretOpen ? list.filter(o => o.y >= secret.door[1] * CELL) : list;   // 隱藏區沒打開：裡面的機台、別人、名牌一律不畫
   shown.sort((a, b) => a.y - b.y).forEach(o => o.draw());
 
@@ -18139,7 +18196,7 @@ async function ensureTerrain(id) {
   const files = new Set([man.ground, man.edge, man.water]);
   for (const d of man.deco) files.add(d.sprite);
   if (man.walls) for (const k of ['n', 'w', 'e']) if (man.walls[k]) files.add(man.walls[k]);   // 室內房間的牆
-  if (man.secret) { files.add(man.secret.curtain); files.add(man.secret.rug); }   // 隱藏區的門簾與地毯
+  if (man.secret) for (const v of Object.values(man.secret)) if (typeof v === 'string' && v.endsWith('.png')) files.add(v);   // 門簾、地毯，以及賭場小廳的牆與擺設
   for (const pr of man.props || []) if (pr.img) files.add(pr.img);   // 固定小物件（餐飲區）
   const ims = {};
   // terrain.json 的 anims：{ 檔名: anim }，地面／岸邊／水／點綴物都可以各自設定動畫（沒設＝單張圖）
