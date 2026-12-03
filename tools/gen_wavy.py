@@ -640,4 +640,58 @@ def wavy_hair_sheets(sheets):
                         if not (0 <= yy < gs.SHEET_H and 0 <= px < gs.CELL):
                             continue
                         outs[name].px[yy][x0 + px] = gs.C[KEY[ch]] if ch in KEY else EXTRA[ch]
+    _grow_dome(outs['hair'], sheets)
     return outs
+
+
+DOME_ROWS = 12   # 頭頂（hair 層）從最上面算起這幾排被「拉高＋外擴到鮑伯寬度」：公主頭的頭頂比鮑伯矮 2 排、窄 1～3 格（2026-12-03 使用者要求依鮑伯頭型擴大）
+
+
+def _grow_dome(hair, sheets):
+    """把 hair 層每一格的頭頂拉成跟鮑伯（基本圖層 hair＋hairbg）一樣高：從該格最上面那排起 DOME_ROWS 排，列數對齊鮑伯的頂端（往上多 ~2 排，原本的排用重複排補），
+    每排再外擴到鮑伯同一排的左右邊界（最外圈輪廓往外推、中間補內側顏色）；DOME_ROWS 排以下的髮絲、蝴蝶結不動。"""
+    C = gs.CELL
+    bob = [sheets[k] for k in ('hair', 'hairbg') if k in sheets]
+    for row in range(gs.SHEET_H // C):
+        for col in range(gs.SHEET_W // C):
+            x0, y0 = col * C, row * C
+            ys = [y for y in range(C) if any(hair.px[y0 + y][x0 + x] is not None for x in range(C))]
+            if not ys:
+                continue
+            ytw = ys[0]
+            def bext(y):
+                xs = [x for b in bob for x in range(C) if b.px[y0 + y][x0 + x] is not None]
+                return (min(xs), max(xs)) if xs else None
+            by = [y for y in range(C) if bext(y)]
+            if not by:
+                continue
+            ytb = by[0]
+            if ytb >= ytw:
+                continue
+            ybot = ytb + DOME_ROWS - 1
+            src = {y: [hair.px[y0 + y][x0 + x] for x in range(C)] for y in range(ytw, ybot + 1)}
+            n_new, n_old = ybot - ytb + 1, ybot - ytw + 1
+            new_rows = {}
+            for i in range(n_new):
+                y = ytb + i
+                row_ = list(src[ytw + min(n_old - 1, int(round(i * (n_old - 1) / (n_new - 1))))])
+                xs = [x for x in range(C) if row_[x] is not None]
+                if xs:
+                    L0, R0 = min(xs), max(xs)
+                    be = bext(y)
+                    if be:
+                        dl, dr = max(0, L0 - be[0]), max(0, be[1] - R0)
+                        out = [None] * C
+                        for x in range(C):
+                            if row_[x] is None:
+                                continue
+                            out[x - dl if x == L0 else (x + dr if x == R0 else x)] = row_[x]
+                        for k in range(dl):
+                            out[L0 - dl + 1 + k] = row_[min(L0 + 1, R0)]
+                        for k in range(dr):
+                            out[R0 + dr - 1 - k] = row_[max(R0 - 1, L0)]
+                        row_ = out
+                new_rows[y] = row_
+            for y in range(ytb, ybot + 1):
+                for x in range(C):
+                    hair.px[y0 + y][x0 + x] = new_rows[y][x] if y in new_rows else None
