@@ -1319,6 +1319,7 @@ body {
 .sb-row { display: grid; gap: 3px; } .sb-r5 { grid-template-columns: repeat(5, 1fr); } .sb-r7 { grid-template-columns: repeat(7, 1fr); } .sb-r6 { grid-template-columns: repeat(6, 1fr); }
 .sb-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 38px; padding: 2px; color: #fff; background: #14532a; border: 1px solid #d8c890; cursor: pointer; }
 .sb-cell.gold { background: #6a4a10; }
+.sb-cell .sb-l.dice { font-size: 24px; line-height: 26px; letter-spacing: 1px; }
 .sb-cell .sb-l { font-size: 14px; font-weight: bold; } .sb-cell .sb-o { font-size: 10px; color: #ffe08a; }
 .sb-cell:disabled { cursor: default; opacity: .85; }
 .sb-cell:not(:disabled):hover { filter: brightness(1.25); }

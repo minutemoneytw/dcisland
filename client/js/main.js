@@ -12095,6 +12095,20 @@ function sbMultC(key, d) {
   return 0;
 }
 const SB_ANIM_MS = 2600;
+function sbTip(key, odds) {   // 滑鼠移上去的說明文字
+  const n = key.slice(1), o = odds.replace('×', '賠 ×');
+  if (key === 'small') return '小：總和 4～10，賠 ×2；開出任意圍骰（三顆同點）退回本金';
+  if (key === 'big') return '大：總和 11～17，賠 ×2；開出任意圍骰（三顆同點）退回本金';
+  if (key === 'odd') return '單：總和是奇數，賠 ×2';
+  if (key === 'even') return '雙：總和是偶數，賠 ×2';
+  if (key === 'any3') return '任意圍骰：三顆骰子點數都一樣（任何點數），賠 ×36';
+  if (key[0] === 'u') return `單骰 ${n}：三顆骰子裡出現 ${n} 的顆數——1 顆賠 ×2、2 顆賠 ×3、3 顆賠 ×21`;
+  if (key[0] === 't') return `指定圍骰：三顆骰子都是 ${n}，賠 ×216`;
+  if (key[0] === 'p') return `指定對子：三顆骰子裡至少兩顆是 ${n}，賠 ×13.5`;
+  if (key[0] === 'm') return `兩骰組合：三顆骰子裡 ${n[0]} 和 ${n[1]} 兩個點數都有出現，賠 ×7.2`;
+  if (key[0] === 's') return `總和 ${n}：三顆骰子點數加起來剛好是 ${n}，${o}`;
+  return '';
+}
 function sbDrawDice(cv, vals, shake) {   // 三顆骰子畫在一張畫布上；shake＞0 時帶一點位移與旋轉（滾動中）
   const g = cv.getContext('2d'), W = cv.width, H = cv.height, sz = 56;
   g.clearRect(0, 0, W, H);
@@ -12160,7 +12174,7 @@ function buildSicbo(box, v, mk, gd) {
   const mine = my ? my.bets : {};
   const cell = (parent, key, label, odds, cls = '') => {
     const b = mk('button', 'sb-cell ' + cls + (revealed && d && sbMultC(key, d) > 0 && !(sbMultC(key, d) === 1 && /^(small|big)$/.test(key)) ? ' ro-hit' : ''));
-    b.appendChild(mk('span', 'sb-l', label)); b.appendChild(mk('span', 'sb-o', odds));
+    b.appendChild(mk('span', 'sb-l' + (/[⚀-⚅]/.test(label) ? ' dice' : ''), label)); b.appendChild(mk('span', 'sb-o', odds)); b.title = sbTip(key, odds);
     if (mine[key]) b.appendChild(mk('span', 'ro-chip', mine[key] >= 1000 ? `${mine[key] / 1000}k` : String(mine[key])));
     b.disabled = !(seat && r.stage === 'bet');
     b.onclick = () => S.net?.tbl?.({ a: 'rbet', k: key, n: S.roAmt || 100 });
@@ -12173,19 +12187,19 @@ function buildSicbo(box, v, mk, gd) {
     parent.appendChild(b);
   };
   const sec = (title, cls) => { const w = mk('div', 'sb-sec'); w.appendChild(mk('div', 'sb-h', title)); const row = mk('div', 'sb-row ' + cls); w.appendChild(row); box.appendChild(w); return row; };
-  const dot = n => String(n);   // 用數字標示（Unicode 骰子符號在小螢幕看不清楚）
+  const dot = n => '⚀⚁⚂⚃⚄⚅'[n - 1];   // 骰子符號（字放大見 .sb-l.dice；滑鼠移上去有文字提示）
   let row = sec('大小單雙（開圍骰時大小退本金）', 'sb-r5');
   cell(row, 'small', '小 4–10', '×2'); cell(row, 'odd', '單', '×2'); cell(row, 'any3', '任意圍骰', '×36', 'gold'); cell(row, 'even', '雙', '×2'); cell(row, 'big', '大 11–17', '×2');
   row = sec('單骰（出現 1／2／3 顆分別 ×2／×3／×21）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `u${n}`, dot(n), '×2／×3／×21');
+  for (let n = 1; n <= 6; n++) cell(row, `u${n}`, dot(n), '×2/3/21');
   row = sec('指定圍骰（三顆都是它）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `t${n}`, [n, n, n].join('・'), '×216', 'gold');
+  for (let n = 1; n <= 6; n++) cell(row, `t${n}`, dot(n).repeat(3), '×216', 'gold');
   row = sec('指定對子（至少兩顆是它）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `p${n}`, [n, n].join('・') + ' 對', '×13.5');
+  for (let n = 1; n <= 6; n++) cell(row, `p${n}`, dot(n).repeat(2), '×13.5');
   row = sec('總和', 'sb-r7');
   for (const k of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) cell(row, `s${k}`, String(k), `×${SB_SUMS_C[k][0] / SB_SUMS_C[k][1]}`);
   row = sec('兩骰組合（兩個點數都有出現）', 'sb-r5');
-  for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) cell(row, `m${a}${b}`, dot(a) + '・' + dot(b), '×7.2');
+  for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) cell(row, `m${a}${b}`, dot(a) + dot(b), '×7.2');
   const rowS = mk('div', 'table-seats bj-seats');
   v.seats.forEach((s, k) => {
     const p = r.p[k], el = mk('div', 'table-seat bj-seat' + (s.you ? ' you' : '') + (p.st === 'out' && r.stage === 'result' ? ' out' : ''));
