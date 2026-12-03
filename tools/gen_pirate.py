@@ -63,6 +63,33 @@ def top_px(kind, x0, y0, rows, right=False, xc=None):
     側面＝袖子沿著「肩 → 手」的斜線（手的位置每一步都不同）。"""
     g = G(x0, y0, rows)
     h = g.h
+    if kind == 'front' and rows[11][:4] == 'nlld':
+        # 正面走路第 3 格：原圖的左手是一把張開的手指（nlll／nnnl 一條條細碎的皮膚），上了手套顏色會變成破碎的線（農夫套裝當初也是這樣處理）；
+        # 改成一隻乾淨的手套（3 寬 4 高，x 3～5、y 11～14），夾在手與背心之間的皮膚改成身體
+        for (x, y), ch in list(g.src.items()):
+            if ch in SKIN and x <= 9 and 11 <= y <= 15:
+                if x >= 6:
+                    g.src[(x, y)] = 'd'
+                else:
+                    del g.src[(x, y)]
+        for y in range(11, 15):
+            for x in range(3, 6):
+                g.src[(x, y)] = 'n'
+    if kind == 'front':
+        # 有一邊的手被身體擋住（正面走路第 2 格的右手）：那邊的袖子下面補一隻手套（3×3，貼著袖口外緣），不然少一隻手
+        kx_ = [x for (x, y), ch in g.src.items() if ch == 'k' and 5 <= y <= 14]
+        m_ = (sum(kx_) / len(kx_)) if kx_ else None
+        if m_ is not None:
+            for sgn in (-1, 1):
+                if any(ch in SKIN and y >= 11 and (x - m_) * sgn > 4 for (x, y), ch in g.src.items()):
+                    continue
+                xs_ = [x for (x, y) in g.src if y == 13 and (x - m_) * sgn > 4]
+                if not xs_:
+                    continue
+                edge = max(xs_) if sgn > 0 else min(xs_)
+                for y in range(14, 17):
+                    for x in range(edge - 2, edge + 1) if sgn > 0 else range(edge, edge + 3):
+                        g.src[(x, y)] = 'n'
     hands = [(x, y) for (x, y), ch in g.src.items() if ch in SKIN and y >= 11]
     kxs = [x for (x, y), ch in g.src.items() if ch == 'k' and 5 <= y <= 14]
     mid = (sum(kxs) / len(kxs)) if kxs else xc          # 正面的中線
@@ -93,7 +120,7 @@ def top_px(kind, x0, y0, rows, right=False, xc=None):
                 sx, sy, hx, hy = arm
                 f = min(1.0, max(0.0, (y - sy) / float(max(1, hy - sy))))
                 ax = sx + (hx - sx) * f                                      # 手臂在這一排的中心
-                in_arm = sy <= y and abs(x - ax) <= 2.5 and y <= h - 4
+                in_arm = sy <= y <= hy + 1 and abs(x - ax) <= 3 and y <= h - 4        # 袖子只畫到手為止（手以下是背心）
                 c = (CREAM[4] if abs(x - ax) > 1 else CREAM[3]) if in_arm else (BROWN[2] if (x + y) % 5 else BROWN[3])
         g.px[(x, y)] = c
     # 袖口：手上面一排換深色束口
@@ -135,6 +162,8 @@ def top_px(kind, x0, y0, rows, right=False, xc=None):
             g.px[(lo + 2, y)] = GOLD
     for x in range(lo, hi + 1):
         g.px[(x, h - 1)] = CREAM[3]                                          # 襯衫下襬
+    for (x, y) in skin:                                                      # 手套畫在腰帶前面（手在腰帶的位置）
+        g.px[(x, y)] = GLOVE if (x + y) % 3 else GLOVE_L
     return outline(g.out(), (CREAM, BROWN, RED))
 
 
