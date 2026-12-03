@@ -2112,6 +2112,7 @@ TABLES_BY_TERRAIN = {
               dict(id="t95", game="fishslots", cell=[39, 2.5], w=2, h=3),
               dict(id="t97", game="slots", cell=[42.5, 2.5], w=2, h=3),
               dict(id="t96", game="roulette", cell=[55, 5], w=3, h=2),
+              dict(id="t93", game="sicbo", cell=[55, 9], w=3, h=2),
               # 麻將（2026-11-30，使用者要求：1～4 人、缺人補電腦、16張台麻／13張日麻；同日移到隱藏區 21 點旁邊，原本在 tbl_cell(4,2)）
               dict(id="t26", game="mahjong", cell=[50, 9], w=3, h=2),
               # 打磚塊機台（2026-11-16，使用者要求：畫面右側牆邊、餐飲區的下方，機台面向左邊，先放一台）：貼著東牆（房間最右兩欄 x＝83、84），餐飲區地毯（y 16～20）下面隔 1 格
@@ -2808,6 +2809,27 @@ def table_roulette():
             x, y = 26 + k * 3, 11 + j * 5
             cv.rect(x, y, x + 2, y + 4, c); cv.rect(x, y, x + 2, y, hx("#f6f2e6"))
     cv.hline(26, 43, 21, hx("#d8b050"))
+    cv.rect(2, 26, 5, 31, shade(wood, .75)); cv.rect(42, 26, 45, 31, shade(wood, .75))
+    cv.outline()
+    return cv
+
+def table_sicbo():
+    """骰寶桌（48×32，畫 scale 2＝3×2 格）：深紅絨布桌面、中間一個玻璃骰盅（金框）裡三顆白骰、兩側是金邊的大／小下注區。"""
+    cv = Canvas(48, 32)
+    wood, felt = hx("#4a3020"), hx("#7a1f2a")
+    cv.rect(0, 4, 47, 27, wood); cv.rect(0, 4, 47, 5, shade(wood, 1.3))
+    cv.rect(3, 7, 44, 24, felt); cv.rect(3, 7, 44, 8, shade(felt, .8))
+    gold, ivory = hx("#d8b050"), hx("#f6f2e6")
+    cv.rect(5, 10, 14, 21, shade(felt, 1.25)); cv.rect(33, 10, 42, 21, shade(felt, 1.25))   # 小／大 下注區
+    for x0 in (5, 33):
+        cv.hline(x0, x0 + 9, 10, gold); cv.hline(x0, x0 + 9, 21, gold); cv.vline(x0, 10, 21, gold); cv.vline(x0 + 9, 10, 21, gold)
+    for k in range(3): cv.set(8 + k * 2, 15, ivory); cv.set(36 + k * 2, 13 + k * 2 % 4, ivory)   # 小：幾個點、大：幾個點（示意）
+    cv.ellipse(24, 16, 7, 7, hx("#3a2a18")); cv.ellipse(24, 16, 6, 6, hx("#9fd6e8"))        # 玻璃骰盅
+    cv.ellipse(24, 16, 6, 6, hx("#9fd6e8")); cv.hline(19, 29, 12, hx("#d8f0f8"))
+    for dx, dy in ((-3, 2), (1, 3), (-1, -2)):                                            # 盅裡三顆骰子
+        x, y = 24 + dx, 16 + dy
+        cv.rect(x - 1, y - 1, x + 2, y + 2, ivory); cv.set(x, y, hx("#1e1e24")); cv.set(x + 1, y + 1, hx("#1e1e24"))
+    cv.vline(18, 14, 19, gold); cv.vline(30, 14, 19, gold)
     cv.rect(2, 26, 5, 31, shade(wood, .75)); cv.rect(42, 26, 45, 31, shade(wood, .75))
     cv.outline()
     return cv
@@ -5098,6 +5120,7 @@ def main():
     save(table_fishslots(), "table_fishslots.png", "games")
     save(table_sethslots(), "table_sethslots.png", "games")
     save(table_roulette(), "table_roulette.png", "games")
+    save(table_sicbo(), "table_sicbo.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
