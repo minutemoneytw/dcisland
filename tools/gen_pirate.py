@@ -63,33 +63,29 @@ def top_px(kind, x0, y0, rows, right=False, xc=None):
     側面＝袖子沿著「肩 → 手」的斜線（手的位置每一步都不同）。"""
     g = G(x0, y0, rows)
     h = g.h
-    if kind == 'front' and rows[11][:4] == 'nlld':
-        # 正面走路第 3 格：原圖的左手是一把張開的手指（nlll／nnnl 一條條細碎的皮膚），上了手套顏色會變成破碎的線（農夫套裝當初也是這樣處理）；
-        # 改成一隻乾淨的手套（3 寬 4 高，x 3～5、y 11～14），夾在手與背心之間的皮膚改成身體
-        for (x, y), ch in list(g.src.items()):
-            if ch in SKIN and x <= 9 and 11 <= y <= 15:
-                if x >= 6:
-                    g.src[(x, y)] = 'd'
-                else:
+    if kind == 'front' and (rows[11][:4] == 'nlld' or rows[0].startswith('.....ba..k.aa')):
+        # 正面走路的兩格：手的位置照素體（走路時一隻手臂前彎、拳頭在胸口高度），細碎的手指／灰色色塊改成乾淨的手套（同 gen_male.fix_front_hand）：
+        # 第 3 格左手（畫面左）x 2～6、y 9～12；第 2 格右手（畫面右）x 15～18、y 8～11
+        def glove(x0, x1, y0, y1):
+            for y in range(y0, y1 + 1):
+                for x in range(x0, x1 + 1):
+                    g.src[(x, y)] = 'n'
+        if rows[11][:4] == 'nlld':
+            for (x, y), ch in list(g.src.items()):
+                if ch in SKIN and ((x <= 9 and 11 <= y <= 15) or (x <= 5 and y == 16)):
+                    if x >= 6:
+                        g.src[(x, y)] = 'd'
+                    else:
+                        del g.src[(x, y)]
+            for y in (7, 8):
+                for x in range(2, 7):
+                    g.src.setdefault((x, y), 'b')
+            glove(2, 6, 9, 12)
+        else:
+            for (x, y), ch in list(g.src.items()):
+                if ch == 'i' and x >= 15 and 8 <= y <= 12:
                     del g.src[(x, y)]
-        for y in range(11, 15):
-            for x in range(3, 6):
-                g.src[(x, y)] = 'n'
-    if kind == 'front':
-        # 有一邊的手被身體擋住（正面走路第 2 格的右手）：那邊的袖子下面補一隻手套（3×3，貼著袖口外緣），不然少一隻手
-        kx_ = [x for (x, y), ch in g.src.items() if ch == 'k' and 5 <= y <= 14]
-        m_ = (sum(kx_) / len(kx_)) if kx_ else None
-        if m_ is not None:
-            for sgn in (-1, 1):
-                if any(ch in SKIN and y >= 11 and (x - m_) * sgn > 4 for (x, y), ch in g.src.items()):
-                    continue
-                xs_ = [x for (x, y) in g.src if y == 13 and (x - m_) * sgn > 4]
-                if not xs_:
-                    continue
-                edge = max(xs_) if sgn > 0 else min(xs_)
-                for y in range(14, 17):
-                    for x in range(edge - 2, edge + 1) if sgn > 0 else range(edge, edge + 3):
-                        g.src[(x, y)] = 'n'
+            glove(15, 18, 8, 11)
     hands = [(x, y) for (x, y), ch in g.src.items() if ch in SKIN and y >= 11]
     kxs = [x for (x, y), ch in g.src.items() if ch == 'k' and 5 <= y <= 14]
     mid = (sum(kxs) / len(kxs)) if kxs else xc          # 正面的中線
