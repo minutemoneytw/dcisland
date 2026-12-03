@@ -428,33 +428,34 @@ ROW = {'down': 'front', 'up': 'back', 'left': 'left'}
 
 
 def fix_front_hand(rows):
-    """正面走路的兩格有破掉的手（農夫套裝 gen_farmer 也是同樣處理）：
-    第 3 格（原圖 rows[11] 以 'nlld' 開頭）：左手是一把張開的手指（nlll／nnnl 一條條細碎的皮膚，夾在袖子之間），畫出來是破碎的線；
-      改成一隻乾淨的手（3 寬 4 高：淺膚色、右緣與下緣一階陰影，x 3～5、y 11～14），夾在手與身體之間的皮膚改回外套。
-    第 2 格（原圖 rows[0] 以 '.....ba..k.aa' 開頭）：右邊袖子外面多一塊襯衫色（i）的灰色色塊、袖口也沒有手：去掉那塊，補上一隻跟左手對稱的手（y 14～16）。"""
+    """正面走路的兩格有破掉的手（農夫套裝 gen_farmer 也是同樣處理）。手的位置照素體：走路時一隻手臂前彎、拳頭在胸口高度（素體 body 層的深棕色小拳頭）：
+    第 3 格（原圖 rows[11] 以 'nlld' 開頭）：左手（畫面左）原本是一把張開的手指（nlll／nnnl 一條條細碎的皮膚）；
+      改成一個乾淨的拳頭（x 2～6、y 9～12，貼著素體的拳頭），原本細碎的皮膚（x≤9、y 11～16）改回外套／去掉，拳頭上面接袖子。
+    第 2 格（原圖 rows[0] 以 '.....ba..k.aa' 開頭）：右手（畫面右）原本是一塊襯衫色（i）的灰色色塊（x 15～18、y 8～11，正好是素體拳頭的位置）；改成乾淨的拳頭。"""
     if len(rows) < 17:
         return rows
     g = [list(r.ljust(24, '.')) for r in rows]
+
+    def fist(x0, x1, y0, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                g[y][x] = 'm' if (x == x1 or y == y1) else 'l'
     if rows[11][:4] == 'nlld':
-        for y in range(11, 16):
-            for x in range(0, 10):
+        for y in range(11, 17):
+            for x in range(0, 10 if y <= 15 else 6):
                 if g[y][x] in 'lmn':
                     g[y][x] = 'd' if x >= 6 else '.'
-        for y in range(11, 15):
-            for x in range(3, 6):
-                g[y][x] = 'm' if (x == 5 or y == 14) else 'l'
+        for y in (7, 8):                              # 拳頭上面接袖子
+            for x in range(2, 7):
+                if g[y][x] == '.':
+                    g[y][x] = 'b'
+        fist(2, 6, 9, 12)
     elif rows[0].startswith('.....ba..k.aa'):
         for y in range(8, 13):
-            xs = [x for x in range(15, 24) if g[y][x] == 'i']
-            for x in xs:
-                g[y][x] = 'a' if x == xs[-1] else 'b'   # 改成袖子的顏色（外緣一格輪廓），同時蓋住身體層伸出來的那隻手臂
-        for x in (13, 14):
-            g[14][x] = 'l'
-        for x in (12, 13, 14):
-            g[15][x] = 'l'
-        g[15][15] = 'n'
-        for x in range(12, 16):
-            g[16][x] = 'n'
+            for x in range(15, 24):
+                if g[y][x] == 'i':
+                    g[y][x] = '.'
+        fist(15, 18, 8, 11)
     else:
         return rows
     return [''.join(r)[:max(len(rows[i]), 19)] for i, r in enumerate(g)]
