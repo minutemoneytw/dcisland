@@ -982,8 +982,8 @@ def ear_frames(kind='elf'):
     out = {}
     if kind == 'cat':
         dyk = {'front': EAR_DY['front'], 'back': EAR_DY['front'], 'side': EAR_DY['side']}
-        out['front'] = [{'hat': _cat_img([(5, -1)], True, dyk['front'][st])} for st in (0, 1, 2)]
-        out['back'] = [{'hat': _cat_img([(5, -1)], True, dyk['back'][st], inner=False),
+        out['front'] = [{'hat': _cat_img([(5, 0)], True, dyk['front'][st])} for st in (0, 1, 2)]   # 正面／背面的貓耳往下一格（2026-12-03 使用者要求）：尖從 (5,-1) 改 (5,0)
+        out['back'] = [{'hat': _cat_img([(5, 0)], True, dyk['back'][st], inner=False),
                         'hairbg': _tail_img(TAIL_BACK, TAIL_DY['back'][st], TAIL_SWAY['back'][st])} for st in (0, 1, 2)]
         out['side'] = [{'hat': _cat_img([(12, 2), (5, 0)], False, dyk['side'][st], tpl=CAT_EAR_SIDE),
                        'hairbg': _tail_img(TAIL_SIDE, TAIL_DY['side'][st], TAIL_SWAY['side'][st])} for st in (0, 1, 2)]   # 一前一後（使用者標的位置）：前面（臉那邊）的耳朵尖在 (5,0)，後面那隻低 2 排、往後 7 欄，尖在 (12,2)
