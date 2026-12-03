@@ -5546,16 +5546,69 @@ mjBind({   // 麻將模組掛鉤（畫面在 mahjong.js；S／重建／離桌在
 initFishSlots({ S, $, marySfxCtx, sfxWake, buildTable, tableLogLines, toast, chipsSave, xpServer, buildAvatarPanel });   // 大漁滿載・豐收祭模組掛鉤
 initSethSlots({ S, $, marySfxCtx, sfxWake, buildTable, tableLogLines, toast, chipsSave, xpServer, buildAvatarPanel });   // 戰神賽特・沙漠秘境模組掛鉤
 initJourneySlots({ S, $, marySfxCtx, sfxWake, buildTable, tableLogLines, toast, chipsSave, xpServer, buildAvatarPanel });   // 西遊取經・火焰山模組掛鉤
+const GB_ROT_MS = 4200;
+function gbFmt(n) {
+  const v = Math.trunc(Number(n) || 0);
+  return (v > 0 ? '+' : v < 0 ? '-' : '') + Math.abs(v).toLocaleString('en-US');
+}
+function gbSlide(dogs) {   // 贏錢榜／輸錢榜輪流；兩邊都空時只留一句短的
+  const win = dogs?.win || [], lose = dogs?.lose || [];
+  if (!win.length && !lose.length) return { text: '尚無紀錄', kind: '' };
+  const showWin = Math.floor(Date.now() / GB_ROT_MS) % 2 === 0;
+  if (showWin) return win.length
+    ? { text: '贏錢　' + win.map(r => `${r.name} ${gbFmt(r.n)}`).join('　　'), kind: 'win' }
+    : { text: '贏錢　尚無紀錄', kind: '' };
+  return lose.length
+    ? { text: '輸錢　' + lose.map(r => `${r.name} ${gbFmt(r.n)}`).join('　　'), kind: 'lose' }
+    : { text: '輸錢　尚無紀錄', kind: '' };
+}
+function gbPaint(el) {
+  const slide = gbSlide(el._dogs);
+  const track = el.querySelector('.gb-marquee-track');
+  if (!track || track.dataset.line === slide.text) return;
+  track.dataset.line = slide.text;
+  track.textContent = slide.text;
+  track.classList.toggle('win', slide.kind === 'win');
+  track.classList.toggle('lose', slide.kind === 'lose');
+  track.classList.toggle('gb-static', slide.text.length < 14);
+}
+function gbMarquee(box, v, mk) {   // 入座後機台畫面最上方。節點留著，重畫牌桌時跑馬燈不從頭跳
+  let el = box.querySelector(':scope > .gb-marquee');
+  if (!el) {
+    el = mk('div', 'gb-marquee');
+    const lab = mk('div', 'gb-marquee-label');
+    const bulbs = mk('span', 'gb-bulbs');
+    bulbs.appendChild(mk('i')); bulbs.appendChild(mk('i')); bulbs.appendChild(mk('i'));
+    lab.appendChild(bulbs);
+    lab.appendChild(document.createTextNode('賭狗榜'));
+    el.appendChild(lab);
+    const view = mk('div', 'gb-marquee-view');
+    view.appendChild(mk('div', 'gb-marquee-track'));
+    el.appendChild(view);
+    el._tick = setInterval(() => { if (!el.isConnected) { clearInterval(el._tick); return; } gbPaint(el); }, 400);
+  }
+  el._dogs = v?.dogs || { win: [], lose: [] };
+  if (box.firstChild !== el) box.prepend(el);
+  gbPaint(el);
+}
+function gbMarqueeOff(box) {
+  const el = box.querySelector(':scope > .gb-marquee');
+  if (!el) return;
+  clearInterval(el._tick); el.remove();
+}
 function buildTable() {
   const box = $('tableBody'), keep = typingKeepWrap();
-  if (keep) { for (const c of [...box.children]) if (c !== keep) c.remove(); } else box.innerHTML = '';   // 中文打字比賽中：留著輸入框那一塊，其餘照常重畫
+  const mq = box.querySelector(':scope > .gb-marquee');
+  if (keep) { for (const c of [...box.children]) if (c !== keep && c !== mq) c.remove(); }   // 中文打字比賽中：留著輸入框那一塊，其餘照常重畫
+  else { for (const c of [...box.children]) if (c !== mq) c.remove(); }
   const tb = tablesHere().find(t => t.id === S.tableId), gd = tb && gameDef(tb.game), v = S.tableView;
   $('tableTitle').textContent = gd ? gd.name : '遊戲桌';
   $('tableRulesBtn').classList.toggle('hidden', !gdGuide(gd));
   $('tableCharsBtn').classList.toggle('hidden', !gd?.characters);
   if (!(v && v.phase === 'playing' && v.role === 'seat')) leaveAsk(false);   // 牌局結束／被移出座位：確認視窗不留著
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-  if (S.tableChoice) {   // 剛走到桌邊：選入座還是觀戰
+  if (S.tableChoice) {   // 剛走到桌邊：選入座還是觀戰（還沒坐下，不跑賭狗榜）
+    gbMarqueeOff(box);
     const inf = S.tblInfo?.[S.tableId];
     if (S.tableCab >= 0) box.appendChild(mk('div', 'table-status', `${gd ? gd.name : '遊戲桌'}　${S.tableCab + 1} 號機（空機台）${inf?.n ? `，其他機台 ${inf.n} 人` : ''}${inf?.s ? `，${inf.s} 人觀戰` : ''}`));   // 俄羅斯方塊：4 台共用一張桌，說是哪一台
     else box.appendChild(mk('div', 'table-status', `${gd ? gd.name : '遊戲桌'}　目前 ${inf ? `${inf.n}/${inf.max} 人入座` : '還沒有人入座'}${inf?.s ? `，${inf.s} 人觀戰` : ''}`));
@@ -5576,7 +5629,8 @@ function buildTable() {
     box.appendChild(bs);
     return;
   }
-  if (!v) { box.appendChild(mk('div', 'table-status', '連線中…')); return; }
+  if (!v) { gbMarquee(box, null, mk); box.appendChild(mk('div', 'table-status', '連線中…')); return; }
+  gbMarquee(box, v, mk);   // 入座或觀戰後：這一台的賭狗榜在畫面最上方
   if (tb?.game === 'arcade') { buildArcade(box, v, mk, gd); return; }   // 俄羅斯方塊有自己的畫面（盤面＋聯機）
   if (tb?.game === 'gomoku') { buildGomoku(box, v, mk); return; }   // 五子棋有自己的畫面（棋盤）
   if (tb?.game === 'purify') { buildPurify(box, v, mk, gd); return; }   // 淨土守護戰有自己的畫面（5×5 的島、手牌、行動）

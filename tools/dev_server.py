@@ -6027,6 +6027,7 @@ def bj_credit(s, pay, room=None, reason="win", tid=None):
     after = s["chips"]
     if room is not None and after != before:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
+        gb_apply(room, tid, seat_actor(s), after - before)   # 入帳（淨額增加）
 
 
 def bj_spend(s, n, room=None, reason="bet", tid=None):
@@ -6048,6 +6049,7 @@ def bj_spend(s, n, room=None, reason="bet", tid=None):
     s["spent"] += n
     if room is not None:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
+        gb_apply(room, tid, seat_actor(s), after - before)   # 花掉的籌碼（淨額減少）
     return True
 
 
@@ -6082,6 +6084,7 @@ def bj_refund(s, room=None, reason="bj_clear", tid=None):
     after = s["chips"]
     if room is not None and after != before:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
+        gb_apply(room, tid, seat_actor(s), after - before)   # 退注：把剛扣的加回來
     return n
 
 
@@ -6285,6 +6288,63 @@ def bj_view(t, cid, v):
 # Wild（島主金冠，僅在 2/3/4 輪）：替代除 Scatter 外所有符號，參與連線時該線倍率 ×(1+Wild數)（最高 ×4）。
 # Scatter（秘寶箱，不限線）：盤面任意 3/4/5 顆賠 2×/10×/50× 總注並觸發 8/12/15 次免費遊戲（FS 期間轉出 Wild 鎖定在原地成為 Sticky Wild，再開 3+ Scatter 加轉，上限 30 轉）。
 # 基礎長期回收率約 93%（tools/slots_sim.py 驗證）。
+# 賭狗榜（每台機器一份）。累計淨籌碼：入帳加、花掉減、退注加回來。換人、刪桌都不歸零。
+# 本機記在 Room.gb_dog（重啟才歸零）；正式站 DO storage key `gbdog`。畫面只送前三名名字與金額，不含暗池。
+GB_TOP, GB_KEEP = 3, 40
+
+
+def gb_key(actor):
+    uid = (actor or {}).get("uid")
+    name = str((actor or {}).get("name") or "").strip()[:12]
+    if uid:
+        return "u:" + str(uid)[:40]
+    if name:
+        return "n:" + name
+    return ""
+
+
+def gb_trim(mach):
+    if len(mach) <= GB_KEEP:
+        return
+    ranked = sorted(mach, key=lambda k: abs(mach[k]["net"]))
+    for k in ranked[:len(mach) - GB_KEEP]:
+        mach.pop(k, None)
+
+
+def gb_view(store, tid):
+    """只含名字與淨額。不放 pool／nextTrigger／releaseLeft。"""
+    rows = list(((store or {}).get(tid) or {}).values())
+    win = sorted((r for r in rows if r["net"] > 0), key=lambda r: (-r["net"], r["name"]))[:GB_TOP]
+    lose = sorted((r for r in rows if r["net"] < 0), key=lambda r: (r["net"], r["name"]))[:GB_TOP]
+    return {"win": [{"name": r["name"], "n": r["net"]} for r in win],
+            "lose": [{"name": r["name"], "n": r["net"]} for r in lose]}
+
+
+def gb_apply(room, tid, actor, delta):
+    """這一台的累計淨額。delta＞0 入帳、＜0 花掉。退注用正數加回來。"""
+    delta = int(delta or 0)
+    if room is None or not tid or not delta:
+        return
+    key = gb_key(actor)
+    if not key:
+        return
+    store = room.gb_dog
+    mach = store.setdefault(tid, {})
+    prev = mach.get(key) or {"name": str((actor or {}).get("name") or "玩家")[:12], "net": 0}
+    name = str((actor or {}).get("name") or prev["name"] or "玩家").strip()[:12] or prev["name"]
+    net = int(prev["net"]) + delta
+    if net == 0:
+        mach.pop(key, None)
+    else:
+        mach[key] = {"name": name, "net": net}
+    gb_trim(mach)
+    if not mach:
+        store.pop(tid, None)
+    t = room.tables.get(tid)
+    if t is not None:
+        t["dogs"] = gb_view(store, tid)
+
+
 # 暗池（純伺服器，sl_view 不送）：Room.sl_pool＝{pool, nextTrigger, releaseLeft}，離開座位、換人都不歸零（正式站寫 DO storage `slpool`）。
 # 平常走 SL_STRIPS；pool >= nextTrigger 進入吐分期後，Base Game 改走高熱條帶 SL_HOT_STRIPS（Wild/Scatter 較密，RTP 約 136%），直到吐完 50%～60% 暗池。
 # 離座／斷線若仍有未轉完的免費遊戲，sl_leave 會自動跑完剩餘免費轉並透過 pot 結算入帳。與 worker/src/index.js 的 sl* 同一套。
@@ -7353,6 +7413,7 @@ def ro_give(s, n, room=None, reason="ro_clear", tid=None):
     after = s["chips"]
     if room is not None and after != before:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
+        gb_apply(room, tid, seat_actor(s), after - before)   # 退注：把剛扣的加回來
 
 
 def ro_place(t, i, key, amount, room=None, now=None):
@@ -8075,6 +8136,7 @@ def tbl_view(t, cid):
     v = {"id": t["id"], "game": t["game"], "phase": t["phase"], "min": mn, "max": mx, "role": role,
          "me": i if role == "seat" else -1, "seats": seats, "specs": len(t["specs"]),
          "board": list(BOARDS.get(t["game"], [])) if t["game"] in BOARD_GAMES else None,
+         "dogs": t.get("dogs") or {"win": [], "lose": []},   # 這一台的賭狗榜（前三名）；不含暗池
          "board2": BOARDS.get("planetvs", [])[:BOARD_N] if t["game"] == "planet" else None,   # 星球合成的對戰排行榜（勝場數前三名）
          "turn": t["turn"] if playing else -1, "target": tbl_next_active(t, t["turn"]) if playing else -1,
          "result": t["result"], "log": list(t["log"])}
@@ -8293,6 +8355,7 @@ class Room:
         self.lurk_seq = {}       # 地形 -> 怪物 tick 序號（只讓最新排程生效）
         self.tables = {}         # 桌 id -> 牌桌狀態（和平島的遊戲桌；只放記憶體）
         self.sl_pool = None      # 吃角子老虎機暗池（離開座位、換人都不清；本機重啟才歸零。正式站寫 DO storage）
+        self.gb_dog = {}         # 賭狗榜（每台機器一份；離開座位、換人都不清；本機重啟才歸零。正式站寫 DO storage `gbdog`）
         self.fs_pool = None      # 大漁滿載・豐收祭獨立暗池（正式站寫 DO storage `fspool`）
         self.st_pool = None      # 戰神賽特・沙漠秘境獨立暗池（正式站寫 DO storage `sspool`）
         self.jy_pool = None      # 西遊取經・火焰山獨立暗池（正式站寫 DO storage `jypool`）
@@ -9632,6 +9695,7 @@ class Room:
         t = self.tables.get(tid) if tid else None
         if not t:
             return {"t": "scr", "id": None}
+        self._gb_attach(t)
         return {"t": "scr", "id": tid, "game": t["game"], "v": tbl_view(t, SCR_CID)}
 
     def _scr_fwd(self, terr, t, msg, out):
@@ -9692,7 +9756,28 @@ class Room:
             if c.get("terrain") == terr and not c.get("table") and c.get("scr_watch"):   # 只推給「走近螢幕」的人（客戶端送 scr_watch）
                 out.append((cid, msg))
 
+    def _gb_attach(self, t):
+        t["dogs"] = gb_view(self.gb_dog, t["id"])
+
+    def _gb_leave_pot(self, t, cr, actor, tid):
+        """離座時實際回到玩家身上的籌碼：登入者看錢包增額，訪客看 pot（客戶端入袋）。"""
+        if not cr or not (cr.get("pot") or 0) > 0:
+            return
+        delta = 0
+        if cr.get("uid"):
+            before_c = chips_get(cr["uid"])
+            after_c = chips_change(cr["uid"], add=cr["pot"])
+            if after_c != before_c:
+                delta = after_c - before_c
+                self.log_chips(actor, before_c, delta, after_c,
+                               "mary_leave_collect" if t["game"] == "mary" else f"{t['game']}_leave_refund", {"table": tid})
+        else:
+            delta = int(cr["pot"])
+        if delta:
+            gb_apply(self, tid, {"uid": cr.get("uid"), "name": (actor or {}).get("name")}, delta)
+
     def _table_notify_locked(self, t, out):
+        self._gb_attach(t)
         for m in t["seats"] + t["specs"]:
             out.append((m["cid"], {"t": "table", "id": t["id"], "v": tbl_view(t, m["cid"])}))
         self._scr_after(t["id"], out)
@@ -9721,12 +9806,7 @@ class Room:
         actor = seat_actor(t["seats"][idx]) if role == "seat" else client_actor(c)
         before = t.get("result")
         cr = tbl_leave(t, cid, room=self)
-        if cr and cr.get("pot", 0) > 0 and cr.get("uid"):
-            before_c = chips_get(cr["uid"])
-            after_c = chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉／賭桌：離座／斷線過期，獎池／下注自動退回（登入者）
-            if after_c != before_c:
-                self.log_chips(actor, before_c, after_c - before_c, after_c,
-                               "mary_leave_collect" if t["game"] == "mary" else f"{t['game']}_leave_refund", {"table": tid})
+        self._gb_leave_pot(t, cr, actor, tid)   # 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
         self.log("game", "leave", {**actor, "table": tid, "game": t["game"], "role": role or "none", "reason": reason,
                                    "loss": (cr.get("loss") or 0) if cr else 0, "refund": (cr.get("pot") or 0) if cr else 0})
         self._table_collect_xp(t, before)
@@ -9758,6 +9838,11 @@ class Room:
         g = t.get("g")
         if not isinstance(g, dict):
             return
+        for c in g.get("gb_pend") or []:
+            delta = int(c.get("delta") or 0)
+            if delta:
+                gb_apply(self, t["id"], {"uid": c.get("uid"), "name": c.get("name")}, delta)
+        g["gb_pend"] = []
         credits = g.get("mj_credits")
         if not credits:
             return
@@ -9856,12 +9941,14 @@ class Room:
                     return False, "籌碼不足"
                 s["chips"] = after
                 self.log_chips(seat_actor(s), before_c, after - before_c, after, "mary_bet", {"table": t.get("id")})
+                gb_apply(self, t.get("id"), seat_actor(s), after - before_c)
             else:   # 訪客：機台上的 session 餘額
                 before_c = s.get("chips") or 0
                 if before_c < total:
                     return False, "籌碼不足"
                 s["chips"] = before_c - total
                 self.log_chips(seat_actor(s), before_c, s["chips"] - before_c, s["chips"], "mary_bet", {"table": t.get("id")})
+                gb_apply(self, t.get("id"), seat_actor(s), s["chips"] - before_c)
             g["spent"] += total   # 付費開獎：總注記進虧損帳（送燈的免費開獎不記）
         sym = ma_roll()   # 加權抽圖案
         ks = [x for x, v in enumerate(MA_RING) if v == sym]   # 同符號多格：隨機挑一格停（照機台手感，不然每次都停第一格）
@@ -9940,6 +10027,7 @@ class Room:
         tbl_log(t, f"{s['name']} 領出 {pot} 籌碼")
         if after_c != before_c:
             self.log_chips(seat_actor(s), before_c, after_c - before_c, after_c, "mary_collect", {"table": t.get("id")})
+            gb_apply(self, t.get("id"), seat_actor(s), after_c - before_c)
         self.log("mary", "collect", {**seat_actor(s), "table": t.get("id"), "pot": pot, "chips": after_c})
         return True, None
 
@@ -10380,12 +10468,7 @@ class Room:
             s.pop("gone", None)
             before = t.get("result")
             cr = tbl_leave(t, cid, room=self)
-            if cr and cr.get("pot", 0) > 0 and cr.get("uid"):
-                before_c = chips_get(cr["uid"])
-                after_c = chips_change(cr["uid"], add=cr["pot"])   # 小瑪莉／賭桌：斷線保留過期，獎池／下注自動退回（登入者）
-                if after_c != before_c:
-                    self.log_chips(actor, before_c, after_c - before_c, after_c,
-                                   "mary_leave_collect" if t["game"] == "mary" else f"{t['game']}_leave_refund", {"table": tid})
+            self._gb_leave_pot(t, cr, actor, tid)   # 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
             self.log("game", "leave", {**actor, "table": tid, "game": t["game"], "role": "seat", "reason": "hold_expire",
                                        "loss": (cr.get("loss") or 0) if cr else 0, "refund": (cr.get("pot") or 0) if cr else 0})
             self._ma_owner_xp(t, cr, out)   # 小瑪莉：虧損換成入座抽到的島主的經驗值

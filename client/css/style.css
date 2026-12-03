@@ -334,6 +334,39 @@ body {
 #tableBox { position: fixed; inset: 0; z-index: 60; background: rgba(8, 12, 20, .95); display: flex; align-items: center; justify-content: center; overflow: auto; }
 #tableBox.hidden { display: none !important; }
 .table-panel { position: relative; width: min(880px, 96vw); height: 96vh; max-height: 96vh; overflow-y: auto;   /* 高度固定滿版（所有遊戲畫面外框一樣高；在 Discord 小視窗裡才不會縮成一小塊） */ padding: 14px 16px; }
+/* 賭狗榜：機台畫面最上方的像素跑馬燈（每台機器自己的累計淨額，贏錢／輸錢輪流） */
+.gb-marquee {
+  display: flex; align-items: stretch; height: 32px; margin: 0 0 8px; overflow: hidden;
+  background: #12060a; border: 3px solid #e6b84a;
+  box-shadow: 0 0 0 2px #3a1808, inset 0 0 0 1px #6a4010;
+  image-rendering: pixelated;
+}
+.gb-marquee-label {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 0 8px;
+  background: #5c120e; color: #ffe9a0; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+  border-right: 3px solid #e6b84a; text-shadow: 1px 1px 0 #3a0808;
+}
+.gb-bulbs { display: flex; gap: 3px; }
+.gb-bulbs i {
+  width: 6px; height: 6px; display: block; background: #ffe14a;
+  box-shadow: 0 0 0 1px #6a3008; animation: gb-bulb .8s steps(2, end) infinite;
+}
+.gb-bulbs i:nth-child(2) { animation-delay: .2s; background: #ff5a4a; }
+.gb-bulbs i:nth-child(3) { animation-delay: .4s; background: #7dff9a; }
+@keyframes gb-bulb { 50% { opacity: .3; } }
+.gb-marquee-view {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; align-items: center;
+  background: repeating-linear-gradient(#1a0c10 0 2px, #10060a 2px 4px);
+}
+.gb-marquee-track {
+  display: inline-block; white-space: nowrap; padding-left: 100%;
+  color: #f6e4bc; font-size: 13px; font-weight: 800; letter-spacing: 1px;
+  animation: gb-scroll 12s linear infinite;
+}
+.gb-marquee-track.win { color: #7dffb0; }
+.gb-marquee-track.lose { color: #ff9a9a; }
+.gb-marquee-track.gb-static { animation: none; padding-left: 10px; }
+@keyframes gb-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 .table-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; position: sticky; top: -14px; z-index: 5; background: #161922; padding: 14px 0 8px; margin-top: -14px; }   /* 標題與按鈕固定在面板上緣，滾動時也看得到 */
 .table-status { text-align: center; font-size: 15px; color: var(--text); margin: 6px 0; }
 .table-status.mine { color: #ffe08a; font-weight: bold; }

@@ -4329,6 +4329,48 @@ function slPoolNorm(raw) {   // 舊存檔缺欄位、或不是非負整數，就
     releaseLeft: ok(o.releaseLeft, v => v >= 0) ? o.releaseLeft : 0,
   };
 }
+// ---- 賭狗榜（每台機器一份；2026-12-03）----
+// 累計淨籌碼：入帳（正數）加、花掉的籌碼減、退注加回來。換人、最後一人離桌刪桌都不歸零。
+// 正式站 storage key `gbdog`（跟 slpool 一樣獨立於牌桌）；畫面只送前三名名字與金額，不含暗池。
+const GB_TOP = 3, GB_KEEP = 40;
+function gbDogNorm(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [tid, mach] of Object.entries(raw)) {
+    if (!/^t\d{1,3}$/.test(tid) || !mach || typeof mach !== "object") continue;
+    const m = {};
+    for (const [k, e] of Object.entries(mach)) {
+      if (!e || typeof e !== "object" || !/^(u:|n:)/.test(k)) continue;
+      const name = String(e.name || "").trim().slice(0, 12);
+      const net = Math.trunc(Number(e.net));
+      if (!name || !Number.isInteger(net) || net === 0) continue;
+      m[k.slice(0, 48)] = { name, net };
+    }
+    gbTrim(m);
+    if (Object.keys(m).length) out[tid] = m;
+  }
+  return out;
+}
+function gbKey(actor) {
+  const uid = actor && actor.uid ? String(actor.uid).slice(0, 40) : "";
+  const name = String((actor && actor.name) || "").trim().slice(0, 12);
+  if (uid) return "u:" + uid;
+  if (name) return "n:" + name;
+  return "";
+}
+function gbTrim(mach) {
+  const keys = Object.keys(mach);
+  if (keys.length <= GB_KEEP) return;
+  keys.sort((a, b) => Math.abs(mach[a].net) - Math.abs(mach[b].net));
+  for (const k of keys.slice(0, keys.length - GB_KEEP)) delete mach[k];
+}
+function gbDogView(store, tid) {   // 只含名字與淨額。不放 pool／nextTrigger／releaseLeft
+  const rows = Object.values((store && store[tid]) || {});
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name), "zh-Hant");
+  const win = rows.filter(r => r.net > 0).sort((a, b) => b.net - a.net || byName(a, b)).slice(0, GB_TOP);
+  const lose = rows.filter(r => r.net < 0).sort((a, b) => a.net - b.net || byName(a, b)).slice(0, GB_TOP);
+  return { win: win.map(r => ({ name: r.name, n: r.net })), lose: lose.map(r => ({ name: r.name, n: r.net })) };
+}
 function slApplyPool(pool, betSpent, win, rng = Math.random) {   // 每把都先記 pool。吐分中淨贏才扣 releaseLeft；吐完 pool 不歸零，門檻改成 pool+50 萬
   const was = pool.releaseLeft > 0;
   pool.pool = Math.max(0, pool.pool + betSpent - win);
@@ -5061,6 +5103,7 @@ function tblView(t, cid, jp = MARY_JP_SEED) {
   const [role, i] = cid === SCR_CID ? ["spec", -1] : tblFind(t, cid), [mn, mx] = GAME_LIMITS[t.game], playing = t.phase === "playing";
   const v = {
     id: t.id, game: t.game, phase: t.phase, min: mn, max: mx, role, me: role === "seat" ? i : -1, board: t.board || null, board2: t.board2 || null,
+    dogs: t.dogs || { win: [], lose: [] },   // 這一台的賭狗榜（前三名）；不含暗池
     seats: t.seats.map((s, k) => ({ name: s.name, n: playing ? s.hand.length : 0, ready: s.ready, out: playing ? s.out : false, you: role === "seat" && k === i })),
     specs: t.specs.length, turn: playing ? t.turn : -1, target: playing ? tblNextActive(t, t.turn) : -1, result: t.result, log: [...t.log],
   };
@@ -5241,6 +5284,8 @@ export class Island {
     this.stPoolReady = state.storage.get("sspool").then(v => { this.stPool = slPoolNorm(v); }).catch(e => { this.stPool = slPoolNorm(null); this.log("err", "storage_error", { key: "sspool", err: String(e) }); });
     this.jyPool = null;              // 西遊取經・火焰山獨立暗池（storage key `jypool`）
     this.jyPoolReady = state.storage.get("jypool").then(v => { this.jyPool = slPoolNorm(v); }).catch(e => { this.jyPool = slPoolNorm(null); this.log("err", "storage_error", { key: "jypool", err: String(e) }); });
+    this.gbDog = null;               // 賭狗榜（storage key `gbdog`；每台機器一份，換人、離桌、休眠都不歸零。不進暗池、slView 也不帶 pool）
+    this.gbDogReady = state.storage.get("gbdog").then(v => { this.gbDog = gbDogNorm(v); }).catch(e => { this.gbDog = {}; this.log("err", "storage_error", { key: "gbdog", err: String(e) }); });
     this.roomName = "local";         // 島名（guild:channel）；fetch 時更新並存 storage，醒來與管理員查詢都看得到
     this.logs = [];                  // 最近 LOG_RING_MAX（200）筆結構化事件（管理員查詢 API 用）
     this.lastTbl = new Map();        // ws → 上次牌桌操作的時間（TBL_CD_MS）
@@ -5787,12 +5832,43 @@ export class Island {
       else tblLeave(t, m.cid);
     }
     this.tables.set(tid, t);
+    await this.gbReady();
+    this.gbAttach(t);
     if (held) { await this.saveTable(t); await this.holdArm(tid, nowH); }
     return t;
   }
+  async gbReady() {
+    await this.gbDogReady;
+    if (!this.gbDog) this.gbDog = {};
+    return this.gbDog;
+  }
+  gbAttach(t) { if (t) t.dogs = gbDogView(this.gbDog || {}, t.id); }
+  async gbApply(tid, actor, delta) {   // 這一台的累計淨額。delta＞0 入帳、＜0 花掉。退注用正數加回來
+    delta = Math.trunc(Number(delta) || 0);
+    if (!tid || !delta) return;
+    const key = gbKey(actor);
+    if (!key) return;
+    const store = await this.gbReady();
+    const mach = store[tid] || (store[tid] = {});
+    const prev = mach[key] || { name: String((actor && actor.name) || "玩家").slice(0, 12), net: 0 };
+    const name = String((actor && actor.name) || prev.name || "玩家").trim().slice(0, 12) || prev.name;
+    const net = Math.trunc(prev.net + delta);
+    if (!net) delete mach[key];
+    else mach[key] = { name, net };
+    gbTrim(mach);
+    if (!Object.keys(mach).length) delete store[tid];
+    try { await this.state.storage.put("gbdog", store); }
+    catch (e) { this.log("err", "storage_error", { key: "gbdog", err: String(e) }); }
+    const t = this.tables.get(tid);
+    if (t) this.gbAttach(t);
+  }
   async saveTable(t) {
-    if (!t.seats.length && !t.specs.length) { this.tables.delete(t.id); await this.state.storage.delete("table:" + t.id); }
-    else await this.state.storage.put("table:" + t.id, t);
+    const dogs = t.dogs;   // 榜的本體在 gbdog，牌桌存檔不帶這份畫面（刪桌不會把榜清掉）
+    delete t.dogs;
+    try {
+      if (!t.seats.length && !t.specs.length) { this.tables.delete(t.id); await this.state.storage.delete("table:" + t.id); }
+      else await this.state.storage.put("table:" + t.id, t);
+    } finally { if (dogs) t.dogs = dogs; }
   }
   sendToId(cid, msg) {
     const data = JSON.stringify(msg);
@@ -5800,7 +5876,7 @@ export class Island {
       if ((w.deserializeAttachment() || {}).id === cid) { try { w.send(data); } catch { /* 對方已斷線 */ } }
     }
   }
-  tableNotify(t) { for (const m of [...t.seats, ...t.specs]) this.sendToId(m.cid, { t: "table", id: t.id, v: tblView(t, m.cid, this.maryJp ?? MARY_JP_SEED) }); }   // tblView 是模組函式沒有 this：JP 由這裡帶進去（2026-11-22 修：原本在 tblView 裡用 this.maryJp 會 throw，join 後的 table 訊息永遠送不出＝DC 裡一直「連線中」）
+  tableNotify(t) { this.gbAttach(t); for (const m of [...t.seats, ...t.specs]) this.sendToId(m.cid, { t: "table", id: t.id, v: tblView(t, m.cid, this.maryJp ?? MARY_JP_SEED) }); }   // tblView 是模組函式沒有 this：JP 由這裡帶進去（2026-11-22 修：原本在 tblView 裡用 this.maryJp 會 throw，join 後的 table 訊息永遠送不出＝DC 裡一直「連線中」）
   // ---- 大螢幕（和平島左上角的圍觀休息區；2026-11-14，使用者要求；規則與 tools/dev_server.py 的 _scr_* 同一套）----
   // 全島共用一個頻道，轉播某一桌（觀戰者視角）。可轉播的桌：進行中、或有人入座但還沒開始；一局結束後畫面停在結算，
   // 直到那桌沒人入座才自動換成別的進行中的桌（沒有就關閉）。螢幕訊息 {t:'scr', id, game, v} 送給同地形、而且不在牌桌裡的連線。
@@ -5842,6 +5918,7 @@ export class Island {
       return sv ? { t: "scr", id: tid, game: "video", vid: sv, now: Date.now() } : { t: "scr", id: null };
     }
     const t = tid ? this.tables.get(tid) : null;
+    if (t) this.gbAttach(t);
     return t ? { t: "scr", id: tid, game: t.game, v: tblView(t, SCR_CID, this.maryJp ?? MARY_JP_SEED) } : { t: "scr", id: null };
   }
   scrResolve(terr) {
@@ -5927,10 +6004,7 @@ export class Island {
     const resBefore = t.result;
     const seatBefore = t.seats.find(x => x.cid === cid) || t.specs.find(x => x.cid === cid);
     const cr = tblLeave(t, cid);
-    if (cr && cr.pot > 0 && cr.uid) {
-      const r = await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：離座／斷線過期，獎池自動領回
-      if (r && r.delta) this.logChips({ uid: cr.uid, name: seatBefore ? seatBefore.name : null }, r.before, r.delta, r.chips, t.game === "mary" ? "mary_leave_collect" : t.game + "_leave_refund", { table: t.id });
-    }
+    await this.gbLeavePot(t, cr, seatBefore);   // 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
     this.log("game", "leave", {
       ...seatActor(seatBefore),
       table: t.id,
@@ -5971,10 +6045,7 @@ export class Island {
     const resBefore = t.result;
     const seatBefore = t.seats.find(x => x.cid === att.id) || t.specs.find(x => x.cid === att.id);
     const cr = tblLeave(t, att.id);
-    if (cr && cr.pot > 0 && cr.uid) {
-      const r = await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });   // 小瑪莉：主動離座，獎池自動領回
-      if (r && r.delta) this.logChips(attActor(att), r.before, r.delta, r.chips, t.game === "mary" ? "mary_leave_collect" : t.game + "_leave_refund", { table: tid });
-    }
+    await this.gbLeavePot(t, cr, seatBefore, att);   // 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
     this.log("game", "leave", {
       ...(seatBefore ? seatActor(seatBefore) : attActor(att)),
       table: tid,
@@ -6089,7 +6160,21 @@ export class Island {
     }
     s.spent = (s.spent || 0) + n;
     this.logChips(seatActor(s), before, after - before, after, reason, tableId ? { table: tableId } : {});
+    if (tableId) await this.gbApply(tableId, seatActor(s), after - before);   // 花掉的籌碼（淨額減少）
     return true;
+  }
+  async gbLeavePot(t, cr, seat, att) {   // 離座時實際回到玩家身上的籌碼：登入者看 Registry 的 delta，訪客看 pot（客戶端入袋）
+    if (!cr || !(cr.pot > 0)) return;
+    const name = (seat && seat.name) || (att && attActor(att).name) || null;
+    let delta = 0;
+    if (cr.uid) {
+      const r = await this.registryCall("/chips", { uid: cr.uid, add: cr.pot });
+      if (r && r.delta) {
+        this.logChips(att ? attActor(att) : { uid: cr.uid, name }, r.before, r.delta, r.chips, t.game === "mary" ? "mary_leave_collect" : t.game + "_leave_refund", { table: t.id });
+        delta = r.delta;
+      }
+    } else delta = cr.pot;
+    if (delta) await this.gbApply(t.id, { uid: cr.uid || null, name }, delta);
   }
   async bjGive(s, n, reason = "refund", tableId = null) {   // 退款（清空注、扣款後發現階段已變）
     if (n <= 0) return;
@@ -6105,6 +6190,7 @@ export class Island {
       after = s.chips;
     }
     this.logChips(seatActor(s), before, after - before, after, reason, tableId ? { table: tableId } : {});
+    if (tableId && after !== before) await this.gbApply(tableId, seatActor(s), after - before);   // 退注：把剛扣的加回來
   }
   async bjFlush(t, reason = null) {   // 把 g.credits 的登入者入帳送 Registry（結算在同步函式裡算好，這裡才做 I/O）
     const g = t.g;
@@ -6116,13 +6202,17 @@ export class Island {
         const r = await this.registryCall("/chips", { uid: c.uid, add: c.pay });
         const seat = r ? t.seats.find(x => x.cid === c.cid && x.uid === c.uid) : null;
         if (seat) seat.chips = r.chips;
-        if (r && r.delta) this.logChips({ uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.before, r.delta, r.chips, rsn, { table: t.id });
+        if (r && r.delta) {
+          this.logChips({ uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.before, r.delta, r.chips, rsn, { table: t.id });
+          await this.gbApply(t.id, { uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.delta);   // 入帳（淨額增加）
+        }
       }
     }
     if (g.guestCredits && g.guestCredits.length) {
       const gl = g.guestCredits; g.guestCredits = [];
       for (const c of gl) {
         this.logChips({ uid: null, name: c.name }, c.before, c.delta, c.after, rsn, { table: t.id });
+        if (c.delta) await this.gbApply(t.id, { uid: null, name: c.name }, c.delta);
       }
     }
   }
@@ -6591,7 +6681,14 @@ export class Island {
   }
   async mjFlush(t) {   // 麻將：把每局結算的登入者籌碼增減原子寫入 Registry，並同步推送最新餘額
     const g = t.g;
-    if (!g || !Array.isArray(g.mjCredits) || !g.mjCredits.length) return;
+    if (!g) return;
+    const pend = Array.isArray(g.gbPend) ? g.gbPend : [];
+    g.gbPend = [];
+    for (const c of pend) {
+      const delta = Math.trunc(Number(c.delta) || 0);
+      if (delta) await this.gbApply(t.id, { uid: c.uid || null, name: c.name || null }, delta);
+    }
+    if (!Array.isArray(g.mjCredits) || !g.mjCredits.length) return;
     const list = g.mjCredits;
     g.mjCredits = [];
     const mSt = g.match;
@@ -6653,11 +6750,13 @@ export class Island {
         if (!r || r.ok === false) return [false, "籌碼不足"];
         s.chips = r.chips;
         this.logChips(seatActor(s), r.before ?? (r.chips + total), r.delta ?? -total, r.chips, "mary_bet", { table: t.id });
+        await this.gbApply(t.id, seatActor(s), r.delta ?? -total);
       } else {   // 訪客：機台上的 session 餘額
         const before = s.chips || 0;
         if (before < total) return [false, "籌碼不足"];
         s.chips = before - total;
         this.logChips(seatActor(s), before, -total, s.chips, "mary_bet", { table: t.id });
+        await this.gbApply(t.id, seatActor(s), -total);
       }
       g.spent += total;   // 付費開獎：總注記進虧損帳（送燈的免費開獎不記）
     }
@@ -6727,10 +6826,12 @@ export class Island {
       if (!r) return [false, null];
       s.chips = r.chips;
       this.logChips(seatActor(s), r.before ?? (r.chips - pot), r.delta ?? pot, r.chips, "mary_collect", { table: t.id });
+      await this.gbApply(t.id, seatActor(s), r.delta ?? pot);
     } else {
       const before = s.chips || 0;
       s.chips = Math.min(CHIPS_MAX, before + pot);
       this.logChips(seatActor(s), before, s.chips - before, s.chips, "mary_collect", { table: t.id });
+      await this.gbApply(t.id, seatActor(s), s.chips - before);
     }
     g.pot = 0; g.dcard = -1; g.seq++; g.paid += pot;
     tblLog(t, `${s.name} 領出 ${pot} 籌碼`);

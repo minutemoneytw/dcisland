@@ -266,14 +266,16 @@ def mj_on_hand_end(t, m, room=None, log_fn=None):
         if i < len(m.seats):
             s["chips"] = m.seats[i]["chips"]
             delta = int(pay.get(i, pay.get(str(i), 0)) or 0)
-            if not s.get("bot") and s.get("uid") and delta != 0:
-                credits.append({
-                    "seat": i,
-                    "uid": s["uid"],
-                    "cid": s.get("cid"),
-                    "name": s.get("name"),
-                    "delta": delta,
-                })
+            if not s.get("bot") and delta != 0:
+                g.setdefault("gb_pend", []).append({"uid": s.get("uid"), "name": s.get("name"), "delta": delta})   # 賭狗榜：真人這一手的淨額（含訪客）
+                if s.get("uid"):
+                    credits.append({
+                        "seat": i,
+                        "uid": s["uid"],
+                        "cid": s.get("cid"),
+                        "name": s.get("name"),
+                        "delta": delta,
+                    })
     n_s = len(m.seats)
     if room and hasattr(room, "log"):
         room.log("mahjong", "settle", {

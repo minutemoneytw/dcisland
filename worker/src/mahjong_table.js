@@ -283,8 +283,9 @@ export function mjOnHandEnd(t, m, room = null, logFn = null) {
       const s = t.seats[i];
       s.chips = m.seats[i].chips;
       const delta = Math.trunc(Number(pay[i] ?? pay[String(i)] ?? 0) || 0);
-      if (!s.bot && s.uid && delta !== 0) {
-        credits.push({ seat: i, uid: s.uid, cid: s.cid ?? null, name: s.name, delta });
+      if (!s.bot && delta !== 0) {
+        (g.gbPend ||= []).push({ uid: s.uid || null, name: s.name, delta });   // 賭狗榜：真人這一手的淨額（含訪客）
+        if (s.uid) credits.push({ seat: i, uid: s.uid, cid: s.cid ?? null, name: s.name, delta });
       }
     }
   }
