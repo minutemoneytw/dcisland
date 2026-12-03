@@ -4104,7 +4104,7 @@ function bjSeatNew(s, t) {   // 新入座的人：沒帳要記；下注階段可
 function bjCredit(t, s, pay) {   // 結算入帳：訪客直接加在座位餘額；登入者先記在 g.credits（bjFlush 送 Registry）
   if (pay <= 0) return;
   s.paid += pay;
-  if (s.uid) t.g.credits.push({ uid: s.uid, cid: s.cid, name: s.name || null, pay });
+  if (s.uid) (t.g.credits || (t.g.credits = [])).push({ uid: s.uid, cid: s.cid, name: s.name || null, pay });   // 缺 credits 陣列時補上（避免機台開局漏初始化時 .push 炸掉、籌碼已扣卻通知不到）
   else {
     const before = s.chips || 0;
     s.chips = Math.min(CHIPS_MAX, before + pay);
@@ -6453,35 +6453,45 @@ export class Island {
       if (!(await this.bjSpend(s, cost, isBuy ? "journeyslots_buy" : "journeyslots_bet", t.id))) return [false, "籌碼不足"];
       if (!t.seats.includes(s) || t.g !== g) { await this.bjGive(s, cost, "journeyslots_refund", t.id); return [false, null]; }
     }
-    await this.jyPoolReady;
-    if (!this.jyPool) this.jyPool = slPoolNorm(null);
-    const pool = this.jyPool;
-    const wasReleasing = pool.releaseLeft > 0, poolBefore = pool.pool, relBefore = pool.releaseLeft;
-    const evaled = jyEvalSpin(g, { isBuy, isFs, bet, wasReleasing });
-    const applied = jyApplySpinResult(g, evaled, { isBuy, isFs, bet, cost });
-    slApplyPool(pool, cost, applied.creditPay);
+    // 扣款後若算盤／入帳炸掉：退回本金並還原免費轉次數，避免「籌碼沒了、輪子不轉」
+    const fsLeftBefore = isFs ? (g.fsLeft + 1) : g.fsLeft;
     try {
-      await this.state.storage.put("jypool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+      if (!g.credits) g.credits = [];   // 舊桌／漏初始化：補 credits，否則登入者派彩 bjCredit 會 throw
+      await this.jyPoolReady;
+      if (!this.jyPool) this.jyPool = slPoolNorm(null);
+      const pool = this.jyPool;
+      const wasReleasing = pool.releaseLeft > 0, poolBefore = pool.pool, relBefore = pool.releaseLeft;
+      const evaled = jyEvalSpin(g, { isBuy, isFs, bet, wasReleasing });
+      const applied = jyApplySpinResult(g, evaled, { isBuy, isFs, bet, cost });
+      slApplyPool(pool, cost, applied.creditPay);
+      try {
+        await this.state.storage.put("jypool", { pool: pool.pool, nextTrigger: pool.nextTrigger, releaseLeft: pool.releaseLeft });
+      } catch (e) {
+        this.log("err", "storage_error", { key: "jypool", err: String(e) });
+      }
+      this.log("journeyslots", isBuy ? "buy" : "spin", {
+        tid: t.id, uid: s.uid || null, name: s.name, bet, cost, isFs, isBuy,
+        cascades: evaled.res.steps.length, orbSum: evaled.res.orbSum, effMult: evaled.effMult,
+        pay: evaled.pay, creditPay: applied.creditPay, fsLeft: g.fsLeft, fsMult: g.fsMult,
+        station: evaled.station?.name || null, destiny: g.destiny || null,
+        poolBefore, poolAfter: pool.pool, releaseBefore: relBefore, releaseAfter: pool.releaseLeft,
+      });
+      if (applied.creditPay > 0) bjCredit(t, s, applied.creditPay);
+      const last = applied.last;
+      const prefix = isFs ? `${s.name} 取經` : isBuy ? `${s.name} 購買取經免費(${cost})` : `${s.name} 西遊 ${bet}`;
+      if (last.fsAward && !isFs) tblLog(t, `${prefix}：經書 ×${last.scCount}！踏上取經之路 ${last.fsAward} 轉（天命：${last.destiny}）！`);
+      else if (last.fsEnded) tblLog(t, `${prefix}：取經結束！總獎金 +${last.fsTotalWin}（功德 ×${g.fsMult}）`);
+      else if (last.pay > 0) tblLog(t, `${prefix}：得分 +${last.pay}（連消 ${last.steps.length} 次${last.effMult > 1 ? ` ×${last.effMult}` : ""}）${last.fsAward ? `【+${last.fsAward} 轉】` : ""}${last.westBonus ? "【西天 +1】" : ""}`);
+      else tblLog(t, `${prefix}：沒中`);
+      if (g.quiz) tblLog(t, `${s.name} 觸發師徒問答（${g.quiz.mode === "risk" ? "風險加倍" : "待領獎"} ${g.quiz.pot}）`);
+      await this.bjFlush(t, "journeyslots_win");
+      return [true, null];
     } catch (e) {
-      this.log("err", "storage_error", { key: "jypool", err: String(e) });
+      this.log("err", "journeyslots_spin", { tid: t.id, uid: s.uid || null, name: s.name, err: String(e) });
+      if (isFs) g.fsLeft = fsLeftBefore;
+      if (cost > 0) await this.bjGive(s, cost, "journeyslots_refund", t.id);
+      return [false, "旋轉失敗，籌碼已退回"];
     }
-    this.log("journeyslots", isBuy ? "buy" : "spin", {
-      tid: t.id, uid: s.uid || null, name: s.name, bet, cost, isFs, isBuy,
-      cascades: evaled.res.steps.length, orbSum: evaled.res.orbSum, effMult: evaled.effMult,
-      pay: evaled.pay, creditPay: applied.creditPay, fsLeft: g.fsLeft, fsMult: g.fsMult,
-      station: evaled.station?.name || null, destiny: g.destiny || null,
-      poolBefore, poolAfter: pool.pool, releaseBefore: relBefore, releaseAfter: pool.releaseLeft,
-    });
-    if (applied.creditPay > 0) bjCredit(t, s, applied.creditPay);
-    const last = applied.last;
-    const prefix = isFs ? `${s.name} 取經` : isBuy ? `${s.name} 購買取經免費(${cost})` : `${s.name} 西遊 ${bet}`;
-    if (last.fsAward && !isFs) tblLog(t, `${prefix}：經書 ×${last.scCount}！踏上取經之路 ${last.fsAward} 轉（天命：${last.destiny}）！`);
-    else if (last.fsEnded) tblLog(t, `${prefix}：取經結束！總獎金 +${last.fsTotalWin}（功德 ×${g.fsMult}）`);
-    else if (last.pay > 0) tblLog(t, `${prefix}：得分 +${last.pay}（連消 ${last.steps.length} 次${last.effMult > 1 ? ` ×${last.effMult}` : ""}）${last.fsAward ? `【+${last.fsAward} 轉】` : ""}${last.westBonus ? "【西天 +1】" : ""}`);
-    else tblLog(t, `${prefix}：沒中`);
-    if (g.quiz) tblLog(t, `${s.name} 觸發師徒問答（${g.quiz.mode === "risk" ? "風險加倍" : "待領獎"} ${g.quiz.pot}）`);
-    await this.bjFlush(t, "journeyslots_win");
-    return [true, null];
   }
   async jyQuiz(t, i, action, msg) {
     const s = t.seats[i], g = t.g;

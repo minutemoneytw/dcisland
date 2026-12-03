@@ -244,7 +244,7 @@ export function jyPickQuiz(rng = Math.random) {
 export function jyStart(t, maryOwners) {
   const o = maryOwners[Math.floor(Math.random() * maryOwners.length)];
   t.g = {
-    owner: o.id, seq: 0, last: null,
+    owner: o.id, seq: 0, last: null, credits: [],   // credits：登入者派彩暫存，bjFlush 才寫 Registry（同 sethslots／slots）
     fsLeft: 0, fsTotal: 0, fsBet: 200, fsWin: 0, fsMult: 0,
     destiny: null, route: 0,
     quiz: null,   // { pot, bet, id, q, opts, a } 待答時 chips 尚未入這筆

@@ -229,7 +229,7 @@ def jy_pick_quiz(rng=None):
 def jy_start(t, mary_owners):
     o = mary_owners[random.randrange(len(mary_owners))]
     t["g"] = {
-        "owner": o["id"], "seq": 0, "last": None,
+        "owner": o["id"], "seq": 0, "last": None, "credits": [],   # 與 worker jyStart／sethslots 對齊（本機 bj_credit 直接入帳，仍留欄位）
         "fsLeft": 0, "fsTotal": 0, "fsBet": 200, "fsWin": 0, "fsMult": 0,
         "destiny": None, "route": 0, "quiz": None,
     }
