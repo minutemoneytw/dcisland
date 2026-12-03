@@ -2108,6 +2108,7 @@ TABLES_BY_TERRAIN = {
               # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌，放在隱藏房間小瑪莉右邊（隱藏房間 box [38,4,60,12]）
               dict(id="t98", game="blackjack", cell=[50, 5], w=3, h=2),
               # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間，北牆邊／牌桌排
+              dict(id="t92", game="journeyslots", cell=[42.5, 8.5], w=2, h=3),
               dict(id="t94", game="sethslots", cell=[39, 8.5], w=2, h=3),
               dict(id="t95", game="fishslots", cell=[39, 2.5], w=2, h=3),
               dict(id="t97", game="slots", cell=[42.5, 2.5], w=2, h=3),
@@ -2736,6 +2737,58 @@ def table_fishslots():
     cv.ellipse(8.5, 40.5, 1.4, 1.4, foam); cv.ellipse(22.5, 40.5, 1.4, 1.4, foam)                 # 兩側祭典提燈
     cv.rect(5, 43, 26, 44, dark)
     cv.rect(10, 45, 21, 46, hx("#0c1424")); cv.hline(10, 21, 45, gold)
+    cv.outline()
+    return cv
+
+
+def table_journeyslots():
+    """西遊取經・火焰山（32×48，scale 2＝2×3 格）：島上辨識用「大悟空頭」立牌，不要做成賽特那種機櫃。"""
+    cv = Canvas(32, 48)
+    fur = hx("#6b3a18"); fur_l = hx("#b87840"); fur_d = hx("#3a1c08")
+    face = hx("#f0c890"); face_d = hx("#d09050"); blush = hx("#e87868")
+    gold = hx("#f2c438"); bright = hx("#fff2a0"); red = hx("#e03040"); ember = hx("#ff6a1a")
+    eye_w = hx("#fff8e8"); eye_b = hx("#1a0c08"); base = hx("#4a1810"); lacq = hx("#1a0808")
+    # 底座小台（暗示是機台，但不要佔視覺主角）
+    cv.rect(6, 42, 25, 47, lacq)
+    cv.rect(8, 43, 23, 46, base)
+    cv.hline(8, 23, 43, gold)
+    cv.ellipse(15.5, 45.5, 2.2, 1.4, ember)   # 小火焰鈕
+    # 大頭輪廓（幾乎吃滿上半）
+    cv.ellipse(15.5, 20, 13.5, 16.5, fur_d)
+    cv.ellipse(15.5, 20, 12.5, 15.5, fur)
+    cv.ellipse(15.5, 18, 9.5, 11.0, fur_l)
+    # 尖耳
+    for sx in (-1, 1):
+        cx = 15.5 + sx * 11
+        for dy in range(0, 8):
+            for dx in range(-2 + dy // 3, 3 - dy // 3):
+                cv.set(int(round(cx + sx * abs(dx) * 0.2 + dx)), 8 + dy, fur if dy > 1 else fur_l)
+        cv.set(int(round(cx)), 7, bright)
+    # 臉
+    cv.ellipse(15.5, 22, 8.2, 9.0, face_d)
+    cv.ellipse(15.5, 21.5, 7.4, 8.2, face)
+    # 金箍
+    cv.rect(7, 11, 24, 14, gold)
+    cv.hline(7, 24, 11, bright); cv.hline(7, 24, 14, hx("#a86e14"))
+    cv.set(15, 12, red); cv.set(16, 12, red); cv.set(15, 13, bright); cv.set(16, 13, bright)
+    # 眉毛／眼
+    cv.hline(10, 13, 17, fur_d); cv.hline(18, 21, 17, fur_d)
+    cv.ellipse(12, 20, 2.2, 2.4, eye_w); cv.ellipse(19, 20, 2.2, 2.4, eye_w)
+    cv.ellipse(12.2, 20.2, 1.1, 1.3, eye_b); cv.ellipse(19.2, 20.2, 1.1, 1.3, eye_b)
+    cv.set(12, 19, bright); cv.set(19, 19, bright)
+    # 鼻嘴
+    cv.ellipse(15.5, 24.5, 1.6, 1.2, face_d)
+    cv.set(15, 24, fur_d); cv.set(16, 24, fur_d)
+    cv.hline(13, 18, 27, fur_d)
+    cv.set(12, 26, blush); cv.set(19, 26, blush)
+    # 頷下毛／紅披肩一角（辨識度）
+    cv.ellipse(15.5, 32, 7.0, 4.0, fur)
+    cv.rect(9, 33, 22, 38, red)
+    cv.hline(9, 22, 33, bright)
+    cv.ellipse(15.5, 36, 3.5, 2.0, gold)   # 鎖子甲金扣
+    # 額前一撮毛
+    cv.vline(15, 5, 10, fur_l); cv.vline(16, 5, 10, fur)
+    cv.set(14, 6, fur_l); cv.set(17, 6, fur_l)
     cv.outline()
     return cv
 
@@ -5118,6 +5171,7 @@ def main():
     save(table_mahjong(), "table_mahjong.png", "games")
     save(table_slots(), "table_slots.png", "games")
     save(table_fishslots(), "table_fishslots.png", "games")
+    save(table_journeyslots(), "table_journeyslots.png", "games")
     save(table_sethslots(), "table_sethslots.png", "games")
     save(table_roulette(), "table_roulette.png", "games")
     save(table_sicbo(), "table_sicbo.png", "games")

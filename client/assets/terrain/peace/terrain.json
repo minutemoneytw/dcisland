@@ -249,6 +249,16 @@
    "h": 2
   },
   {
+   "id": "t92",
+   "game": "journeyslots",
+   "cell": [
+    42.5,
+    8.5
+   ],
+   "w": 2,
+   "h": 3
+  },
+  {
    "id": "t94",
    "game": "sethslots",
    "cell": [

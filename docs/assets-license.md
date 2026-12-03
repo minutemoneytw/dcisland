@@ -68,4 +68,5 @@
 - 2026-11-23 表情符號（`client/assets/emotes/emotes.png`＋`emotes.json`）：DibbelGames「16x16 Emotes Pack」（https://dibbelgames.itch.io/16x16-emotes-pack），25 個表情；itch 頁面說明寫 CC0（不用署名），但側欄的授權欄位標 CC BY 4.0，兩者矛盾（作者留言說不知道能設定），保險起見在此註記作者 DibbelGames，`emotes.json` 的 `_credit` 也有。原圖是 16×16 放大 8 倍，由 `tools/import_emotes.py` 縮回 16×16 拼成 sheet。
 
 - 2026-12-02 戰神賽特・沙漠秘境機台美術（`client/assets/games/sethslots/*.png`、`bg.jpg`）：本專案原創 AI 生圖並經 Python 裁切去背之古埃及神殿背景、5 顆切面寶石、4 件黃金聖物、聖甲蟲、4 階靈魂之火倍數球與戰神賽特破屏立繪（不含任何外部遊戲素材或商標）。
-
+- 2026-12-03 西遊取經・火焰山機台美術（`client/assets/games/journeyslots/*.png`、`bg.jpg`）：本專案以 AI 生圖＋ Pillow 裁切去背之師徒胸像、妖精寶石符、經書、三昧真火球、悟空破屏立繪與火焰山背景（不含外部遊戲商標）。
+- 2026-12-03 西遊取經・火焰山機台日文短語音（`client/assets/games/journeyslots/voice/*.mp3`）：以 Microsoft Edge TTS（`edge-tts`，聲線 `ja-JP-NanamiNeural`）合成之機台短句（取経スタート／火焰山到着／西天到達／経典展開／大当り／師徒問答／正解／残念）；非真人錄音、不含第三方遊戲商標音效。
