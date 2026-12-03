@@ -4582,45 +4582,51 @@ function drawSecretRoom(sc, W, ims) {   // 隱藏房間：地毯、北／東／�
     g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(bx0 * CELL, by0 * CELL, (bx1 - bx0 + 1) * CELL, 12);
   } else if (W) drawRoomWalls({ ...W, h: 3 }, ims, sc.box);
-  // 北牆三台的招牌底邊壓在跑馬燈上沿（牆頂 +8px）。名稱基準約在格子頂 -6，提示再高 14px，招牌停在那之上
-  for (const [key, cx] of [['signFish', 40], ['signSlots', 43.5], ['signMary', 47]]) {
-    const spr = ims[sc[key]]; if (spr) drawSecretSign(spr, cx, top * CELL + 8);
+  // 北牆三台的招牌底邊壓在跑馬燈上沿（牆頂 +8px）。名稱基準約在格子頂 -6，提示再高 14px，招牌停在那之上。水平跟機台中心走
+  for (const [key, id] of [['signFish', 'fishslots'], ['signSlots', 'slots'], ['signMary', 'mary']]) {
+    const spr = ims[sc[key]], tb = secretTable(id); if (spr && tb) drawSecretSign(spr, tb.cell[0] + tb.w / 2, top * CELL + 8);
   }
   // 南面直接沿用主房間的北牆（2026-11-24 使用者回報：進隱藏房間後簾子同一側的牆壁會消失——原本在這裡把北牆整條蓋成深色背面，拿掉了；牆照常畫、門洞由門簾蓋住）
 }
+function secretTable(game) {   // 隱藏房裡那張桌（位置在 terrain.json，裝飾跟它走）
+  return (S.terrains[S.terrain]?.tables || []).find(t => t.game === game && t.cab == null);
+}
 function secretDecorEntries(list, sc, ims) {   // 會跟人物一起排序的擺設：沒有碰撞、不在點擊矩形裡
   if (!S.secretOpen) return;
+  const [bx0, by0, bx1, by1] = sc.box;
   const put = (spr, x, y, sortY) => {
     if (!spr) return;
     const dw = spr.fw * 2, dh = spr.fh * 2, dx = Math.round(x), dy = Math.round(y);
     list.push({ y: sortY, draw: () => { ctx.imageSmoothingEnabled = false; drawSpr(spr, 0, dx, dy, dw, dh); } });
   };
-  // 南邊兩台（賽特、火焰山）的招牌：底邊停在名稱／「按 F」上面（機台頂 272，提示約 238）
-  for (const [key, cx] of [['signSeth', 40], ['signJourney', 43.5]]) {
-    const spr = ims[sc[key]]; if (!spr) continue;
-    const dh = spr.fh * 2, bottom = 212;
-    put(spr, cx * CELL - spr.fw, bottom - dh, bottom);
+  // 南邊兩台（賽特、火焰山）的招牌：底邊停在名稱／「按 F」上面（機台頂往上 60px）
+  for (const [key, id] of [['signSeth', 'sethslots'], ['signJourney', 'journeyslots']]) {
+    const spr = ims[sc[key]], tb = secretTable(id); if (!spr || !tb) continue;
+    const dh = spr.fh * 2, bottom = tb.cell[1] * CELL - 60;
+    put(spr, (tb.cell[0] + tb.w / 2) * CELL - spr.fw, bottom - dh, bottom);
   }
   const plant = ims[sc.plant];
   if (plant) {
     const dw = plant.fw * 2, dh = plant.fh * 2;
-    for (const [cx, cy] of [[38.4, 4.7], [59.65, 4.7], [38.4, 11.85], [59.65, 11.85]])
+    for (const [cx, cy] of [[bx0 + 0.4, by0 + 0.7], [bx1 - 0.35, by0 + 0.7], [bx0 + 0.4, by1 - 0.15], [bx1 - 0.35, by1 - 0.15]])
       put(plant, cx * CELL - dw / 2, cy * CELL - dh, cy * CELL);
   }
   const lamp = ims[sc.lamp];
   if (lamp) {   // 壁燈收在東西牆中段，不擋機台名稱、也不擋角落的盆栽
-    const dw = lamp.fw * 2, dh = lamp.fh * 2, ly = 6.6 * CELL, bx1 = sc.box[2];
-    put(lamp, 37.15 * CELL, ly, ly + dh);
+    const dw = lamp.fw * 2, dh = lamp.fh * 2, ly = (by0 + 2.6) * CELL;
+    put(lamp, (bx0 - 0.85) * CELL, ly, ly + dh);
     put(lamp, (bx1 + 0.15) * CELL, ly, ly + dh);
   }
   const ch = ims[sc.chandelier];
-  if (ch) {   // 鏈子從跑馬燈垂到走道：掛在老虎機與小瑪莉中間的空檔，環落在走道上
-    const dw = ch.fw * 2, dh = ch.fh * 2, x = 45.7 * CELL - dw / 2, y = (sc.box[1] - 3) * CELL + 16;
+  const mary = secretTable('mary'), bj = secretTable('blackjack');
+  if (ch && mary && bj) {   // 吊在拉霸與牌桌中間的寬走道上，鏈子從跑馬燈垂下來
+    const dw = ch.fw * 2, dh = ch.fh * 2, cx = (mary.cell[0] + mary.w + bj.cell[0]) / 2;
+    const x = cx * CELL - dw / 2, y = (by0 - 3) * CELL + 16;
     put(ch, x, y, y + dh);
   }
   const rope = ims[sc.rope];
-  if (rope) {   // 走道與牌桌之間的低絨繩（右緣停在 x＝50 之前）。排序靠上緣，人畫在繩子前面
-    const x = 49.05 * CELL, y = 5.7 * CELL;
+  if (rope && bj) {   // 絨繩貼在牌桌區西緣（走道最東側）。排序靠上緣，人畫在繩子前面
+    const x = bj.cell[0] * CELL - rope.fw * 2 - 4, y = (by0 + 1.5) * CELL;
     put(rope, x, y, y);
   }
 }

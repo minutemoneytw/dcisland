@@ -317,9 +317,23 @@ def secret_curtain():
         cv.vline(x, 44, 47, gold if x % 6 == 1 else gold_l)
     return cv
 
+def _secret_table(game):
+    for t in TABLES_BY_TERRAIN["peace"]:
+        if t["game"] == game and "cab" not in t:
+            return t
+    raise KeyError(game)
+
+
 def secret_rug():
-    """隱藏區地板（368×144，畫 scale 2＝23×9 格）。左＝老虎機巷（深色木地板＋深金走道＋機腳亮磚），右＝牌桌區（大一倍的絨毯團花）。"""
-    W, H = 368, 144
+    """隱藏區地板。寬跟 SECRET 的 box 走（16px＝1 格，畫 2 倍）。左木地板＝拉霸，中間整條暗金走道，右絨毯＝牌桌。"""
+    x0, y0, x1, y1 = SECRET["peace"]["box"]
+    S = 16
+    W, H = (x1 - x0 + 1) * S, (y1 - y0 + 1) * S
+    def col(cell):
+        return int(round((cell - x0) * S))
+    mary, bj = _secret_table("mary"), _secret_table("blackjack")
+    aisle0 = col(mary["cell"][0] + mary["w"])          # 小瑪莉右緣＝走道起點
+    carpet0 = col(bj["cell"][0])                        # 21 點左緣＝絨毯起點
     cv = Canvas(W, H)
     alley, alley_d = hx("#24160e"), hx("#160e0a")
     plank, plank_d = hx("#3a2416"), hx("#2a1a10")
@@ -328,44 +342,53 @@ def secret_rug():
     felt, felt_d = hx("#5c1830"), hx("#2e0c18")
     rose, gold = hx("#8a3050"), hx("#d8b050")
     cv.rect(0, 0, W - 1, H - 1, alley_d)
-    # 巷道：細木條（8px 一條），跟右側 32px 團花拉出兩個尺度
     for y in range(H):
         c = plank if (y // 8) % 2 == 0 else plank_d
         if y % 8 == 0:
             c = alley
-        cv.hline(0, 175, y, c)
-    # 走道：北排機台腳前（世界 y 5.75～8，sy 28～64），只鋪到巷道，不伸進牌桌
-    cv.rect(4, 28, 168, 66, walk_d)
+        cv.hline(0, aisle0 - 1, y, c)
+    # 拉霸腳前的橫向暗金走道，右端接上中間那條直走道
+    cv.rect(4, 28, aisle0 - 6, 66, walk_d)
     for y in range(30, 66):
         c = walk_l if y % 8 == 1 else walk
         if y % 8 == 0:
             c = walk_d
-        cv.hline(6, 166, y, c)
-    cv.hline(6, 166, 30, hx("#f0d080")); cv.hline(6, 166, 65, hx("#f0d080"))
-    cv.vline(6, 30, 65, hx("#f0d080")); cv.vline(166, 30, 65, hx("#c8a050"))
-    # 機腳亮磚：北排落在走道下半（南邊招牌底邊是世界 y＝212，亮磚從那之後才開始），南排在機座前面
-    for sx, sy in ((32, 44), (88, 44), (144, 44), (32, 124), (88, 124)):
-        cv.rect(sx - 10, sy - 1, sx + 9, sy + 9, foot_e)
-        cv.rect(sx - 9, sy, sx + 8, sy + 8, foot)
-        cv.rect(sx - 6, sy + 2, sx + 5, sy + 6, foot_h)
-        cv.hline(sx - 9, sx + 8, sy, hx("#fff6c8"))
-        cv.hline(sx - 6, sx + 5, sy + 4, (255, 252, 236, 255))
-    # 繩欄那一格（世界 x＝49，sx 176～191）：深色，讓絨繩落在兩區中間
-    cv.rect(176, 0, 191, H - 1, hx("#120c0a"))
-    cv.vline(184, 8, H - 8, hx("#3a2414"))
-    # 牌桌區：大團花絨毯（菱形間距 32，舊圖是 16）
-    cv.rect(192, 0, W - 1, H - 1, felt_d)
-    cv.rect(196, 4, W - 5, H - 5, felt)
-    cv.rect(194, 2, W - 3, 2, gold); cv.rect(194, H - 3, W - 3, H - 3, gold)
-    cv.rect(194, 2, 194, H - 3, gold); cv.rect(W - 3, 2, W - 3, H - 3, gold)
-    cv.rect(198, 6, W - 7, 6, gold); cv.rect(198, H - 7, W - 7, H - 7, gold)
-    cv.rect(198, 6, 198, H - 7, gold); cv.rect(W - 7, 6, W - 7, H - 7, gold)
-    def diamond(cx, cy, r, col):
+        cv.hline(6, aisle0 - 8, y, c)
+    cv.hline(6, aisle0 - 8, 30, hx("#f0d080")); cv.hline(6, aisle0 - 8, 65, hx("#f0d080"))
+    cv.vline(6, 30, 65, hx("#f0d080"))
+    # 中間走道：整條暗金（舊圖只有 1 格深色分隔）
+    for y in range(H):
+        c = walk_l if y % 8 == 1 else walk
+        if y % 8 == 0:
+            c = walk_d
+        cv.hline(aisle0, carpet0 - 1, y, c)
+    cv.hline(aisle0, carpet0 - 1, 0, hx("#f0d080")); cv.hline(aisle0, carpet0 - 1, H - 1, hx("#c8a050"))
+    cv.vline(aisle0, 0, H - 1, hx("#f0d080"))
+    # 絨繩落點：走道最東一格壓深，跟絨毯金框分開
+    cv.rect(carpet0 - S, 0, carpet0 - 1, H - 1, hx("#2a1a10"))
+    cv.vline(carpet0 - S // 2, 8, H - 8, hx("#6a4e1c"))
+    def footlight(cx, cy):
+        cv.rect(cx - 10, cy - 1, cx + 9, cy + 9, foot_e)
+        cv.rect(cx - 9, cy, cx + 8, cy + 8, foot)
+        cv.rect(cx - 6, cy + 2, cx + 5, cy + 6, foot_h)
+        cv.hline(cx - 9, cx + 8, cy, hx("#fff6c8"))
+        cv.hline(cx - 6, cx + 5, cy + 4, (255, 252, 236, 255))
+    for game, sy in (("fishslots", 44), ("slots", 44), ("mary", 44), ("sethslots", 124), ("journeyslots", 124)):
+        t = _secret_table(game)
+        footlight(col(t["cell"][0] + t["w"] / 2), sy)
+    # 牌桌區：大團花絨毯
+    cv.rect(carpet0, 0, W - 1, H - 1, felt_d)
+    cv.rect(carpet0 + 4, 4, W - 5, H - 5, felt)
+    cv.rect(carpet0 + 2, 2, W - 3, 2, gold); cv.rect(carpet0 + 2, H - 3, W - 3, H - 3, gold)
+    cv.rect(carpet0 + 2, 2, carpet0 + 2, H - 3, gold); cv.rect(W - 3, 2, W - 3, H - 3, gold)
+    cv.rect(carpet0 + 6, 6, W - 7, 6, gold); cv.rect(carpet0 + 6, H - 7, W - 7, H - 7, gold)
+    cv.rect(carpet0 + 6, 6, carpet0 + 6, H - 7, gold); cv.rect(W - 7, 6, W - 7, H - 7, gold)
+    def diamond(cx, cy, r, colr):
         for dy in range(-r, r + 1):
             w = r - abs(dy)
-            cv.hline(cx - w, cx + w, cy + dy, col)
+            cv.hline(cx - w, cx + w, cy + dy, colr)
     for k2, y in enumerate(range(28, H - 20, 36)):
-        for x in range(220 + (k2 % 2) * 18, W - 24, 36):
+        for x in range(carpet0 + 28 + (k2 % 2) * 18, W - 24, 36):
             diamond(x, y, 7, shade(felt, 1.18))
             diamond(x, y, 5, rose)
             diamond(x, y, 2, gold)
@@ -624,8 +647,9 @@ def secret_sign(text, hue):
 
 
 def secret_wall():
-    """隱藏房北牆一整面（368×48，23×3 格）：深色木護牆＋頂部像素霓虹跑馬燈。招牌另外畫在牆頂上方。"""
-    W, H = 368, 48
+    """隱藏房北牆一整面（寬跟 box 走，高 3 格＝48px）：深色木護牆＋頂部像素霓虹跑馬燈。招牌另外畫在牆頂上方。"""
+    x0, _y0, x1, _y1 = SECRET["peace"]["box"]
+    W, H = (x1 - x0 + 1) * 16, 48
     cv = Canvas(W, H)
     ink = hx("#100c0a")
     wood, wood_d, wood_l = hx("#3a2416"), hx("#24160e"), hx("#5a3a22")
@@ -2486,7 +2510,8 @@ ROOM_BOX = {"peace": [23, 16, 84, 55]}
 # 和平島的隱藏區（2026-11-24，協作者要求：賭博機台不要太明顯，大螢幕旁的牆上弄門簾，走過門簾才看得到後面）：
 # box＝隱藏房間的地板範圍（含邊界的格，在北牆後面）、door＝穿過北牆的門洞（牆正面 WALL_H 格高，x 範圍＝門簾寬）。
 # 客戶端 secretOf()：走進門洞（在門簾後面）才畫隱藏區與裡面的東西；小地圖不畫；不能擺家具／鋪地板
-SECRET = {"peace": dict(box=[38, 4, 60, 12], door=[44, 13, 46, 15])}
+# 2026-12-03：可用地板加大一倍（23×9＝207 → 46×9＝414）。門洞不動。拉霸在西、牌桌在東，中間 x＝40～51 是加寬的暗金走道（門開在走道上）。
+SECRET = {"peace": dict(box=[24, 4, 69, 12], door=[44, 13, 46, 15])}
 
 # 和平島的遊戲桌：地形 → [桌]。id＝桌 id（兩份伺服器的 TABLE_DEFS 要一致）、game＝client/assets/games/games.json 的遊戲 id、
 # cell＝左上角格、w／h＝占幾格（圖 48×32 以 scale 2 畫＝3×2 格）。桌子是島上固定物件，不是可擺設的家具
@@ -2524,18 +2549,18 @@ TABLES_BY_TERRAIN = {
               # 彈珠台（2026-11-17 使用者要求：轉到側面、放到打磚塊底下）：貼東牆、面向左，在打磚塊下面隔 1 格
               dict(id="t19", game="pinball", cell=[83, 26], w=2, h=3),
               # 小瑪莉機台（2026-11-16，使用者要求：北牆最左邊的經典水果盤賭博機台，籌碼經濟的第一個客人；2026-11-18 撞號改編 t99——t21/t22/t23 連續被遠端的新機台用掉，使用者定低號留給遠端、小瑪莉跳 t99）：2×3 格、靠北牆，街機群左邊
-              dict(id="t99", game="mary", cell=[46, 2.5], w=2, h=3),   # 2026-12-01：配合 t95/t97 整體右移，北牆三台機台等距 39／42.5／46（離西牆 x=38 留 1 格、離 21 點 x=50 留 2 格，名稱不重疊）
-              # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌，放在隱藏房間小瑪莉右邊（隱藏房間 box [38,4,60,12]）
-              dict(id="t98", game="blackjack", cell=[50, 5], w=3, h=2),
-              # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間，北牆邊／牌桌排
-              dict(id="t92", game="journeyslots", cell=[42.5, 8.5], w=2, h=3),
-              dict(id="t94", game="sethslots", cell=[39, 8.5], w=2, h=3),
-              dict(id="t95", game="fishslots", cell=[39, 2.5], w=2, h=3),
-              dict(id="t97", game="slots", cell=[42.5, 2.5], w=2, h=3),
-              dict(id="t96", game="roulette", cell=[55, 5], w=3, h=2),
-              dict(id="t93", game="sicbo", cell=[55, 9], w=3, h=2),
+              dict(id="t99", game="mary", cell=[38, 2.5], w=2, h=3),   # 2026-12-03 隱藏房加寬：北牆三台 26／32／38，彼此隔 4 格
+              # 21 點（2026-11-24，使用者要求：隱藏區的賭博桌、1～8 位玩家、莊家用隨機島主）：3×2 格的牌桌。2026-12-03 跟拉霸隔一條寬走道，放在 x＝52
+              dict(id="t98", game="blackjack", cell=[52, 5], w=3, h=2),
+              # 吃角子老虎機（2026-11-24，使用者要求：小瑪莉左邊）與輪盤（21 點右邊）：都在隱藏房間
+              dict(id="t92", game="journeyslots", cell=[32, 8.5], w=2, h=3),
+              dict(id="t94", game="sethslots", cell=[26, 8.5], w=2, h=3),
+              dict(id="t95", game="fishslots", cell=[26, 2.5], w=2, h=3),
+              dict(id="t97", game="slots", cell=[32, 2.5], w=2, h=3),
+              dict(id="t96", game="roulette", cell=[62, 5], w=3, h=2),
+              dict(id="t93", game="sicbo", cell=[62, 9], w=3, h=2),
               # 麻將（2026-11-30，使用者要求：1～4 人、缺人補電腦、16張台麻／13張日麻；同日移到隱藏區 21 點旁邊，原本在 tbl_cell(4,2)）
-              dict(id="t26", game="mahjong", cell=[50, 9], w=3, h=2),
+              dict(id="t26", game="mahjong", cell=[52, 9], w=3, h=2),
               # 打磚塊機台（2026-11-16，使用者要求：畫面右側牆邊、餐飲區的下方，機台面向左邊，先放一台）：貼著東牆（房間最右兩欄 x＝83、84），餐飲區地毯（y 16～20）下面隔 1 格
               dict(id="t20", game="breakout", cell=[83, 22], w=2, h=3),
               dict(id="t22", game="bubble", cell=[83, 30], w=2, h=3),   # 泡泡射手（2026-11-17，使用者要求：彈珠台下方放一台）：貼東牆、面向左，在彈珠台下面隔 1 格；單人、分數進排行榜
