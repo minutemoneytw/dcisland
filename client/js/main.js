@@ -12173,19 +12173,19 @@ function buildSicbo(box, v, mk, gd) {
     parent.appendChild(b);
   };
   const sec = (title, cls) => { const w = mk('div', 'sb-sec'); w.appendChild(mk('div', 'sb-h', title)); const row = mk('div', 'sb-row ' + cls); w.appendChild(row); box.appendChild(w); return row; };
-  const dot = n => '⚀⚁⚂⚃⚄⚅'[n - 1];
+  const dot = n => String(n);   // 用數字標示（Unicode 骰子符號在小螢幕看不清楚）
   let row = sec('大小單雙（開圍骰時大小退本金）', 'sb-r5');
   cell(row, 'small', '小 4–10', '×2'); cell(row, 'odd', '單', '×2'); cell(row, 'any3', '任意圍骰', '×36', 'gold'); cell(row, 'even', '雙', '×2'); cell(row, 'big', '大 11–17', '×2');
   row = sec('單骰（出現 1／2／3 顆分別 ×2／×3／×21）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `u${n}`, dot(n), '×2/3/21');
+  for (let n = 1; n <= 6; n++) cell(row, `u${n}`, dot(n), '×2／×3／×21');
   row = sec('指定圍骰（三顆都是它）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `t${n}`, dot(n).repeat(3), '×216', 'gold');
+  for (let n = 1; n <= 6; n++) cell(row, `t${n}`, [n, n, n].join('・'), '×216', 'gold');
   row = sec('指定對子（至少兩顆是它）', 'sb-r6');
-  for (let n = 1; n <= 6; n++) cell(row, `p${n}`, dot(n).repeat(2), '×13.5');
+  for (let n = 1; n <= 6; n++) cell(row, `p${n}`, [n, n].join('・') + ' 對', '×13.5');
   row = sec('總和', 'sb-r7');
   for (const k of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) cell(row, `s${k}`, String(k), `×${SB_SUMS_C[k][0] / SB_SUMS_C[k][1]}`);
   row = sec('兩骰組合（兩個點數都有出現）', 'sb-r5');
-  for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) cell(row, `m${a}${b}`, dot(a) + dot(b), '×7.2');
+  for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) cell(row, `m${a}${b}`, dot(a) + '・' + dot(b), '×7.2');
   const rowS = mk('div', 'table-seats bj-seats');
   v.seats.forEach((s, k) => {
     const p = r.p[k], el = mk('div', 'table-seat bj-seat' + (s.you ? ' you' : '') + (p.st === 'out' && r.stage === 'result' ? ' out' : ''));
