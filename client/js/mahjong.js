@@ -2402,8 +2402,8 @@ function buildTrashTalkWidget(stage, v, ui) {
   anchor.appendChild(pop);
 
   function updatePopDir() {
-    let curRx = chatPosMem ? chatPosMem.rx : 85;
-    let curRy = chatPosMem ? chatPosMem.ry : 88;
+    let curRx = chatPosMem ? chatPosMem.rx : 6;
+    let curRy = chatPosMem ? chatPosMem.ry : 70;
     const sr = stage.getBoundingClientRect();
     const ar = anchor.getBoundingClientRect();
     if (sr.width > 0 && sr.height > 0 && ar.width > 0) {

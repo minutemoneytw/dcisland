@@ -2484,8 +2484,8 @@ body {
 /* 可拖曳「💬 嗆聲」按鈕＋零捲動浮出面板 */
 .mj-tt-anchor {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  left: 12px;   /* 預設放左下（2026-12-03 使用者要求：原本右下角會蓋住最右邊的手牌）；位置由玩家拖曳後記住 */
+  bottom: 150px;
   z-index: 42;
   user-select: none;
 }
