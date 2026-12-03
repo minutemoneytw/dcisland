@@ -2500,6 +2500,13 @@
        }
       },
       {
+       "id": "pirate_vest",
+       "name": "海盜背心襯衫",
+       "sheets": {
+        "top": "human2_i_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -2648,6 +2655,13 @@
        }
       },
       {
+       "id": "pirate_pants",
+       "name": "海盜長褲",
+       "sheets": {
+        "bottom": "human2_i_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -2785,6 +2799,13 @@
        "name": "農夫短靴",
        "sheets": {
         "shoes": "human2_f_shoes.png"
+       }
+      },
+      {
+       "id": "pirate_boots",
+       "name": "海盜長靴",
+       "sheets": {
+        "shoes": "human2_i_shoes.png"
        }
       },
       {
@@ -2949,6 +2970,18 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "pirate_hat",
+       "name": "海盜三角帽",
+       "hairFromHat": true,
+       "hairCutDy": -7,
+       "hairCutDyByRow": {
+        "10": -6
+       },
+       "sheets": {
+        "hat": "human2_i_hat.png"
        }
       },
       {
@@ -3676,6 +3709,70 @@
        "#ccab5d",
        "#e1c06c",
        "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
+      "style": "pirate_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "pirate_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "pirate_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#644733",
+       "#32241e",
+       "#433025",
+       "#533b2c",
+       "#75533a",
+       "#855e41",
+       "#966a48"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "pirate_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
       ]
      },
      {
@@ -4421,6 +4518,13 @@
        }
       },
       {
+       "id": "pirate_vest",
+       "name": "海盜背心襯衫",
+       "sheets": {
+        "top": "human2_i_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -4569,6 +4673,13 @@
        }
       },
       {
+       "id": "pirate_pants",
+       "name": "海盜長褲",
+       "sheets": {
+        "bottom": "human2_i_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -4706,6 +4817,13 @@
        "name": "農夫短靴",
        "sheets": {
         "shoes": "human2_f_shoes.png"
+       }
+      },
+      {
+       "id": "pirate_boots",
+       "name": "海盜長靴",
+       "sheets": {
+        "shoes": "human2_i_shoes.png"
        }
       },
       {
@@ -4870,6 +4988,18 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "pirate_hat",
+       "name": "海盜三角帽",
+       "hairFromHat": true,
+       "hairCutDy": -7,
+       "hairCutDyByRow": {
+        "10": -6
+       },
+       "sheets": {
+        "hat": "human2_i_hat.png"
        }
       },
       {
@@ -5599,6 +5729,70 @@
        "#ccab5d",
        "#e1c06c",
        "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
+      "style": "pirate_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "pirate_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "pirate_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#644733",
+       "#32241e",
+       "#433025",
+       "#533b2c",
+       "#75533a",
+       "#855e41",
+       "#966a48"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "pirate_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
       ]
      },
      {
@@ -6345,6 +6539,13 @@
        }
       },
       {
+       "id": "pirate_vest",
+       "name": "海盜背心襯衫",
+       "sheets": {
+        "top": "human2_i_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -6493,6 +6694,13 @@
        }
       },
       {
+       "id": "pirate_pants",
+       "name": "海盜長褲",
+       "sheets": {
+        "bottom": "human2_i_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -6630,6 +6838,13 @@
        "name": "農夫短靴",
        "sheets": {
         "shoes": "human2_f_shoes.png"
+       }
+      },
+      {
+       "id": "pirate_boots",
+       "name": "海盜長靴",
+       "sheets": {
+        "shoes": "human2_i_shoes.png"
        }
       },
       {
@@ -6794,6 +7009,18 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "human2_f_hat.png"
+       }
+      },
+      {
+       "id": "pirate_hat",
+       "name": "海盜三角帽",
+       "hairFromHat": true,
+       "hairCutDy": -7,
+       "hairCutDyByRow": {
+        "10": -6
+       },
+       "sheets": {
+        "hat": "human2_i_hat.png"
        }
       },
       {
@@ -7522,6 +7749,70 @@
        "#ccab5d",
        "#e1c06c",
        "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
+      "style": "pirate_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "pirate_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "pirate_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#644733",
+       "#32241e",
+       "#433025",
+       "#533b2c",
+       "#75533a",
+       "#855e41",
+       "#966a48"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "pirate_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
       ]
      },
      {
@@ -8266,6 +8557,13 @@
        }
       },
       {
+       "id": "pirate_vest",
+       "name": "海盜背心襯衫",
+       "sheets": {
+        "top": "dwarf2_i_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -8414,6 +8712,13 @@
        }
       },
       {
+       "id": "pirate_pants",
+       "name": "海盜長褲",
+       "sheets": {
+        "bottom": "dwarf2_i_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -8551,6 +8856,13 @@
        "name": "農夫短靴",
        "sheets": {
         "shoes": "dwarf2_f_shoes.png"
+       }
+      },
+      {
+       "id": "pirate_boots",
+       "name": "海盜長靴",
+       "sheets": {
+        "shoes": "dwarf2_i_shoes.png"
        }
       },
       {
@@ -8715,6 +9027,18 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "dwarf2_f_hat.png"
+       }
+      },
+      {
+       "id": "pirate_hat",
+       "name": "海盜三角帽",
+       "hairFromHat": true,
+       "hairCutDy": -7,
+       "hairCutDyByRow": {
+        "10": -6
+       },
+       "sheets": {
+        "hat": "dwarf2_i_hat.png"
        }
       },
       {
@@ -9442,6 +9766,70 @@
        "#ccab5d",
        "#e1c06c",
        "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
+      "style": "pirate_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "pirate_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "pirate_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#644733",
+       "#32241e",
+       "#433025",
+       "#533b2c",
+       "#75533a",
+       "#855e41",
+       "#966a48"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "pirate_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
       ]
      },
      {
@@ -10189,6 +10577,13 @@
        }
       },
       {
+       "id": "pirate_vest",
+       "name": "海盜背心襯衫",
+       "sheets": {
+        "top": "giant2_i_top.png"
+       }
+      },
+      {
        "id": "bard_garb",
        "name": "吟遊詩人斗篷",
        "sheets": {
@@ -10337,6 +10732,13 @@
        }
       },
       {
+       "id": "pirate_pants",
+       "name": "海盜長褲",
+       "sheets": {
+        "bottom": "giant2_i_bottom.png"
+       }
+      },
+      {
        "id": "bard_pants",
        "name": "吟遊詩人長褲",
        "sheets": {
@@ -10474,6 +10876,13 @@
        "name": "農夫短靴",
        "sheets": {
         "shoes": "giant2_f_shoes.png"
+       }
+      },
+      {
+       "id": "pirate_boots",
+       "name": "海盜長靴",
+       "sheets": {
+        "shoes": "giant2_i_shoes.png"
        }
       },
       {
@@ -10638,6 +11047,18 @@
        "hairCutDy": 0,
        "sheets": {
         "hat": "giant2_f_hat.png"
+       }
+      },
+      {
+       "id": "pirate_hat",
+       "name": "海盜三角帽",
+       "hairFromHat": true,
+       "hairCutDy": -7,
+       "hairCutDyByRow": {
+        "10": -6
+       },
+       "sheets": {
+        "hat": "giant2_i_hat.png"
        }
       },
       {
@@ -11365,6 +11786,70 @@
        "#ccab5d",
        "#e1c06c",
        "#f6d67c"
+      ]
+     },
+     {
+      "slot": "top",
+      "style": "pirate_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "bottom",
+      "style": "pirate_pants",
+      "layers": [
+       "bottom"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
+      ]
+     },
+     {
+      "slot": "shoe",
+      "style": "pirate_boots",
+      "layers": [
+       "shoes"
+      ],
+      "colors": [
+       "#644733",
+       "#32241e",
+       "#433025",
+       "#533b2c",
+       "#75533a",
+       "#855e41",
+       "#966a48"
+      ]
+     },
+     {
+      "slot": "hat",
+      "style": "pirate_hat",
+      "layers": [
+       "hat"
+      ],
+      "colors": [
+       "#4d392d",
+       "#221816",
+       "#30231e",
+       "#3f2e25",
+       "#5b4435",
+       "#6a4f3c",
+       "#785a44"
       ]
      },
      {
@@ -12103,6 +12588,20 @@
    ]
   },
   {
+   "id": "pirate_vest",
+   "name": "海盜背心襯衫",
+   "glam": true,
+   "dye": [
+    "#4d392d",
+    "#221816",
+    "#30231e",
+    "#3f2e25",
+    "#5b4435",
+    "#6a4f3c",
+    "#785a44"
+   ]
+  },
+  {
    "id": "bard_garb",
    "name": "吟遊詩人斗篷",
    "keepGear": true,
@@ -12562,6 +13061,20 @@
    ]
   },
   {
+   "id": "pirate_pants",
+   "name": "海盜長褲",
+   "glam": true,
+   "dye": [
+    "#4d392d",
+    "#221816",
+    "#30231e",
+    "#3f2e25",
+    "#5b4435",
+    "#6a4f3c",
+    "#785a44"
+   ]
+  },
+  {
    "id": "bard_pants",
    "name": "吟遊詩人長褲",
    "keepGear": true,
@@ -12896,6 +13409,20 @@
    ]
   },
   {
+   "id": "pirate_boots",
+   "name": "海盜長靴",
+   "glam": true,
+   "dye": [
+    "#644733",
+    "#32241e",
+    "#433025",
+    "#533b2c",
+    "#75533a",
+    "#855e41",
+    "#966a48"
+   ]
+  },
+  {
    "id": "miko_geta",
    "name": "巫女木屐",
    "glam": true,
@@ -13197,6 +13724,21 @@
     "#ccab5d",
     "#e1c06c",
     "#f6d67c"
+   ]
+  },
+  {
+   "id": "pirate_hat",
+   "name": "海盜三角帽",
+   "sheet": null,
+   "glam": true,
+   "dye": [
+    "#4d392d",
+    "#221816",
+    "#30231e",
+    "#3f2e25",
+    "#5b4435",
+    "#6a4f3c",
+    "#785a44"
    ]
   },
   {
