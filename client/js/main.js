@@ -9245,9 +9245,9 @@ function maryPaint(cvIn) {   // 畫整台小瑪莉（靜態重建、開獎動畫
     g.fillText(isSeven ? '莊家通殺' : dbl.card >= 8 ? `大 (${dbl.card})` : `小 (${dbl.card})`, 0, 27);
     g.restore();
     if (won && M?.dblStreak > 0) {
-      g.fillStyle = 'rgba(0,0,0,.68)'; maryRRect(g, ix + iw / 2 - 58, iy + 55, 116, 18, 9); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.68)'; maryRRect(g, ix + iw / 2 - 95, iy + 55, 190, 18, 9); g.fill();
       g.fillStyle = '#ffe066'; g.font = 'bold 10px "Microsoft JhengHei"'; g.textAlign = 'center';
-      g.fillText(`連勝 ×${Math.pow(2, M.dblStreak)}！再贏得 ${(ma.pot * 2).toLocaleString('en-US')}`, ix + iw / 2, iy + 68);
+      g.fillText(`連勝 ×${Math.pow(2, M.dblStreak)}！獎池 ${ma.pot.toLocaleString('en-US')}，再猜中變 ${(ma.pot * 2).toLocaleString('en-US')}`, ix + iw / 2, iy + 68);   // 2026-12-03：舊字「再贏得 pot×2」被誤會成「再多贏 pot×2」（其實是獎池翻倍）
     }
   }
   g.restore();
