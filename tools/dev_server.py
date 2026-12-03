@@ -858,8 +858,8 @@ def floor_to_list(floor):
 # ============ 和平島：遊戲桌（第一桌：抽鬼牌；2026-11-08，使用者要求）============
 # 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 # 與 worker/src/index.js 的 TABLE_DEFS／om* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
-TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t94": "sethslots", "t95": "fishslots", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
-GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "fishslots": (1, 1), "sethslots": (1, 1), "roulette": (1, 8), "mahjong": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)；麻將 1～8 人（標準 4 人／激鬥 4～8 人），開局由桌長按開始、空位可補電腦
+TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t93": "sicbo", "t94": "sethslots", "t95": "fishslots", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
+GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "fishslots": (1, 1), "sethslots": (1, 1), "roulette": (1, 8), "sicbo": (1, 8), "mahjong": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)；麻將 1～8 人（標準 4 人／激鬥 4～8 人），開局由桌長按開始、空位可補電腦
 TBL_TYP_CD = 0.2                              # 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（秒）
 TBL_POS_CD = 0.06                           # 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（秒，約 16 次／秒上限；客戶端實際約 8 次／秒）
 TBL_CD = 0.1                                # 每條連線兩次牌桌操作的最短間隔（秒）
@@ -940,7 +940,7 @@ def tbl_can_hold(t, s):
     if t["game"] == "planet":   # 星球合成單人局：盤面在客戶端，重連就接著打（t["phase"] 對機台一直是 lobby，改看座位的 st）；對戰邀請／對戰中不保留
         base = s.get("st") == "solo"
     else:
-        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "mahjong")
+        base = t["phase"] == "playing" and t["game"] not in CAB_GAMES and t["game"] not in ("mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "sicbo", "mahjong")
     return base and bool(s.get("rk")) and not s.get("left") and s.get("cid") is not None and any(x is s for x in t["seats"])   # 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手
 
 def tbl_join(t, cid, name, want="seat", uid=None, rk=None):
@@ -975,7 +975,7 @@ def tbl_leave(t, cid, room=None):
             return fsl_leave(t, i)
         if t["game"] == "sethslots":   # 戰神賽特・沙漠秘境：免費遊戲自動跑完結算並計虧損換島主經驗值
             return st_leave(t, i)
-        if t["game"] == "roulette":   # 輪盤：同 21 點（下注階段退注、開球後離座放棄）
+        if t["game"] in RO_GAMES:   # 輪盤／骰寶：同 21 點（下注階段退注、開球後離座放棄）
             return ro_leave(t, i, room=room)
         if t["game"] == "blackjack":   # 21 點：下注階段退注、發牌後離座＝放棄（算虧損）；回傳值由呼叫端入帳，最後一人離開就回大廳
             return bj_leave(t, i, room=room)
@@ -5941,9 +5941,9 @@ def ma_leave(t, i):
 BJ_MAX_BET = 10000
 BJ_BET_MS, BJ_TURN_MS, BJ_RESULT_MS = 15000, 20000, 7000
 # 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "mahjong"}
+SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "sicbo", "mahjong"}
 SINGLE_AUTO_GAMES = {"mary", "slots", "fishslots", "sethslots", "pinball", "breakout", "bubble", "g2048", "crowd"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
-CASINO_GAMES = {"blackjack", "roulette"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
+CASINO_GAMES = {"blackjack", "roulette", "sicbo"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
 BJ_MSGS = {"bbet", "bclr", "bok", "bhit", "bstand", "bdbl"}
 
 
@@ -7232,6 +7232,57 @@ RO_RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
 RO_KEYS = {f"n{k}" for k in range(37)} | {"red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "c1", "c2", "c3"}
 RO_MSGS = {"rbet", "rclr", "rrep", "rok"}
 
+# ---- 骰寶 Sic Bo（第 93 桌 t93，2026-12-03，使用者要求：放在麻將旁邊、RTP 100%）----
+# 跟輪盤共用整套賭桌流程（ro_* 函式、rbet／rclr／rrep／rok 訊息、bj_spend／bj_give／bj_credit 扣款入帳）：只有「下注鍵」「怎麼開」「怎麼賠」不同。
+# 三顆骰子（1～6）。除 s8／s9／s12／s13 外每種下注鍵都精確 100%（總賠率＝含本金；分數 (num, den)＝押注 ×num÷den，押注一律是 10 的倍數所以一定除得盡）：
+#   u1～u6 單骰：開出 1／2／3 顆 → ×2／×3／×21；small（4～10）／big（11～17）：×2，三顆同號（圍骰）退回本金（×1）；odd／even（總和單雙）×2；
+#   any3 任意圍骰 ×36；t1～t6 指定圍骰 ×216；p1～p6 指定對子（至少 2 顆是該號）×27/2；m12…m56 兩骰組合（兩個號碼都有出現）×36/5；
+#   s4／s5／s6／s7／s10／s11／s14／s15／s16／s17 總和：×72／×36／×108/5／×72/5／×8；s8／s13 ×10、s9／s12 ×17/2（機率 21/216、25/216 湊不出剛好 100%，取最接近整數／半整數：RTP 97.2%／98.4%）。
+# 與 worker/src/index.js 的 SB_*／sbMult 同一套，改規則兩邊一起改。
+SB_SUMS = {4: (72, 1), 5: (36, 1), 6: (108, 5), 7: (72, 5), 8: (10, 1), 9: (17, 2), 10: (8, 1), 11: (8, 1), 12: (17, 2), 13: (10, 1), 14: (72, 5), 15: (108, 5), 16: (36, 1), 17: (72, 1)}
+SB_COMBOS = [f"m{a}{b}" for a in range(1, 7) for b in range(a + 1, 7)]
+SB_KEYS = ({f"u{k}" for k in range(1, 7)} | {f"t{k}" for k in range(1, 7)} | {f"p{k}" for k in range(1, 7)} | set(SB_COMBOS)
+           | {f"s{k}" for k in SB_SUMS} | {"small", "big", "odd", "even", "any3"})
+RO_GAMES = {"roulette", "sicbo"}   # 共用 ro_* 流程的賭桌
+SB_UNIT = 10                        # 骰寶押注單位（最小籌碼）：所有賠率的分母（2、5）都整除它，賠付一定是整數
+
+
+def sb_mult(key, dice):
+    """某個骰寶下注鍵在開出 dice（三顆）時的總賠率 (num, den)（含本金，沒中 (0, 1)）。"""
+    tot, tri = sum(dice), dice[0] == dice[1] == dice[2]
+    c = key[0]
+    if key == "small":
+        return (1, 1) if tri else (2, 1) if 4 <= tot <= 10 else (0, 1)
+    if key == "big":
+        return (1, 1) if tri else (2, 1) if 11 <= tot <= 17 else (0, 1)
+    if key == "odd":
+        return (2, 1) if tot % 2 == 1 else (0, 1)
+    if key == "even":
+        return (2, 1) if tot % 2 == 0 else (0, 1)
+    if key == "any3":
+        return (36, 1) if tri else (0, 1)
+    if c == "u":
+        n = dice.count(int(key[1]))
+        return {0: (0, 1), 1: (2, 1), 2: (3, 1), 3: (21, 1)}[n]
+    if c == "t":
+        return (216, 1) if tri and dice[0] == int(key[1]) else (0, 1)
+    if c == "p":
+        return (27, 2) if dice.count(int(key[1])) >= 2 else (0, 1)
+    if c == "m":
+        return (36, 5) if int(key[1]) in dice and int(key[2]) in dice else (0, 1)
+    if c == "s":
+        return SB_SUMS[int(key[1:])] if tot == int(key[1:]) else (0, 1)
+    return (0, 1)
+
+
+def sb_pay(bets, dice):
+    """整桌一個人的賠付（整數）：每個鍵 押注×num÷den（押注是 10 的倍數，除得盡）。"""
+    out = 0
+    for k, amt in bets.items():
+        num, den = sb_mult(k, dice)
+        out += amt * num // den
+    return out
+
 
 def ro_mult(key, n):
     """某個下注鍵在開出 n 時的總賠率（含本金，沒中 0）。"""
@@ -7265,7 +7316,7 @@ def ro_start(t, now=None):
     for s in t["seats"]:
         ro_reset_seat(s)
         s.update(spent=0, paid=0, last={})
-    tbl_log(t, f"輪盤開桌（莊家：{o['name']}）")
+    tbl_log(t, f"{'骰寶' if t['game'] == 'sicbo' else '輪盤'}開桌（莊家：{o['name']}）")
 
 
 def ro_seat_new(s, t):
@@ -7293,8 +7344,10 @@ def ro_place(t, i, key, amount, room=None, now=None):
     g, s = t["g"], t["seats"][i]
     if not g or g["stage"] != "bet":
         return False, "現在不能下注"
-    if key not in RO_KEYS or not isinstance(amount, int) or isinstance(amount, bool) or amount == 0 or abs(amount) > RO_MAX_SPOT:
+    if key not in (SB_KEYS if t["game"] == "sicbo" else RO_KEYS) or not isinstance(amount, int) or isinstance(amount, bool) or amount == 0 or abs(amount) > RO_MAX_SPOT:
         return False, "押注格式不對"
+    if t["game"] == "sicbo" and amount % SB_UNIT:
+        return False, "押注必須是 10 的倍數"
     if amount < 0:   # 退注（右鍵減注）：最多退到 0；開球前最後 1 秒不能退。先改狀態再退款（同 ro_clear）
         if g["dl"] - (now if now is not None else int(time.time() * 1000)) <= RO_UNBET_LOCK_MS:
             return False, "開球前 1 秒不能退注"
@@ -7364,7 +7417,8 @@ def ro_ok(t, i, now, room=None):
 def ro_spin(t, now, room=None):
     """開球並結算：每人每個下注鍵照開出的號碼算賠，入帳。"""
     g = t["g"]
-    n = random.randint(0, 36)
+    sic = t["game"] == "sicbo"
+    n = [random.randint(1, 6) for _ in range(3)] if sic else random.randint(0, 36)   # 骰寶：result 是三顆骰子 [a, b, c]
     g["result"] = n
     g["hist"] = (g.get("hist", []) + [n])[-12:]
     for s in t["seats"]:
@@ -7372,20 +7426,23 @@ def ro_spin(t, now, room=None):
             s["st"], s["res"], s["pay"] = "out", None, 0
             continue
         s["last"] = dict(s["bets"])
-        s["pay"] = sum(amt * ro_mult(k, n) for k, amt in s["bets"].items())
+        s["pay"] = sb_pay(s["bets"], n) if sic else sum(amt * ro_mult(k, n) for k, amt in s["bets"].items())
         s["res"] = "win" if s["pay"] > s["bet"] else "push" if s["pay"] == s["bet"] else "lose"
         s["st"] = "done"
         bj_credit(s, s["pay"], room=room, reason="ro_win", tid=t.get("id"))
     g["stage"], g["dl"] = "result", now + RO_RESULT_MS
-    col = "綠" if n == 0 else "紅" if n in RO_RED else "黑"
-    tbl_log(t, f"開出 {n}（{col}）")
+    if sic:
+        tbl_log(t, f"骰出 {n[0]}・{n[1]}・{n[2]}（總和 {sum(n)}{'，圍骰' if n[0] == n[1] == n[2] else ''}）")
+    else:
+        col = "綠" if n == 0 else "紅" if n in RO_RED else "黑"
+        tbl_log(t, f"開出 {n}（{col}）")
     if room is not None:
         room.log_casino_settle(t)
 
 
 def ro_timeout(t, now, room=None):
     g = t.get("g")
-    if t["game"] != "roulette" or t["phase"] != "playing" or not g or now < g["dl"]:
+    if t["game"] not in RO_GAMES or t["phase"] != "playing" or not g or now < g["dl"]:
         return False
     if g["stage"] == "bet":
         if any(s["bet"] > 0 for s in t["seats"]):
@@ -7859,7 +7916,7 @@ def hk_end(t, cid, msg):
         return
     hk_finish(t, sa, sb, "" if sa >= HK_GOALS or sb >= HK_GOALS else "時間到")
 
-GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "fishslots": fsl_start, "sethslots": st_start, "roulette": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）；麻將改由桌長 mjstart 開局（可 1 人＋電腦）
+GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "fishslots": fsl_start, "sethslots": st_start, "roulette": lambda t: None, "sicbo": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式（tbl_ready 全員準備時呼叫）；麻將改由桌長 mjstart 開局（可 1 人＋電腦）
 
 SCR_CID = "__screen__"   # 大螢幕轉播用的虛擬連線編號（tbl_view 把它當觀戰者）
 SCR_CTL_CD_MS = 5000       # 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
@@ -7924,7 +7981,7 @@ def tbl_view(t, cid):
         fsl_view(t, cid, v)
     elif t["game"] == "sethslots":   # 戰神賽特・沙漠秘境
         st_view(t, cid, v)
-    elif t["game"] == "roulette":   # 輪盤：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
+    elif t["game"] in RO_GAMES:   # 輪盤／骰寶：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
         ro_view(t, cid, v)
     elif t["game"] == "blackjack":   # 21 點：莊家、各座位的手牌與注、階段與剩餘時間（暗牌在結算前不送）、我的籌碼
         bj_view(t, cid, v)
@@ -8151,7 +8208,7 @@ class Room:
         d = {"table": t.get("id"), "game": t["game"], "round": g.get("round"), "owner": g.get("owner"), "results": results}
         if t["game"] == "blackjack":
             d["dealer"] = bj_total(g.get("dealer") or [])[0]
-        elif t["game"] == "roulette":
+        elif t["game"] in RO_GAMES:
             d["result"] = g.get("result")
         self.log("game", "settle", d)
 
@@ -10104,11 +10161,11 @@ class Room:
                         br_over(t, cid, msg)
                     elif a == "over" and t["game"] == "pinball":   # 彈珠台：客戶端回報結束（最終分數）
                         pb_over(t, cid, msg)
-                    elif (t["game"] == "blackjack" and a in BJ_MSGS) or (t["game"] == "roulette" and a in RO_MSGS) or (t["game"] == "slots" and a == "sspin") or (t["game"] == "fishslots" and a == "fspin") or (t["game"] == "sethslots" and a in ("stspin", "stbuy")):   # 21 點／輪盤／三台老虎機：一切都是伺服器權威
+                    elif (t["game"] == "blackjack" and a in BJ_MSGS) or (t["game"] in RO_GAMES and a in RO_MSGS) or (t["game"] == "slots" and a == "sspin") or (t["game"] == "fishslots" and a == "fspin") or (t["game"] == "sethslots" and a in ("stspin", "stbuy")):   # 21 點／輪盤／三台老虎機：一切都是伺服器權威
                         role, i = tbl_find(t, cid)
                         if role != "seat":
                             return [], None, None
-                        changed, err = (bj_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "roulette" else sl_spin(t, i, msg, self) if t["game"] == "slots" else fsl_spin(t, i, msg, self) if t["game"] == "fishslots" else st_spin(t, i, a, msg, self))
+                        changed, err = (bj_msg(t, i, a, msg, now_ms, room=self) if t["game"] == "blackjack" else ro_msg(t, i, a, msg, now_ms, room=self) if t["game"] in RO_GAMES else sl_spin(t, i, msg, self) if t["game"] == "slots" else fsl_spin(t, i, msg, self) if t["game"] == "fishslots" else st_spin(t, i, a, msg, self))
                         if err:
                             out.append((cid, {"t": "tblerr", "id": t["id"], "text": err}))
                             return out, None, None

@@ -642,8 +642,8 @@ async function exchangeToken(request, env) {
 // 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 // 與 tools/dev_server.py 的 TABLE_DEFS／om_* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
 // 牌桌狀態存 storage（key `table:<桌 id>`）：DO 會休眠，玩家想牌超過幾秒記憶體就沒了，不存的話牌局會憑空消失。
-const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t94: "sethslots", t95: "fishslots", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
-const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], fishslots: [1, 1], sethslots: [1, 1], roulette: [1, 8], mahjong: [1, 8] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
+const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t93: "sicbo", t94: "sethslots", t95: "fishslots", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將
+const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], fishslots: [1, 1], sethslots: [1, 1], roulette: [1, 8], sicbo: [1, 8], mahjong: [1, 8] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
 const TBL_TYP_CD_MS = 200;                       // 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（客戶端約每 250ms 一次）
 const TBL_POS_CD_MS = 60;                          // 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（客戶端實際約 8 次／秒）
 const TBL_CD_MS = 100;                             // 每條連線兩次牌桌操作的最短間隔
@@ -724,7 +724,7 @@ function tblLeave(t, cid) {
     if (t.game === "slots") return slLeave(t, i);   // 吃角子老虎機：虧損換島主經驗值，最後一人離開就回大廳
     if (t.game === "fishslots") return fslLeave(t, i);   // 大漁滿載・豐收祭：免費遊戲自動跑完結算並計虧損換島主經驗值
     if (t.game === "sethslots") return stLeave(t, i);   // 戰神賽特・沙漠秘境：免費遊戲自動跑完結算並計虧損換島主經驗值
-    if (t.game === "roulette") return roLeave(t, i);   // 輪盤：同 21 點（下注階段退注、開球後離座放棄）
+    if (RO_GAMES.has(t.game)) return roLeave(t, i);   // 輪盤／骰寶：同 21 點（下注階段退注、開球後離座放棄）
     if (t.game === "blackjack") return bjLeave(t, i);   // 21 點：下注階段退注、發牌後離座＝放棄（算虧損）；回傳值由呼叫端入帳，最後一人離開就回大廳   // 小瑪莉：獎池自動領回（回傳值由呼叫端入帳），最後一人離開就回大廳
     if (t.phase === "playing" && t.game === "trigon") { tgLeave(t, i, Date.now()); return; }   // Blokus Trigon：離開不中斷，棋子留在棋盤上、之後跳過
     if (t.phase === "playing" && t.game === "purify") { pgLeave(t, i, Date.now()); return; }   // 淨土守護戰：離開者手牌收回、人偶移出，其餘人繼續（沒人了就清桌）
@@ -4068,9 +4068,9 @@ function tfRelay(t, cid, msg, scrOut) {
 // 與 tools/dev_server.py 的 bj_* 同一套，改規則兩邊一起改。
 const BJ_MAX_BET = 10000, BJ_BET_MS = 15000, BJ_TURN_MS = 20000, BJ_RESULT_MS = 7000;
 // 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "mahjong"]);
+const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "fishslots", "sethslots", "roulette", "sicbo", "mahjong"]);
 const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "fishslots", "sethslots", "pinball", "breakout", "bubble", "g2048", "crowd"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
-const CASINO_GAMES = new Set(["blackjack", "roulette"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
+const CASINO_GAMES = new Set(["blackjack", "roulette", "sicbo"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
 const BJ_MSGS = new Set(["bbet", "bclr", "bok", "bhit", "bstand", "bdbl"]);
 function bjTotal(cards) {   // 手牌點數：[點數, 是否軟牌]。A 算 11 或 1，J／Q／K 算 10
   let tot = 0, aces = 0;
@@ -4712,6 +4712,38 @@ const RO_MAX_SPOT = 10000, RO_MAX_TOTAL = 50000, RO_BET_MS = 25000, RO_RESULT_MS
 const RO_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const RO_KEYS = new Set([...Array.from({ length: 37 }, (_, k) => `n${k}`), "red", "black", "odd", "even", "low", "high", "d1", "d2", "d3", "c1", "c2", "c3"]);
 const RO_MSGS = new Set(["rbet", "rclr", "rrep", "rok"]);
+// ---- 骰寶 Sic Bo（第 93 桌 t93，2026-12-03，使用者要求：放在麻將旁邊、RTP 100%）----
+// 跟輪盤共用整套賭桌流程（ro* 函式、rbet／rclr／rrep／rok 訊息、bjSpend／bjGive／bjCredit／bjFlush 扣款入帳）：只有「下注鍵」「怎麼開」「怎麼賠」不同。
+// 三顆骰子（1～6）。每種下注鍵都精確 100%（總賠率＝含本金；[num, den]＝押注 ×num÷den，押注一律是 10 的倍數所以一定除得盡）：
+//   u1～u6 單骰：開出 1／2／3 顆 → ×2／×3／×21；small（4～10）／big（11～17）：×2，三顆同號（圍骰）退回本金（×1）；odd／even（總和單雙）×2；
+//   any3 任意圍骰 ×36；t1～t6 指定圍骰 ×216；p1～p6 指定對子（至少 2 顆是該號）×27/2；m12…m56 兩骰組合（兩個號碼都有出現）×36/5；
+//   s4／s5／s6／s7／s10／s11／s14／s15／s16／s17 總和：×72／×36／×108/5／×72/5／×8（8、9、12、13 的公平賠率 10 的倍數除不盡，不開）。
+// 與 tools/dev_server.py 的 SB_*／sb_mult 同一套，改規則兩邊一起改。
+const SB_SUMS = { 4: [72, 1], 5: [36, 1], 6: [108, 5], 7: [72, 5], 8: [10, 1], 9: [17, 2], 10: [8, 1], 11: [8, 1], 12: [17, 2], 13: [10, 1], 14: [72, 5], 15: [108, 5], 16: [36, 1], 17: [72, 1] };
+const SB_KEYS = new Set([
+  ...[1, 2, 3, 4, 5, 6].flatMap(k => [`u${k}`, `t${k}`, `p${k}`]),
+  ...[1, 2, 3, 4, 5, 6].flatMap(a => [1, 2, 3, 4, 5, 6].filter(b => b > a).map(b => `m${a}${b}`)),
+  ...Object.keys(SB_SUMS).map(k => `s${k}`), "small", "big", "odd", "even", "any3"]);
+const RO_GAMES = new Set(["roulette", "sicbo"]);   // 共用 ro* 流程的賭桌
+const SB_UNIT = 10;   // 骰寶押注單位（最小籌碼）：所有賠率的分母（2、5）都整除它，賠付一定是整數
+function sbMult(key, dice) {   // 某個骰寶下注鍵在開出 dice（三顆）時的總賠率 [num, den]（含本金，沒中 [0, 1]）
+  const tot = dice[0] + dice[1] + dice[2], tri = dice[0] === dice[1] && dice[1] === dice[2];
+  switch (key) {
+    case "small": return tri ? [1, 1] : tot >= 4 && tot <= 10 ? [2, 1] : [0, 1];
+    case "big": return tri ? [1, 1] : tot >= 11 && tot <= 17 ? [2, 1] : [0, 1];
+    case "odd": return tot % 2 === 1 ? [2, 1] : [0, 1];
+    case "even": return tot % 2 === 0 ? [2, 1] : [0, 1];
+    case "any3": return tri ? [36, 1] : [0, 1];
+  }
+  const c = key[0], n = Number(key.slice(1));
+  if (c === "u") return [[0, 1], [2, 1], [3, 1], [21, 1]][dice.filter(x => x === n).length];
+  if (c === "t") return tri && dice[0] === n ? [216, 1] : [0, 1];
+  if (c === "p") return dice.filter(x => x === n).length >= 2 ? [27, 2] : [0, 1];
+  if (c === "m") return dice.includes(Number(key[1])) && dice.includes(Number(key[2])) ? [36, 5] : [0, 1];
+  if (c === "s") return tot === n ? SB_SUMS[n] : [0, 1];
+  return [0, 1];
+}
+const sbPay = (bets, dice) => Object.entries(bets).reduce((a, [k, amt]) => { const [num, den] = sbMult(k, dice); return a + Math.floor(amt * num / den); }, 0);   // 押注是 10 的倍數，除得盡
 function roMult(key, n) {   // 某個下注鍵在開出 n 時的總賠率（含本金，沒中 0）
   if (key[0] === "n") return Number(key.slice(1)) === n ? 37 : 0;
   if (n === 0) return 1;   // 外圍注遇 0 退回本金（不輸不贏）
@@ -4733,24 +4765,25 @@ function roNewRound(t, now) {
 }
 function roStart(t, now = Date.now()) {
   const o = MARY_OWNERS[Math.floor(Math.random() * MARY_OWNERS.length)];
-  t.g = { owner: o.id, stage: "bet", dl: now + RO_BET_MS, round: 1, result: null, hist: [], credits: [] };
+  t.g = { owner: o.id, stage: "bet", dl: now + RO_BET_MS, round: 1, result: null, hist: [], credits: [] };   // 骰寶：result 是三顆骰子 [a, b, c]
   t.result = null; t.phase = "playing"; t.turn = 0;
   for (const s of t.seats) { roResetSeat(s); s.spent = 0; s.paid = 0; s.last = {}; }
-  tblLog(t, `輪盤開桌（莊家：${o.name}）`);
+  tblLog(t, `${t.game === "sicbo" ? "骰寶" : "輪盤"}開桌（莊家：${o.name}）`);
 }
 function roSeatNew(s) { s.spent = 0; s.paid = 0; s.last = {}; roResetSeat(s); }
 function roSpin(t, now) {   // 開球並結算：每人每個下注鍵照開出的號碼算賠，入帳（登入者記在 g.credits，bjFlush 送 Registry）
-  const g = t.g, n = Math.floor(Math.random() * 37);
+  const g = t.g, sic = t.game === "sicbo", n = sic ? [1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)) : Math.floor(Math.random() * 37);
   g.result = n; g.hist = [...(g.hist || []), n].slice(-12);
   for (const s of t.seats) {
     if (!(s.bet > 0)) { s.st = "out"; s.res = null; s.pay = 0; continue; }
     s.last = { ...s.bets };
-    s.pay = Object.entries(s.bets).reduce((a, [k, amt]) => a + amt * roMult(k, n), 0);
+    s.pay = sic ? sbPay(s.bets, n) : Object.entries(s.bets).reduce((a, [k, amt]) => a + amt * roMult(k, n), 0);
     s.res = s.pay > s.bet ? "win" : s.pay === s.bet ? "push" : "lose"; s.st = "done";
     bjCredit(t, s, s.pay);
   }
   g.stage = "result"; g.dl = now + RO_RESULT_MS;
-  tblLog(t, `開出 ${n}（${n === 0 ? "綠" : RO_RED.has(n) ? "紅" : "黑"}）`);
+  if (sic) tblLog(t, `骰出 ${n[0]}・${n[1]}・${n[2]}（總和 ${n[0] + n[1] + n[2]}${n[0] === n[1] && n[1] === n[2] ? "，圍骰" : ""}）`);
+  else tblLog(t, `開出 ${n}（${n === 0 ? "綠" : RO_RED.has(n) ? "紅" : "黑"}）`);
 }
 function roOk(t, i, now) {   // 確定；全員確定：有人下注就提早開球，沒人下注就把確定收掉繼續等
   const g = t.g, s = t.seats[i];
@@ -4761,7 +4794,7 @@ function roOk(t, i, now) {   // 確定；全員確定：有人下注就提早開
 }
 function roTimeout(t, now) {
   const g = t.g;
-  if (t.game !== "roulette" || t.phase !== "playing" || !g || now < g.dl) return false;
+  if (!RO_GAMES.has(t.game) || t.phase !== "playing" || !g || now < g.dl) return false;
   if (g.stage === "bet") { if (t.seats.some(s => s.bet > 0)) roSpin(t, now); else g.dl = now + RO_BET_MS; }   // 沒人下注：再等一輪
   else roNewRound(t, now);
   return true;
@@ -4997,7 +5030,7 @@ function hkEnd(t, cid, msg) {   // 桌主那台回報結束（有一隊到 HK_GO
   if (!Number.isInteger(msg.sa) || !Number.isInteger(msg.sb) || msg.sa < 0 || msg.sb < 0 || msg.sa > 99 || msg.sb > 99) return;
   hkFinish(t, msg.sa, msg.sb, msg.sa >= HK_GOALS || msg.sb >= HK_GOALS ? "" : "時間到");
 }
-const GAME_START = { purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, fishslots: fslStart, sethslots: stStart, roulette: () => {}, mahjong: () => {} };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
+const GAME_START = { purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, fishslots: fslStart, sethslots: stStart, roulette: () => {}, sicbo: () => {}, mahjong: () => {} };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
 // 給某條連線看的版本：自己的手牌完整，別人只有張數
 const SCR_CTL_CD_MS = 5000;   // 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
 const SCR_CD_MS = 5000;   // 大螢幕手動切台的冷卻（全島共用；2026-11-14 使用者要求）
@@ -5049,7 +5082,7 @@ function tblView(t, cid, jp = MARY_JP_SEED) {
   if (t.game === "slots") return slView(t, cid, v);   // 吃角子老虎機：最後一次拉霸的轉輪與賠額、賠率表、我的籌碼
   if (t.game === "fishslots") return fslView(t, cid, v);   // 大漁滿載・豐收祭
   if (t.game === "sethslots") return stView(t, cid, v);   // 戰神賽特・沙漠秘境
-  if (t.game === "roulette") return roView(t, cid, v);   // 輪盤：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
+  if (RO_GAMES.has(t.game)) return roView(t, cid, v);   // 輪盤／骰寶：階段、剩餘時間、開出的號碼與歷史、各座位的注與賠額、我的籌碼
   if (t.game === "blackjack") return bjView(t, cid, v);   // 21 點：莊家、各座位的手牌與注、階段與剩餘時間（暗牌在結算前不送）、我的籌碼
   if (t.game === "mahjong") { mjView(t, cid, v); return v; }   // 麻將：大廳設定＋明星三缺一風桌面資料（手牌只給本人）
   if (t.game === "mary") {   // 小瑪莉：獎池／開獎格／押注／比倍開的牌／座位上的籌碼（只有本人看得到自己的餘額）；外圈與賠率表一起送（單一真相在伺服器）
@@ -5255,10 +5288,10 @@ export class Island {
         dealer: bjTotal(g.dealer)[0],
         seats: t.seats.filter(s => s.bet > 0).map(s => ({ uid: s.uid || null, name: s.name, bet: s.bet, pay: s.pay, res: s.res })),
       });
-    } else if (t.game === "roulette") {
+    } else if (RO_GAMES.has(t.game)) {
       this.log("game", "settle", {
         table: t.id,
-        game: "roulette",
+        game: t.game,
         round: g.round,
         result: g.result,
         seats: t.seats.filter(s => s.bet > 0).map(s => ({ uid: s.uid || null, name: s.name, bet: s.bet, pay: s.pay, res: s.res })),
@@ -6377,7 +6410,8 @@ export class Island {
   async roPlace(t, i, key, amount) {
     const g = t.g, s = t.seats[i];
     if (!g || g.stage !== "bet") return [false, "現在不能下注"];
-    if (!RO_KEYS.has(key) || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > RO_MAX_SPOT) return [false, "押注格式不對"];
+    if (!(t.game === "sicbo" ? SB_KEYS : RO_KEYS).has(key) || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > RO_MAX_SPOT) return [false, "押注格式不對"];
+    if (t.game === "sicbo" && amount % SB_UNIT) return [false, "押注必須是 10 的倍數"];
     if (amount < 0) {   // 退注（右鍵減注）：最多退到 0；開球前最後 1 秒不能退。先改狀態再退款（同 roClear），退款走 bjGive 並寫 econ 日誌
       if (g.dl - Date.now() <= RO_UNBET_LOCK_MS) return [false, "開球前 1 秒不能退注"];
       const cur = s.bets[key] || 0;
@@ -6837,10 +6871,10 @@ export class Island {
     else if (t.game === "bubble" && a === "over") buOver(t, att.id, msg);   // 泡泡射手：客戶端回報結束（最終分數、關卡）
     else if (t.game === "breakout" && a === "over") brOver(t, att.id, msg);   // 打磚塊：客戶端回報結束（最終分數、關卡）
     else if (t.game === "pinball" && a === "over") pbOver(t, att.id, msg);   // 彈珠台：客戶端回報結束（最終分數）
-    else if ((t.game === "blackjack" && (BJ_MSGS.has(a) || a === "timeout")) || (t.game === "roulette" && (RO_MSGS.has(a) || a === "timeout")) || (t.game === "slots" && a === "sspin") || (t.game === "fishslots" && a === "fspin") || (t.game === "sethslots" && (a === "stspin" || a === "stbuy"))) {   // 21 點／輪盤／三台老虎機：一切都是伺服器權威；timeout＝逾時（任何人都能送，伺服器核對時鐘）
+    else if ((t.game === "blackjack" && (BJ_MSGS.has(a) || a === "timeout")) || (RO_GAMES.has(t.game) && (RO_MSGS.has(a) || a === "timeout")) || (t.game === "slots" && a === "sspin") || (t.game === "fishslots" && a === "fspin") || (t.game === "sethslots" && (a === "stspin" || a === "stbuy"))) {   // 21 點／輪盤／三台老虎機：一切都是伺服器權威；timeout＝逾時（任何人都能送，伺服器核對時鐘）
       let r;
       if (a === "timeout") { r = [(t.game === "blackjack" ? bjTimeout : roTimeout)(t, now), null]; await this.bjFlush(t, t.game === "blackjack" ? "bj_win" : "ro_win"); }
-      else { const [role, i] = tblFind(t, att.id); if (role !== "seat") return; r = t.game === "blackjack" ? await this.bjMsg(t, i, a, msg, now) : t.game === "roulette" ? await this.roMsg(t, i, a, msg, now) : t.game === "slots" ? await this.slSpin(t, i, msg) : t.game === "fishslots" ? await this.fslSpin(t, i, msg) : await this.stSpin(t, i, a, msg); }
+      else { const [role, i] = tblFind(t, att.id); if (role !== "seat") return; r = t.game === "blackjack" ? await this.bjMsg(t, i, a, msg, now) : RO_GAMES.has(t.game) ? await this.roMsg(t, i, a, msg, now) : t.game === "slots" ? await this.slSpin(t, i, msg) : t.game === "fishslots" ? await this.fslSpin(t, i, msg) : await this.stSpin(t, i, a, msg); }
       const [changed, err] = r;
       if (err) { try { ws.send(JSON.stringify({ t: "tblerr", id: t.id, text: err })); } catch { /* 對方已斷線 */ } return; }
       if (!changed) return;
