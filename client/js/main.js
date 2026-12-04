@@ -15764,9 +15764,9 @@ const FOOD_FX = {
   heal:    { name: '回復', icon: '💚', dur: 1.5 },
   light:   { name: '輕盈', icon: '🎈', dur: 12 },
   ghost:   { name: '透明化', icon: '👻', dur: 10 },
-  atk:     { name: '傷害提升', icon: '🍖', dur: 60 },   // 酒吧餐點（階段 5）：dur 與數值都在 BAR_FOOD
-  def:     { name: '防禦提升', icon: '🥣', dur: 60 },
-  luck:    { name: '幸運', icon: '🍀', dur: 60 },
+  atk:     { name: '傷害提升', icon: '🍖', dur: 300 },   // 酒吧餐點（階段 5）：dur 與數值都在 BAR_FOOD
+  def:     { name: '防禦提升', icon: '🥣', dur: 300 },
+  luck:    { name: '幸運', icon: '🍀', dur: 300 },
 };
 const FOOD_GROUP = { haste: ['swift', 'weak'], swift: ['haste', 'weak'], weak: ['haste', 'swift'], big: ['tiny'], tiny: ['big'] };   // 互斥：後吃到的蓋掉前一個
 // 抽獎權重（none＝什麼都沒發生）：飲料偏速度／清爽／打嗝，點心偏回復／體型／肚子痛
