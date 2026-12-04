@@ -152,6 +152,17 @@ body {
 #helpBox.hidden { display: none !important; }
 #btyBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; display: flex; flex-direction: column; z-index: 31; }
 #btyBox.hidden { display: none !important; }
+#obBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 500px; max-height: 80%; display: flex; flex-direction: column; z-index: 31; }
+#obBox.hidden { display: none !important; }
+#obBody { font-size: 12px; line-height: 1.7; color: var(--text); overflow-y: auto; padding: 2px; }
+#obBody .ob-row { border: 1px solid var(--gold-dim); background: rgba(0,0,0,.25); padding: 6px 8px; margin: 6px 0; }
+#obBody .ob-name { font-size: 14px; color: var(--gold); letter-spacing: 1px; }
+#obBody .ob-note { font-size: 11px; color: var(--gold-dim); }
+#obBody .ob-err { color: #ff8a7a; margin: 4px 0; }
+#obBody .ob-acts { margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+#obBody input { background: rgba(0,0,0,.45); border: 1px solid var(--gold-dim); color: var(--text); padding: 2px 4px; font-size: 12px; }
+#obBody input.n { width: 56px; } #obBody input.m { width: 220px; }
+#obBody .ob-sec { font-size: 12px; letter-spacing: 2px; color: var(--gold); margin: 10px 0 2px; }
 #btyBody { font-size: 13px; line-height: 1.8; color: var(--text); padding: 4px 2px; }
 #btyBody .bty-name { font-size: 16px; color: var(--gold); letter-spacing: 1px; }
 #btyBody .bty-note { font-size: 11px; color: var(--gold-dim); }

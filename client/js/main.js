@@ -105,6 +105,7 @@ const S = {
   baseFurn: [],                 // 草稿所依據的擺設（進入裝飾模式時、或最近一次伺服器同步）
   confirmOpen: false,           // 「要保存嗎？」視窗是否開著
   listOpen: false,              // 線上列表視窗是否開著
+  obOpen: false, ob: null,      // 酒吧委託櫃檯（島主討伐委託）面板是否開著／伺服器最近送來的狀態 {owners, inbox, login}
   btyOpen: false, bty: null,    // 冒險者酒吧的委託布告欄面板是否開著／伺服器最近送來的本週怪物委託 {b, mine, login}
   helpOpen: false,              // 嚮導的操作說明視窗是否開著
   signOpen: false, signItem: null,   // 看板編輯視窗是否開著／正在編輯哪一塊
@@ -15681,7 +15682,7 @@ function arOppEl(v, cab, mk, cs) {
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
-const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
+const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
 // 目前只有框架：抽的條件（貨幣）與獎品內容還沒決定。**之後要補的地方就是下面兩個函式**：
 //   gachaCanPull(M, n)  → { ok, reason }  能不能抽 n 顆（扣錢／次數限制寫這裡）
@@ -15767,6 +15768,7 @@ function useProp(pr) {
   if (pr.kind === 'screen') { openScrPick(); return; }   // 大螢幕：開轉播清單
   if (pr.kind === 'gacha') { openGachaProp(pr); return; }   // 扭蛋機：開抽獎畫面
   if (pr.kind === 'claw') { openClawProp(pr); return; }   // 夾娃娃機：開夾娃娃畫面
+  if (pr.kind === 'counter') { openOb(); return; }   // 委託櫃檯：島主討伐委託
   if (pr.kind === 'bounty') { openBounty(); return; }   // 委託布告欄：開本週怪物委託面板
   if (S.t < S.foodCdUntil) { toast(pr.kind === 'food' ? '還在吃…' : '還在喝…', 900); return; }
   S.foodCdUntil = S.t + FOOD_CD;
@@ -15931,7 +15933,7 @@ function propDrawEntries(list) {
         ctx.font = 'bold 12px "Microsoft JhengHei"'; ctx.fillStyle = '#ffe08a';
         ctx.strokeText(pr.name || '', cx, r.y - 6); ctx.fillText(pr.name || '', cx, r.y - 6);
         if (!S.tableOpen && propNear(p) === pr) {
-          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
+          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'counter' ? '按 F 找櫃檯' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
           ctx.font = '11px "Microsoft JhengHei"'; ctx.fillStyle = '#fff6e0'; ctx.strokeText(t, cx, r.y - 20); ctx.fillText(t, cx, r.y - 20);
         }
         ctx.restore();
@@ -17444,6 +17446,67 @@ function onNetBounty(v) {
   if (v.mine?.paid && !wasPaid && S.btyOpen) toast(`委託完成！獲得 ${v.b.n * v.b.xp1} 經驗值`, 3000);
   if (S.btyOpen) renderBounty();
 }
+// ---- 冒險者酒吧：委託櫃檯（島主討伐委託；2026-12-04，階段 3）----
+// 狀態全在伺服器（籌碼保管、降級、通知都由伺服器做）；這裡只送操作（S.net.ob）與畫面。賞金公式與伺服器一致：降 n 級（從 Lv L）＝250·n·(2L−n+1)，最低降到 Lv5。
+const OB_MIN_LV = 5, obCost = (L, n) => 250 * n * (2 * L - n + 1);
+function openOb() { S.obOpen = true; $('obBox').classList.remove('hidden'); renderOb(); if (netOn()) S.net.ob('list'); }
+function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); }
+function onNetOb(m) {
+  if (m.note) toast(m.note, 4500);
+  if (m.owners) { S.ob = m; if (m.err) toast(m.err, 3200); }
+  else if (m.inboxN !== undefined && S.ob) S.ob.inboxN = m.inboxN;
+  if (S.obOpen) { if (m.note && S.net) S.net.ob('list'); renderOb(); }
+}
+const OB_KIND_TEXT = { taken: it => `${it.by} 接下了你的「${it.name}」討伐委託`, released: it => `承接者放棄了你的「${it.name}」討伐委託，它回到了布告欄`,
+  done: it => `「${it.name}」討伐成功！由 ${it.by} 完成，降了 ${it.n} 級${it.msg ? `；留言：「${it.msg}」` : ''}`, expired: it => `你的「${it.name}」討伐委託到期了，${it.amt} 籌碼已全額退回`,
+  expired_taker: it => `你承接的「${it.name}」討伐委託到期了`, cancelled: it => `「${it.name}」討伐委託被委託人撤銷了，你獲得違約金 ${it.pen} 籌碼` };
+function renderOb() {
+  const body = $('obBody'), v = S.ob; body.innerHTML = '';
+  const el = (tag, cls, txt, par = body) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; par.appendChild(d); return d; };
+  if (!netOn()) { el('div', '', '委託需要連線到伺服器並登入 Discord 才能使用。'); return; }
+  if (!v) { el('div', '', '讀取中…'); return; }
+  if (!v.login) el('div', 'ob-note', '訪客只能看，不能提出或承接委託。請用 Discord 登入。');
+  el('div', 'ob-note', `你的籌碼：${S.chips}　·　賞金在提出時先付、由櫃檯保管；擊倒島主後到這裡交付才發放。最多降到 Lv${OB_MIN_LV}、時限 7 天。`);
+  const act = (par, txt, a, extra, off) => { const b = el('button', 'ff-btn small', txt, par); b.disabled = !!off; b.onclick = () => S.net.ob(a, extra); return b; };
+  for (const o of v.owners) {
+    const row = el('div', 'ob-row'), b = o.b;
+    el('div', 'ob-name', `${o.name}　Lv ${o.lv}`, row);
+    const acts = el('div', 'ob-acts', null, row);
+    if (!b) {
+      if (!v.login) continue;
+      const max = o.lv - OB_MIN_LV;
+      if (max < 1) { el('div', 'ob-note', `已經是 Lv${o.lv}，不能再降了`, row); continue; }
+      el('span', '', '降', acts); const inp = el('input', 'n', null, acts); inp.type = 'number'; inp.min = 1; inp.max = max; inp.value = 1;
+      el('span', '', `級（最多 ${max}）賞金`, acts); const price = el('b', '', '', acts);
+      const upd = () => { const n = Math.floor(Number(inp.value)); price.textContent = n >= 1 && n <= max ? `${obCost(o.lv, n)} 籌碼` : '—'; };
+      inp.oninput = upd; upd();
+      const go = el('button', 'ff-btn small', '提出委託', acts);
+      go.onclick = () => { const n = Math.floor(Number(inp.value)); if (!(n >= 1 && n <= max)) { toast(`請輸入 1～${max}`, 1600); return; } S.net.ob('propose', { terr: o.terr, n }); };
+      continue;
+    }
+    if (b.pending) { el('div', 'ob-note', '有人正在提出委託…', row); continue; }
+    el('div', '', `委託：降 ${b.n} 級（提出時 Lv${b.L0}）· 賞金 ${b.amt} 籌碼 · 委託人 ${b.by} · 剩 ${bountyLeft(b.end)}`, row);
+    el('div', 'ob-note', b.taker ? `承接者：${b.taker}${b.killed ? '（已擊倒島主，可以交付）' : '（進行中）'}` : '還沒有人承接', row);
+    if (!v.login) continue;
+    if (b.mineTaker) {
+      const inp = el('input', 'm', null, acts); inp.maxLength = 60; inp.placeholder = '給委託人的留言（選填）';
+      act(acts, '交付領賞', 'deliver', null, !b.killed).onclick = () => S.net.ob('deliver', { terr: o.terr, m: inp.value });
+      act(acts, '放棄（貼回布告欄）', 'abandon', { terr: o.terr });
+    } else if (!b.taker && !b.mineBy) act(acts, '承接委託', 'accept', { terr: o.terr });
+    if (b.mineBy) {   // 撤銷：按兩次確認（Discord iframe 裡 confirm() 可能被擋）
+      const cb = act(acts, `撤銷（違約金 ${Math.floor(b.amt / 2)}）`, 'cancel', { terr: o.terr });
+      cb.onclick = () => { if (cb.dataset.arm) S.net.ob('cancel', { terr: o.terr }); else { cb.dataset.arm = 1; cb.textContent = `再按一次確認（扣 ${Math.floor(b.amt / 2)} 籌碼${b.taker ? '，給承接者' : '，燒掉'}）`; } };
+    }
+  }
+  if (v.login) {
+    el('div', 'ob-sec', '通知');
+    if (!v.inbox?.length) el('div', 'ob-note', '沒有通知');
+    else {
+      for (const it of [...v.inbox].reverse()) el('div', '', `${new Date(it.ts).toLocaleString('zh-TW', { hour12: false })}　${(OB_KIND_TEXT[it.k] || (() => '委託通知'))(it)}`);
+      act(el('div', 'ob-acts'), '全部已讀', 'clear');
+    }
+  }
+}
 // 擊倒怪時（hitMob 的擊倒處）呼叫：已知有承接且是委託怪才報；還不知道本週委託（剛進遊戲、沒開過布告欄）就先全報，讓伺服器自己比對
 function bountyKill(od) {
   if (!netOn() || od.owner || od.lurker) return;
@@ -17841,7 +17904,7 @@ function cycleWeapon(step) {
   setWeapon(ws[(i + step + ws.length) % ws.length].id);
 }
 let wheelAcc = 0, wheelAt = 0;
-const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
+const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
 document.addEventListener('wheel', e => {
   const t = e.target;
   if (t !== canvas && !t.closest?.('#weaponBar')) return;   // 只有在遊戲畫面或武器列上滾才切換（面板、視窗要照常捲動）
@@ -17935,6 +17998,7 @@ addEventListener('keydown', e => {
   if (S.glamOpen) { if (k === 'escape') closeGlams(); return; }                            // 外觀一覽開著：Esc 關閉（仍可走路）
   if (S.scrPickOpen) { if (k === 'escape') closeScrPick(); return; }                           // 大螢幕選台視窗開著：Esc 關閉（仍可走路）
   if (S.skillOpen) { if (k === 'escape' || k === 'p') closeSkillInfo(); return; }                // 職業技能說明開著：Esc / P 關閉（仍可走路）
+  if (S.obOpen) { if (k === 'escape') closeOb(); return; }   // 委託櫃檯開著：Esc 關閉，其他鍵不處理
   if (S.btyOpen) { if (k === 'escape') closeBounty(); return; }   // 委託面板開著：Esc 關閉，其他鍵不處理
   if (S.helpOpen) { if (k === 'escape' || k === 'enter') closeHelp(); return; }       // 操作說明開著：Esc / Enter 關閉，其他鍵不處理
   if (S.confirmOpen) { if (k === 'escape') closeConfirm(); return; }   // 「要保存嗎？」開著時：Esc＝繼續編輯，其他鍵不處理
@@ -18076,7 +18140,7 @@ function clickAttack(wx, wy) {
 }
 // 長按 F 或左鍵：冷卻一到就自動再揮（每幀呼叫；第一下由按下事件負責，之後這裡接手）
 function autoAttack() {
-  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
+  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
   if (isRod() || S.players[0].fish) return;   // 釣竿不連擊：長按不會一直拋竿／收竿
   quiet = true;
   try {
@@ -18087,7 +18151,7 @@ function autoAttack() {
   } finally { quiet = false; }
 }
 canvas.addEventListener('mousedown', e => {
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'decor' && S.decorTab === 'floor' && (e.button === 0 || e.button === 2)) {   // 地板模式：長按左鍵鋪、長按右鍵拆
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
     const r = canvas.getBoundingClientRect();
@@ -18114,7 +18178,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
@@ -18148,6 +18212,7 @@ $('cfDiscard').onclick = () => exitDecor(false);
 $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
 $('btyClose').onclick = closeBounty;
+$('obClose').onclick = closeOb;
 $('skillClose').onclick = closeSkillInfo;
 $('scrClose').onclick = closeScrPick;
 $('signSave').onclick = saveSign;
@@ -18527,6 +18592,7 @@ async function boot() {
     onAdmin: v => { S.admin = !!v; updateDecorUI(); updateAdminUI(); },
     onMe: onNetMe,           // 登入結果：決定 XP 記帳走伺服器；伺服器沒紀錄時一次性上繳本機存檔
     onXp: onNetXp,           // 伺服器的 XP 記帳結果（更新本機映像＋飄字／升級演出）
+    onOb: onNetOb,           // 酒吧島主討伐委託的狀態／提示（只回給自己）
     onBounty: onNetBounty,   // 冒險者酒吧怪物委託的狀態（只回給自己）
     onChips: onNetChips,     // 伺服器的籌碼記帳結果（init／XP 加碼同步；登入者以伺服器為準）
     onCommitResult: onCommitResult,

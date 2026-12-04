@@ -2627,7 +2627,9 @@ PROPS_BY_TERRAIN = {
               dict(id="screen", kind="screen", name="大螢幕", cell=[27, 14], w=16, h=9),   # y＝14：原本上緣貼齊北牆上緣（y＝13），使用者要求再往下 1 格
               dict(id="lounge_rug", kind="rug", img="lounge_rug.png", cell=[25, 23], w=20, h=12)],   # 休息區地毯（x 25～44、y 23～34）：水池周圍與觀眾席合成一整塊，水面那排是透明的洞
     # 冒險者酒吧（2026-12-04）：委託布告欄靠北牆中間（kind＝bounty，客戶端 useProp 開委託面板；內部大小與其他物件之後再定）
-    "bar": [dict(id="bounty", kind="bounty", name="委託布告欄", img="bounty_board.png", cell=[51, 28], w=3, h=2.5)],
+    "bar": [dict(id="bounty", kind="bounty", name="委託布告欄", img="bounty_board.png", cell=[51, 28], w=3, h=2.5),
+            # 委託櫃檯（階段 3）：布告欄右邊；kind＝counter，客戶端 useProp 開島主討伐委託面板
+            dict(id="counter", kind="counter", name="委託櫃檯", img="bounty_counter.png", cell=[56, 28], w=4, h=2.5)],
 }
 
 def bounty_board():
@@ -2647,6 +2649,22 @@ def bounty_board():
     cv.rect(12, 0, 35, 5, hx("#3a2a1a")); cv.hline(12, 35, 0, shade(hx("#3a2a1a"), 1.5))   # 上緣小招牌
     for x in range(15, 33, 3): cv.rect(x, 2, x + 1, 3, hx("#f0c860"))
     cv.rect(4, 37, 6, 39, shade(wood, .7)); cv.rect(41, 37, 43, 39, shade(wood, .7))   # 腳
+    return cv
+
+def bounty_counter():
+    """委託櫃檯（64×40，畫 scale 2＝4×2.5 格；冒險者酒吧用，暫代圖，之後換使用者畫的素材）：木頭櫃台，檯面上有帳本、呼叫鈴與一袋錢。"""
+    cv = Canvas(64, 40)
+    wood, top = hx("#7a4e2a"), hx("#d8c8a8")
+    cv.rect(0, 14, 63, 39, wood)
+    cv.rect(0, 14, 63, 18, top); cv.hline(0, 63, 14, shade(top, 1.15)); cv.hline(0, 63, 18, shade(top, .7))
+    for x in range(4, 60, 15):
+        cv.rect(x, 22, x + 11, 35, shade(wood, .88)); cv.hline(x, x + 11, 22, shade(wood, .7)); cv.hline(x, x + 11, 35, shade(wood, 1.15))
+    cv.rect(0, 37, 63, 39, shade(wood, .6))
+    cv.rect(6, 9, 21, 15, hx("#f0e4c0")); cv.vline(13, 9, 15, shade(hx("#f0e4c0"), .7)); cv.hline(6, 21, 9, hx("#8a3a2a"))   # 攤開的帳本
+    for y in (11, 13): cv.hline(8, 11, y, hx("#8a6a3a")); cv.hline(15, 19, y, hx("#8a6a3a"))
+    cv.rect(30, 12, 35, 14, hx("#c8a030")); cv.rect(31, 10, 34, 12, hx("#e8c850")); cv.set(32, 9, hx("#f8e888"))   # 呼叫鈴
+    cv.rect(44, 8, 53, 15, hx("#9a7040")); cv.rect(46, 6, 51, 8, hx("#9a7040")); cv.hline(46, 51, 7, hx("#c8a060"))   # 錢袋
+    cv.rect(47, 10, 50, 13, hx("#f0c840"))
     return cv
 
 def drink_bar():
@@ -5629,7 +5647,7 @@ def main():
             if t["id"] == "peace":
                 save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
             if t["id"] == "bar":
-                save(bounty_board(), "bounty_board.png", sub)
+                save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）
             td["decoDensity"] = t["decoDensity"]
         if t.get("campfire") is False:

@@ -346,6 +346,15 @@ const NAME_MAX = 24;
 // 暱稱（2026-11-13，使用者要求）：跟著 Discord 帳號（Registry 的 nick:<uid>），只改「顯示名稱」——state.name 對登入者＝暱稱，沒設就是 Discord 名稱；
 // 身分仍是 uid（管理員、XP、圖鑑、排行榜去重都看 uid，與名稱無關）。不擋撞名。與 tools/dev_server.py 的 nick_clean 同一套
 const NICK_MAX = 12, NICK_CD_MS = 2000;
+// 冒險者酒吧：島主討伐委託（2026-12-04，docs/todo-bounty.md 階段 3）。降 n 級（從 Lv L）的賞金＝250·n·(2L−n+1)（m＝0.5）；最多降到 Lv5；時限 7 天；撤銷付 5 成違約金
+const OB_MS = 7 * 86400000, OB_MIN_LV = 5, OB_PENALTY = 0.5, OB_MSG_MAX = 60, OB_CD_MS = 400, OB_INBOX_MAX = 20;
+const obNoteText = it => ({
+  taken: `${it.by} 接下了你的「${it.name}」討伐委託`, released: `承接者放棄了你的「${it.name}」討伐委託，它回到了布告欄`,
+  done: `「${it.name}」討伐成功！${it.by} 領走了賞金${it.msg ? `，留言：${it.msg}` : ""}`, expired: `你的「${it.name}」討伐委託到期了，${it.amt} 籌碼已全額退回`,
+  expired_taker: `你承接的「${it.name}」討伐委託到期了`, cancelled: `「${it.name}」討伐委託被委託人撤銷了，你獲得違約金 ${it.pen} 籌碼`,
+})[it.k] || "委託通知";
+const obCost = (L, n) => 250 * n * (2 * L - n + 1);
+const obXpAtLv = lv => 5 * (lv - 1) * (lv + 2);   // Lv 起點的累積 XP（dlXpNeed 的前綴和）
 const BTY_WEEK_MS = 7 * 86400000, BTY_N_FIXED = 20, BTY_N_SCALED = 5, BTY_KILL_CD_MS = 150;   // 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔
 const nickClean = v => (typeof v === "string" ? v.replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NICK_MAX) : "");
 const D8 = ["down", "down_right", "right", "up_right", "up", "up_left", "left", "down_left"];   // 與 client 的 CHAR_DIR8 一致
@@ -5272,6 +5281,7 @@ export class Island {
     this.fishDB = null;              // 釣魚：fish.json（懶載入）
     this.lastFish = new Map();       // ws → 上次抽魚的時間（冷卻）
     this.fishPend = new Map();       // ws → 拋竿時先抽好、還沒拉上來的那條魚 { terrain, at, res, lurk }（見 fishHook；只放記憶體，掉了就退回拉竿時當場抽）
+    this.lastOb = new Map();         // ws → 上次島主委託操作的時間（每連線夾頻）
     this.lastBk = new Map();         // ws → 上次回報「擊倒委託怪」的時間（怪物委託夾頻；2026-12-04）
     this.lastXpMob = new Map();      // ws → 上次擊倒非主動怪的時間（XP 夾頻；2026-11-07）
     this.lastDeathCredit = new Map();   // ws → 上次倒地記帳的時間（DEATH_CREDIT_MIN_MS）
@@ -5477,6 +5487,163 @@ export class Island {
       }
     }
     await this.bountySend(ws, att);
+  }
+  // ---- 冒險者酒吧：島主討伐委託（階段 3）----
+  // 資料：Island storage 的 ob:<地形>＝這個房間該地形島主目前的委託（同一島主同時只有一份）：
+  //   {id, terr, L0（提出當下的島主等級）, n（降幾級）, amt（賞金＝提出時付的籌碼，由櫃檯保管）, by:{uid,name}, at, end, taker:{uid,name}|null, killed:{lv,at}|null}；
+  //   提出中的占位 {pending:true, by, end:+60s}（先占位再扣款，同一島主同時兩人提出才不會雙重扣款而互相覆蓋）。
+  // 籌碼：全部走 Registry /chips（spend 原子扣款、add 入帳）；任何「發錢」之前先把委託的終態寫進 storage（刪除），再發，所以重複交付／撤銷／到期不會重複發；發錢失敗就把委託寫回去。
+  // 通知：Registry 的 inbox:<uid>（跟著帳號、跨房間；登入時提示件數，到櫃檯看／已讀）。
+  obName(terr) { return (MARY_OWNERS.find(o => o.terrain === terr) || {}).name || terr; }
+  async obChips(ws, uid, delta, reason, extra = {}) {   // delta>0 入帳（add）、<0 扣款（spend）；成功回 true，並把餘額送給該連線（ws 可為 null＝對方不在線）
+    const r = await this.registryCall("/chips", delta < 0 ? { uid, spend: -delta } : { uid, add: delta });
+    if (!r || r.ok === false) return false;
+    this.logChips({ uid }, r.before, r.delta, r.chips, reason, extra);
+    for (const w of ws ? [ws] : this.state.getWebSockets()) {
+      const a = w.deserializeAttachment() || {};
+      if (a.user && a.user.id === uid) try { w.send(JSON.stringify({ t: "chips", chips: r.chips, k: "ob" })); } catch { /* 對方已斷線 */ }
+    }
+    return true;
+  }
+  async obNotify(uid, item) {   // 寫進對方的收件匣；對方正好在線（任何房間裡的這個 Island）就即時提示
+    const r = await this.registryCall("/inbox", { uid, push: { ...item, ts: Date.now() } });
+    for (const w of this.state.getWebSockets()) {
+      const a = w.deserializeAttachment() || {};
+      if (a.user && a.user.id === uid) try { w.send(JSON.stringify({ t: "ob", inboxN: r ? (r.items || []).length : undefined, note: obNoteText(item) })); } catch { /* 對方已斷線 */ }
+    }
+  }
+  async obSweep() {   // 結算過期的委託（全額退費給委託人；占位逾時直接丟掉）；回下一個到期時間（沒有回 null）
+    const now = Date.now(); let next = null;
+    for (const terr of Object.keys(OWNER_TERRAINS)) {
+      const key = "ob:" + terr, b = await this.state.storage.get(key);
+      if (!b) continue;
+      if (now < b.end) { if (next === null || b.end < next) next = b.end; continue; }
+      await this.state.storage.delete(key);   // 先寫終態
+      if (b.pending) { this.log("island", "ob_pending_drop", { terr, uid: b.by && b.by.uid }); continue; }
+      const ok = await this.obChips(null, b.by.uid, b.amt, "ob_expire_refund", { terr });
+      this.log("island", "ob_expire", { terr, id: b.id, uid: b.by.uid, amt: b.amt, refunded: ok });
+      if (!ok) { await this.state.storage.put(key, { ...b, end: now + 60000 }); if (next === null || now + 60000 < next) next = now + 60000; continue; }   // 退不了（Registry 掛了）：一分鐘後再試，不吞錢
+      await this.obNotify(b.by.uid, { k: "expired", terr, name: this.obName(terr), n: b.n, amt: b.amt });
+      if (b.taker) await this.obNotify(b.taker.uid, { k: "expired_taker", terr, name: this.obName(terr), n: b.n });
+    }
+    return next;
+  }
+  async obOwnerKilled(terrain, killLv) {   // 島主被擊倒（30 秒內的參與者）：承接者在其中就記「已擊倒」，之後才能到櫃檯交付
+    const key = "ob:" + terrain, b = await this.state.storage.get(key);
+    if (!b || b.pending || !b.taker || b.killed) return;
+    for (const att of this.aggroCandidates(Date.now(), terrain)) {
+      if (!att.user || att.user.id !== b.taker.uid) continue;
+      await this.state.storage.put(key, { ...b, killed: { lv: killLv, at: Date.now() } });
+      this.log("island", "ob_killed", { terr: terrain, id: b.id, uid: b.taker.uid, lv: killLv });
+      const ws = this.socketById(att.id, terrain);
+      if (ws) try { ws.send(JSON.stringify({ t: "ob", note: `你擊倒了${this.obName(terrain)}！到酒吧櫃檯交付委託領賞金` })); } catch { /* 對方已斷線 */ }
+      return;
+    }
+  }
+  async obSend(ws, att, err) {   // 回這條連線：四座島主的等級與委託狀態、（登入者）收件匣
+    const owners = [], uid = att.user && att.user.id;
+    for (const terr of Object.keys(OWNER_TERRAINS)) {
+      const d = await this.getDragon(terr), b = await this.state.storage.get("ob:" + terr), lv = dlLv(d.xp);
+      const o = { terr, name: this.obName(terr), lv };
+      if (b) o.b = b.pending ? { pending: true } : { n: b.n, amt: b.amt, L0: b.L0, by: b.by.name, end: b.end, taker: b.taker ? b.taker.name : null, killed: !!b.killed, mineBy: b.by.uid === uid, mineTaker: !!b.taker && b.taker.uid === uid };
+      owners.push(o);
+    }
+    let inbox = [];
+    if (uid) { const r = await this.registryCall("/inbox", { uid }); inbox = r ? r.items || [] : []; }
+    try { ws.send(JSON.stringify({ t: "ob", owners, inbox, login: !!uid, ...(err ? { err } : {}) })); } catch { /* 對方已斷線 */ }
+  }
+  async obMsg(ws, att, msg) {   // ob {a: list|propose|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入
+    if (att.terrain !== "bar") return;
+    const now = Date.now(), a = msg.a, uid = att.user && att.user.id;
+    let err = null;
+    if (a !== "list" && now - (this.lastOb.get(ws) || 0) < OB_CD_MS) return;
+    if (a !== "list") this.lastOb.set(ws, now);
+    await this.obSweep();
+    const terr = String(msg.terr || ""), key = "ob:" + terr, valid = Object.prototype.hasOwnProperty.call(OWNER_TERRAINS, terr);
+    if (a === "list") { /* 只回狀態 */ }
+    else if (!uid) err = "訪客不能使用委託，請用 Discord 登入";
+    else if (a === "clear") await this.registryCall("/inbox", { uid, clear: true });
+    else if (!valid) err = "找不到這位島主";
+    else if (a === "propose") {
+      const d = await this.getDragon(terr), L = dlLv(d.xp), n = Math.floor(Number(msg.n));
+      if (!(n >= 1) || L <= OB_MIN_LV || n > L - OB_MIN_LV) err = L <= OB_MIN_LV ? `${this.obName(terr)}已經是 Lv${L}，不能再降了（最低 Lv${OB_MIN_LV}）` : `最多只能降 ${L - OB_MIN_LV} 級（島主現在 Lv${L}、最低降到 Lv${OB_MIN_LV}）`;
+      else {
+        const cost = obCost(L, n);
+        const ph = { pending: true, by: { uid, name: String(att.user.name).slice(0, NAME_MAX) }, end: now + 60000 };
+        if (await this.state.storage.get(key)) err = "這位島主已經有一份委託了";
+        else {
+          await this.state.storage.put(key, ph);   // 先占位（檢查與寫入之間沒有非 storage 的 await）
+          if (!(await this.obChips(ws, uid, -cost, "ob_propose", { terr, n, L }))) { await this.state.storage.delete(key); err = `籌碼不足（賞金需要 ${cost}）`; }
+          else {
+            const b = { id: `o${now}`, terr, L0: L, n, amt: cost, by: ph.by, at: now, end: now + OB_MS, taker: null, killed: null };
+            try { await this.state.storage.put(key, b); } catch (e) { await this.obChips(ws, uid, cost, "ob_propose_rollback", { terr }); await this.state.storage.delete(key); err = "建立委託失敗，已退回籌碼"; }
+            if (!err) { this.log("island", "ob_new", { cid: att.id, ...attActor(att), terr, n, L0: L, amt: cost }); await this.setOwnerAlarm(b.end); }
+          }
+        }
+      }
+    } else {
+      const b = await this.state.storage.get(key);
+      if (!b || b.pending) err = "這位島主目前沒有委託";
+      else if (a === "accept") {
+        if (b.taker) err = "已經有人接了這份委託";
+        else if (b.by.uid === uid) err = "不能接自己提出的委託";
+        else {
+          let holding = false;
+          for (const t2 of Object.keys(OWNER_TERRAINS)) { const o2 = t2 === terr ? null : await this.state.storage.get("ob:" + t2); if (o2 && o2.taker && o2.taker.uid === uid) holding = true; }
+          if (holding) err = "你已經接了另一份島主委託，先完成或放棄它";
+          else {
+            const b2 = await this.state.storage.get(key);   // 重讀再寫（上面掃描期間可能被別人接走）
+            if (!b2 || b2.taker) err = "已經有人接了這份委託";
+            else {
+              await this.state.storage.put(key, { ...b2, taker: { uid, name: String(att.user.name).slice(0, NAME_MAX) }, killed: null });
+              this.log("island", "ob_accept", { cid: att.id, ...attActor(att), terr, id: b2.id });
+              await this.obNotify(b2.by.uid, { k: "taken", terr, name: this.obName(terr), n: b2.n, by: String(att.user.name).slice(0, NAME_MAX) });
+            }
+          }
+        }
+      } else if (a === "abandon") {
+        if (!b.taker || b.taker.uid !== uid) err = "你沒有承接這份委託";
+        else {
+          await this.state.storage.put(key, { ...b, taker: null, killed: null });
+          this.log("island", "ob_abandon", { cid: att.id, ...attActor(att), terr, id: b.id });
+          await this.obNotify(b.by.uid, { k: "released", terr, name: this.obName(terr), n: b.n });
+        }
+      } else if (a === "deliver") {
+        if (!b.taker || b.taker.uid !== uid) err = "你沒有承接這份委託";
+        else if (!b.killed) err = `還沒擊倒${this.obName(terr)}（要在承接之後親手打倒，30 秒內參與也算）`;
+        else {
+          await this.state.storage.delete(key);   // 先寫終態，再發錢
+          if (!(await this.obChips(ws, uid, b.amt, "ob_deliver", { terr, n: b.n }))) { await this.state.storage.put(key, b); err = "領賞金失敗，請稍後再試"; }
+          else {
+            const text = String(msg.m || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, OB_MSG_MAX);
+            const d = await this.getDragon(terr), cur = dlLv(d.xp), target = Math.max(OB_MIN_LV, b.killed.lv - b.n);
+            if (target < cur) {   // 降級：xp 設成目標等級的起點、hp 夾到新上限（比照 maOwnerXp）；不會把島主往上調
+              d.xp = obXpAtLv(target); d.hp = Math.min(d.hp, dragonMaxHp(d));
+              await this.saveDragon(terr);
+              this.broadcast({ t: "dragon", ev: "hp", hp: d.hp, lvl: dlLv(d.xp), max: dragonMaxHp(d) }, null, terr);
+            }
+            this.log("island", "ob_deliver", { cid: att.id, ...attActor(att), terr, id: b.id, n: b.n, amt: b.amt, from: b.killed.lv, to: Math.min(cur, target) });
+            await this.obNotify(b.by.uid, { k: "done", terr, name: this.obName(terr), n: b.n, amt: b.amt, by: b.taker.name, msg: text });
+          }
+        }
+      } else if (a === "cancel") {
+        if (b.by.uid !== uid) err = "只有提出委託的人能撤銷";
+        else {
+          await this.state.storage.delete(key);
+          const pen = Math.floor(b.amt * OB_PENALTY);
+          if (!(await this.obChips(ws, uid, b.amt - pen, "ob_cancel_refund", { terr, penalty: pen }))) { await this.state.storage.put(key, b); err = "退款失敗，請稍後再試"; }
+          else {
+            this.log("island", "ob_cancel", { cid: att.id, ...attActor(att), terr, id: b.id, amt: b.amt, penalty: pen, taker: b.taker ? b.taker.uid : null });
+            if (b.taker) {   // 違約金給已承接的人（付不出去就燒掉，記日誌）
+              const paid = await this.obChips(null, b.taker.uid, pen, "ob_cancel_penalty", { terr });
+              if (!paid) this.log("err", "ob_penalty_lost", { terr, uid: b.taker.uid, pen });
+              await this.obNotify(b.taker.uid, { k: "cancelled", terr, name: this.obName(terr), n: b.n, pen });
+            }
+          }
+        }
+      } else err = "未知的操作";
+    }
+    await this.obSend(ws, att, err);
   }
   async getMobDefs() {   // mobs.json（台詞招式表 lineSkills 用）
     if (this.mobDefs) return this.mobDefs;
@@ -7282,6 +7449,10 @@ export class Island {
       }
       if (user && cur.state) cur.state = { ...cur.state, name: cur.nick || String(user.name).slice(0, NAME_MAX), uid: user.id };
       ws.serializeAttachment(cur);
+      if (user) {   // 酒吧委託通知：收件匣有東西就提示一次（到櫃檯看、已讀）
+        const ir = await this.registryCall("/inbox", { uid: user.id });
+        if (ir && (ir.items || []).length) try { ws.send(JSON.stringify({ t: "ob", inboxN: ir.items.length, note: `你有 ${ir.items.length} 則酒吧委託通知，到冒險者酒吧櫃檯查看` })); } catch { /* 對方已斷線 */ }
+      }
       this.log("conn", "hello", { cid: cur.id, ...attActor(cur), auth: !!user, admin: cur.admin });
       // me 的 uid／xpKnown：客戶端據此決定 XP 記帳走伺服器（xpKnown=false 時要把本機存檔一次性上繳）
       ws.send(JSON.stringify({ t: "me", admin: cur.admin, auth: !!user, uid: user ? user.id : null, xpKnown }));
@@ -7328,6 +7499,8 @@ export class Island {
       }
     } else if (msg.t === "bty") {   // 冒險者酒吧的怪物委託（見 bountyCur）
       await this.bountyMsg(ws, att, msg);
+    } else if (msg.t === "ob") {   // 冒險者酒吧的島主討伐委託（見 obMsg）
+      await this.obMsg(ws, att, msg);
     } else if (msg.t === "bk") {   // 擊倒委託怪的回報 {m: 怪 id}：只認已承接、還沒領的本週委託；每條連線 BTY_KILL_CD_MS 最多一次
       const now = Date.now();
       if (att.user && typeof msg.m === "string") {
@@ -7712,6 +7885,7 @@ export class Island {
       this.log("island", "owner_dead", { cid: att.id, ...attActor(att), terrain, lvl: killLv, style: OWNER_TERRAINS[terrain] });
       this.broadcast({ t: "dragon", ev: "dead", x: pos[0], y: pos[1], lvl: killLv }, null, terrain);
       await this.rewardOwnerKill(terrain, killLv);   // Registry 的 XP 獎勵（30 秒內的參與者）
+      await this.obOwnerKilled(terrain, killLv);   // 酒吧島主委託：承接者在參與者裡就記「已擊倒」
       await this.armOwnerAlarm();
       return;
     }
@@ -8085,6 +8259,10 @@ export class Island {
       const hw = await this.holdSweep(now);
       if (hw !== null && (next === null || hw < next)) next = hw;
     } catch (e) { this.log("err", "alarm_error", { phase: "holdSweep", err: String(e) }); }
+    try {   // 酒吧島主委託：結算過期的（退費），並把下一個到期時間排進鬧鐘
+      const ow = await this.obSweep();
+      if (ow !== null && (next === null || ow < next)) next = ow;
+    } catch (e) { this.log("err", "alarm_error", { phase: "obSweep", err: String(e) }); }
     let dirtyWake = null;
     try {
       dirtyWake = await this.flushDragons();   // 節流中沒寫的變動：到期的現在補寫，沒到期的把鬧鐘排進去
@@ -8363,7 +8541,7 @@ export class Island {
     this.skillHits.delete(ws);
     this.lastFish.delete(ws); this.fishPend.delete(ws);
     this.lastXpMob.delete(ws);
-    this.lastBk.delete(ws);
+    this.lastBk.delete(ws); this.lastOb.delete(ws);
     this.lastDeathCredit.delete(ws);
     this.lastTbl.delete(ws);
     this.lastTblPos.delete(ws);
@@ -8462,6 +8640,18 @@ export class Registry {
       }
       if (changed) await this.state.storage.put(kk, kills);
       return json({ kills });
+    }
+    if (url.pathname === "/inbox") {   // 酒吧委託通知收件匣（inbox:<uid>，最多 OB_INBOX_MAX 則，舊的先丟）：push＝加一則；clear＝清空；回整份
+      const ik = "inbox:" + uid;
+      let items = (await this.state.storage.get(ik)) || [];
+      if (body.push && typeof body.push === "object") {
+        const it = {};
+        for (const k of ["k", "terr", "name", "by", "msg"]) if (typeof body.push[k] === "string") it[k] = body.push[k].slice(0, 80);
+        for (const k of ["n", "amt", "pen", "ts"]) if (Number.isFinite(body.push[k])) it[k] = Math.floor(body.push[k]);
+        items = [...items, it].slice(-OB_INBOX_MAX);
+        await this.state.storage.put(ik, items);
+      } else if (body.clear) { items = []; await this.state.storage.delete(ik); }
+      return json({ items });
     }
     // ---- 腳色等級 XP（與 Island 的 grantXp／hello／xpsync 搭配）----
     if (url.pathname === "/profile") {
