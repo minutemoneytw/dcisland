@@ -4397,7 +4397,7 @@ function skillInfoData() {
   const L = [`目前等級 Lv ${lv}：等級攻擊加成每 3 級 +1，現在 +${bonus}${rg?.lvMul > 1 ? `（${wd.name}每擊吃 ×${rg.lvMul}，等於 +${bonus * rg.lvMul}）` : ''}`];
   if (rg) {
     const dmg = (rg.dmg || 2) + plus + bonus * (rg.lvMul || 1), cyc = (rg.cast || 0) + (rg.cast ? (rg.gap ?? ATK_CD) : ATK_CD);
-    L.push(`${wd.name}一般攻擊：每發 ${dmg}（遠程平常不會暴擊；吃酒吧「幸運」餐點才會）${rg.cast ? `，詠唱 ${rg.cast} 秒、射程 ${rg.range}px，必須站定` : `，不用詠唱可邊走邊打、射程 ${rg.range}px`}`);
+    L.push(`${wd.name}一般攻擊：每發 ${dmg}（遠程平常不會暴擊）${rg.cast ? `，詠唱 ${rg.cast} 秒、射程 ${rg.range}px，必須站定` : `，不用詠唱可邊走邊打、射程 ${rg.range}px`}`);
     L.push(`持續輸出約 ${(dmg / cyc).toFixed(1)}／秒（單一目標）`);
     if (rg.splash) L.push(`濺射：命中點周圍 ${rg.splash}px 的野生動物各吃 ${Math.max(1, Math.round(dmg * .6))}（60%）`);
   } else {
@@ -4696,7 +4696,7 @@ function sitProp(pr) {
   if (p.dead) { say('你在墓碑裡動不了', 1400); return; }
   if (p.pose && p.seat?.prop === pr.id) { standUp(p); return; }   // 已經坐在這張：起身
   if (p.pose) standUp(p);
-  const r = propRect(pr), sx = r.x + r.w / 2, sy = r.y + r.h + 2;
+  const r = propRect(pr), sx = r.x + r.w / 2, sy = r.y + r.h + 2 - 5;   // 往上提 5px，人坐進椅子裡
   if (Math.hypot(sx - p.x, sy - p.y) > 80) { say('靠近一點再坐'); return; }
   for (const o of S.remotes.values()) if (o.pose && Math.abs(o.x - sx) < 10 && Math.abs(o.y - sy) < 10) { say('這裡有人了'); return; }
   p.pose = 'sit'; p.seat = { prop: pr.id }; p.seatType = null; p.face = 'down'; p.d8 = 'down';
@@ -15805,7 +15805,7 @@ function useProp(pr) {
 function foodApply(k) {
   const d = FOOD_FX[k], p = S.players[0], cap = hpCap(p);
   for (const o of FOOD_GROUP[k] || []) delete S.foodFx[o];
-  S.foodFx[k] = S.t + d.dur;
+  S.foodFx[k] = (BAR_FOOD[k] && ffOn(k) ? S.foodFx[k] : S.t) + d.dur;   // 酒吧餐點重複吃：時間疊加（其他吃喝照舊重新計時）
   if (k === 'hurt') { const n = 2 + Math.floor(Math.random() * 2), was = p.hp ?? cap; p.hp = Math.max(1, was - n); if (was > p.hp) S.floaters.push({ x: p.x, y: p.y - 46, v: `-${was - p.hp}`, life: 1 }); }   // 吃喝扣血不會死（最少留 1 滴，助手定）
   if (k === 'heal') { const was = p.hp ?? cap; p.hp = cap; if (cap > was) S.floaters.push({ x: p.x, y: p.y - 46, v: `+${cap - was}`, life: 1, xpGain: true }); }
   if (k === 'poison') S.foodNext.poison = S.t + 1.5;
@@ -17486,14 +17486,14 @@ function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); }
 const BAR_FOOD = {
   atk:  { name: '烤肉串', icon: '🍖', price: 400, plus: 1, desc: '傷害：每擊 +1' },
   def:  { name: '燉菜湯', icon: '🥣', price: 400, cut: 1, desc: '防禦：每次受傷 −1（最少 1）' },
-  luck: { name: '幸運啤酒', icon: '🍀', price: 400, crit: .25, desc: '幸運：爆擊率 +25%（遠程也有）' },
+  luck: { name: '幸運啤酒', icon: '🍀', price: 400, crit: .25, desc: '幸運：爆擊率 +25%' },
 };
 function openBarMenu() { S.barOpen = true; $('barBox').classList.remove('hidden'); renderBarMenu(); }
 function closeBarMenu() { S.barOpen = false; $('barBox').classList.add('hidden'); }
 function renderBarMenu() {
   const body = $('barBody'); body.innerHTML = '';
   const el = (tag, cls, txt, par = body) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; par.appendChild(d); return d; };
-  el('div', 'ob-note', `你的籌碼：${S.chips}　·　吃了持續 ${FOOD_FX.atk.dur} 秒，同一種再吃會重新計時`);
+  el('div', 'ob-note', `你的籌碼：${S.chips}　·　每份持續 ${FOOD_FX.atk.dur} 秒，同一種再吃時間會疊加`);
   for (const [k, f] of Object.entries(BAR_FOOD)) {
     const row = el('div', 'ob-row'); el('div', 'ob-name', `${f.icon} ${f.name}　${f.price} 籌碼`, row); el('div', '', f.desc, row);
     const b = el('button', 'ff-btn small', ffOn(k) ? '再來一份' : '購買', row); b.disabled = S.chips < f.price || !!S.barWait;
@@ -17600,8 +17600,16 @@ function bountyKill(od) {
 }
 
 // 冒險者酒吧（docs/todo-bounty.md）：跟各島的入口 NPC 說話進來（落在南側出口 NPC 前面），跟酒吧裡的出口 NPC 說話回草島出生點（不管從哪座島進來）
-function enterBar() { switchTerrain(BAR_ID, [57, 42]); }
-function leaveBar() { if (S.terrain === BAR_ID) switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]); }
+function enterBar() {
+  if (S.terrain !== BAR_ID) { const p = S.players[0]; S.barFrom = { terrain: S.terrain, cell: [Math.floor(p.x / CELL), Math.floor(p.y / CELL)] }; }   // 記住從哪座島、哪個位置進來
+  switchTerrain(BAR_ID, [57, 42]);
+}
+function leaveBar() {   // 回進來前的那座島（沒記錄＝草島出生點）
+  if (S.terrain !== BAR_ID) return;
+  const f = S.barFrom;
+  if (f && f.terrain !== BAR_ID && TERRAIN_IDS.includes(f.terrain)) switchTerrain(f.terrain, f.cell);
+  else switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]);
+}
 
 function setDecorTab(tab) {
   S.decorTab = tab; S.paint = null; buildFurnPanel();
