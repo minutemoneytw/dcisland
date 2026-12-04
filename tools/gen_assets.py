@@ -2686,6 +2686,15 @@ TABLES_BY_TERRAIN = {
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
 # img＝這個地形資料夾裡的圖、cell＝左上角格（可以是小數）、w／h＝占幾格。擋路、不能在上面擺家具。
 # 餐飲區（2026-11-13，使用者要求）：房間右上角、靠北牆，自助飲料機＋點心吧（網咖／卡拉 OK 那種）
+def _bar_sets():
+    out = []
+    for n, cx, cy, chairs in (("a", 52, 34, False), ("b", 60, 34, True), ("c", 56, 38, False)):
+        out.append(dict(id=f"tbl_{n}", kind="deco", img="bar_table.png", cell=[cx + 1, cy], w=2, h=2.5))
+        for side, x, d in (("l", cx, 3), ("r", cx + 3, 1)):
+            if chairs: out.append(dict(id=f"seat_{n}{side}", kind="seat", img=f"bar_chair_{side}.png", cell=[x, round(cy + .7, 1)], w=1, h=1.5, dir=d))
+            else: out.append(dict(id=f"seat_{n}{side}", kind="seat", img="bar_stool.png", cell=[x, round(cy + 1.2, 1)], w=1, h=1, dir=d))
+    return out
+
 PROPS_BY_TERRAIN = {
     "peace": [dict(id="drink", kind="drink", name="自助飲料", img="drink_bar.png", cell=[77, 14.5], w=2, h=3),
               dict(id="snack", kind="food", name="點心吧", img="snack_bar.png", cell=[80, 15], w=4, h=2.5),
@@ -2707,10 +2716,9 @@ PROPS_BY_TERRAIN = {
             dict(id="counter", kind="counter", name="委託櫃檯", img="bounty_counter.png", cell=[56, 29], w=4, h=2.5),
             # 酒吧吧台（階段 5）：委託櫃檯右邊；kind＝menu，客戶端 useProp 開餐飲菜單（用籌碼買，吃了短時間增加傷害／防禦／幸運）
             dict(id="barmenu", kind="menu", name="酒吧吧台", img="bar_counter.png", cell=[61, 29], w=4, h=2.5),
-            # 桌椅（純裝飾，kind＝deco：擋路、不能互動）：吧台前方到門口之間三套（前排兩套、後排一套，門口 x＝57 留路）
-            dict(id="tbl_a", kind="deco", img="bar_table_a.png", cell=[52, 34], w=4, h=2.5),
-            dict(id="tbl_b", kind="deco", img="bar_table_b.png", cell=[60, 34], w=4, h=2.5),
-            dict(id="tbl_c", kind="deco", img="bar_table_a.png", cell=[56, 38], w=4, h=2.5)],
+            # 桌椅（三套：前排兩套、後排一套，門口 x＝57 留路）：桌子 kind＝deco（擋路）；座位 kind＝seat（走近按 F 坐下，dir＝坐的朝向 1 左／3 右，面向桌子）
+            *_bar_sets(),
+            ],
 }
 
 def _planks(cv, x0, y0, x1, y1, bases, k=0, pw=4):
@@ -2811,26 +2819,34 @@ def bar_counter():
     cv.vline(58, 6, 13, hx("#4a2e1a")); cv.vline(61, 6, 13, hx("#4a2e1a")); cv.rect(59, 9, 60, 11, hx("#c8a040"))   # 龍頭
     return cv
 
-def bar_table(chairs):
-    """酒館桌椅一套（64×40，畫 scale 2＝4×2.5 格）：中間一張厚橡木圓桌（桌上一杯酒與蠟燭），左右各一張座位；chairs＝False 畫木凳、True 畫帶椅背的椅子。"""
-    cv = Canvas(64, 40)
-    wood, dark = hx("#6a4528"), hx("#3a2414")
-    cv.ellipse(32, 36, 15, 3, hx("#2a1c12"))                        # 桌影
-    cv.rect(29, 22, 35, 35, hx("#4e321c")); cv.vline(29, 22, 35, hx("#6a4a2e")); cv.rect(25, 34, 39, 36, dark)   # 桌腳（粗柱）
-    cv.ellipse(32, 18, 17, 6, hx("#4a2e1a")); cv.ellipse(32, 16, 17, 6, hx("#8a6038")); cv.ellipse(32, 15, 15, 4.5, hx("#9a6e42"))   # 桌面（厚度＋亮面）
-    for x in range(20, 46, 5): cv.set(x + _hn(x, 3, 2) % 3, 15 + _hn(x, 4, 2) % 2, hx("#7a5230"))   # 木紋
-    cv.rect(24, 8, 27, 14, hx("#9aa0a8")); cv.rect(24, 6, 27, 8, hx("#f8f4e8")); cv.vline(28, 9, 12, hx("#9aa0a8"))   # 錫杯
-    cv.rect(37, 9, 39, 14, hx("#f0e8d0")); cv.set(38, 7, hx("#ffd860")); cv.set(38, 8, hx("#ff9a30")); cv.rect(36, 13, 40, 14, hx("#6a6a72"))   # 蠟燭
-    for cx in (8, 56):
-        cv.ellipse(cx, 36, 7, 2, hx("#2a1c12"))
-        if chairs:   # 椅子：椅背（靠外側）、座面、四腳
-            bx = cx - 6 if cx < 32 else cx + 4
-            cv.rect(bx, 12, bx + 2, 30, wood); cv.vline(bx, 12, 30, hx("#8a6038")); cv.rect(bx, 10, bx + 2, 11, hx("#8a6038"))
-            cv.rect(cx - 6, 25, cx + 6, 28, hx("#8a6038")); cv.hline(cx - 6, cx + 6, 25, hx("#a87848")); cv.hline(cx - 6, cx + 6, 28, dark)
-            cv.rect(cx - 5, 29, cx - 4, 35, dark); cv.rect(cx + 4, 29, cx + 5, 35, dark)
-        else:        # 木凳：圓座面＋三隻腳
-            cv.ellipse(cx, 26, 7, 3, hx("#4a2e1a")); cv.ellipse(cx, 25, 7, 3, hx("#8a6038")); cv.ellipse(cx, 24.5, 5.5, 2, hx("#a87848"))
-            cv.rect(cx - 5, 27, cx - 4, 35, dark); cv.rect(cx + 4, 27, cx + 5, 35, dark); cv.rect(cx, 28, cx, 35, hx("#2e1c10"))
+def bar_table():
+    """酒館圓桌（32×40，畫 scale 2＝2×2.5 格）：厚橡木桌面（桌上一杯酒與蠟燭）、粗桌腳。座位另外畫成獨立道具（bar_stool／bar_chair_*），人才能坐在上面。"""
+    cv = Canvas(32, 40)
+    dark = hx("#3a2414")
+    cv.ellipse(16, 36, 14, 3, hx("#2a1c12"))
+    cv.rect(13, 22, 19, 35, hx("#4e321c")); cv.vline(13, 22, 35, hx("#6a4a2e")); cv.rect(9, 34, 23, 36, dark)
+    cv.ellipse(16, 18, 15, 6, hx("#4a2e1a")); cv.ellipse(16, 16, 15, 6, hx("#8a6038")); cv.ellipse(16, 15, 13, 4.5, hx("#9a6e42"))
+    for x in range(6, 28, 5): cv.set(x + _hn(x, 3, 2) % 3, 15 + _hn(x, 4, 2) % 2, hx("#7a5230"))
+    cv.rect(8, 8, 11, 14, hx("#9aa0a8")); cv.rect(8, 6, 11, 8, hx("#f8f4e8")); cv.vline(12, 9, 12, hx("#9aa0a8"))
+    cv.rect(21, 9, 23, 14, hx("#f0e8d0")); cv.set(22, 7, hx("#ffd860")); cv.set(22, 8, hx("#ff9a30")); cv.rect(20, 13, 24, 14, hx("#6a6a72"))
+    return cv
+
+def bar_stool():
+    """木凳（16×16，畫 scale 2＝1×1 格）：圓座面與三隻腳。"""
+    cv = Canvas(16, 16); dark = hx("#3a2414")
+    cv.ellipse(8, 14, 7, 2, hx("#2a1c12"))
+    cv.ellipse(8, 7, 7, 3, hx("#4a2e1a")); cv.ellipse(8, 6, 7, 3, hx("#8a6038")); cv.ellipse(8, 5.5, 5.5, 2, hx("#a87848"))
+    cv.rect(2, 8, 3, 14, dark); cv.rect(12, 8, 13, 14, dark); cv.rect(7, 9, 8, 14, hx("#2e1c10"))
+    return cv
+
+def bar_chair(side):
+    """帶椅背的木椅（16×24，畫 scale 2＝1×1.5 格）：椅背在外側（side＝'l' 左邊的椅子，背在左；'r' 反之），座面、四腳。"""
+    cv = Canvas(16, 24); wood, dark = hx("#6a4528"), hx("#3a2414")
+    cv.ellipse(8, 22, 7, 2, hx("#2a1c12"))
+    bx = 1 if side == "l" else 12
+    cv.rect(bx, 2, bx + 2, 18, wood); cv.vline(bx, 2, 18, hx("#8a6038")); cv.rect(bx, 0, bx + 2, 1, hx("#8a6038"))
+    cv.rect(2, 12, 13, 15, hx("#8a6038")); cv.hline(2, 13, 12, hx("#a87848")); cv.hline(2, 13, 15, dark)
+    cv.rect(3, 16, 4, 22, dark); cv.rect(11, 16, 12, 22, dark)
     return cv
 
 def drink_bar():
@@ -5816,7 +5832,7 @@ def main():
             if t["id"] == "peace":
                 save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
             if t["id"] == "bar":
-                save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub); save(bar_counter(), "bar_counter.png", sub); save(bar_table(False), "bar_table_a.png", sub); save(bar_table(True), "bar_table_b.png", sub)
+                save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub); save(bar_counter(), "bar_counter.png", sub); save(bar_table(), "bar_table.png", sub); save(bar_stool(), "bar_stool.png", sub); save(bar_chair("l"), "bar_chair_l.png", sub); save(bar_chair("r"), "bar_chair_r.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）
             td["decoDensity"] = t["decoDensity"]
         if t.get("campfire") is False:

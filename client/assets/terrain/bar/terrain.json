@@ -63,35 +63,107 @@
   {
    "id": "tbl_a",
    "kind": "deco",
-   "img": "bar_table_a.png",
+   "img": "bar_table.png",
    "cell": [
-    52,
+    53,
     34
    ],
-   "w": 4,
+   "w": 2,
    "h": 2.5
+  },
+  {
+   "id": "seat_al",
+   "kind": "seat",
+   "img": "bar_stool.png",
+   "cell": [
+    52,
+    35.2
+   ],
+   "w": 1,
+   "h": 1,
+   "dir": 3
+  },
+  {
+   "id": "seat_ar",
+   "kind": "seat",
+   "img": "bar_stool.png",
+   "cell": [
+    55,
+    35.2
+   ],
+   "w": 1,
+   "h": 1,
+   "dir": 1
   },
   {
    "id": "tbl_b",
    "kind": "deco",
-   "img": "bar_table_b.png",
+   "img": "bar_table.png",
    "cell": [
-    60,
+    61,
     34
    ],
-   "w": 4,
+   "w": 2,
    "h": 2.5
+  },
+  {
+   "id": "seat_bl",
+   "kind": "seat",
+   "img": "bar_chair_l.png",
+   "cell": [
+    60,
+    34.7
+   ],
+   "w": 1,
+   "h": 1.5,
+   "dir": 3
+  },
+  {
+   "id": "seat_br",
+   "kind": "seat",
+   "img": "bar_chair_r.png",
+   "cell": [
+    63,
+    34.7
+   ],
+   "w": 1,
+   "h": 1.5,
+   "dir": 1
   },
   {
    "id": "tbl_c",
    "kind": "deco",
-   "img": "bar_table_a.png",
+   "img": "bar_table.png",
    "cell": [
-    56,
+    57,
     38
    ],
-   "w": 4,
+   "w": 2,
    "h": 2.5
+  },
+  {
+   "id": "seat_cl",
+   "kind": "seat",
+   "img": "bar_stool.png",
+   "cell": [
+    56,
+    39.2
+   ],
+   "w": 1,
+   "h": 1,
+   "dir": 3
+  },
+  {
+   "id": "seat_cr",
+   "kind": "seat",
+   "img": "bar_stool.png",
+   "cell": [
+    59,
+    39.2
+   ],
+   "w": 1,
+   "h": 1,
+   "dir": 1
   }
  ],
  "campfire": false

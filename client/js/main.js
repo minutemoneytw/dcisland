@@ -3358,10 +3358,10 @@ function stepPlayer(p, dt) {
   }
   if (p.pose) {   // 坐/睡：不動；按移動鍵或跳躍就起身（也會一路走出去），家具被拿走也會起身
     const wantsMove = keys['a'] || keys['arrowleft'] || keys['d'] || keys['arrowright'] || keys['w'] || keys['arrowup'] || keys['s'] || keys['arrowdown'] || keys[' '];
-    if (!seatItem(p) || wantsMove) standUp(p);
+    if (!(p.seat?.prop ? propsHere().some(o => o.id === p.seat.prop) : seatItem(p)) || wantsMove) standUp(p);
     else {
       p.moving = false; p.frame = 0; p.z = 0; p.vz = 0;
-      if (p.pose === 'sit') seatFace(p, seatItem(p).dir || 0);   // 椅子被轉了方向：人跟著轉
+      if (p.pose === 'sit' && !p.seat.prop) seatFace(p, seatItem(p).dir || 0);   // 椅子被轉了方向：人跟著轉（酒吧的固定座位不會轉）
       if (p.fish) {   // 坐著釣魚（2026-11-14 使用者要求）：等魚／上鉤／拉竿照常推進；換掉釣竿、進裝飾模式、被石化就收竿
         if (S.mode !== 'walk' || S.t < (p.petUntil ?? 0) || (p === S.players[0] && !isRod())) stopFishing(p);
         stepFishing(p, dt);
@@ -4690,6 +4690,20 @@ function usePose(it) {
   p.x = sx; p.y = sy; p.z = 0; p.vz = 0; p.moving = false; p.frame = 0; p.swing = 0; p.tool = null;
   say(def.use === 'sit' ? '坐下了（移動、F 或再點一次起身）' : '晚安～（移動、F 或再點一次起身）', 1800);
 }
+// 酒吧的固定座位（props 的 kind＝'seat'，dir＝坐的朝向）：座位圖本身是獨立道具，人坐在它底邊（y＋2 排在座位圖後面畫＝人疊在座位上）；不走家具的 seatItem／seat.drop 那套
+function sitProp(pr) {
+  const p = S.players[0];
+  if (p.dead) { say('你在墓碑裡動不了', 1400); return; }
+  if (p.pose && p.seat?.prop === pr.id) { standUp(p); return; }   // 已經坐在這張：起身
+  if (p.pose) standUp(p);
+  const r = propRect(pr), sx = r.x + r.w / 2, sy = r.y + r.h + 2;
+  if (Math.hypot(sx - p.x, sy - p.y) > 80) { say('靠近一點再坐'); return; }
+  for (const o of S.remotes.values()) if (o.pose && Math.abs(o.x - sx) < 10 && Math.abs(o.y - sy) < 10) { say('這裡有人了'); return; }
+  p.pose = 'sit'; p.seat = { prop: pr.id }; p.seatType = null; p.face = 'down'; p.d8 = 'down';
+  seatFace(p, pr.dir || 0);
+  p.x = sx; p.y = sy; p.z = 0; p.vz = 0; p.moving = false; p.frame = 0; p.swing = 0; p.tool = null;
+  say('坐下了（移動、F 或再點一次起身）', 1800);
+}
 // 坐的時候面向椅子的朝向（朝向 0 下／1 左／2 上／3 右）；face／d8／dir 會隨 state 同步給別人，所以不用新欄位
 function seatFace(p, dir) {
   p.face = dir === 2 ? 'up' : dir === 0 ? 'down' : 'side';
@@ -4700,6 +4714,7 @@ function standUp(p) {
   if (!p.pose) return;
   const seat = p.seat;
   p.pose = null; p.seat = null; p.seatType = null;
+  if (seat?.prop) { if (!blocked(p.x, p.y + 12)) p.y += 12; return; }   // 酒吧座位：起身往前（下）一步
   if (seat) {   // 起身時站到家具前面（前面有東西擋就原地，仍可走出來）
     const sit = S.furnItems.find(o => o.type === seat.type && o.cell[0] === seat.cell[0] && o.cell[1] === seat.cell[1]), ny = (seat.cell[1] + (sit ? itemDims(sit).h : (furnitureDef(seat.type)?.h || 1))) * CELL + 6;
     if (!blocked(p.x, ny)) p.y = ny;
@@ -15686,7 +15701,7 @@ function arOppEl(v, cab, mk, cs) {
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
-const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
+const propUse = pr => pr.kind === 'seat' || pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
 // 目前只有框架：抽的條件（貨幣）與獎品內容還沒決定。**之後要補的地方就是下面兩個函式**：
 //   gachaCanPull(M, n)  → { ok, reason }  能不能抽 n 顆（扣錢／次數限制寫這裡）
@@ -15775,6 +15790,7 @@ function useProp(pr) {
   if (pr.kind === 'screen') { openScrPick(); return; }   // 大螢幕：開轉播清單
   if (pr.kind === 'gacha') { openGachaProp(pr); return; }   // 扭蛋機：開抽獎畫面
   if (pr.kind === 'claw') { openClawProp(pr); return; }   // 夾娃娃機：開夾娃娃畫面
+  if (pr.kind === 'seat') { sitProp(pr); return; }   // 酒吧的桌椅：坐下
   if (pr.kind === 'menu') { openBarMenu(); return; }   // 酒吧吧台：餐飲菜單
   if (pr.kind === 'counter') { openOb(); return; }   // 委託櫃檯：島主討伐委託
   if (pr.kind === 'bounty') { openBounty(); return; }   // 委託布告欄：開本週怪物委託面板
@@ -15935,8 +15951,13 @@ function propDrawEntries(list) {
         ctx.imageSmoothingEnabled = false;
         if (pr.kind === 'screen') drawScreenProp(pr, r);
         else if (img) drawSpr(img, 0, r.x, r.y, r.w, r.h); else { ctx.fillStyle = '#8a5a34'; ctx.fillRect(r.x, r.y, r.w, r.h); }
-        if (!pr.name) return;   // 隔板之類：沒有名稱標籤
+        if (!pr.name && pr.kind !== 'seat') return;   // 隔板之類：沒有名稱標籤（座位只在靠近時提示、不常駐標籤）
         const p = S.players[0], cx = r.x + r.w / 2;
+        if (pr.kind === 'seat') {
+          if (p.pose || S.tableOpen || propNear(p) !== pr) return;
+          ctx.save(); ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,14,.85)'; ctx.font = '11px "Microsoft JhengHei"'; ctx.fillStyle = '#fff6e0';
+          ctx.strokeText('按 F 坐下', cx, r.y - 6); ctx.fillText('按 F 坐下', cx, r.y - 6); ctx.restore(); return;
+        }
         ctx.save(); ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,14,.85)';
         ctx.font = 'bold 12px "Microsoft JhengHei"'; ctx.fillStyle = '#ffe08a';
         ctx.strokeText(pr.name || '', cx, r.y - 6); ctx.fillText(pr.name || '', cx, r.y - 6);
