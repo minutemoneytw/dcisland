@@ -2709,55 +2709,102 @@ PROPS_BY_TERRAIN = {
             dict(id="barmenu", kind="menu", name="酒吧吧台", img="bar_counter.png", cell=[61, 28], w=4, h=2.5)],
 }
 
+def _planks(cv, x0, y0, x1, y1, bases, k=0, pw=4):
+    """直紋木板面（pw 寬一片，片與片之間一條深縫，帶隨機木紋與亮暗變化）。"""
+    for x in range(x0, x1 + 1):
+        pi = (x - x0) // pw
+        c = bases[(pi + _hn(pi, k, 3)) % len(bases)]
+        for y in range(y0, y1 + 1):
+            f = 1 + (_hn(x, y // 2, k + 5) % 9 - 4) / 50
+            cv.set(x, y, shade(c, f))
+        if (x - x0) % pw == pw - 1 and x < x1: cv.vline(x, y0, y1, shade(c, .55))
+
+def _rivets(cv, pts, c=None):
+    c = c or hx("#9aa0a8")
+    for x, y in pts:
+        cv.set(x, y, c); cv.set(x + 1, y + 1, hx("#2a2c30"))
+
 def bounty_board():
-    """委託布告欄（48×40，畫 scale 2＝3×2.5 格；冒險者酒吧用，暫代圖，之後換使用者畫的素材）：木框軟木板，釘著幾張泛黃的委託紙，上緣一塊小招牌。"""
+    """委託布告欄（48×40，畫 scale 2＝3×2.5 格；冒險者酒吧用，暫代圖）：厚橡木框、鐵角片，深色木板底上釘著泛黃的羊皮紙委託（毛邊、蠟封、一把匕首釘住一張），上緣掛一塊鐵盾徽的木招牌，兩根木柱當腳。"""
     cv = Canvas(48, 40)
-    wood, cork = hx("#7a4e2a"), hx("#c89a60")
-    cv.rect(2, 6, 45, 37, wood); cv.hline(2, 45, 6, shade(wood, 1.25)); cv.hline(2, 45, 37, shade(wood, .6))
-    cv.rect(5, 9, 42, 34, cork)
-    for x, y in [(8, 12), (15, 28), (22, 14), (30, 30), (36, 11), (12, 20), (27, 21)]:   # 軟木板的小孔
-        cv.set(x, y, shade(cork, .8))
-    paper = hx("#efe2b8")
-    for x0, y0, x1, y1 in [(7, 11, 16, 21), (18, 12, 28, 19), (30, 10, 40, 22), (9, 24, 20, 33), (24, 23, 34, 32), (36, 25, 41, 33)]:
-        cv.rect(x0, y0, x1, y1, paper); cv.hline(x0, x1, y0, shade(paper, 1.1)); cv.vline(x1, y0, y1, shade(paper, .8))
-        for yy in range(y0 + 3, y1 - 1, 3):   # 紙上的字（示意線條）
-            cv.hline(x0 + 2, x1 - 2, yy, shade(hx("#8a6a3a"), 1.0))
-        cv.set((x0 + x1) // 2, y0 + 1, hx("#d83838"))   # 圖釘
-    cv.rect(12, 0, 35, 5, hx("#3a2a1a")); cv.hline(12, 35, 0, shade(hx("#3a2a1a"), 1.5))   # 上緣小招牌
-    for x in range(15, 33, 3): cv.rect(x, 2, x + 1, 3, hx("#f0c860"))
-    cv.rect(4, 37, 6, 39, shade(wood, .7)); cv.rect(41, 37, 43, 39, shade(wood, .7))   # 腳
+    oak = [hx("#5a3a22"), hx("#66432a"), hx("#4e321c")]
+    _planks(cv, 2, 7, 45, 36, oak, 1, 5)                       # 外框木板
+    cv.rect(2, 7, 45, 8, hx("#7a5233")); cv.rect(2, 35, 45, 36, hx("#2e1c10"))   # 框的上亮下暗
+    cv.rect(2, 7, 3, 36, hx("#4a2e1a")); cv.rect(44, 7, 45, 36, hx("#3a2414"))
+    cv.rect(5, 10, 42, 33, hx("#2e2216"))                      # 內襯（深色）
+    _planks(cv, 5, 10, 42, 33, [hx("#4a3822"), hx("#3e2e1c"), hx("#54402a")], 9, 6)
+    cv.hline(5, 42, 10, hx("#1e140c")); cv.vline(5, 10, 33, hx("#1e140c"))   # 內框陰影
+    paper = [hx("#e8d8a8"), hx("#dcc890"), hx("#efe2b8")]
+    notes = [(7, 12, 16, 23, 0), (18, 11, 28, 19, 1), (30, 12, 40, 24, 2), (9, 26, 20, 32, 1), (23, 22, 33, 31, 0), (35, 27, 41, 32, 2)]
+    for n, (x0, y0, x1, y1, ci) in enumerate(notes):
+        c = paper[ci]
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if (x in (x0, x1) and _hn(x, y, 31) % 3 == 0) or (y in (y0, y1) and _hn(x, y, 37) % 3 == 0): continue   # 毛邊
+                cv.set(x, y, shade(c, 1 + (_hn(x, y, n) % 7 - 3) / 60))
+        cv.vline(x1, y0 + 1, y1, shade(c, .72)); cv.hline(x0 + 1, x1, y1, shade(c, .78))   # 紙的陰影邊
+        for yy in range(y0 + 4, y1 - 2, 3):                        # 墨跡
+            cv.hline(x0 + 2, x1 - 2 - (_hn(yy, n, 2) % 3), yy, hx("#5a4228"))
+        if n % 2 == 0: cv.rect((x0 + x1) // 2 - 1, y0 + 1, (x0 + x1) // 2, y0 + 2, hx("#b02828"))   # 紅蠟封
+        else: cv.set((x0 + x1) // 2, y0 + 1, hx("#8a8a92"))   # 鐵釘
+    cv.vline(34, 8, 17, hx("#b8c0c8")); cv.rect(33, 17, 35, 18, hx("#6a4a2a")); cv.set(34, 19, hx("#6a4a2a"))   # 釘住一張紙的匕首
+    for x0 in (2, 41):   # 鐵角片
+        cv.rect(x0, 7, x0 + 3, 10, hx("#6a707a")); cv.rect(x0, 33, x0 + 3, 36, hx("#6a707a"))
+        cv.hline(x0, x0 + 3, 7, hx("#a0a6b0"))
+    _rivets(cv, [(3, 8), (42, 8), (3, 34), (42, 34)])
+    cv.rect(13, 0, 34, 6, hx("#3a2616")); cv.hline(13, 34, 0, hx("#6a4a2e")); cv.hline(13, 34, 6, hx("#1e140c"))   # 上緣招牌
+    cv.rect(21, 1, 26, 5, hx("#8a909a")); cv.rect(22, 2, 25, 4, hx("#5a606a")); cv.set(23, 5, hx("#8a909a")); cv.set(24, 5, hx("#8a909a"))   # 盾徽
+    cv.set(23, 3, hx("#d8b040")); cv.set(24, 3, hx("#d8b040"))
+    cv.vline(18, 6, 7, hx("#7a7a82")); cv.vline(29, 6, 7, hx("#7a7a82"))   # 吊鏈
+    cv.rect(4, 37, 7, 39, hx("#3a2414")); cv.rect(40, 37, 43, 39, hx("#3a2414"))   # 腳
+    cv.hline(4, 7, 37, hx("#5a3a22")); cv.hline(40, 43, 37, hx("#5a3a22"))
     return cv
 
 def bounty_counter():
-    """委託櫃檯（64×40，畫 scale 2＝4×2.5 格；冒險者酒吧用，暫代圖，之後換使用者畫的素材）：木頭櫃台，檯面上有帳本、呼叫鈴與一袋錢。"""
+    """委託櫃檯（64×40，畫 scale 2＝4×2.5 格；冒險者酒吧用，暫代圖）：橡木櫃檯，正面直板加兩道鐵箍與鉚釘，檯面上有捲起的羊皮卷、鵝毛筆與墨水瓶、燭台（燭火）、蠟封印章和一小堆金幣。"""
     cv = Canvas(64, 40)
-    wood, top = hx("#7a4e2a"), hx("#d8c8a8")
-    cv.rect(0, 14, 63, 39, wood)
-    cv.rect(0, 14, 63, 18, top); cv.hline(0, 63, 14, shade(top, 1.15)); cv.hline(0, 63, 18, shade(top, .7))
-    for x in range(4, 60, 15):
-        cv.rect(x, 22, x + 11, 35, shade(wood, .88)); cv.hline(x, x + 11, 22, shade(wood, .7)); cv.hline(x, x + 11, 35, shade(wood, 1.15))
-    cv.rect(0, 37, 63, 39, shade(wood, .6))
-    cv.rect(6, 9, 21, 15, hx("#f0e4c0")); cv.vline(13, 9, 15, shade(hx("#f0e4c0"), .7)); cv.hline(6, 21, 9, hx("#8a3a2a"))   # 攤開的帳本
-    for y in (11, 13): cv.hline(8, 11, y, hx("#8a6a3a")); cv.hline(15, 19, y, hx("#8a6a3a"))
-    cv.rect(30, 12, 35, 14, hx("#c8a030")); cv.rect(31, 10, 34, 12, hx("#e8c850")); cv.set(32, 9, hx("#f8e888"))   # 呼叫鈴
-    cv.rect(44, 8, 53, 15, hx("#9a7040")); cv.rect(46, 6, 51, 8, hx("#9a7040")); cv.hline(46, 51, 7, hx("#c8a060"))   # 錢袋
-    cv.rect(47, 10, 50, 13, hx("#f0c840"))
+    oak = [hx("#6a4528"), hx("#5e3c22"), hx("#74502e")]
+    _planks(cv, 0, 19, 63, 36, oak, 2, 6)                       # 正面直板
+    cv.rect(0, 14, 63, 18, hx("#8a6038")); cv.hline(0, 63, 14, hx("#b0824e")); cv.hline(0, 63, 18, hx("#3a2414"))   # 檯面（厚木）
+    for x in range(0, 64, 8): cv.set(x + _hn(x, 1, 4) % 6, 16, hx("#6e4a2a"))   # 檯面木紋
+    cv.rect(0, 37, 63, 39, hx("#2e1c10")); cv.hline(0, 63, 37, hx("#4a3020"))   # 底座
+    for y in (22, 33):   # 鐵箍
+        cv.rect(0, y, 63, y + 1, hx("#555b64")); cv.hline(0, 63, y, hx("#868e98"))
+        _rivets(cv, [(x, y) for x in range(4, 62, 10)], hx("#b0b6be"))
+    cv.rect(2, 7, 17, 13, hx("#e8d8a8")); cv.hline(2, 17, 7, hx("#f6ecc8")); cv.hline(2, 17, 13, hx("#a8946a"))   # 羊皮卷
+    cv.ellipse(3, 10, 2, 3.5, hx("#d8c490")); cv.ellipse(16, 10, 2, 3.5, hx("#d8c490")); cv.set(3, 10, hx("#8a7448")); cv.set(16, 10, hx("#8a7448"))
+    for y in (9, 11): cv.hline(6, 13, y, hx("#6a4a28"))
+    cv.rect(22, 10, 25, 14, hx("#1e2a44")); cv.rect(21, 9, 26, 10, hx("#3a4a6a"))   # 墨水瓶
+    cv.vline(24, 3, 9, hx("#f4f0e0")); cv.set(25, 3, hx("#d8d0b8")); cv.vline(23, 5, 8, hx("#e8e4d4"))   # 鵝毛筆
+    cv.rect(33, 10, 36, 14, hx("#8a8a92")); cv.rect(31, 13, 38, 14, hx("#6a6a72"))   # 燭台
+    cv.rect(34, 6, 35, 10, hx("#f0e8d0")); cv.set(34, 4, hx("#ffd860")); cv.set(35, 4, hx("#ffd860")); cv.set(34, 5, hx("#ff9a30")); cv.set(35, 5, hx("#ffb040"))   # 蠟燭與火
+    cv.rect(44, 11, 49, 14, hx("#b02828")); cv.hline(44, 49, 11, hx("#d84848")); cv.rect(46, 8, 47, 11, hx("#5a3a22"))   # 封蠟印章
+    for x, y in ((53, 12), (56, 13), (58, 11), (55, 10), (60, 13)):   # 金幣
+        cv.rect(x, y, x + 2, y + 1, hx("#e8c040")); cv.set(x, y, hx("#fff0a0"))
     return cv
 
 def bar_counter():
-    """酒吧吧台（64×40，畫 scale 2＝4×2.5 格；暫代圖，之後換使用者畫的素材）：深色木吧台，檯面上有啤酒杯、酒瓶與烤肉盤。"""
+    """酒吧吧台（64×40，畫 scale 2＝4×2.5 格）：酒桶板拼成的深色吧台，正面兩道鐵箍，檯面上有錫製啤酒杯（泡沫）、酒瓶、一隻烤雞木盤；右端立一個小酒桶（龍頭）。"""
     cv = Canvas(64, 40)
-    wood, top = hx("#5a3820"), hx("#b89868")
-    cv.rect(0, 14, 63, 39, wood)
-    cv.rect(0, 14, 63, 18, top); cv.hline(0, 63, 14, shade(top, 1.2)); cv.hline(0, 63, 18, shade(top, .7))
-    for x in range(3, 62, 12):
-        cv.rect(x, 22, x + 8, 35, shade(wood, .85)); cv.hline(x, x + 8, 22, shade(wood, .65)); cv.hline(x, x + 8, 35, shade(wood, 1.2))
-    cv.rect(0, 37, 63, 39, shade(wood, .55))
-    for x in (6, 14):   # 啤酒杯
-        cv.rect(x, 7, x + 4, 14, hx("#e8c040")); cv.rect(x, 5, x + 4, 7, hx("#f8f4e8")); cv.vline(x + 5, 8, 12, hx("#c8d0d8"))
-    for x, c in ((26, "#3a8a4a"), (31, "#8a3a2a"), (36, "#2a5a9a")):   # 酒瓶
-        cv.rect(x, 8, x + 3, 14, hx(c)); cv.rect(x + 1, 3, x + 2, 8, hx(c)); cv.set(x + 1, 2, hx("#d8c8a0"))
-    cv.rect(46, 11, 58, 14, hx("#d8d0c0")); cv.rect(48, 8, 56, 11, hx("#a85a2a")); cv.rect(50, 6, 54, 8, hx("#c87a3a"))   # 烤肉盤
+    stave = [hx("#5a3820"), hx("#4e301a"), hx("#664226")]
+    _planks(cv, 0, 19, 63, 36, stave, 3, 5)
+    cv.rect(0, 14, 63, 18, hx("#7a5030")); cv.hline(0, 63, 14, hx("#a87848")); cv.hline(0, 63, 18, hx("#2e1c10"))
+    for x in range(0, 64, 9): cv.set(x + _hn(x, 2, 4) % 7, 16, hx("#5e3c22"))
+    cv.rect(0, 37, 63, 39, hx("#2e1c10")); cv.hline(0, 63, 37, hx("#4a3020"))
+    for y in (22, 33):
+        cv.rect(0, y, 63, y + 1, hx("#555b64")); cv.hline(0, 63, y, hx("#868e98"))
+        _rivets(cv, [(x, y) for x in range(5, 60, 11)], hx("#b0b6be"))
+    for x in (4, 13):   # 錫製啤酒杯（把手＋泡沫）
+        cv.rect(x, 8, x + 5, 14, hx("#9aa0a8")); cv.vline(x, 8, 14, hx("#c8ced6")); cv.vline(x + 5, 8, 14, hx("#6a707a"))
+        cv.rect(x + 1, 8, x + 4, 11, hx("#e8b030")); cv.rect(x, 6, x + 5, 8, hx("#f8f4e8")); cv.set(x + 1, 5, hx("#f8f4e8")); cv.set(x + 4, 5, hx("#f8f4e8"))
+        cv.vline(x + 6, 9, 12, hx("#9aa0a8")); cv.set(x + 7, 10, hx("#9aa0a8")); cv.set(x + 7, 11, hx("#9aa0a8"))
+    for x, c in ((26, "#3a6a3a"), (31, "#7a3a24"), (36, "#2a4a7a")):   # 酒瓶（木塞）
+        cv.rect(x, 8, x + 3, 14, hx(c)); cv.rect(x + 1, 3, x + 2, 8, hx(c)); cv.set(x + 1, 2, hx("#b89868")); cv.set(x, 9, shade(hx(c), 1.5))
+    cv.ellipse(48, 11, 8, 3, hx("#7a5030")); cv.ellipse(48, 10, 7, 2.5, hx("#5a3a22"))   # 木盤
+    cv.ellipse(48, 8, 5, 3.4, hx("#b8641e")); cv.ellipse(47, 7, 3, 2, hx("#d8863a")); cv.rect(52, 6, 54, 8, hx("#efe6cc")); cv.set(54, 5, hx("#efe6cc"))   # 烤雞
+    cv.rect(56, 6, 63, 13, hx("#6a4528")); cv.rect(56, 6, 63, 7, hx("#8a6038"))   # 小酒桶
+    for y in (8, 12): cv.hline(56, 63, y, hx("#555b64"))
+    cv.vline(58, 6, 13, hx("#4a2e1a")); cv.vline(61, 6, 13, hx("#4a2e1a")); cv.rect(59, 9, 60, 11, hx("#c8a040"))   # 龍頭
     return cv
 
 def drink_bar():
