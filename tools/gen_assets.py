@@ -261,6 +261,81 @@ def indoor_tile(a, b, n=INDOOR_REPEAT):
 # 東西牆是從上往下看到的牆頂（1 格寬的長條，貼在房間左右外側）；南面不畫牆。客戶端看 terrain.json 的 walls 畫（drawRoomWalls）
 WALL_H = 3   # 北牆正面高幾格（比人物與街機高，才像牆）
 
+def _hn(x, y, k=0):   # 決定性的小雜訊（不用亂數，重跑不變）：回 0～255
+    v = (x * 374761393 + y * 668265263 + k * 2147483647) & 0xFFFFFFFF
+    v = ((v ^ (v >> 13)) * 1274126177) & 0xFFFFFFFF
+    return (v ^ (v >> 16)) & 255
+
+def bar_floor(n=INDOOR_REPEAT):
+    """酒館地板（16n×16n，可無縫重複）：深色橡木長板，每列高 6 px、板長不一、接縫錯開，帶木紋與釘頭。"""
+    W = 16 * n; cv = Canvas(W, W)
+    base = [hx("#6a4528"), hx("#74502e"), hx("#5e3c22"), hx("#7a5634")]
+    rows = W // 6 + 1
+    for r in range(rows):
+        y0 = r * 6
+        cuts = sorted([_hn(r, 0, 7) % W, (_hn(r, 0, 7) + W // 2 + _hn(r, 1, 7) % 9 - 4) % W])
+        for y in range(y0, min(y0 + 6, W)):
+            for x in range(W):
+                seg = sum(1 for c in cuts if x >= c) % 2   # 兩條接縫把這一列分成兩塊板（尾端接回頭＝無縫）
+                c = shade(base[(r * 2 + seg + _hn(r, seg, 3)) % 4], 1 + (_hn(x // 5, y, r) % 7 - 3) / 60)
+                dy = y - y0
+                if dy == 0: c = shade(c, .62)                    # 板縫（橫）
+                elif dy == 1: c = shade(c, 1.12)                 # 板緣亮邊
+                if x in cuts: c = shade(c, .6)                   # 板頭接縫（直）
+                if dy in (2, 4) and _hn(x // 7, y, r + 40) % 5 == 0: c = shade(c, .86)   # 木紋
+                cv.set(x, y, c)
+        for c in cuts:   # 板頭的釘子
+            for dy in (2, 4):
+                cv.set((c + 2) % W, y0 + dy, hx("#2c1c10")); cv.set((c + 3) % W, y0 + dy, hx("#9a7a50"))
+    return cv
+
+def bar_wall_face():
+    """酒館北牆（16×16·WALL_H，可左右無縫重複）：上緣黑橡木橫樑、灰褐粗石磚（8 px 一塊、逐層錯縫、帶苔漬與汙痕）、半高一道腰樑、下半截深色木板護牆與踢腳板。"""
+    h = 16 * WALL_H; cv = Canvas(16, h)
+    beam, beam_l, beam_d = hx("#3a2616"), hx("#5a3c24"), hx("#22150c")
+    stones = [hx("#8a8478"), hx("#7a7468"), hx("#948d80"), hx("#6e695e")]
+    wood_top = h - 14   # 石牆下緣＝護牆板上緣
+    cv.rect(0, 0, 15, 3, beam); cv.hline(0, 15, 0, beam_l); cv.hline(0, 15, 3, beam_d)   # 頂樑
+    for y in range(4, wood_top):
+        row = (y - 4) // 6; dy = (y - 4) % 6
+        off = 4 if row % 2 else 0
+        for x in range(16):
+            bx = ((x + off) % 8)
+            c = stones[(_hn((x + off) // 8, row, 5)) % 4]
+            c = shade(c, 1 + (_hn(x, y, 9) % 9 - 4) / 55)
+            if dy == 5 or bx == 7: c = shade(c, .55)             # 灰漿縫
+            elif dy == 0 or bx == 0: c = shade(c, 1.12)          # 石塊亮邊
+            if _hn(x, y, 21) % 23 == 0: c = hx("#5a6e44")        # 苔點
+            cv.set(x, y, c)
+    cv.rect(0, 22, 15, 24, beam); cv.hline(0, 15, 22, beam_l); cv.hline(0, 15, 24, beam_d)   # 腰樑（石牆中間的木樑）
+    for x in (0, 8):   # 腰樑上的鐵釘
+        cv.set(x + 3, 23, hx("#a0a0a0"))
+    cv.rect(0, wood_top, 15, wood_top + 1, beam); cv.hline(0, 15, wood_top, beam_l)   # 護牆板頂條
+    plank = [hx("#4e3320"), hx("#58392a"), hx("#44301e")]
+    for x in range(16):
+        c = plank[(x // 4) % 3]
+        for y in range(wood_top + 2, h - 3):
+            cv.set(x, y, shade(c, 1 + (_hn(x, y, 13) % 7 - 3) / 50))
+        if x % 4 == 3: cv.vline(x, wood_top + 2, h - 3, shade(c, .6))   # 板縫
+    cv.rect(0, h - 3, 15, h - 1, hx("#26180e")); cv.hline(0, 15, h - 3, beam_l)   # 踢腳板
+    return cv
+
+def bar_wall_side(inner_right):
+    """酒館東／西牆的牆頂（16×16）：粗石牆頂（磚縫）＋靠房間那側一條木樑收邊。"""
+    cv = Canvas(16, 16)
+    stones = [hx("#7e786c"), hx("#6e695e"), hx("#8a8478")]
+    for y in range(16):
+        for x in range(16):
+            row = y // 8; off = 4 if row else 0
+            c = stones[_hn((x + off) // 8, row, 6) % 3]
+            c = shade(c, 1 + (_hn(x, y, 11) % 9 - 4) / 55)
+            if y % 8 == 7 or (x + off) % 8 == 7: c = shade(c, .55)
+            cv.set(x, y, c)
+    ix = 15 if inner_right else 0; step = -1 if inner_right else 1
+    for k, f in ((0, .5), (1, .75), (2, .6)):
+        cv.vline(ix + step * k, 0, 15, shade(hx("#4a3220"), f * 1.4))
+    return cv
+
 def wall_face():
     """北牆正面（16×16·WALL_H，scale 2＝1 格寬）：上緣深色木飾條、米色條紋壁紙、腰線、木護牆板、踢腳板，可左右無縫重複。"""
     h = 16 * WALL_H
@@ -2522,7 +2597,7 @@ TERRAINS = [
          deco=[], ui="#d9c9a6",
          layout="room", campfire=False),   # room＝像室內：整張地圖都是地板（水只有 POOLS_BY_TERRAIN 的室內釣魚池）；campfire=False＝沒有營火
     # 冒險者酒吧（2026-12-04，使用者定，docs/todo-bounty.md）：每個房間一間的獨立室內空間，不出現在島清單，只能跟各島的入口 NPC 對話進去；沒有採集物件、怪物、營火、島主。
-    # 內部大小先用暫定值（ROOM_BOX["bar"]），等使用者畫完素材再定；牆與地板暫用和平島同一套產生器
+    # 內部大小先用暫定值（ROOM_BOX["bar"]），等使用者畫完素材再定；牆與地板用 bar_floor／bar_wall_*（中世紀冒險者酒館：橡木板、石牆、橫樑）
     dict(id="bar", name="冒險者酒吧",
          ground=("#b08a5a", "#9e7a4c"), edge=("#ecdfb4", "#dfd09e"),
          water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
@@ -5587,7 +5662,7 @@ def main():
     for t in TERRAINS:
         sub = os.path.join("terrain", t["id"])
         la, ld = hx(t["leaf"][0]), hx(t["leaf"][1]); trunk = hx(t["trunk"])
-        save(indoor_tile(hx(t["ground"][0]), hx(t["ground"][1])) if t.get("layout") == "room" else dither_tile(hx(t["ground"][0]), hx(t["ground"][1]), t["id"] + "g"), "ground.png", sub)
+        save(bar_floor() if t["id"] == "bar" else indoor_tile(hx(t["ground"][0]), hx(t["ground"][1])) if t.get("layout") == "room" else dither_tile(hx(t["ground"][0]), hx(t["ground"][1]), t["id"] + "g"), "ground.png", sub)
         save(dither_tile(hx(t["edge"][0]), hx(t["edge"][1]), t["id"] + "e"), "edge.png", sub)
         save(dither_tile(hx(t["water"][0]), hx(t["water"][1]), t["id"] + "w", n=TILE * TILE // 14), "water.png", sub)
         save(tro := tree(la, ld, trunk), "tree.png", sub)
@@ -5639,7 +5714,10 @@ def main():
                 td["groundRepeat"] = INDOOR_REPEAT
                 if t["id"] in ROOM_BOX:
                     td["roomBox"] = ROOM_BOX[t["id"]]
-                    save(wall_face(), "wall.png", sub); save(wall_side(True), "wall_w.png", sub); save(wall_side(False), "wall_e.png", sub)
+                    if t["id"] == "bar":   # 酒館：石牆＋橡木樑
+                        save(bar_wall_face(), "wall.png", sub); save(bar_wall_side(True), "wall_w.png", sub); save(bar_wall_side(False), "wall_e.png", sub)
+                    else:
+                        save(wall_face(), "wall.png", sub); save(wall_side(True), "wall_w.png", sub); save(wall_side(False), "wall_e.png", sub)
                     td["walls"] = dict(n="wall.png", w="wall_w.png", e="wall_e.png", h=WALL_H)   # 東北西三面牆（南面不畫）
                     if t["id"] in SECRET:   # 隱藏區：門簾、地毯，以及賭場小廳的牆／招牌／角落擺設（純外觀）
                         td["secret"] = dict(SECRET[t["id"]], curtain="secret_curtain.png", rug="secret_rug.png",
