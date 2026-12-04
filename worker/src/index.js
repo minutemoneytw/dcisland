@@ -359,6 +359,7 @@ const obNoteText = it => ({
   expired_taker: `你承接的「${it.name}」討伐委託到期了`, cancelled: `「${it.name}」討伐委託被委託人撤銷了，你獲得違約金 ${it.pen} 籌碼`,
   stacked: `${it.by} 疊加了你的「${it.name}」討伐委託，總降級數變成 ${it.n} 級`, hero_done: `「${it.name}」被${it.by}討伐了（降 ${it.n} 級）：${it.msg}`, cancelled_stack: `你疊加的「${it.name}」討伐委託被撤銷了，${it.amt} 籌碼已全額退回`,
 })[it.k] || "委託通知";
+const BAR_MENU = { atk: 400, def: 400, luck: 400 };   // 冒險者酒吧餐飲價目（籌碼；2026-12-04 階段 5）：id → 價格。效果（傷害／防禦／幸運，約 60 秒）在客戶端，伺服器只負責收錢
 const obCost = (L, n) => 250 * n * (2 * L - n + 1);
 const obXpAtLv = lv => 5 * (lv - 1) * (lv + 2);   // Lv 起點的累積 XP（dlXpNeed 的前綴和）
 const BTY_WEEK_MS = 7 * 86400000, BTY_N_FIXED = 20, BTY_N_SCALED = 5, BTY_KILL_CD_MS = 150;   // 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔
@@ -7607,6 +7608,13 @@ export class Island {
       }
     } else if (msg.t === "bty") {   // 冒險者酒吧的怪物委託（見 bountyCur）
       await this.bountyMsg(ws, att, msg);
+    } else if (msg.t === "buy") {   // 酒吧餐飲 {id}：登入者、在酒吧裡、價目表上的 id；原子扣款成功才回 {t:"buy", id, ok:true}（客戶端收到才給效果）；每連線 OB_CD_MS 夾頻
+      const price = BAR_MENU[msg.id], now = Date.now();
+      if (att.user && att.terrain === "bar" && price && now - (this.lastOb.get(ws) || 0) >= OB_CD_MS) {
+        this.lastOb.set(ws, now);
+        const ok = await this.obChips(ws, att.user.id, -price, "bar_food", { id: msg.id });
+        try { ws.send(JSON.stringify({ t: "buy", id: msg.id, ok })); } catch { /* 對方已斷線 */ }
+      }
     } else if (msg.t === "ob") {   // 冒險者酒吧的島主討伐委託（見 obMsg）
       await this.obMsg(ws, att, msg);
     } else if (msg.t === "bk") {   // 擊倒委託怪的回報 {m: 怪 id}：只認已承接、還沒領的本週委託；每條連線 BTY_KILL_CD_MS 最多一次

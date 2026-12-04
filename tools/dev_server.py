@@ -400,6 +400,7 @@ def ob_note_text(it):
             "hero_done": f"「{it.get('name')}」被{it.get('by')}討伐了（降 {it.get('n')} 級）：{it.get('msg')}",
             "cancelled_stack": f"你疊加的「{it.get('name')}」討伐委託被撤銷了，{it.get('amt')} 籌碼已全額退回"}.get(k, "委託通知")
 
+BAR_MENU = {"atk": 400, "def": 400, "luck": 400}   # 冒險者酒吧餐飲價目（籌碼；階段 5）：id → 價格。效果在客戶端，伺服器只負責收錢
 XP_XPE_MAX = 25          # 擊倒非主動怪單次事件的 XP 上限（防亂報；一般野怪是 1）
 XP_MAX = 200000          # XP 總量上限（防灌分的保險；等級無上限是設計，這裡只是存檔安全閥）
 XP_MOB_CD = 1.0          # 擊倒非主動怪的 XP 冷卻（秒；每條連線，每來源每秒最多 1 次）
@@ -11297,6 +11298,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                     xp_grant(c, b["n"] * b["xp1"], "bounty", room=room)
                             with c["send"]:
                                 ws_send(sock, json.dumps(room.bounty_view(c, b)))
+                elif t == "buy":   # 酒吧餐飲 {id}：登入者、在酒吧裡、價目表上的 id；原子扣款成功才回 {t:"buy", id, ok:true}；每連線 OB_CD 夾頻
+                    c = room.clients.get(cid)
+                    price, now = BAR_MENU.get(msg.get("id")), time.time()
+                    if c and c.get("user") and price and room.terrain_of(cid) == "bar" and now - room.ob_last.get(cid, 0) >= OB_CD:
+                        room.ob_last[cid] = now
+                        ok = room.ob_chips(c["user"]["id"], -price, "bar_food", {"id": msg.get("id")})
+                        with c["send"]:
+                            ws_send(sock, json.dumps({"t": "buy", "id": msg.get("id"), "ok": bool(ok)}))
                 elif t == "ob":   # 冒險者酒吧的島主討伐委託（見 Room.ob_msg）
                     room.ob_msg(cid, msg)
                 elif t == "bk":   # 擊倒委託怪的回報 {m: 怪 id}：只認已承接、還沒領的本週委託；每連線 BTY_KILL_CD 最多一次

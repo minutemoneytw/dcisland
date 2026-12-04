@@ -144,6 +144,7 @@ export function connectNet(S, opts = {}) {
       case 'scrlist': if (opts.onScrList) opts.onScrList(msg); break;   // 大螢幕：可轉播的桌清單
       case 'tblinfo': if (opts.onTblInfo) opts.onTblInfo(msg.info); break;   // 和平島各桌的人數／狀態
       case 'bty': if (opts.onBounty) opts.onBounty(msg); break;   // 冒險者酒吧的怪物委託狀態 {b, mine, login, kill?}（只回給自己、不廣播；2026-12-04）
+      case 'buy': if (opts.onBuy) opts.onBuy(msg); break;   // 酒吧餐飲購買結果 {id, ok}（登入者；ok 才給效果）
       case 'ob': if (opts.onOb) opts.onOb(msg); break;   // 冒險者酒吧的島主討伐委託：{owners, inbox, login, err?}（狀態）、{note, inboxN?}（即時提示）；只回給自己（2026-12-04）
       case 'craftdb': if (opts.onCraftDb) opts.onCraftDb(msg.craft); break;   // 合成解鎖紀錄（登入後由伺服器送來）
       case 'kills': if (opts.onKills) opts.onKills(msg.kills); break;         // 擊倒島主紀錄（登入後、擊倒島主時由伺服器送來；{地形: 時間}）
@@ -282,6 +283,7 @@ export function connectNet(S, opts = {}) {
   // 冒險者酒吧的怪物委託（2026-12-04）：bounty(a)＝list／accept／deliver（要在酒吧裡，accept／deliver 要登入）；bountyKill(m)＝擊倒了怪 m（信任事件，伺服器只認已承接的本週委託怪＋夾頻）
   net.bounty = a => net.connected && send({ t: 'bty', a });
   // 島主討伐委託（酒吧櫃檯）：ob(a, extra)＝list／propose（terr, n）／accept／abandon／deliver（terr, m＝留言）／cancel（terr）／clear（收件匣已讀）；都在酒吧裡、除了 list 要登入，伺服器權威（籌碼保管、降級都在伺服器）
+  net.buy = id => net.connected && send({ t: 'buy', id });   // 酒吧餐飲（階段 5）：伺服器查價目表、原子扣籌碼，回 buy {id, ok}
   net.ob = (a, extra) => net.connected && send({ t: 'ob', a, ...(extra || {}) });
   net.bountyKill = m => net.connected && send({ t: 'bk', m });
   net.xpPetKill = () => net.connected && send({ t: 'xpe', k: 'petkill' });   // 和平島殺寵懲罰：不帶量，伺服器照現值自己算「掉一等」的扣量（worker／dev_server 限定 peace 地形＋夾頻）
