@@ -152,6 +152,11 @@ body {
 #helpBox.hidden { display: none !important; }
 #btyBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; display: flex; flex-direction: column; z-index: 31; }
 #btyBox.hidden { display: none !important; }
+#barBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; max-height: 80%; z-index: 31; }
+#barBox.hidden { display: none !important; }
+#barBody .ob-row { border: 1px solid var(--gold-dim); background: rgba(0,0,0,.25); padding: 6px 8px; margin: 6px 0; }
+#barBody .ob-name { font-size: 14px; color: var(--gold); letter-spacing: 1px; }
+#barBody .ob-note { font-size: 11px; color: var(--gold-dim); }
 #obBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 500px; max-height: 80%; display: flex; flex-direction: column; z-index: 31; }
 #obBox.hidden { display: none !important; }
 #obBody { font-size: 12px; line-height: 1.7; color: var(--text); overflow-y: auto; padding: 2px; }

@@ -47,6 +47,18 @@
    ],
    "w": 4,
    "h": 2.5
+  },
+  {
+   "id": "barmenu",
+   "kind": "menu",
+   "name": "酒吧吧台",
+   "img": "bar_counter.png",
+   "cell": [
+    61,
+    28
+   ],
+   "w": 4,
+   "h": 2.5
   }
  ],
  "campfire": false

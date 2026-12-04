@@ -805,11 +805,13 @@ function stepCast(p) {   // 每幀（只有本機玩家）：檢查中斷條件�
 function hitMob(p, a, ranged, force) {
   {
     S._hits++;
-    const critP = (ranged ? 0 : .18) + (p === S.players[0] && fxOn('song') ? JOB_SKILLS.song.crit : 0);   // 吟遊詩人的唱歌：爆擊率 +25%
+    const me0 = p === S.players[0];
+    const critP = (ranged ? 0 : .18) + (me0 && fxOn('song') ? JOB_SKILLS.song.crit : 0) + (me0 && ffOn('luck') ? BAR_FOOD.luck.crit : 0);   // 吟遊詩人的唱歌：爆擊率 +25%；酒吧「幸運」餐點：爆擊率 +25%（遠程也吃得到，遠程暴擊 +1 傷害）
     const crit = !force && Math.random() < critP;
     let dmg = force ? force.dmg : ranged ? (rangedDef()?.dmg || 2) + (crit ? 1 : 0) : (crit ? 2 : 1);
     const jd = jobOf(p);
     if (jd?.dmgPlus && !force) dmg += jd.dmgPlus;   // 輸出：每擊 +1（打島主也算；已無傷害上限）
+    if (me0 && !force && ffOn('atk')) dmg += BAR_FOOD.atk.plus;   // 酒吧「傷害」餐點：每擊 +1
     if (!force) dmg += lvAtkBonus(levelOf(p)) * (ranged ? (rangedDef()?.lvMul || 1) : 1);   // 等級攻擊加成：每 3 級 +1（兩份伺服器的夾值同式放寬）；詠唱武器的 ranged.lvMul 讓每擊吃更多（咒杖 2：一擊的間隔是普攻的兩倍以上，不然等級成長追不上；打島主時送伺服器的值仍夾在 sendDmg 上限）
     const od = mobDef(a.id);
     const sendDmg = force ? force.dmg : dmg;   // 送給伺服器的值（上限 4＋攻擊者等級加成＝兩份伺服器的 dlHitMax；破綻的 +1 由伺服器自己加）
@@ -1150,6 +1152,7 @@ function onNetChips(m) {
 }
 // me 回覆（net.js 轉）：登入成功才走伺服器記帳；伺服器沒有紀錄時把本機存檔一次性上繳（2026-11-07 使用者定 (a)：上繳＋之後以伺服器為準）
 function onNetMe(m) {
+  S.netAuth = !!(m.auth && typeof m.uid === 'string');   // 登入者的籌碼在伺服器（酒吧餐飲走 buy 訊息）；訪客用本機籌碼
   if (!(m.auth && typeof m.uid === 'string')) return;
   if (m.xpKnown !== false || S.xpMigrated) return;   // 伺服器已有紀錄（會另送 xp init 覆寫本機映像）；這個分頁已上繳過就不再送
   S.xpMigrated = true;
@@ -1509,6 +1512,7 @@ function playerDamage(p, dmg, cause) {
     }
   }
   if (m < 1) dmg = Math.max(1, Math.ceil(dmg * m));
+  if (p === S.players[0] && ffOn('def')) dmg = Math.max(1, dmg - BAR_FOOD.def.cut);   // 酒吧「防禦」餐點：每擊少受 1 點（最少 1）
   p.hp = Math.max(0, (p.hp ?? hpCap(p)) - dmg);
   S.floaters.push({ x: p.x + (Math.random() * 20 - 10), y: p.y - 50, v: String(dmg), life: .8, crit: true });
   if (p.hp <= 0) killPlayer(p, cause);
@@ -4393,7 +4397,7 @@ function skillInfoData() {
   const L = [`目前等級 Lv ${lv}：等級攻擊加成每 3 級 +1，現在 +${bonus}${rg?.lvMul > 1 ? `（${wd.name}每擊吃 ×${rg.lvMul}，等於 +${bonus * rg.lvMul}）` : ''}`];
   if (rg) {
     const dmg = (rg.dmg || 2) + plus + bonus * (rg.lvMul || 1), cyc = (rg.cast || 0) + (rg.cast ? (rg.gap ?? ATK_CD) : ATK_CD);
-    L.push(`${wd.name}一般攻擊：每發 ${dmg}（遠程不會暴擊）${rg.cast ? `，詠唱 ${rg.cast} 秒、射程 ${rg.range}px，必須站定` : `，不用詠唱可邊走邊打、射程 ${rg.range}px`}`);
+    L.push(`${wd.name}一般攻擊：每發 ${dmg}（遠程平常不會暴擊；吃酒吧「幸運」餐點才會）${rg.cast ? `，詠唱 ${rg.cast} 秒、射程 ${rg.range}px，必須站定` : `，不用詠唱可邊走邊打、射程 ${rg.range}px`}`);
     L.push(`持續輸出約 ${(dmg / cyc).toFixed(1)}／秒（單一目標）`);
     if (rg.splash) L.push(`濺射：命中點周圍 ${rg.splash}px 的野生動物各吃 ${Math.max(1, Math.round(dmg * .6))}（60%）`);
   } else {
@@ -15682,7 +15686,7 @@ function arOppEl(v, cab, mk, cs) {
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
-const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
+const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
 // 目前只有框架：抽的條件（貨幣）與獎品內容還沒決定。**之後要補的地方就是下面兩個函式**：
 //   gachaCanPull(M, n)  → { ok, reason }  能不能抽 n 顆（扣錢／次數限制寫這裡）
@@ -15745,6 +15749,9 @@ const FOOD_FX = {
   heal:    { name: '回復', icon: '💚', dur: 1.5 },
   light:   { name: '輕盈', icon: '🎈', dur: 12 },
   ghost:   { name: '透明化', icon: '👻', dur: 10 },
+  atk:     { name: '傷害提升', icon: '🍖', dur: 60 },   // 酒吧餐點（階段 5）：dur 與數值都在 BAR_FOOD
+  def:     { name: '防禦提升', icon: '🥣', dur: 60 },
+  luck:    { name: '幸運', icon: '🍀', dur: 60 },
 };
 const FOOD_GROUP = { haste: ['swift', 'weak'], swift: ['haste', 'weak'], weak: ['haste', 'swift'], big: ['tiny'], tiny: ['big'] };   // 互斥：後吃到的蓋掉前一個
 // 抽獎權重（none＝什麼都沒發生）：飲料偏速度／清爽／打嗝，點心偏回復／體型／肚子痛
@@ -15768,6 +15775,7 @@ function useProp(pr) {
   if (pr.kind === 'screen') { openScrPick(); return; }   // 大螢幕：開轉播清單
   if (pr.kind === 'gacha') { openGachaProp(pr); return; }   // 扭蛋機：開抽獎畫面
   if (pr.kind === 'claw') { openClawProp(pr); return; }   // 夾娃娃機：開夾娃娃畫面
+  if (pr.kind === 'menu') { openBarMenu(); return; }   // 酒吧吧台：餐飲菜單
   if (pr.kind === 'counter') { openOb(); return; }   // 委託櫃檯：島主討伐委託
   if (pr.kind === 'bounty') { openBounty(); return; }   // 委託布告欄：開本週怪物委託面板
   if (S.t < S.foodCdUntil) { toast(pr.kind === 'food' ? '還在吃…' : '還在喝…', 900); return; }
@@ -15933,7 +15941,7 @@ function propDrawEntries(list) {
         ctx.font = 'bold 12px "Microsoft JhengHei"'; ctx.fillStyle = '#ffe08a';
         ctx.strokeText(pr.name || '', cx, r.y - 6); ctx.fillText(pr.name || '', cx, r.y - 6);
         if (!S.tableOpen && propNear(p) === pr) {
-          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'counter' ? '按 F 找櫃檯' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
+          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'counter' ? '按 F 找櫃檯' : pr.kind === 'menu' ? '按 F 點餐' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
           ctx.font = '11px "Microsoft JhengHei"'; ctx.fillStyle = '#fff6e0'; ctx.strokeText(t, cx, r.y - 20); ctx.fillText(t, cx, r.y - 20);
         }
         ctx.restore();
@@ -17451,6 +17459,40 @@ function onNetBounty(v) {
 const OB_MIN_LV = 5, obCost = (L, n) => 250 * n * (2 * L - n + 1);
 function openOb() { S.obOpen = true; $('obBox').classList.remove('hidden'); renderOb(); if (netOn()) S.net.ob('list'); }
 function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); }
+// ---- 冒險者酒吧：吧台餐飲（階段 5）----
+// 用籌碼買、吃了短時間有效（和平島的點心飲料不能寫效果說明，酒吧不受這條限制，使用者 2026-12-04 定）。價格以伺服器的 BAR_MENU 為準（這裡只是顯示）；數值與時間集中在這一張表方便調。
+const BAR_FOOD = {
+  atk:  { name: '烤肉串', icon: '🍖', price: 400, plus: 1, desc: '傷害：每擊 +1' },
+  def:  { name: '燉菜湯', icon: '🥣', price: 400, cut: 1, desc: '防禦：每次受傷 −1（最少 1）' },
+  luck: { name: '幸運啤酒', icon: '🍀', price: 400, crit: .25, desc: '幸運：爆擊率 +25%（遠程也有）' },
+};
+function openBarMenu() { S.barOpen = true; $('barBox').classList.remove('hidden'); renderBarMenu(); }
+function closeBarMenu() { S.barOpen = false; $('barBox').classList.add('hidden'); }
+function renderBarMenu() {
+  const body = $('barBody'); body.innerHTML = '';
+  const el = (tag, cls, txt, par = body) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; par.appendChild(d); return d; };
+  el('div', 'ob-note', `你的籌碼：${S.chips}　·　吃了持續 ${FOOD_FX.atk.dur} 秒，同一種再吃會重新計時`);
+  for (const [k, f] of Object.entries(BAR_FOOD)) {
+    const row = el('div', 'ob-row'); el('div', 'ob-name', `${f.icon} ${f.name}　${f.price} 籌碼`, row); el('div', '', f.desc, row);
+    const b = el('button', 'ff-btn small', ffOn(k) ? '再來一份' : '購買', row); b.disabled = S.chips < f.price || !!S.barWait;
+    b.onclick = () => buyBarFood(k);
+  }
+}
+function buyBarFood(k) {
+  const f = BAR_FOOD[k]; if (!f || S.chips < f.price || S.barWait) return;
+  if (netOn() && S.netAuth) { S.barWait = k; S.net.buy(k); setTimeout(() => { if (S.barWait === k) { S.barWait = null; if (S.barOpen) renderBarMenu(); } }, 4000); renderBarMenu(); return; }   // 登入者：伺服器扣籌碼，回 ok 才給效果
+  S.chips -= f.price; chipsSave(); barFoodEat(k);   // 訪客／單機：籌碼在本機
+}
+function onNetBuy(m) {
+  if (S.barWait === m.id) S.barWait = null;
+  if (m.ok) barFoodEat(m.id); else { toast('購買失敗（籌碼不足或太快了）', 1800); if (S.barOpen) renderBarMenu(); }
+}
+function barFoodEat(k) {
+  const f = BAR_FOOD[k]; if (!f) return;
+  toast(`你吃了${f.name}：${f.desc}`, 2200);
+  foodApply(k);
+  if (S.barOpen) renderBarMenu();
+}
 function onNetOb(m) {
   if (m.note) toast(m.note, 4500);
   if (m.owners) { S.ob = m; if (m.err) toast(m.err, 3200); }
@@ -17924,7 +17966,7 @@ function cycleWeapon(step) {
   setWeapon(ws[(i + step + ws.length) % ws.length].id);
 }
 let wheelAcc = 0, wheelAt = 0;
-const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
+const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
 document.addEventListener('wheel', e => {
   const t = e.target;
   if (t !== canvas && !t.closest?.('#weaponBar')) return;   // 只有在遊戲畫面或武器列上滾才切換（面板、視窗要照常捲動）
@@ -18018,6 +18060,7 @@ addEventListener('keydown', e => {
   if (S.glamOpen) { if (k === 'escape') closeGlams(); return; }                            // 外觀一覽開著：Esc 關閉（仍可走路）
   if (S.scrPickOpen) { if (k === 'escape') closeScrPick(); return; }                           // 大螢幕選台視窗開著：Esc 關閉（仍可走路）
   if (S.skillOpen) { if (k === 'escape' || k === 'p') closeSkillInfo(); return; }                // 職業技能說明開著：Esc / P 關閉（仍可走路）
+  if (S.barOpen) { if (k === 'escape') closeBarMenu(); return; }
   if (S.obOpen) { if (k === 'escape') closeOb(); return; }   // 委託櫃檯開著：Esc 關閉，其他鍵不處理
   if (S.btyOpen) { if (k === 'escape') closeBounty(); return; }   // 委託面板開著：Esc 關閉，其他鍵不處理
   if (S.helpOpen) { if (k === 'escape' || k === 'enter') closeHelp(); return; }       // 操作說明開著：Esc / Enter 關閉，其他鍵不處理
@@ -18160,7 +18203,7 @@ function clickAttack(wx, wy) {
 }
 // 長按 F 或左鍵：冷卻一到就自動再揮（每幀呼叫；第一下由按下事件負責，之後這裡接手）
 function autoAttack() {
-  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
+  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
   if (isRod() || S.players[0].fish) return;   // 釣竿不連擊：長按不會一直拋竿／收竿
   quiet = true;
   try {
@@ -18171,7 +18214,7 @@ function autoAttack() {
   } finally { quiet = false; }
 }
 canvas.addEventListener('mousedown', e => {
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'decor' && S.decorTab === 'floor' && (e.button === 0 || e.button === 2)) {   // 地板模式：長按左鍵鋪、長按右鍵拆
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
     const r = canvas.getBoundingClientRect();
@@ -18198,7 +18241,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
@@ -18233,6 +18276,7 @@ $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
 $('btyClose').onclick = closeBounty;
 $('obClose').onclick = closeOb;
+$('barClose').onclick = closeBarMenu;
 $('skillClose').onclick = closeSkillInfo;
 $('scrClose').onclick = closeScrPick;
 $('signSave').onclick = saveSign;
@@ -18612,6 +18656,7 @@ async function boot() {
     onAdmin: v => { S.admin = !!v; updateDecorUI(); updateAdminUI(); },
     onMe: onNetMe,           // 登入結果：決定 XP 記帳走伺服器；伺服器沒紀錄時一次性上繳本機存檔
     onXp: onNetXp,           // 伺服器的 XP 記帳結果（更新本機映像＋飄字／升級演出）
+    onBuy: onNetBuy,         // 酒吧餐飲購買結果（登入者）
     onOb: onNetOb,           // 酒吧島主討伐委託的狀態／提示（只回給自己）
     onBounty: onNetBounty,   // 冒險者酒吧怪物委託的狀態（只回給自己）
     onChips: onNetChips,     // 伺服器的籌碼記帳結果（init／XP 加碼同步；登入者以伺服器為準）
