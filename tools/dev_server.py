@@ -368,6 +368,7 @@ def sanitize_state(s, prev):
 # 與 worker/src/index.js 的 XP_* 同值同演算法（改一邊要改另一邊）。
 # 非主動怪是「刻意不同步」的本機動物，伺服器驗證不到擊倒屬實：信任事件＋夾頻（XP_MOB_CD，使用者同意）
 # 2026-11-09：事件帶數量 n（會反擊的野怪＝島主經驗 1/10，使用者同意延伸），伺服器夾 1～25 照帶記
+BTY_WEEK_MS, BTY_N_FIXED, BTY_N_SCALED, BTY_KILL_CD = 7 * 86400000, 20, 5, 0.15   # 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔（秒）
 XP_XPE_MAX = 25          # 擊倒非主動怪單次事件的 XP 上限（防亂報；一般野怪是 1）
 XP_MAX = 200000          # XP 總量上限（防灌分的保險；等級無上限是設計，這裡只是存檔安全閥）
 XP_MOB_CD = 1.0          # 擊倒非主動怪的 XP 冷卻（秒；每條連線，每來源每秒最多 1 次）
@@ -8345,6 +8346,8 @@ class Room:
         self.dragons = {}        # 地形 -> 島主狀態 dict（懒初始化）
         self.dragon_maps = {}    # 地形 -> 陸地位圖 list[int]
         self.dragon_hits = {}    # cid -> (地形, 上次打島主的時刻 ms)
+        self.bounty_cur = None   # 冒險者酒吧：這週的怪物委託（見 bounty_cur；本機版只放記憶體，重開就重抽）
+        self.bounty_prog = {}    # uid -> {"wk","k","paid"}：怪物委託的個人進度
         self.provokes = {}       # cid -> 上次挑釁的時刻（ms）（挑釁冷卻只在成功出手時計）
         self.debuffs = {}        # cid -> {"vuln": ms, "weak": ms}：上次放破綻／降傷的時刻
         self.skill_hits = {}     # cid -> {"技能:owner|lurker": ms}：職業技能打怪的冷卻
@@ -10550,6 +10553,44 @@ class Room:
                 except Exception as e:
                     self.log("err", "game_xp_error", {"cid": cid, "err": str(e)})
 
+    # ---- 冒險者酒吧：怪物討伐委託（2026-12-04，docs/todo-bounty.md 階段 2；與 worker/src/index.js 的 bountyCur／bountyMsg 同步）----
+    def bounty_get(self):
+        wk = int(time.time() * 1000) // BTY_WEEK_MS
+        b = self.bounty_cur
+        if b and b["wk"] == wk:
+            return b
+        pool = sorted((m for m in mob_defs() if not m.get("owner") and not m.get("lurker") and not re.match(r"^(cat|dog)(_|$)", m["id"])), key=lambda m: m["id"])
+        if not pool:
+            return None
+        h = 2166136261
+        for ch in f"{self.name}:{wk}":
+            h = ((h ^ ord(ch)) * 16777619) & 0xFFFFFFFF
+        m = pool[h % len(pool)]
+        scaled = m.get("ownerFrac") is not None and m.get("lv") is None
+        ol = 1
+        for t in OWNER_TERRAINS:
+            d = self.dragons.get(t)
+            if d:
+                ol = max(ol, dl_lv(d.get("xp", 0)))
+        xp1 = m.get("xp")
+        if xp1 is None:
+            xp1 = (owner_kill_xp(ol) // (m.get("xpFrac") or m.get("ownerFrac") or 10)) if m.get("retaliate") else 1
+        b = self.bounty_cur = {"wk": wk, "id": f"w{wk}", "mob": m["id"], "name": str(m.get("name") or m["id"]), "n": BTY_N_SCALED if scaled else BTY_N_FIXED,
+                               "xp1": max(1, int(xp1)), "start": wk * BTY_WEEK_MS, "end": (wk + 1) * BTY_WEEK_MS}
+        self.log("island", "bounty_new", {"id": b["id"], "mob": b["mob"], "n": b["n"], "xp1": b["xp1"]})
+        return b
+
+    def bounty_view(self, c, b, kill=False):
+        mine = None
+        if c.get("user"):
+            p = self.bounty_prog.get(c["user"]["id"])
+            if p and p["wk"] == b["wk"]:
+                mine = {"k": p["k"], "paid": bool(p["paid"])}
+        v = {"t": "bty", "b": {k: b[k] for k in ("id", "mob", "name", "n", "xp1", "end")}, "mine": mine, "login": bool(c.get("user"))}
+        if kill:
+            v["kill"] = 1
+        return v
+
     def terrain_of(self, cid):
         with self.lock:
             c = self.clients.get(cid)
@@ -10738,6 +10779,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         last_dragon_hit = 0.0   # 打島主的每連線冷卻（與 last_hit 同款）
         last_fish = 0.0         # 抽魚的每連線冷卻
         fish_pend = None        # 拋竿時先抽好、還沒拉上來的那條魚 {terrain, at, res, lurk}（對應 Worker 的 fishPend）
+        last_bk = 0.0           # 怪物委託擊倒回報的每連線冷卻（BTY_KILL_CD）
         last_xp_mob = 0.0       # 擊倒非主動怪的 XP 冷卻（2026-11-07）
         last_death_credit = 0.0   # 倒地記帳的每連線冷卻（DEATH_CREDIT_MIN）
         last_sign = 0.0         # 改看板的每連線冷卻
@@ -10896,6 +10938,37 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         full = craft_add(c["user"]["id"], add)
                         with c.get("send") or threading.Lock():
                             ws_send(sock, json.dumps({"t": "craftdb", "craft": full}))
+                elif t == "bty":   # 冒險者酒吧的怪物委託 {a: list|accept|deliver}：只能在酒吧裡；accept／deliver 要登入
+                    c = room.clients.get(cid)
+                    if c and room.terrain_of(cid) == "bar":
+                        b = room.bounty_get()
+                        if b:
+                            a = msg.get("a")
+                            if c.get("user") and a in ("accept", "deliver"):
+                                uid = c["user"]["id"]
+                                p = room.bounty_prog.get(uid)
+                                mine = p if p and p["wk"] == b["wk"] else None
+                                if a == "accept" and not mine and time.time() * 1000 < b["end"]:
+                                    room.bounty_prog[uid] = {"wk": b["wk"], "k": 0, "paid": False}
+                                    room.log("island", "bounty_accept", {**client_actor(c), "id": b["id"], "mob": b["mob"]})
+                                elif a == "deliver" and mine and not mine["paid"] and mine["k"] >= b["n"] and time.time() * 1000 < b["end"]:
+                                    mine["paid"] = True
+                                    room.log("island", "bounty_deliver", {**client_actor(c), "id": b["id"], "mob": b["mob"], "xp": b["n"] * b["xp1"]})
+                                    xp_grant(c, b["n"] * b["xp1"], "bounty", room=room)
+                            with c["send"]:
+                                ws_send(sock, json.dumps(room.bounty_view(c, b)))
+                elif t == "bk":   # 擊倒委託怪的回報 {m: 怪 id}：只認已承接、還沒領的本週委託；每連線 BTY_KILL_CD 最多一次
+                    c = room.clients.get(cid)
+                    now = time.time()
+                    if c and c.get("user") and isinstance(msg.get("m"), str):
+                        b = room.bounty_cur
+                        if b and b["wk"] == int(now * 1000) // BTY_WEEK_MS and b["mob"] == msg["m"] and now - last_bk >= BTY_KILL_CD:   # 冷卻只在「是委託怪」時計（客戶端不知道委託時會把每隻擊倒都報上來）
+                            last_bk = now
+                            p = room.bounty_prog.get(c["user"]["id"])
+                            if p and p["wk"] == b["wk"] and not p["paid"] and p["k"] < b["n"]:
+                                p["k"] += 1
+                                with c["send"]:
+                                    ws_send(sock, json.dumps(room.bounty_view(c, b, kill=True)))
                 elif t == "xpe":   # 擊倒非主動怪的 XP 事件（伺服器無法驗證：信任事件＋夾頻；2026-11-07 使用者同意）
                     c = room.clients.get(cid)
                     if c and c.get("user") and room.terrain_of(cid) and msg.get("k") in ("mob", "petkill"):

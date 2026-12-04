@@ -105,6 +105,7 @@ const S = {
   baseFurn: [],                 // 草稿所依據的擺設（進入裝飾模式時、或最近一次伺服器同步）
   confirmOpen: false,           // 「要保存嗎？」視窗是否開著
   listOpen: false,              // 線上列表視窗是否開著
+  btyOpen: false, bty: null,    // 冒險者酒吧的委託布告欄面板是否開著／伺服器最近送來的本週怪物委託 {b, mine, login}
   helpOpen: false,              // 嚮導的操作說明視窗是否開著
   signOpen: false, signItem: null,   // 看板編輯視窗是否開著／正在編輯哪一塊
   npcDB: null,                  // NPC 對話（assets/npcs/npcs.json）
@@ -872,7 +873,7 @@ function hitMob(p, a, ranged, force) {
       a.dead = true; a.dieT = .6;
       S.floaters.push({ x: a.x, y: a.y - 30, poof: true, life: .55 });
       if (p === S.players[0] && isPeacePet(od)) petKillPenalty(od, p);   // 和平島殺寵：不給擊倒 XP、不掉素材，改吃懲罰（掉一等＋強制稱號一小時）
-      else if (p === S.players[0] && !od.owner && !od.lurker) { grantExp(mobKillXp(od), p.x, p.y - 60, 'mob'); spawnCraftDrops(S.craftDB?.sources.mob[od.id], a.x, a.y); }   // 合成素材：擊倒野外動物掉落   // 非主動怪（羊／鳥／蛙）：擊倒 +1 XP、會反擊的野怪＝島主經驗 1/10（登入者上報事件由伺服器記；島主／魚人那步由伺服器計）
+      else if (p === S.players[0] && !od.owner && !od.lurker) { grantExp(mobKillXp(od), p.x, p.y - 60, 'mob'); bountyKill(od); spawnCraftDrops(S.craftDB?.sources.mob[od.id], a.x, a.y); }   // 合成素材：擊倒野外動物掉落   // 非主動怪（羊／鳥／蛙）：擊倒 +1 XP、會反擊的野怪＝島主經驗 1/10（登入者上報事件由伺服器記；島主／魚人那步由伺服器計）
       if (!od.owner && !od.lurker) {   // 殺到動物回 1 HP（島主是伺服器權威事件，不算在此；釣上來的怪物也不算）
         const me = S.players[0];
         me.hp = Math.min(hpCap(me), (me.hp ?? hpCap(me)) + 1);
@@ -15680,7 +15681,7 @@ function arOppEl(v, cab, mk, cs) {
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
-const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
+const propUse = pr => pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
 // 目前只有框架：抽的條件（貨幣）與獎品內容還沒決定。**之後要補的地方就是下面兩個函式**：
 //   gachaCanPull(M, n)  → { ok, reason }  能不能抽 n 顆（扣錢／次數限制寫這裡）
@@ -15766,6 +15767,7 @@ function useProp(pr) {
   if (pr.kind === 'screen') { openScrPick(); return; }   // 大螢幕：開轉播清單
   if (pr.kind === 'gacha') { openGachaProp(pr); return; }   // 扭蛋機：開抽獎畫面
   if (pr.kind === 'claw') { openClawProp(pr); return; }   // 夾娃娃機：開夾娃娃畫面
+  if (pr.kind === 'bounty') { openBounty(); return; }   // 委託布告欄：開本週怪物委託面板
   if (S.t < S.foodCdUntil) { toast(pr.kind === 'food' ? '還在吃…' : '還在喝…', 900); return; }
   S.foodCdUntil = S.t + FOOD_CD;
   const names = FOOD_NAMES[pr.kind] || FOOD_NAMES.drink, nm = names[Math.floor(Math.random() * names.length)];
@@ -15929,7 +15931,7 @@ function propDrawEntries(list) {
         ctx.font = 'bold 12px "Microsoft JhengHei"'; ctx.fillStyle = '#ffe08a';
         ctx.strokeText(pr.name || '', cx, r.y - 6); ctx.fillText(pr.name || '', cx, r.y - 6);
         if (!S.tableOpen && propNear(p) === pr) {
-          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
+          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
           ctx.font = '11px "Microsoft JhengHei"'; ctx.fillStyle = '#fff6e0'; ctx.strokeText(t, cx, r.y - 20); ctx.fillText(t, cx, r.y - 20);
         }
         ctx.restore();
@@ -17406,6 +17408,50 @@ async function switchTerrain(id, at) {   // at＝[格x, 格y]：指定落點（�
   }
 }
 
+// ---- 冒險者酒吧：怪物委託布告欄（2026-12-04；每房間每週一份，伺服器抽、存、記進度，見 worker 的 bountyCur）----
+// 面板資料來自伺服器的 bty 訊息（S.bty）；擊倒委託怪時 bountyKill 回報（信任事件）。交付由伺服器發 XP（走 XP／籌碼記帳）。登入者限定承接與交付。
+function bountyLeft(end) { const ms = Math.max(0, end - Date.now()), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return d > 0 ? `${d} 天 ${h} 小時` : `${h} 小時`; }
+function openBounty() {
+  S.btyOpen = true; $('btyBox').classList.remove('hidden'); renderBounty();
+  if (netOn()) S.net.bounty('list');
+}
+function closeBounty() { S.btyOpen = false; $('btyBox').classList.add('hidden'); }
+function renderBounty() {
+  const body = $('btyBody'), act = $('btyAct'), v = S.bty, b = v?.b;
+  body.innerHTML = ''; act.classList.add('hidden'); act.onclick = null;
+  const line = (cls, txt) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; body.appendChild(d); return d; };
+  if (!netOn()) { line('', '委託需要連線到伺服器並登入 Discord 才能使用。'); return; }
+  if (!b) { line('', '讀取中…'); return; }
+  line('', '本週討伐委託');
+  line('bty-name', `${b.name} × ${b.n}`);
+  line('', `報酬：${b.n * b.xp1} 經驗值（每隻 ${b.xp1}）`);
+  line('bty-note', `期限：剩 ${bountyLeft(b.end)}（到期沒完成就消失，沒有報酬）。打怪本身照樣給經驗值。`);
+  const m = v.mine;
+  if (!v.login) { line('bty-note', '訪客不能承接委託，請用 Discord 登入。'); return; }
+  const setAct = (txt, fn, off) => { act.textContent = txt; act.classList.remove('hidden'); act.disabled = !!off; act.onclick = fn; };
+  if (!m) { line('', '尚未承接'); setAct('承接委託', () => S.net.bounty('accept')); }
+  else if (m.paid) line('', '這週的委託已完成並領取報酬了。');
+  else {
+    line('', `進度：${m.k} / ${b.n}`);
+    const bar = document.createElement('div'); bar.className = 'bty-bar'; bar.innerHTML = `<i style="width:${Math.min(100, m.k / b.n * 100)}%"></i>`; body.appendChild(bar);
+    setAct(m.k >= b.n ? '交付領賞' : '還沒達成', () => S.net.bounty('deliver'), m.k < b.n);
+  }
+}
+function onNetBounty(v) {
+  const wasPaid = S.bty?.mine?.paid;
+  S.bty = v;
+  if (v.kill && v.mine) { toast(`委託進度 ${v.mine.k} / ${v.b.n}${v.mine.k >= v.b.n ? '：已達成，到酒吧布告欄交付！' : ''}`, v.mine.k >= v.b.n ? 3200 : 1200); }
+  if (v.mine?.paid && !wasPaid && S.btyOpen) toast(`委託完成！獲得 ${v.b.n * v.b.xp1} 經驗值`, 3000);
+  if (S.btyOpen) renderBounty();
+}
+// 擊倒怪時（hitMob 的擊倒處）呼叫：已知有承接且是委託怪才報；還不知道本週委託（剛進遊戲、沒開過布告欄）就先全報，讓伺服器自己比對
+function bountyKill(od) {
+  if (!netOn() || od.owner || od.lurker) return;
+  const v = S.bty;
+  if (v && !(v.b.mob === od.id && v.mine && !v.mine.paid)) return;
+  S.net.bountyKill(od.id);
+}
+
 // 冒險者酒吧（docs/todo-bounty.md）：跟各島的入口 NPC 說話進來（落在南側出口 NPC 前面），跟酒吧裡的出口 NPC 說話回草島出生點（不管從哪座島進來）
 function enterBar() { switchTerrain(BAR_ID, [53, 42]); }
 function leaveBar() { if (S.terrain === BAR_ID) switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]); }
@@ -17795,7 +17841,7 @@ function cycleWeapon(step) {
   setWeapon(ws[(i + step + ws.length) % ws.length].id);
 }
 let wheelAcc = 0, wheelAt = 0;
-const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
+const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
 document.addEventListener('wheel', e => {
   const t = e.target;
   if (t !== canvas && !t.closest?.('#weaponBar')) return;   // 只有在遊戲畫面或武器列上滾才切換（面板、視窗要照常捲動）
@@ -17889,6 +17935,7 @@ addEventListener('keydown', e => {
   if (S.glamOpen) { if (k === 'escape') closeGlams(); return; }                            // 外觀一覽開著：Esc 關閉（仍可走路）
   if (S.scrPickOpen) { if (k === 'escape') closeScrPick(); return; }                           // 大螢幕選台視窗開著：Esc 關閉（仍可走路）
   if (S.skillOpen) { if (k === 'escape' || k === 'p') closeSkillInfo(); return; }                // 職業技能說明開著：Esc / P 關閉（仍可走路）
+  if (S.btyOpen) { if (k === 'escape') closeBounty(); return; }   // 委託面板開著：Esc 關閉，其他鍵不處理
   if (S.helpOpen) { if (k === 'escape' || k === 'enter') closeHelp(); return; }       // 操作說明開著：Esc / Enter 關閉，其他鍵不處理
   if (S.confirmOpen) { if (k === 'escape') closeConfirm(); return; }   // 「要保存嗎？」開著時：Esc＝繼續編輯，其他鍵不處理
   if (k === 'escape' && !$('avatarPanel').classList.contains('hidden')) { closeAvatar(); return; }   // 造型面板開著：Esc 先關面板（不會同時離開裝飾模式）；其他鍵照常
@@ -18029,7 +18076,7 @@ function clickAttack(wx, wy) {
 }
 // 長按 F 或左鍵：冷卻一到就自動再揮（每幀呼叫；第一下由按下事件負責，之後這裡接手）
 function autoAttack() {
-  if (S.mode !== 'walk' || S.helpOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
+  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
   if (isRod() || S.players[0].fish) return;   // 釣竿不連擊：長按不會一直拋竿／收竿
   quiet = true;
   try {
@@ -18040,7 +18087,7 @@ function autoAttack() {
   } finally { quiet = false; }
 }
 canvas.addEventListener('mousedown', e => {
-  if (S.confirmOpen || S.helpOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'decor' && S.decorTab === 'floor' && (e.button === 0 || e.button === 2)) {   // 地板模式：長按左鍵鋪、長按右鍵拆
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
     const r = canvas.getBoundingClientRect();
@@ -18067,7 +18114,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (S.confirmOpen || S.helpOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.craftOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
@@ -18100,6 +18147,7 @@ $('cfSave').onclick = () => exitDecor(true);
 $('cfDiscard').onclick = () => exitDecor(false);
 $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
+$('btyClose').onclick = closeBounty;
 $('skillClose').onclick = closeSkillInfo;
 $('scrClose').onclick = closeScrPick;
 $('signSave').onclick = saveSign;
@@ -18479,6 +18527,7 @@ async function boot() {
     onAdmin: v => { S.admin = !!v; updateDecorUI(); updateAdminUI(); },
     onMe: onNetMe,           // 登入結果：決定 XP 記帳走伺服器；伺服器沒紀錄時一次性上繳本機存檔
     onXp: onNetXp,           // 伺服器的 XP 記帳結果（更新本機映像＋飄字／升級演出）
+    onBounty: onNetBounty,   // 冒險者酒吧怪物委託的狀態（只回給自己）
     onChips: onNetChips,     // 伺服器的籌碼記帳結果（init／XP 加碼同步；登入者以伺服器為準）
     onCommitResult: onCommitResult,
     onDecos: onNetDecos,

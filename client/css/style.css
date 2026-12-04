@@ -150,6 +150,13 @@ body {
 /* ---------- 嚮導的操作說明 ---------- */
 #helpBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 460px; max-height: 500px; display: flex; flex-direction: column; z-index: 31; }
 #helpBox.hidden { display: none !important; }
+#btyBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; display: flex; flex-direction: column; z-index: 31; }
+#btyBox.hidden { display: none !important; }
+#btyBody { font-size: 13px; line-height: 1.8; color: var(--text); padding: 4px 2px; }
+#btyBody .bty-name { font-size: 16px; color: var(--gold); letter-spacing: 1px; }
+#btyBody .bty-note { font-size: 11px; color: var(--gold-dim); }
+#btyBody .bty-bar { height: 8px; background: rgba(0,0,0,.45); border: 1px solid var(--gold-dim); margin: 4px 0; }
+#btyBody .bty-bar > i { display: block; height: 100%; background: var(--gold); }
 #scrBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 460px; max-height: 480px; display: flex; flex-direction: column; z-index: 31; }
 #scrBox.hidden { display: none !important; }
 #scrBody { overflow-y: auto; flex: 1 1 auto; min-height: 0; margin: 8px 0; }

@@ -2626,7 +2626,28 @@ PROPS_BY_TERRAIN = {
               # 前面鋪一塊休息區地毯。沒有在玩的人可以走到螢幕旁按 F 選轉播哪一桌（所有人共用），也能去餐飲區喝飲料
               dict(id="screen", kind="screen", name="大螢幕", cell=[27, 14], w=16, h=9),   # y＝14：原本上緣貼齊北牆上緣（y＝13），使用者要求再往下 1 格
               dict(id="lounge_rug", kind="rug", img="lounge_rug.png", cell=[25, 23], w=20, h=12)],   # 休息區地毯（x 25～44、y 23～34）：水池周圍與觀眾席合成一整塊，水面那排是透明的洞
+    # 冒險者酒吧（2026-12-04）：委託布告欄靠北牆中間（kind＝bounty，客戶端 useProp 開委託面板；內部大小與其他物件之後再定）
+    "bar": [dict(id="bounty", kind="bounty", name="委託布告欄", img="bounty_board.png", cell=[51, 28], w=3, h=2.5)],
 }
+
+def bounty_board():
+    """委託布告欄（48×40，畫 scale 2＝3×2.5 格；冒險者酒吧用，暫代圖，之後換使用者畫的素材）：木框軟木板，釘著幾張泛黃的委託紙，上緣一塊小招牌。"""
+    cv = Canvas(48, 40)
+    wood, cork = hx("#7a4e2a"), hx("#c89a60")
+    cv.rect(2, 6, 45, 37, wood); cv.hline(2, 45, 6, shade(wood, 1.25)); cv.hline(2, 45, 37, shade(wood, .6))
+    cv.rect(5, 9, 42, 34, cork)
+    for x, y in [(8, 12), (15, 28), (22, 14), (30, 30), (36, 11), (12, 20), (27, 21)]:   # 軟木板的小孔
+        cv.set(x, y, shade(cork, .8))
+    paper = hx("#efe2b8")
+    for x0, y0, x1, y1 in [(7, 11, 16, 21), (18, 12, 28, 19), (30, 10, 40, 22), (9, 24, 20, 33), (24, 23, 34, 32), (36, 25, 41, 33)]:
+        cv.rect(x0, y0, x1, y1, paper); cv.hline(x0, x1, y0, shade(paper, 1.1)); cv.vline(x1, y0, y1, shade(paper, .8))
+        for yy in range(y0 + 3, y1 - 1, 3):   # 紙上的字（示意線條）
+            cv.hline(x0 + 2, x1 - 2, yy, shade(hx("#8a6a3a"), 1.0))
+        cv.set((x0 + x1) // 2, y0 + 1, hx("#d83838"))   # 圖釘
+    cv.rect(12, 0, 35, 5, hx("#3a2a1a")); cv.hline(12, 35, 0, shade(hx("#3a2a1a"), 1.5))   # 上緣小招牌
+    for x in range(15, 33, 3): cv.rect(x, 2, x + 1, 3, hx("#f0c860"))
+    cv.rect(4, 37, 6, 39, shade(wood, .7)); cv.rect(41, 37, 43, 39, shade(wood, .7))   # 腳
+    return cv
 
 def drink_bar():
     """自助飲料機（32×48，畫 scale 2＝2×3 格）：不鏽鋼機身、上方藍色燈箱、四個出水口（可樂／柳橙／綠茶／奶茶色的按鈕）、
@@ -5605,7 +5626,10 @@ def main():
                         save(secret_rope(), "secret_rope.png", sub)
         if t["id"] in PROPS_BY_TERRAIN:   # 固定小物件（餐飲區等）：圖放在地形資料夾
             td["props"] = PROPS_BY_TERRAIN[t["id"]]
-            save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
+            if t["id"] == "peace":
+                save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
+            if t["id"] == "bar":
+                save(bounty_board(), "bounty_board.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）
             td["decoDensity"] = t["decoDensity"]
         if t.get("campfire") is False:

@@ -346,6 +346,7 @@ const NAME_MAX = 24;
 // 暱稱（2026-11-13，使用者要求）：跟著 Discord 帳號（Registry 的 nick:<uid>），只改「顯示名稱」——state.name 對登入者＝暱稱，沒設就是 Discord 名稱；
 // 身分仍是 uid（管理員、XP、圖鑑、排行榜去重都看 uid，與名稱無關）。不擋撞名。與 tools/dev_server.py 的 nick_clean 同一套
 const NICK_MAX = 12, NICK_CD_MS = 2000;
+const BTY_WEEK_MS = 7 * 86400000, BTY_N_FIXED = 20, BTY_N_SCALED = 5, BTY_KILL_CD_MS = 150;   // 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔
 const nickClean = v => (typeof v === "string" ? v.replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NICK_MAX) : "");
 const D8 = ["down", "down_right", "right", "up_right", "up", "up_left", "left", "down_left"];   // 與 client 的 CHAR_DIR8 一致
 const num = (v, lo, hi, fb) => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fb);
@@ -5271,6 +5272,7 @@ export class Island {
     this.fishDB = null;              // 釣魚：fish.json（懶載入）
     this.lastFish = new Map();       // ws → 上次抽魚的時間（冷卻）
     this.fishPend = new Map();       // ws → 拋竿時先抽好、還沒拉上來的那條魚 { terrain, at, res, lurk }（見 fishHook；只放記憶體，掉了就退回拉竿時當場抽）
+    this.lastBk = new Map();         // ws → 上次回報「擊倒委託怪」的時間（怪物委託夾頻；2026-12-04）
     this.lastXpMob = new Map();      // ws → 上次擊倒非主動怪的時間（XP 夾頻；2026-11-07）
     this.lastDeathCredit = new Map();   // ws → 上次倒地記帳的時間（DEATH_CREDIT_MIN_MS）
     this.tables = new Map();         // 桌 id → 牌桌狀態（和平島遊戲桌；懶載入 storage，每次變動都寫回）
@@ -5433,6 +5435,48 @@ export class Island {
       return {};
     }
     return this.skillDefs;
+  }
+  // ---- 冒險者酒吧：怪物討伐委託（2026-12-04，docs/todo-bounty.md 階段 2）----
+  // 每個房間（Island DO）每週自動一份（週界＝epoch 起算的 7 天整段，到期整份消失、沒有報酬）；「這週的委託」第一次被問到時照 房間名＋週數 決定論地抽一隻並存成 bty:cur（之後怪物表變動也不影響這週）。
+  // 玩家進度：btyp:<uid> = {wk, k（已擊倒數）, paid}；擊倒數靠客戶端回報（bk，信任事件＋夾頻，比照非主動怪 XP）；交付時伺服器照 n×xp1 一次性發 XP（先標 paid 再發，input gate 擋重複交付）。登入者限定。
+  async bountyCur() {
+    const wk = Math.floor(Date.now() / BTY_WEEK_MS);
+    let b = await this.state.storage.get("bty:cur");
+    if (b && b.wk === wk) return b;
+    const pool = (await this.getMobDefs()).filter(m => !m.owner && !m.lurker && !/^(cat|dog)(_|$)/.test(m.id)).sort((x, y) => (x.id < y.id ? -1 : 1));   // 除了島主：不含釣上來的魚人、和平島貓狗（殺寵要受罰）
+    if (!pool.length) return null;
+    let h = 2166136261; for (const c of `${this.roomName}:${wk}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const m = pool[h % pool.length], scaled = m.ownerFrac != null && m.lv == null;   // 隨島主等級提升的怪（舊的 ownerFrac 組、沒有 lv）＝5 隻，其餘固定素質＝20 隻
+    let ol = 1;
+    for (const t of Object.keys(OWNER_TERRAINS)) { const d = await this.state.storage.get("dragon:" + t); if (d) ol = Math.max(ol, dlLv(d.xp)); }
+    const xp1 = Math.max(1, m.xp ?? (m.retaliate ? Math.floor(ownerKillXp(ol) / (m.xpFrac || m.ownerFrac || 10)) : 1));   // 單隻 XP＝客戶端 mobKillXp 同一套（隨島主的怪用建立當下最高的島主等級定）
+    b = { wk, id: "w" + wk, mob: m.id, name: String(m.name || m.id), n: scaled ? BTY_N_SCALED : BTY_N_FIXED, xp1, start: wk * BTY_WEEK_MS, end: (wk + 1) * BTY_WEEK_MS };
+    await this.state.storage.put("bty:cur", b);
+    this.log("island", "bounty_new", { id: b.id, mob: b.mob, n: b.n, xp1: b.xp1 });
+    return b;
+  }
+  async bountySend(ws, att) {   // 把這週委託與自己的進度回給這條連線（不廣播）
+    const b = await this.bountyCur(); if (!b) return;
+    let mine = null;
+    if (att.user) { const p = await this.state.storage.get("btyp:" + att.user.id); if (p && p.wk === b.wk) mine = { k: p.k, paid: !!p.paid }; }
+    try { ws.send(JSON.stringify({ t: "bty", b: { id: b.id, mob: b.mob, name: b.name, n: b.n, xp1: b.xp1, end: b.end }, mine, login: !!att.user })); } catch { /* 對方已斷線 */ }
+  }
+  async bountyMsg(ws, att, msg) {   // bty {a: list|accept|deliver}：只能在酒吧裡；accept／deliver 要登入
+    if (att.terrain !== "bar") return;
+    const b = await this.bountyCur(); if (!b) return;
+    if (att.user && (msg.a === "accept" || msg.a === "deliver")) {
+      const pk = "btyp:" + att.user.id, p = await this.state.storage.get(pk), mine = p && p.wk === b.wk ? p : null;
+      if (msg.a === "accept" && !mine && Date.now() < b.end) {
+        await this.state.storage.put(pk, { wk: b.wk, k: 0, paid: false });
+        this.log("island", "bounty_accept", { cid: att.id, ...attActor(att), id: b.id, mob: b.mob });
+      } else if (msg.a === "deliver" && mine && !mine.paid && mine.k >= b.n && Date.now() < b.end) {
+        await this.state.storage.put(pk, { ...mine, paid: true });   // 先標已領（storage 操作期間 input gate 擋住同一人重複交付）
+        const amt = b.n * b.xp1;
+        this.log("island", "bounty_deliver", { cid: att.id, ...attActor(att), id: b.id, mob: b.mob, xp: amt });
+        await this.grantXp(ws, amt, "bounty");
+      }
+    }
+    await this.bountySend(ws, att);
   }
   async getMobDefs() {   // mobs.json（台詞招式表 lineSkills 用）
     if (this.mobDefs) return this.mobDefs;
@@ -7282,6 +7326,21 @@ export class Island {
           await this.creditMobKill(att);
         }
       }
+    } else if (msg.t === "bty") {   // 冒險者酒吧的怪物委託（見 bountyCur）
+      await this.bountyMsg(ws, att, msg);
+    } else if (msg.t === "bk") {   // 擊倒委託怪的回報 {m: 怪 id}：只認已承接、還沒領的本週委託；每條連線 BTY_KILL_CD_MS 最多一次
+      const now = Date.now();
+      if (att.user && typeof msg.m === "string") {
+        const b = await this.state.storage.get("bty:cur");
+        if (b && b.wk === Math.floor(now / BTY_WEEK_MS) && b.mob === msg.m && now - (this.lastBk.get(ws) || 0) >= BTY_KILL_CD_MS) {   // 冷卻只在「是委託怪」時計（客戶端不知道委託時會把每隻擊倒都報上來）
+          this.lastBk.set(ws, now);
+          const pk = "btyp:" + att.user.id, p = await this.state.storage.get(pk);
+          if (p && p.wk === b.wk && !p.paid && p.k < b.n) {
+            await this.state.storage.put(pk, { ...p, k: p.k + 1 });
+            try { ws.send(JSON.stringify({ t: "bty", b: { id: b.id, mob: b.mob, name: b.name, n: b.n, xp1: b.xp1, end: b.end }, mine: { k: p.k + 1, paid: false }, login: true, kill: 1 })); } catch { /* 對方已斷線 */ }
+          }
+        }
+      }
     } else if (msg.t === "nick") {   // 改暱稱 {v}（空字串＝恢復 Discord 名稱）：只有登入者；存 Registry，之後的 state 帶新名字給大家；兩次最短間隔 NICK_CD_MS
       if (!att.user || Date.now() - (att.nickAt || 0) < NICK_CD_MS) return;
       att.nickAt = Date.now(); ws.serializeAttachment({ ...(ws.deserializeAttachment() || {}), nickAt: att.nickAt });
@@ -8304,6 +8363,7 @@ export class Island {
     this.skillHits.delete(ws);
     this.lastFish.delete(ws); this.fishPend.delete(ws);
     this.lastXpMob.delete(ws);
+    this.lastBk.delete(ws);
     this.lastDeathCredit.delete(ws);
     this.lastTbl.delete(ws);
     this.lastTblPos.delete(ws);

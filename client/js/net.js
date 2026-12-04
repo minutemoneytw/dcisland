@@ -143,6 +143,7 @@ export function connectNet(S, opts = {}) {
       case 'sttb': if (opts.onScrTb) opts.onScrTb(msg); break;   // 大螢幕轉播俄羅斯方塊：某台機台的盤面快照（cab、b＝200 個數字、sc、ln）
       case 'scrlist': if (opts.onScrList) opts.onScrList(msg); break;   // 大螢幕：可轉播的桌清單
       case 'tblinfo': if (opts.onTblInfo) opts.onTblInfo(msg.info); break;   // 和平島各桌的人數／狀態
+      case 'bty': if (opts.onBounty) opts.onBounty(msg); break;   // 冒險者酒吧的怪物委託狀態 {b, mine, login, kill?}（只回給自己、不廣播；2026-12-04）
       case 'craftdb': if (opts.onCraftDb) opts.onCraftDb(msg.craft); break;   // 合成解鎖紀錄（登入後由伺服器送來）
       case 'kills': if (opts.onKills) opts.onKills(msg.kills); break;         // 擊倒島主紀錄（登入後、擊倒島主時由伺服器送來；{地形: 時間}）
       case 'gstats': if (opts.onGstats) opts.onGstats(msg.gstats); break;          // 遊戲戰績（登入後、每局結算後由伺服器送來；{遊戲: {鍵: 數字}}，稱號用）
@@ -277,6 +278,9 @@ export function connectNet(S, opts = {}) {
   // xpSync：舊存檔一次性上繳（伺服器沒有紀錄才會收）；xpEvent：擊倒非主動怪（伺服器無法驗證，信任＋夾頻）
   net.xpSync = v => net.connected && send({ t: 'xpsync', v });
   net.xpEvent = (k, n) => net.connected && send({ t: 'xpe', k, ...(n != null ? { n: Math.min(25, Math.max(1, Math.round(n))) } : {}) });   // 野怪擊倒事件（n＝這次給的 XP；一般野怪 1 可以不帶，會反擊的野怪帶 2～）
+  // 冒險者酒吧的怪物委託（2026-12-04）：bounty(a)＝list／accept／deliver（要在酒吧裡，accept／deliver 要登入）；bountyKill(m)＝擊倒了怪 m（信任事件，伺服器只認已承接的本週委託怪＋夾頻）
+  net.bounty = a => net.connected && send({ t: 'bty', a });
+  net.bountyKill = m => net.connected && send({ t: 'bk', m });
   net.xpPetKill = () => net.connected && send({ t: 'xpe', k: 'petkill' });   // 和平島殺寵懲罰：不帶量，伺服器照現值自己算「掉一等」的扣量（worker／dev_server 限定 peace 地形＋夾頻）
   // 合成解鎖（素材圖鑑／配方筆記）：登入者由伺服器存（訪客伺服器會略過）。craftUnlock＝解鎖一筆（k：mat／furn／rec）；craftSync＝補傳本機有、伺服器沒有的
   // 和平島遊戲桌（牌局由伺服器權威）：a＝join（id；role＝'spec' 表示選觀戰）／leave／stand（入座改觀戰）／ready（v）／sit／draw（idx）／shuffle（抽鬼牌）／move（x, y；五子棋）／pos（x, y）、hit、finish（躲彈幕）／play（idx, color）、pass、uno、catch、timeout、mode（UNO；draw 在 UNO 是抽牌）

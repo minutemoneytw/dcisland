@@ -23,5 +23,19 @@
   "e": "wall_e.png",
   "h": 3
  },
+ "props": [
+  {
+   "id": "bounty",
+   "kind": "bounty",
+   "name": "委託布告欄",
+   "img": "bounty_board.png",
+   "cell": [
+    51,
+    28
+   ],
+   "w": 3,
+   "h": 2.5
+  }
+ ],
  "campfire": false
 }
