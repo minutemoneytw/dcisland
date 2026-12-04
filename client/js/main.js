@@ -17493,7 +17493,7 @@ function closeBarMenu() { S.barOpen = false; $('barBox').classList.add('hidden')
 function renderBarMenu() {
   const body = $('barBody'); body.innerHTML = '';
   const el = (tag, cls, txt, par = body) => { const d = document.createElement(tag); if (cls) d.className = cls; if (txt != null) d.textContent = txt; par.appendChild(d); return d; };
-  el('div', 'ob-note', `你的籌碼：${S.chips}　·　每份持續 ${FOOD_FX.atk.dur} 秒，同一種再吃時間會疊加`);
+  el('div', 'ob-note', `你的籌碼：${S.chips}　·　每份持續 ${FOOD_FX.atk.dur / 60} 分鐘，同一種再吃時間會疊加`);
   for (const [k, f] of Object.entries(BAR_FOOD)) {
     const row = el('div', 'ob-row'); el('div', 'ob-name', `${f.icon} ${f.name}　${f.price} 籌碼`, row); el('div', '', f.desc, row);
     const b = el('button', 'ff-btn small', ffOn(k) ? '再來一份' : '購買', row); b.disabled = S.chips < f.price || !!S.barWait;
