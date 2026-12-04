@@ -16276,6 +16276,7 @@ const TERRAIN_WEATHER = {
   volcano: [['clear', 5], ['ember', 3], ['fog', 2]],
   machine: [['clear', 6], ['rain', 2], ['fog', 2], ['snow', 2]],
   peace:   [['clear', 1]],
+  bar:     [['clear', 1]],   // 酒吧是室內：永遠晴（沒列的地形會退回草原表，室內會飄霧）
 };
 function weatherHash(s) {   // FNV-1a：純整數運算，各瀏覽器結果一致（決定論的關鍵）
   let h = 2166136261;
