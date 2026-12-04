@@ -461,6 +461,19 @@ def fix_front_hand(rows):
     return [''.join(r)[:max(len(rows[i]), 19)] for i, r in enumerate(g)]
 
 
+def fix_side_idle_hand(rows):
+    """側面待機（left 步 0）的手比走路的手小一圈（待機約 2×2 皮膚＋邊，走路約 4 寬×4 高）：把待機的手放大成走路的大小（皮膚 2／3／3／2 列、一圈 n 邊）。
+    只動男式西裝外套（其他沿用男式西裝幾何的套裝不經過這裡）；以第 14～17 列的原樣比對，對不上就不動。"""
+    if len(rows) < 18 or rows[14] != '.bjaaanllbbb' or not rows[15].startswith('acicaanll'):
+        return rows
+    rows = list(rows)
+    rows[14] = '.bjaaanllbbb'
+    rows[15] = 'acicaanlllcd'
+    rows[16] = '.adbbbnlllba'
+    rows[17] = '..addenllbbb'
+    return rows
+
+
 def male_sheets():
     """回傳 {'top': Img, 'bottom': Img, 'shoes': Img}（832×1856，只填走路列；右＝左的鏡像）。"""
     out = {n: Img(gs.SHEET_W, gs.SHEET_H) for n in ('top', 'bottom', 'shoes')}
@@ -470,6 +483,8 @@ def male_sheets():
             for nm, (x0, y0, rows) in ((n, DATA[(kind, step)][n]) for n in ('top', 'bottom', 'shoes')):
                 if nm == 'top' and kind == 'front':
                     rows = fix_front_hand(rows)
+                elif nm == 'top' and kind == 'left' and step == 0:
+                    rows = fix_side_idle_hand(rows)
                 for yy, line in enumerate(rows):
                     for xx, ch in enumerate(line):
                         if ch == '.':
