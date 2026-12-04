@@ -163,7 +163,7 @@ DATA = {
     },
     ('front', 0): {
         'top': (4, 28, [
-            '........bbd..dbb........',
+            '........................',
             '.....cacbiaccaibcac.....',
             '....bcddc.iaai.cddcb....',
             '....bcdddakddkadddcb....',
@@ -206,7 +206,7 @@ DATA = {
     },
     ('front', 1): {
         'top': (7, 28, [
-            '.....ba..k.aa......',
+            '...................',
             '..aabaiabbaiaaa....',
             '.aaddakiaaikcdda...',
             '.aadddakddjadddab..',
@@ -249,7 +249,7 @@ DATA = {
     },
     ('front', 2): {
         'top': (4, 27, [
-            '..........k..........',
+            '.....................',
             '........aa.d.dab.....',
             '......aaaiabbaiabaa..',
             '.....addckiaaikaddaa.',
@@ -260,11 +260,11 @@ DATA = {
             '..aabbbddakkidddccbba',
             '..ddabbddakkbdddcccca',
             '..idbaacdaijaddbbccca',
-            'nllddnaccanlbbbbcdddb',
-            '.nnnldcccbnlabbabdddb',
-            '....nbbccanlabbacdddb',
-            '..nnlbbcanllnbaaabcdc',
-            '....nbbbcnnnnaabllnbc',
+            '..nndbaccajkbbbbcdddb',
+            '..nnndcccbjkabbabdddb',
+            '..nnnbbccajkabbacdddb',
+            '.....bbcaijjibaaabcdc',
+            '.....bbbciiiiaabllnbc',
             '.....bbbbabbabc.lllnc',
             '.....ccbbbdddccdnnndd',
             '.....aaccddddddddd...',
@@ -391,9 +391,9 @@ DATA = {
             'cjacbddddca.',
             'jkaabcdddba.',
             'jkbaccddbbb.',
-            'nlbaccbbbbd.',
-            'nnbbaccbbbc.',
-            'nanlnabbbcc.',
+            'jkbaccbbbbd.',
+            'jkbbaccbbbc.',
+            'janlnabbbcc.',
             'nllllnbbbcc.',
             'nllllnabbcc.',
             'bnlllnbabbc.',
