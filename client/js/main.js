@@ -5327,7 +5327,7 @@ function tableFit() {
     if (k >= .995) { body.style.transform = ''; body.style.transformOrigin = ''; body.style.marginBottom = ''; return; }
     body.style.transformOrigin = 'top center'; body.style.transform = `scale(${k.toFixed(4)})`; body.style.marginBottom = `${(-nat * (1 - k)).toFixed(1)}px`;
   };
-  if ($('tableBox').classList.contains('hidden')) { set(1, 0); return; }
+  if ($('tableBox').classList.contains('hidden') || body.querySelector('.kg-top, .kg-boards')) { set(1, 0); return; }   // 列島建國（使用者 2026-12-05）：不縮放、字照原大小，內容比面板高就捲動
   const nat = Math.max(body.offsetHeight, body.scrollHeight);
   const avail = panel.clientHeight - body.offsetTop - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - 4;   // 留幾 px 避免小數捨入與子元素外距造成多出一點捲軸
   set(nat > 0 && avail > 0 ? Math.max(.5, Math.min(1, avail / nat)) : 1, nat);

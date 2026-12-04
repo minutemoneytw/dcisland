@@ -3188,3 +3188,15 @@ body {
 #tableBody > .ar-play > .ar-opps { flex: none; align-self: center; max-width: 330px; }
 #tableBody > .ar-cabs { width: 100%; box-sizing: border-box; margin: 6px 0; }
 .ro-wheel { width: 220px; height: 220px; flex: none; }
+
+/* 列島建國：面板加寬、字放大（不再被 tableFit 縮小；內容比面板高就捲動），2026-12-05 使用者嫌字太小 */
+.table-panel:has(#tableBody .kg-top, #tableBody .kg-boards) { width: min(1180px, 98vw); }
+#tableBody:has(.kg-top, .kg-boards) :is(.kg-ev, .kg-obj, .kg-obj-by, .kg-card, .kg-deck, .kg-mini, .kg-chip, .kg-vp) { font-size: 14px; }
+#tableBody:has(.kg-top, .kg-boards) :is(.kg-cn, .kg-bn) { font-size: 15px; }
+#tableBody:has(.kg-top, .kg-boards) :is(.kg-fx, .kg-lock) { font-size: 13px; }
+#tableBody:has(.kg-top, .kg-boards) .kg-card { min-height: 70px; }
+#tableBody:has(.kg-top, .kg-boards) .kg-side { flex-basis: 250px; }
+#tableBody:has(.kg-top, .kg-boards) .kg-events { flex-basis: 340px; }
+#tableBody:has(.kg-top, .kg-boards) :is(.kg-res, .kg-actions) { font-size: 14px; }
+#tableBody:has(.kg-top, .kg-boards) :is(.kg-gv, .kg-vp) { min-width: 20px; height: 20px; line-height: 20px; }
+#tableBody:has(.kg-top, .kg-boards) .kg-log { max-height: 90px; font-size: 13px; }
