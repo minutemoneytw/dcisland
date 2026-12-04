@@ -59,7 +59,8 @@ function lsSet(key, val) {
 const lsObj = (key, def) => { const v = lsGet(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : def; };
 
 // ---------------- 全域狀態 ----------------
-const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace'];
+const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace', 'bar'];   // 'bar'＝冒險者酒吧（2026-12-04）：每房間一間的獨立室內空間，不在島清單（buildTerrainChips 略過），只能跟入口 NPC 對話進去（enterBar／leaveBar）
+const BAR_ID = 'bar', isIndoor = id => id === 'peace' || id === BAR_ID;
 const S = {
   terrain: (t => TERRAIN_IDS.includes(t) ? t : 'grass')(lsRaw('dcisland.m0.terrain')),   // 舊資料是純字串（非 JSON）
   terrains: {},                 // id -> manifest
@@ -3220,8 +3221,20 @@ function spawnNPCs() {
     p.x = pos[0]; p.y = pos[1]; p.home = { x: pos[0], y: pos[1] };
     p.roam = d.guide ? 96 : 192;              // 嚮導只在原地附近晃，好找
     p.fixed = !!d.fixed;                      // fixed：站著不動（2026-11-14 和平島的嚮導）
-    p.lines = d.lines; p.guide = !!d.guide; p.idle = Math.random() * 2;
+    p.lines = d.lines; p.guide = !!d.guide; p.action = d.action; p.idle = Math.random() * 2;
     out.push(p);
+  }
+  // 冒險者酒吧的入口 NPC：每座非酒吧地形（含和平島）各一位，在整座島上隨機走動，小地圖有標點（docs/todo-bounty.md）
+  const bd = S.npcDB?.barDoor;
+  if (bd && S.terrain !== BAR_ID) {
+    for (let t = 0; t < 200; t++) {
+      const gx = Math.floor(Math.random() * COLS), gy = Math.floor(Math.random() * ROWS);
+      if (S.world.types[gy * COLS + gx] !== 2 || S.occ.has(key(gx, gy)) || secretCell(gx, gy)) continue;
+      const p = makePlayer(bd.name, { look: bd.look, npc: true });
+      p.x = gx * CELL + CELL / 2; p.y = gy * CELL + CELL / 2; p.home = { x: p.x, y: p.y };
+      p.roam = COLS * CELL; p.lines = bd.lines; p.action = bd.action; p.barDoor = true; p.idle = Math.random() * 2;
+      out.push(p); break;
+    }
   }
   S.players = [S.players[0], ...out];
 }
@@ -3439,6 +3452,7 @@ function stepNPC(p, dt) {
     return;
   }
   p.moving = true;
+  if (p.barDoor && (p.tT = (p.tT || 0) + dt) > 20) { p.tT = 0; p.target = null; return; }   // 入口 NPC 走很遠：卡在水邊走不到就放棄這個目標，另選一個
   const dx = p.target.x - p.x, dy = p.target.y - p.y, len = Math.hypot(dx, dy) || 1, sp = 55 * dt;
   if (dx) p.dir = Math.sign(dx);
   p.d8 = dir8Of(dx, dy);   // NPC 也用 8 方向的幀（往上走會看到背面）
@@ -4317,6 +4331,10 @@ function talkTo(n) {
   n.idle = db.duration + .5; n.moving = false; n.target = null;      // 停下來說話，面向玩家
   if (Math.abs(me.x - n.x) > 6) n.dir = Math.sign(me.x - n.x);
   n.d8 = dir8Of(me.x - n.x, me.y - n.y);   // 轉向玩家（2026-11-27 使用者回報：原本只分左右，玩家在上方／下方也只看左右；改成 8 方向，人在上面就轉背面、在下面就轉正面）
+  if (n.action === 'bar_enter' || n.action === 'bar_exit') {   // 酒吧入口／出口：先說一句話，約 1.5 秒後傳送（比照嚮導）
+    clearTimeout(S.helpTimer);
+    S.helpTimer = setTimeout(() => { if (S.players.includes(n) && !S.helpOpen && !S.confirmOpen && S.mode === 'walk') (n.action === 'bar_enter' ? enterBar : leaveBar)(); }, 1500);
+  }
   if (n.guide) {                              // 嚮導：先說一句話，讓台詞看得到，約 1.5 秒後再跳出簡易操作說明
     clearTimeout(S.helpTimer);
     S.helpTimer = setTimeout(() => { if (S.players.includes(n) && !S.helpOpen && !S.confirmOpen) openHelp(); }, 1500);
@@ -16431,7 +16449,7 @@ function nightDark(h) {    // 幾點 → 暗度 0（白天）～1（深夜）；
   return 1;
 }
 function drawTimeTint() {
-  if (S.terrain === 'peace') return;   // 室內：不套季節色調與日夜明暗
+  if (isIndoor(S.terrain)) return;   // 室內：不套季節色調與日夜明暗
   const g = gameTime(), st = SEASON_TINT[g.season];
   if (st) { ctx.fillStyle = `rgba(${st[0]},${st[1]},${st[2]},${st[3]})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   const dk = nightDark(g.hour + g.min / 60);
@@ -16462,6 +16480,7 @@ const MINI_COLORS = {   // 各地形縮圖配色（地＝uiColor 加深一階、
   volcano: { ground: '#5e4c4a', water: '#33343e', shore: '#8a6a50' },
   machine: { ground: '#7c8694', water: '#2e3e52', shore: '#9aa2ac' },
   peace:   { ground: '#c4b088', water: '#2e5f8e', shore: '#a8906a', room: '#14171e' },
+  bar:     { ground: '#a07c50', water: '#2e5f8e', shore: '#a8906a', room: '#14171e' },
 };
 let mmBase = null, mmBaseFor = '';
 function buildMinimapBase() {   // 換地形（＝genWorld 重生成）時重畫一次：types（0 水／1 岸／2 地）一格一像素
@@ -16535,6 +16554,7 @@ function drawMinimap() {   // 掛點：draw() 的 drawWeather() 之後（螢幕�
   // 點：營火（橘，集合點）、其他玩家（金）、自己（白＋深色描邊放最上）
   const dot = (wx, wy, col, r) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox + wx / CELL * sc, oy + wy / CELL * sc, r, 0, Math.PI * 2); ctx.fill(); };
   if (S.campfire) dot(S.campfire.x, S.campfire.y, '#ff9a4a', 2);
+  for (const n of S.players) if (n.barDoor) { dot(n.x, n.y, '#14100a', 3.4); dot(n.x, n.y, '#58d8c8', 2.4); }   // 冒險者酒吧入口 NPC（青綠點，外圈深色描邊）
   const hid = (px, py) => inSecretArea(Math.floor(px / CELL), Math.floor(py / CELL));   // 在隱藏區裡的人不上小地圖
   for (const r of S.remotes.values()) if (r.x != null && !hid(r.x, r.y)) dot(r.x, r.y, '#e8c86a', 1.6);
   const me = S.players[0];
@@ -17282,6 +17302,7 @@ function updateDecorUI() {
   $('furnClear').title = canClear() ? '' : '需要管理員權限';
 }
 function enterDecor() {
+  if (S.terrain === BAR_ID) { toast('酒吧裡不能裝飾', 1800); return; }
   S.mode = 'decor'; S.rot = 0; S.draft = []; S.baseFurn = cloneFurn(S.furnItems); S.baseFloor = new Map(S.floorMap); S.paint = null;
   $('btnDecor').classList.add('active'); $('furnPanel').classList.remove('hidden');
   if (S.sel && !furnAvailable(furnitureDef(S.sel) || {})) S.sel = null;   // 合成家具還沒解鎖就不能預選
@@ -17327,6 +17348,7 @@ function onCommitResult(m) {
 function buildTerrainChips() {
   const box = $('terrainChips'); box.innerHTML = '';
   for (const id of TERRAIN_IDS) {
+    if (id === BAR_ID) continue;   // 酒吧不能用工具列跳過去
     const b = document.createElement('div');
     b.className = 'chip' + (id === S.terrain ? ' active' : '');
     b.textContent = S.terrains[id].name;
@@ -17348,7 +17370,7 @@ function landNear(px, py) {
   return [(COLS / 2 - .5) * CELL, (ROWS / 2 - .5) * CELL];
 }
 
-async function switchTerrain(id) {
+async function switchTerrain(id, at) {   // at＝[格x, 格y]：指定落點（進出酒吧）；不給＝留在原地
   if (id === S.terrain) return;
   // 死亡（墓碑）中、或戰鬥中（島主仇恨／放招中、釣上來的怪物還在＝ownerEngaged）不能換島（使用者定）
   if (S.players[0]?.dead) { toast('倒地中不能換島，等復活後再走', 2000); return; }
@@ -17357,7 +17379,7 @@ async function switchTerrain(id) {
   try {
     if (S.mode === 'decor') exitDecor(false);
     await ensureTerrain(id);      // 先載好圖，再切地形
-    S.terrain = id; try { localStorage.setItem('dcisland.m0.terrain', id); } catch { /* 存不了不影響換地形 */ }
+    S.terrain = id; try { if (id !== BAR_ID) localStorage.setItem('dcisland.m0.terrain', id); } catch { /* 存不了不影響換地形 */ }
     S.remotes.clear();                          // 換了地形，原地形的人都看不到了
     S.scr = null; S.scrList = null; S.scrWatching = false; vidStop(); closeScrPick(); scrRender();   // 大螢幕只在和平島；走近螢幕時才會送 scr_watch 收畫面
     if (S.listOpen) { S.listSig = null; buildPlayerList(); }   // 線上列表開著：馬上清掉舊島的人，新島的人到了由計時器補上
@@ -17366,7 +17388,7 @@ async function switchTerrain(id) {
     spawnNPCs();                                // 這張地圖自己的 NPC（上一張地圖的留在原地）
     // 留在原地（切地形不該把人吸到出生點）
     const me = S.players[0];
-    const [nx, ny] = landNear(me.x, me.y);
+    const [nx, ny] = landNear(at ? (at[0] + .5) * CELL : me.x, at ? (at[1] + .5) * CELL : me.y);
     me.x = nx; me.y = ny;
     me.petUntil = 0; me.petTick = 0; me.petWas = false;   // 石化判定只在畫面本地，換地形就解除
     me.fish = null; me.cast = null;                        // 換地形就收竿、中斷詠唱
@@ -17383,6 +17405,10 @@ async function switchTerrain(id) {
     console.error('switchTerrain', id, e);
   }
 }
+
+// 冒險者酒吧（docs/todo-bounty.md）：跟各島的入口 NPC 說話進來（落在南側出口 NPC 前面），跟酒吧裡的出口 NPC 說話回草島出生點（不管從哪座島進來）
+function enterBar() { switchTerrain(BAR_ID, [53, 42]); }
+function leaveBar() { if (S.terrain === BAR_ID) switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]); }
 
 function setDecorTab(tab) {
   S.decorTab = tab; S.paint = null; buildFurnPanel();

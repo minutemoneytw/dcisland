@@ -1,0 +1,27 @@
+{
+ "id": "bar",
+ "name": "冒險者酒吧",
+ "scale": 2,
+ "tile": 16,
+ "ground": "ground.png",
+ "edge": "edge.png",
+ "water": "water.png",
+ "deco": [],
+ "mobs": [],
+ "uiColor": "#b08a5a",
+ "layout": "room",
+ "groundRepeat": 3,
+ "roomBox": [
+  41,
+  28,
+  66,
+  45
+ ],
+ "walls": {
+  "n": "wall.png",
+  "w": "wall_w.png",
+  "e": "wall_e.png",
+  "h": 3
+ },
+ "campfire": false
+}

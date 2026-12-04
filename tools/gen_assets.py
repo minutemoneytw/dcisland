@@ -2521,6 +2521,13 @@ TERRAINS = [
          water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
          deco=[], ui="#d9c9a6",
          layout="room", campfire=False),   # room＝像室內：整張地圖都是地板（水只有 POOLS_BY_TERRAIN 的室內釣魚池）；campfire=False＝沒有營火
+    # 冒險者酒吧（2026-12-04，使用者定，docs/todo-bounty.md）：每個房間一間的獨立室內空間，不出現在島清單，只能跟各島的入口 NPC 對話進去；沒有採集物件、怪物、營火、島主。
+    # 內部大小先用暫定值（ROOM_BOX["bar"]），等使用者畫完素材再定；牆與地板暫用和平島同一套產生器
+    dict(id="bar", name="冒險者酒吧",
+         ground=("#b08a5a", "#9e7a4c"), edge=("#ecdfb4", "#dfd09e"),
+         water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
+         deco=[], ui="#b08a5a",
+         layout="room", campfire=False),
 ]
 
 # 室內釣魚池（像室內的地形才用）：地形 → [池]。cell＝水面左上角格、w／h＝水面幾格；外圍一圈是池邊（岸，可以走）
@@ -2534,7 +2541,8 @@ POOLS_BY_TERRAIN = {
 
 # 室內地形的方形房間範圍 [x0,y0,x1,y1]（含邊界，格）：2026-11-09 使用者要求和平島縮小到「剛好包含中央到釣魚池再多一點」，且仍是室內（方形、沒有水）。
 # 釣魚池左緣離島心 (53.5,35.5) 27.5 格 → 橫向半寬 31（x 23～84）；縱向取 20（y 16～55，62×40，比例同舊地圖 88×56）。
-ROOM_BOX = {"peace": [23, 16, 84, 55]}
+ROOM_BOX = {"peace": [23, 16, 84, 55],
+            "bar": [41, 28, 66, 45]}   # 冒險者酒吧（暫定 26×18，含島心 (53.5,35.5)；出口 NPC 在南側）
 # 和平島的隱藏區（2026-11-24，協作者要求：賭博機台不要太明顯，大螢幕旁的牆上弄門簾，走過門簾才看得到後面）：
 # box＝隱藏房間的地板範圍（含邊界的格，在北牆後面）、door＝穿過北牆的門洞（牆正面 WALL_H 格高，x 範圍＝門簾寬）。
 # 客戶端 secretOf()：走進門洞（在門簾後面）才畫隱藏區與裡面的東西；小地圖不畫；不能擺家具／鋪地板
@@ -4733,6 +4741,7 @@ MOBS_BY_TERRAIN = {
     "forest":  [("sheep", 2), ("bird", 2), ("chicken", 2), ("slime_forest", 1), ("goblin_forest", 2), ("boar", 2)],
     "volcano": [("frog", 1), ("bird", 1), ("slime_volcano", 1), ("dragon_volcano", 1), ("imp_volcano", 2)],
     "machine": [("bunny_machine", 2), ("slime_machine", 1), ("zombie_machine", 2), ("golem_machine", 1), ("imp_machine", 2)],   # 機械島原本沒有野生動物；2026-11-08 使用者指定加跳跳兔（灰）與史萊姆（灰）
+    "bar":     [],   # 冒險者酒吧：沒有怪物
     "peace":   [],   # 和平島（2026-11-14 使用者定）：貓狗收掉，目前不放任何動物；和平島不得放敵對怪（貓狗過去放過：2026-11-12 被動貓狗、2026-11-13 加花色，怪種定義與花色 sheet 都留在 manifest 裡，之後要放回來隨時可以）
 }
 

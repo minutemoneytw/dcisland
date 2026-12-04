@@ -1,5 +1,5 @@
 {
- "_comment": "NPC 設定。terrains＝每張地圖各自的 NPC（切換地圖不會帶著走）：每張 2 位一般 NPC + 1 位嚮導（guide:true，跟他講話會跳出 help 操作說明）；機械島目前還沒有 NPC；和平島只有一位固定不動的嚮導（pos＝格子座標、fixed:true，在扭蛋機右邊）。每位都有自己的個性與台詞（lines，隨機說一句、不連續重複）。look 是新人類系列的固定造型：race（種族 id）、skin（膚色 id）、hair（髮型款式 id）、hairC／eyeC（髮色／眼睛色碼）、top／bottom／shoe（外觀 id）與 topC／botC／shoeC（衣服顏色色碼），款式與可選值見 avatar.json。加 NPC/台詞＝改這個檔，不用改程式。",
+ "_comment": "NPC 設定。terrains＝每張地圖各自的 NPC（切換地圖不會帶著走）：每張 2 位一般 NPC + 1 位嚮導（guide:true，跟他講話會跳出 help 操作說明）；機械島目前還沒有 NPC；和平島只有一位固定不動的嚮導（pos＝格子座標、fixed:true，在扭蛋機右邊）。每位都有自己的個性與台詞（lines，隨機說一句、不連續重複）。look 是新人類系列的固定造型：race（種族 id）、skin（膚色 id）、hair（髮型款式 id）、hairC／eyeC（髮色／眼睛色碼）、top／bottom／shoe（外觀 id）與 topC／botC／shoeC（衣服顏色色碼），款式與可選值見 avatar.json。加 NPC/台詞＝改這個檔，不用改程式。 barDoor＝冒險者酒吧的入口 NPC（每座非酒吧地形各一位，在整座島上隨機走動、小地圖有標點；action:'bar_enter' 跟他說話就傳送進酒吧）；terrains.bar＝酒吧裡的出口 NPC（action:'bar_exit'，固定在南側，傳回草島出生點）。",
  "range": 80,
  "duration": 3,
  "help": {
@@ -585,6 +585,58 @@
     ],
     "fixed": true
    }
+  ],
+  "bar": [
+   {
+    "name": "酒吧門房・阿酒",
+    "look": {
+     "race": "human2",
+     "skin": "tan",
+     "hair": "h2_flip",
+     "hairC": "#3a2a1a",
+     "top": "suit_jacket_m",
+     "topC": "#7a2a2a",
+     "bottom": "suit_pants_m",
+     "botC": "#3a2a22",
+     "shoe": "leather_shoes_m",
+     "shoeC": "#2a1a12"
+    },
+    "lines": [
+     "要回去了嗎？",
+     "路上小心",
+     "改天再來喝一杯",
+     "回草島的路在這裡"
+    ],
+    "pos": [
+     53,
+     43
+    ],
+    "fixed": true,
+    "action": "bar_exit"
+   }
   ]
+ },
+ "barDoor": {
+  "name": "酒吧門房・阿酒",
+  "look": {
+   "race": "human2",
+   "skin": "tan",
+   "hair": "h2_flip",
+   "hairC": "#3a2a1a",
+   "top": "suit_jacket_m",
+   "topC": "#7a2a2a",
+   "bottom": "suit_pants_m",
+   "botC": "#3a2a22",
+   "shoe": "leather_shoes_m",
+   "shoeC": "#2a1a12"
+  },
+  "lines": [
+   "要進冒險者酒吧嗎？跟我走一趟吧",
+   "酒吧裡有布告欄、櫃檯跟吧台",
+   "不管從哪座島進去，都是同一間酒吧",
+   "我會在島上到處晃，找不到就看小地圖",
+   "冒險者酒吧，歡迎光臨"
+  ],
+  "action": "bar_enter"
  }
 }
