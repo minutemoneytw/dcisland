@@ -12,9 +12,9 @@
  "layout": "room",
  "groundRepeat": 3,
  "roomBox": [
-  41,
+  51,
   28,
-  66,
+  64,
   45
  ],
  "walls": {
@@ -31,7 +31,7 @@
    "img": "bounty_board.png",
    "cell": [
     51,
-    28
+    29
    ],
    "w": 3,
    "h": 2.5
@@ -43,7 +43,7 @@
    "img": "bounty_counter.png",
    "cell": [
     56,
-    28
+    29
    ],
    "w": 4,
    "h": 2.5
@@ -55,7 +55,40 @@
    "img": "bar_counter.png",
    "cell": [
     61,
-    28
+    29
+   ],
+   "w": 4,
+   "h": 2.5
+  },
+  {
+   "id": "tbl_a",
+   "kind": "deco",
+   "img": "bar_table_a.png",
+   "cell": [
+    52,
+    34
+   ],
+   "w": 4,
+   "h": 2.5
+  },
+  {
+   "id": "tbl_b",
+   "kind": "deco",
+   "img": "bar_table_b.png",
+   "cell": [
+    60,
+    34
+   ],
+   "w": 4,
+   "h": 2.5
+  },
+  {
+   "id": "tbl_c",
+   "kind": "deco",
+   "img": "bar_table_a.png",
+   "cell": [
+    56,
+    38
    ],
    "w": 4,
    "h": 2.5

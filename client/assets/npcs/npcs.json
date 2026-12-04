@@ -608,11 +608,61 @@
      "回草島的路在這裡"
     ],
     "pos": [
-     53,
+     57,
      43
     ],
     "fixed": true,
     "action": "bar_exit"
+   },
+   {
+    "name": "櫃檯小姐・小薇",
+    "look": {
+     "race": "human2",
+     "skin": "light",
+     "hair": "h2_pony",
+     "hairC": "#7a4a2a",
+     "top": "suit_jacket_m",
+     "topC": "#3a6a4a",
+     "bottom": "suit_skirt",
+     "botC": "#4a3a2a",
+     "shoe": "pointed_shoes",
+     "shoeC": "#3a2a1a"
+    },
+    "lines": [
+     "委託的事找我就對了",
+     "島主的委託要小心，那不是鬧著玩的",
+     "慢慢看，布告欄上的都是這週的委託"
+    ],
+    "pos": [
+     57,
+     28
+    ],
+    "fixed": true
+   },
+   {
+    "name": "酒保・老胡",
+    "look": {
+     "race": "human2",
+     "skin": "tan",
+     "hair": "h2_flip",
+     "hairC": "#9a9a9a",
+     "top": "suit_jacket_m",
+     "topC": "#8a5a2a",
+     "bottom": "suit_pants_m",
+     "botC": "#2a2018",
+     "shoe": "leather_shoes_m",
+     "shoeC": "#2a1a12"
+    },
+    "lines": [
+     "來一杯？吃飽喝足才有力氣打架",
+     "幸運啤酒最受冒險者歡迎",
+     "烤肉串剛烤好，趁熱吃"
+    ],
+    "pos": [
+     62,
+     28
+    ],
+    "fixed": true
    }
   ]
  },

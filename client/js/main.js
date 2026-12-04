@@ -17579,7 +17579,7 @@ function bountyKill(od) {
 }
 
 // 冒險者酒吧（docs/todo-bounty.md）：跟各島的入口 NPC 說話進來（落在南側出口 NPC 前面），跟酒吧裡的出口 NPC 說話回草島出生點（不管從哪座島進來）
-function enterBar() { switchTerrain(BAR_ID, [53, 42]); }
+function enterBar() { switchTerrain(BAR_ID, [57, 42]); }
 function leaveBar() { if (S.terrain === BAR_ID) switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]); }
 
 function setDecorTab(tab) {
