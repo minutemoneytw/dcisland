@@ -2535,6 +2535,13 @@
        }
       },
       {
+       "id": "villager_vest",
+       "name": "村民上衣",
+       "sheets": {
+        "top": "human2_q_top.png"
+       }
+      },
+      {
        "id": "knit_sweater",
        "name": "高領毛衣",
        "sheets": {
@@ -4048,6 +4055,22 @@
      },
      {
       "slot": "top",
+      "style": "villager_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#604736",
+       "#221814",
+       "#37281f",
+       "#4b372b",
+       "#755741",
+       "#89664d",
+       "#9e7658"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -4550,6 +4573,13 @@
        "name": "工裝上衣",
        "sheets": {
         "top": "human2_v_top.png"
+       }
+      },
+      {
+       "id": "villager_vest",
+       "name": "村民上衣",
+       "sheets": {
+        "top": "human2_q_top.png"
        }
       },
       {
@@ -6068,6 +6098,22 @@
      },
      {
       "slot": "top",
+      "style": "villager_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#604736",
+       "#221814",
+       "#37281f",
+       "#4b372b",
+       "#755741",
+       "#89664d",
+       "#9e7658"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -6571,6 +6617,13 @@
        "name": "工裝上衣",
        "sheets": {
         "top": "human2_v_top.png"
+       }
+      },
+      {
+       "id": "villager_vest",
+       "name": "村民上衣",
+       "sheets": {
+        "top": "human2_q_top.png"
        }
       },
       {
@@ -8088,6 +8141,22 @@
      },
      {
       "slot": "top",
+      "style": "villager_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#604736",
+       "#221814",
+       "#37281f",
+       "#4b372b",
+       "#755741",
+       "#89664d",
+       "#9e7658"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -8589,6 +8658,13 @@
        "name": "工裝上衣",
        "sheets": {
         "top": "dwarf2_v_top.png"
+       }
+      },
+      {
+       "id": "villager_vest",
+       "name": "村民上衣",
+       "sheets": {
+        "top": "dwarf2_q_top.png"
        }
       },
       {
@@ -10105,6 +10181,22 @@
      },
      {
       "slot": "top",
+      "style": "villager_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#604736",
+       "#221814",
+       "#37281f",
+       "#4b372b",
+       "#755741",
+       "#89664d",
+       "#9e7658"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -10609,6 +10701,13 @@
        "name": "工裝上衣",
        "sheets": {
         "top": "giant2_v_top.png"
+       }
+      },
+      {
+       "id": "villager_vest",
+       "name": "村民上衣",
+       "sheets": {
+        "top": "giant2_q_top.png"
        }
       },
       {
@@ -12125,6 +12224,22 @@
      },
      {
       "slot": "top",
+      "style": "villager_vest",
+      "layers": [
+       "top"
+      ],
+      "colors": [
+       "#604736",
+       "#221814",
+       "#37281f",
+       "#4b372b",
+       "#755741",
+       "#89664d",
+       "#9e7658"
+      ]
+     },
+     {
+      "slot": "top",
       "style": "catee_tee",
       "layers": [
        "top"
@@ -12750,6 +12865,27 @@
     "#c5a877",
     "#8b6f48",
     "#d9bb86"
+   ]
+  },
+  {
+   "id": "villager_vest",
+   "name": "村民上衣",
+   "glam": true,
+   "dye": [
+    "#604736",
+    "#221814",
+    "#37281f",
+    "#4b372b",
+    "#755741",
+    "#89664d",
+    "#9e7658"
+   ],
+   "dye2": [
+    "#cdc2b2",
+    "#877a6a",
+    "#b6aa9a",
+    "#e5daca",
+    "#fcf2e2"
    ]
   },
   {

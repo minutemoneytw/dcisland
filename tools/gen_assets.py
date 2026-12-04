@@ -1065,6 +1065,7 @@ import gen_wavy   # 波浪長髮＋蝴蝶結髮型（tools/gen_wavy.py，程式�
 import gen_phones   # 耳機街頭外觀（tools/gen_phones.py：耳罩式耳機／白色連帽外套＋音符Ｔ恤／黑短褲／紫條長襪白球鞋）
 import gen_catee   # 貓咪Ｔ恤夏日外觀（tools/gen_catee.py：太陽眼鏡／貓咪短袖Ｔ恤／牛仔短褲／綁帶涼鞋）
 import outfit_outline   # 外觀最外面輪廓線加深（tools/outfit_outline.py）
+import gen_villager   # 村民上衣外觀（tools/gen_villager.py：米白襯衫＋棕色背心＋領口綁帶＋腰帶皮袋；只有上衣一件）
 import gen_work   # 工作服外觀（tools/gen_work.py：黃色安全帽／灰藍工裝上衣＋工裝褲（分開的兩件）／棕色硬皮靴）
 import gen_knit   # 高領毛衣外觀（tools/gen_knit.py：細框圓眼鏡／米白高領毛衣＋金項鍊／灰黑反摺寬褲／米色厚底球鞋）
 import gen_hoodie   # 暗黑街頭外觀（tools/gen_hoodie.py：黑色鴨舌帽／黑色連帽拉鍊夾克／黑色鍊條寬褲／黑色高筒球鞋）
@@ -1178,6 +1179,10 @@ SCHOOL_PHONES_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, **SCHOOL_PHONES}
 SCHOOL_WORK = gen_work.work_sheets()
 SCHOOL_WORK_DWARF = gen_school.shrink_sheets(SCHOOL_WORK)
 SCHOOL_WORK_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, **SCHOOL_WORK})
+# 村民上衣外觀（2026-12-04，使用者給例圖；「外觀」glam；圖層 <種族>_q_top，只有上衣）
+SCHOOL_VILLAGER = gen_villager.villager_sheets()
+SCHOOL_VILLAGER_DWARF = gen_school.shrink_sheets(SCHOOL_VILLAGER)
+SCHOOL_VILLAGER_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, **SCHOOL_VILLAGER})
 SCHOOL_KNIT = gen_knit.knit_sheets(SCHOOL_SHEETS["face"])
 outfit_outline.darken(SCHOOL_KNIT, ("top",), 0.72)   # 高領毛衣的輪廓線（2026-12-03）
 SCHOOL_KNIT_DWARF = gen_school.shrink_sheets(SCHOOL_KNIT)
@@ -1346,6 +1351,12 @@ WORK_ITEMS = dict(
     bottom=dict(id="work_pants", name="工裝褲", glam=True, dye=WORK_DYE["top"],
                 dye2=_hexes([gen_work.KHAKI[i] for i in (3, 2, 4, 1, 5)])),   # 膝蓋補丁＝卡其色
     shoe=dict(id="work_boots", name="硬皮靴", glam=True, dye=WORK_DYE["shoe"]))
+VILLAGER_DYE = dict(top=_hexes([gen_villager.VEST[i] for i in (3, 0, 1, 2, 4, 5, 6)]))   # 主色＝棕色背心（米白襯衫換第二色）
+VILLAGER_ITEMS = dict(
+    top=dict(id="villager_vest", name="村民上衣", glam=True, dye=VILLAGER_DYE["top"],
+             dye2=_hexes([gen_villager.CREAM[i] for i in (4, 1, 3, 5, 6)])))     # 雙換色第二色＝米白襯衫
+def school_villager_dye():
+    return [dict(slot="top", style="villager_vest", layers=["top"], colors=VILLAGER_DYE["top"])]
 def school_work_dye():
     return [dict(slot="top", style="work_coverall", layers=["top"], colors=WORK_DYE["top"]),
             dict(slot="bottom", style="work_pants", layers=["bottom"], colors=WORK_DYE["top"]),
@@ -1518,6 +1529,7 @@ def school_outfit_styles(prefix):
              dict(id="knight_armor", name="騎士鎧甲", sheets={"top": f"{prefix}_k_top.png"}),
              dict(id="uk_coat", name="英倫格紋披肩外套", sheets={"top": f"{prefix}_u_top.png"}),
              dict(id="work_coverall", name="工裝上衣", sheets={"top": f"{prefix}_v_top.png"}),
+             dict(id="villager_vest", name="村民上衣", sheets={"top": f"{prefix}_q_top.png"}),
              dict(id="knit_sweater", name="高領毛衣", sheets={"top": f"{prefix}_y_top.png"}),
              dict(id="hoodie_jacket", name="黑色連帽夾克", sheets={"top": f"{prefix}_h_top.png"}),
              dict(id="catee_tee", name="貓咪Ｔ恤", sheets={"top": f"{prefix}_c_top.png"}),
@@ -1617,28 +1629,28 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
     dict(id="human2", name="人類", scale=1.0, nameH=66, own=dict(
         sheets={n: f"human2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("human2"), **school_outfit_styles("human2")),
-        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_villager_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         # 武器掛點（64×64 格子座標；本體在格子 x 18～45、y 2～62）：暫時估的，之後逐把校正
         anchors=dict(back=[27, 36], backView=[37, 36], waist=[28, 46], hand=dict(down=[42, 44], up=[42, 44], side=[31, 44])))),
     # 新妖精（2026-11-22，使用者定案：以新人類加上妖精耳朵）：圖層共用 human2_*，另加 elf2_hat 一層尖耳（正面、側面；背面的髮型蓋住耳朵）
     dict(id="elf2", name="妖精", scale=1.0, nameH=66, own=dict(
         sheets={**{n: f"human2_{n}.png" for n in SCHOOL_LAYERS}, "hat": "elf2_hat.png"}, outline=None,
         styles=dict(hair=school_hair_styles("human2"), **school_outfit_styles("human2")),
-        dye=school_dye_elf() + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=school_dye_elf() + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_villager_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 36], backView=[37, 36], waist=[28, 46], hand=dict(down=[42, 44], up=[42, 44], side=[31, 44])))),
     # 新貓族（2026-11-23）：同一個人加貓耳（參考 LPC 貓耳；四個方向都有，背面沒有內側粉紅）。圖層共用 human2_*，另加 cat2_hat；
     # 耳朵、尾巴的外圈和毛用頭髮的顏色，所以髮色換色規則也套到 hat、hairbg 層（內側粉紅不在顏色表裡，不變）；尾巴在 hairbg 層
     dict(id="cat2", name="貓族", scale=1.0, nameH=66, own=dict(
         sheets={**{n: f"human2_{n}.png" for n in SCHOOL_LAYERS}, "hat": "cat2_hat.png", "hairbg": "cat2_hairbg.png"}, outline=None,
         styles=dict(hair=school_hair_styles("human2"), **school_outfit_styles("human2")),
-        dye=[dict(r, layers=["hair", "hat", "hairbg", "hairbk"]) if r["slot"] == "hair" else r for r in gen_school.dye_rules(SCHOOL_SHEETS)] + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=[dict(r, layers=["hair", "hat", "hairbg", "hairbk"]) if r["slot"] == "hair" else r for r in gen_school.dye_rules(SCHOOL_SHEETS)] + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_villager_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 36], backView=[37, 36], waist=[28, 46], hand=dict(down=[42, 44], up=[42, 44], side=[31, 44])))),
     # 新矮人（2026-11-23，使用者要求：偏小孩體型）：新人類拿掉軀幹 4 排、小腿 4 排（gen_school.DWARF_DROP），頭不變，身高 52 排；圖層 dwarf2_<圖層>.png。
     # 武器掛點＝新人類的位置往下移（拿掉的排數在掛點下面的那幾排，4 排），暫時估的
     dict(id="dwarf2", name="矮人", scale=1.0, nameH=58, own=dict(
         sheets={n: f"dwarf2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("dwarf2"), **school_outfit_styles("dwarf2")),
-        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_villager_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 41], backView=[37, 41], waist=[28, 49], hand=dict(down=[42, 47], up=[42, 47], side=[31, 47])))),   # 2026-11-24 階段 D：人類的掛點（背 36／腰 46／手 44）依新的 DWARF_DROP 往下移（掛點下面被拿掉的排數：5／3／3）
     # 新巨人（2026-11-23，使用者要求：比新人類壯又高）：新人類每格軀幹 +4 排、小腿 +4 排（身高 68 排＝比新人類高的量跟矮人比新人類矮的量一樣）、脖子以下加寬（gen_school.giant_sheets），頭不變；
     # 格子 96×96（own.cell），邏輯上的 64×64 格放在格子的 (ox, oy)＝(16, 32)（腳底在格子第 94 列＝邏輯格第 62 列，引擎照邏輯格對腳底，影子不用改）。
@@ -1647,7 +1659,7 @@ LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ea
         cell=gen_school.GIANT_CELL, ox=gen_school.GIANT_OX, oy=gen_school.GIANT_OY,
         sheets={n: f"giant2_{n}.png" for n in SCHOOL_LAYERS}, outline=None,
         styles=dict(hair=school_hair_styles("giant2"), **school_outfit_styles("giant2")),
-        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
+        dye=_hair_bg(gen_school.dye_rules(SCHOOL_SHEETS)) + school_male_dye() + school_ninja_dye() + school_blm_dye() + school_wm_dye() + school_sage_dye() + school_dragoon_dye() + school_warrior_dye() + school_sweet_dye() + school_street_dye() + school_farmer_dye() + school_pirate_dye() + school_miko_dye() + school_sailor_dye() + school_hoodie_dye() + school_knit_dye() + school_work_dye() + school_villager_dye() + school_catee_dye() + school_phones_dye() + school_bard_dye() + school_uk_dye() + school_knight_dye(),
         anchors=dict(back=[27, 30], backView=[37, 30], waist=[28, 42], hand=dict(down=[42, 40], up=[42, 40], side=[31, 40])))),   # 2026-11-24 階段 D：依新的 GIANT_TORSO／GIANT_LEGS 往上移（掛點下面多出的排數：6／4／4）
 ]
 
@@ -5846,6 +5858,8 @@ def main():
     for pre, wk in (("human2", SCHOOL_WORK), ("dwarf2", SCHOOL_WORK_DWARF), ("giant2", SCHOOL_WORK_GIANT)):
         for ln in ("top", "bottom", "shoes", "hat"):
             save_chibi_layer(wk[ln], f"{pre}_v_{ln}.png", sub)              # 工作服外觀（含安全帽；top＝工裝上衣、bottom＝工裝褲）
+    for pre, vl in (("human2", SCHOOL_VILLAGER), ("dwarf2", SCHOOL_VILLAGER_DWARF), ("giant2", SCHOOL_VILLAGER_GIANT)):
+        save_chibi_layer(vl["top"], f"{pre}_q_top.png", sub)                # 村民上衣外觀（只有上衣）
     for pre, kn in (("human2", SCHOOL_KNIT), ("dwarf2", SCHOOL_KNIT_DWARF), ("giant2", SCHOOL_KNIT_GIANT)):
         for ln in ("top", "bottom", "shoes", "hat"):
             save_chibi_layer(kn[ln], f"{pre}_y_{ln}.png", sub)              # 高領毛衣外觀（hat＝眼鏡）
@@ -5905,7 +5919,7 @@ def main():
         # 基本服裝（LPC 原檔；gender＝之後選性別用）
         # 服裝：男女共用一個 id（sheet＝男、sheetF＝女，client 依角色性別挑；外觀清單一件只出現一次）；
         # dye＝可染色的顏色（lpc_dye_of 自動從圖上取，第一個是主色）；glam＝可當外觀（沒寫 unlock＝一開始就能用）
-        tops=[MALE_ITEMS["top"], NINJA_ITEMS["top"], BLM_ITEMS["top"], WM_ITEMS["top"], SAGE_ITEMS["top"], DRAGOON_ITEMS["top"], WARRIOR_ITEMS["top"], SWEET_ITEMS["top"], STREET_ITEMS["top"], FARMER_ITEMS["top"], PIRATE_ITEMS["top"], BARD_ITEMS["top"], KNIGHT_ITEMS["top"], UK_ITEMS["top"], MIKO_ITEMS["top"], SAILOR_ITEMS["top"], HOODIE_ITEMS["top"], KNIT_ITEMS["top"], WORK_ITEMS["top"], CATEE_ITEMS["top"], PHONES_ITEMS["top"],
+        tops=[MALE_ITEMS["top"], NINJA_ITEMS["top"], BLM_ITEMS["top"], WM_ITEMS["top"], SAGE_ITEMS["top"], DRAGOON_ITEMS["top"], WARRIOR_ITEMS["top"], SWEET_ITEMS["top"], STREET_ITEMS["top"], FARMER_ITEMS["top"], PIRATE_ITEMS["top"], BARD_ITEMS["top"], KNIGHT_ITEMS["top"], UK_ITEMS["top"], MIKO_ITEMS["top"], SAILOR_ITEMS["top"], HOODIE_ITEMS["top"], KNIT_ITEMS["top"], WORK_ITEMS["top"], VILLAGER_ITEMS["top"], CATEE_ITEMS["top"], PHONES_ITEMS["top"],
               lpc_garment("plate", "騎士板甲", "char_top_plate_m.png", "char_top_plate_f.png"),
               lpc_garment("whm_robe", "白魔道袍", "char_top_whm_m.png", "char_top_whm_f.png"),
               lpc_garment("blm_robe", "黑魔道袍", "char_top_blm_m.png", "char_top_blm_f.png"),
