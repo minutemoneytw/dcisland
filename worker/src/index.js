@@ -347,11 +347,17 @@ const NAME_MAX = 24;
 // 身分仍是 uid（管理員、XP、圖鑑、排行榜去重都看 uid，與名稱無關）。不擋撞名。與 tools/dev_server.py 的 nick_clean 同一套
 const NICK_MAX = 12, NICK_CD_MS = 2000;
 // 冒險者酒吧：島主討伐委託（2026-12-04，docs/todo-bounty.md 階段 3）。降 n 級（從 Lv L）的賞金＝250·n·(2L−n+1)（m＝0.5）；最多降到 Lv5；時限 7 天；撤銷付 5 成違約金
+const OB_MAX_MS = 14 * 86400000, OB_HERO_WAIT_MS = 3 * 86400000, OB_HERO_RETRY_MS = 86400000;   // 階段 4：總期限上限 14 天（從最初提出起算）、沒人接 3 天後勇者出動、放棄／失敗後 1 天再出動
+const obEnd = (at, last) => Math.min(last + OB_MS, at + OB_MAX_MS);   // 到期＝min(最後一次疊加＋7 天, 最初提出＋14 天)
+const HERO_JOBS = ["騎士", "戰士", "白魔法師", "賢者", "忍者", "龍騎士", "吟遊詩人", "黑魔法師"], HERO_RACES = ["人類", "妖精", "貓族", "矮人", "巨人"];   // 勇者的職業／種族（接下當下隨機抽；固定穿職業裝備）
+const HERO_WIN = ["小事一樁，島主已經回去反省了。", "這位島主比傳說中好打。", "順手解決了，賞金我就心領了（其實是被櫃檯收走）。", "打完收工，請不用找我。"];
+const HERO_FAIL = ["被島主打得落荒而逃，改天再來。", "裝備忘在旅店了，明天再戰。", "島主比想像中強，下一位勇者會接手。", "迷路迷到天黑，沒找到島主。"];
 const OB_MS = 7 * 86400000, OB_MIN_LV = 5, OB_PENALTY = 0.5, OB_MSG_MAX = 60, OB_CD_MS = 400, OB_INBOX_MAX = 20;
 const obNoteText = it => ({
   taken: `${it.by} 接下了你的「${it.name}」討伐委託`, released: `承接者放棄了你的「${it.name}」討伐委託，它回到了布告欄`,
   done: `「${it.name}」討伐成功！${it.by} 領走了賞金${it.msg ? `，留言：${it.msg}` : ""}`, expired: `你的「${it.name}」討伐委託到期了，${it.amt} 籌碼已全額退回`,
   expired_taker: `你承接的「${it.name}」討伐委託到期了`, cancelled: `「${it.name}」討伐委託被委託人撤銷了，你獲得違約金 ${it.pen} 籌碼`,
+  stacked: `${it.by} 疊加了你的「${it.name}」討伐委託，總降級數變成 ${it.n} 級`, hero_done: `「${it.name}」被${it.by}討伐了（降 ${it.n} 級）：${it.msg}`, cancelled_stack: `你疊加的「${it.name}」討伐委託被撤銷了，${it.amt} 籌碼已全額退回`,
 })[it.k] || "委託通知";
 const obCost = (L, n) => 250 * n * (2 * L - n + 1);
 const obXpAtLv = lv => 5 * (lv - 1) * (lv + 2);   // Lv 起點的累積 XP（dlXpNeed 的前綴和）
@@ -5488,14 +5494,26 @@ export class Island {
     }
     await this.bountySend(ws, att);
   }
-  // ---- 冒險者酒吧：島主討伐委託（階段 3）----
+  // ---- 冒險者酒吧：島主討伐委託（階段 3 核心＋階段 4 疊加／更新／不知名的勇者）----
   // 資料：Island storage 的 ob:<地形>＝這個房間該地形島主目前的委託（同一島主同時只有一份）：
-  //   {id, terr, L0（提出當下的島主等級）, n（降幾級）, amt（賞金＝提出時付的籌碼，由櫃檯保管）, by:{uid,name}, at, end, taker:{uid,name}|null, killed:{lv,at}|null}；
+  //   {id, terr, L0（最初／最近一次更新時的島主等級；賞金一律照它算）, n（目前總降級數）, amt（賞金總額＝所有出資者出的籌碼加總，由櫃檯保管）,
+  //    funders:[{uid,name,amt}]（第一位＝委託人）, by（＝funders[0]，舊欄位）, at（最初提出）, last（最後一次疊加）, end（＝min(last+7天, at+14天)）,
+  //    taker:{uid,name}|null, killed:{lv,at}|null, heroAt（勇者下次出動時間；有人承接時不出動）, notes:[勇者紀錄 {hero,ok,ts,msg}]}；
   //   提出中的占位 {pending:true, by, end:+60s}（先占位再扣款，同一島主同時兩人提出才不會雙重扣款而互相覆蓋）。
-  // 籌碼：全部走 Registry /chips（spend 原子扣款、add 入帳）；任何「發錢」之前先把委託的終態寫進 storage（刪除），再發，所以重複交付／撤銷／到期不會重複發；發錢失敗就把委託寫回去。
+  // 籌碼：全部走 Registry /chips（spend 原子扣款、add 入帳）；任何「發錢」之前先把委託的終態寫進 storage（刪除），再發，所以重複交付／撤銷／到期不會重複發；
+  //   發錢失敗就把委託寫回。疊加／更新的扣款在 await 期間別人可能改了委託：扣款後重讀比對，變了就退回請玩家重試。
   // 通知：Registry 的 inbox:<uid>（跟著帳號、跨房間；登入時提示件數，到櫃檯看／已讀）。
   obName(terr) { return (MARY_OWNERS.find(o => o.terrain === terr) || {}).name || terr; }
-  async obChips(ws, uid, delta, reason, extra = {}) {   // delta>0 入帳（add）、<0 扣款（spend）；成功回 true，並把餘額送給該連線（ws 可為 null＝對方不在線）
+  obNorm(b) {   // 舊格式（階段 3）補欄位
+    if (!b || b.pending) return b;
+    if (!b.funders) b.funders = [{ uid: b.by.uid, name: b.by.name, amt: b.amt }];
+    if (b.last === undefined) b.last = b.at;
+    if (b.heroAt === undefined) b.heroAt = b.taker ? null : b.at + OB_HERO_WAIT_MS;
+    if (!b.notes) b.notes = [];
+    return b;
+  }
+  async obGet(terr) { return this.obNorm(await this.state.storage.get("ob:" + terr)); }
+  async obChips(ws, uid, delta, reason, extra = {}) {   // delta>0 入帳（add）、<0 扣款（spend）；成功回 true，並把餘額送給該帳號的連線（ws 為 null＝送給所有連線）
     const r = await this.registryCall("/chips", delta < 0 ? { uid, spend: -delta } : { uid, add: delta });
     if (!r || r.ok === false) return false;
     this.logChips({ uid }, r.before, r.delta, r.chips, reason, extra);
@@ -5505,31 +5523,69 @@ export class Island {
     }
     return true;
   }
-  async obNotify(uid, item) {   // 寫進對方的收件匣；對方正好在線（任何房間裡的這個 Island）就即時提示
+  async obNotify(uid, item) {   // 寫進對方的收件匣；對方正好在線（這個 Island 的任何連線）就即時提示
     const r = await this.registryCall("/inbox", { uid, push: { ...item, ts: Date.now() } });
     for (const w of this.state.getWebSockets()) {
       const a = w.deserializeAttachment() || {};
       if (a.user && a.user.id === uid) try { w.send(JSON.stringify({ t: "ob", inboxN: r ? (r.items || []).length : undefined, note: obNoteText(item) })); } catch { /* 對方已斷線 */ }
     }
   }
-  async obSweep() {   // 結算過期的委託（全額退費給委託人；占位逾時直接丟掉）；回下一個到期時間（沒有回 null）
+  async obLower(terr, baseLv, n) {   // 降級：xp 設成 Lv max(5, baseLv−n) 的起點、hp 夾到新上限（比照 maOwnerXp）；不會把島主往上調。回 [原等級, 之後等級]
+    const d = await this.getDragon(terr), cur = dlLv(d.xp), target = Math.max(OB_MIN_LV, baseLv - n);
+    if (target < cur) {
+      d.xp = obXpAtLv(target); d.hp = Math.min(d.hp, dragonMaxHp(d));
+      await this.saveDragon(terr);
+      this.broadcast({ t: "dragon", ev: "hp", hp: d.hp, lvl: dlLv(d.xp), max: dragonMaxHp(d) }, null, terr);
+    }
+    return [cur, Math.min(cur, target)];
+  }
+  async obExpire(terr, b) {   // 到期（或島主已降到最低、勇者無事可做）：每位出資者全額退回自己出的；退不了的留著一分鐘後重試，不吞錢
+    const key = "ob:" + terr, now = Date.now();
+    await this.state.storage.delete(key);   // 先寫終態
+    const failed = [];
+    for (const f of b.funders) if (!(await this.obChips(null, f.uid, f.amt, "ob_expire_refund", { terr }))) failed.push(f);
+    this.log("island", "ob_expire", { terr, id: b.id, funders: b.funders.length, amt: b.amt, failed: failed.length });
+    if (failed.length) { await this.state.storage.put(key, { ...b, funders: failed, amt: failed.reduce((s, f) => s + f.amt, 0), end: now + 60000, heroAt: null, taker: null, killed: null }); return; }
+    for (const f of b.funders) await this.obNotify(f.uid, { k: "expired", terr, name: this.obName(terr), n: b.n, amt: f.amt });
+    if (b.taker) await this.obNotify(b.taker.uid, { k: "expired_taker", terr, name: this.obName(terr), n: b.n });
+  }
+  async obHero(terr, b) {   // 不知名的勇者出動一次：成功率 95% 起算、島主現在的等級比 L0 高越多越容易失敗（上限 50% 失敗）。成功＝賞金燒掉（純回收）、島主降 n 級；失敗＝留言、1 天後換下一位勇者。回更新後的委託（或 null＝已結束）
+    const key = "ob:" + terr, now = Date.now(), d = await this.getDragon(terr), cur = dlLv(d.xp);
+    if (cur <= OB_MIN_LV) { await this.obExpire(terr, b); return null; }   // 島主已經降到最低：沒有可降的，全額退費
+    const job = HERO_JOBS[(Math.random() * HERO_JOBS.length) | 0], race = HERO_RACES[(Math.random() * HERO_RACES.length) | 0], hero = `不知名的勇者（${race}・${job}）`;
+    const failP = Math.min(0.5, 0.05 + 0.25 * Math.max(0, cur - b.L0) / b.L0), ok = Math.random() >= failP;
+    if (ok) {
+      await this.state.storage.delete(key);   // 先寫終態（賞金不發給任何人＝燒掉）
+      const [from, to] = await this.obLower(terr, cur, b.n);
+      const text = HERO_WIN[(Math.random() * HERO_WIN.length) | 0];
+      this.log("island", "ob_hero_done", { terr, id: b.id, n: b.n, amt: b.amt, burned: b.amt, from, to, failP });
+      for (const f of b.funders) await this.obNotify(f.uid, { k: "hero_done", terr, name: this.obName(terr), n: b.n, amt: f.amt, by: hero, msg: text });
+      return null;
+    }
+    const text = HERO_FAIL[(Math.random() * HERO_FAIL.length) | 0];
+    const nb = { ...b, notes: [...b.notes, { hero, ok: false, ts: now, msg: text }].slice(-5), heroAt: b.heroAt + OB_HERO_RETRY_MS };
+    if (nb.heroAt >= nb.end) nb.heroAt = null;   // 下一次出動已經超過時限：不再出動，等到期退費
+    await this.state.storage.put(key, nb);
+    this.log("island", "ob_hero_fail", { terr, id: b.id, failP, next: nb.heroAt });
+    return nb;
+  }
+  async obSweep() {   // 結算到期的委託（退費）、占位逾時丟掉、勇者到點出動；回下一個要醒的時間（沒有回 null）
     const now = Date.now(); let next = null;
+    const bump = t => { if (t !== null && t !== undefined && (next === null || t < next)) next = t; };
     for (const terr of Object.keys(OWNER_TERRAINS)) {
-      const key = "ob:" + terr, b = await this.state.storage.get(key);
+      let b = await this.obGet(terr);
       if (!b) continue;
-      if (now < b.end) { if (next === null || b.end < next) next = b.end; continue; }
-      await this.state.storage.delete(key);   // 先寫終態
-      if (b.pending) { this.log("island", "ob_pending_drop", { terr, uid: b.by && b.by.uid }); continue; }
-      const ok = await this.obChips(null, b.by.uid, b.amt, "ob_expire_refund", { terr });
-      this.log("island", "ob_expire", { terr, id: b.id, uid: b.by.uid, amt: b.amt, refunded: ok });
-      if (!ok) { await this.state.storage.put(key, { ...b, end: now + 60000 }); if (next === null || now + 60000 < next) next = now + 60000; continue; }   // 退不了（Registry 掛了）：一分鐘後再試，不吞錢
-      await this.obNotify(b.by.uid, { k: "expired", terr, name: this.obName(terr), n: b.n, amt: b.amt });
-      if (b.taker) await this.obNotify(b.taker.uid, { k: "expired_taker", terr, name: this.obName(terr), n: b.n });
+      if (b.pending) { if (now >= b.end) { await this.state.storage.delete("ob:" + terr); this.log("island", "ob_pending_drop", { terr, uid: b.by && b.by.uid }); } else bump(b.end); continue; }
+      if (now >= b.end) { await this.obExpire(terr, b); const r = await this.obGet(terr); if (r) bump(r.end); continue; }
+      while (b && !b.taker && b.heroAt && now >= b.heroAt && now < b.end) b = await this.obHero(terr, b);
+      if (!b) continue;
+      bump(b.end); if (!b.taker) bump(b.heroAt);
     }
     return next;
   }
+  async obArm() { const w = await this.obSweep(); if (w !== null) await this.setOwnerAlarm(w); }
   async obOwnerKilled(terrain, killLv) {   // 島主被擊倒（30 秒內的參與者）：承接者在其中就記「已擊倒」，之後才能到櫃檯交付
-    const key = "ob:" + terrain, b = await this.state.storage.get(key);
+    const key = "ob:" + terrain, b = await this.obGet(terrain);
     if (!b || b.pending || !b.taker || b.killed) return;
     for (const att of this.aggroCandidates(Date.now(), terrain)) {
       if (!att.user || att.user.id !== b.taker.uid) continue;
@@ -5543,18 +5599,22 @@ export class Island {
   async obSend(ws, att, err) {   // 回這條連線：四座島主的等級與委託狀態、（登入者）收件匣
     const owners = [], uid = att.user && att.user.id;
     for (const terr of Object.keys(OWNER_TERRAINS)) {
-      const d = await this.getDragon(terr), b = await this.state.storage.get("ob:" + terr), lv = dlLv(d.xp);
+      const d = await this.getDragon(terr), b = await this.obGet(terr), lv = dlLv(d.xp);
       const o = { terr, name: this.obName(terr), lv };
-      if (b) o.b = b.pending ? { pending: true } : { n: b.n, amt: b.amt, L0: b.L0, by: b.by.name, end: b.end, taker: b.taker ? b.taker.name : null, killed: !!b.killed, mineBy: b.by.uid === uid, mineTaker: !!b.taker && b.taker.uid === uid };
+      if (b) o.b = b.pending ? { pending: true } : {
+        n: b.n, amt: b.amt, L0: b.L0, end: b.end, by: b.funders[0].name, funders: b.funders.map(f => ({ name: f.name, amt: f.amt, mine: f.uid === uid })),
+        taker: b.taker ? b.taker.name : null, killed: !!b.killed, mineBy: b.funders[0].uid === uid, mineFunder: b.funders.some(f => f.uid === uid), mineTaker: !!b.taker && b.taker.uid === uid,
+        heroAt: b.taker ? null : b.heroAt, notes: b.notes.slice(-3),
+      };
       owners.push(o);
     }
     let inbox = [];
     if (uid) { const r = await this.registryCall("/inbox", { uid }); inbox = r ? r.items || [] : []; }
     try { ws.send(JSON.stringify({ t: "ob", owners, inbox, login: !!uid, ...(err ? { err } : {}) })); } catch { /* 對方已斷線 */ }
   }
-  async obMsg(ws, att, msg) {   // ob {a: list|propose|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入
+  async obMsg(ws, att, msg) {   // ob {a: list|propose|stack|update|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入
     if (att.terrain !== "bar") return;
-    const now = Date.now(), a = msg.a, uid = att.user && att.user.id;
+    const now = Date.now(), a = msg.a, uid = att.user && att.user.id, uname = uid ? String(att.user.name).slice(0, NAME_MAX) : "";
     let err = null;
     if (a !== "list" && now - (this.lastOb.get(ws) || 0) < OB_CD_MS) return;
     if (a !== "list") this.lastOb.set(ws, now);
@@ -5568,45 +5628,94 @@ export class Island {
       const d = await this.getDragon(terr), L = dlLv(d.xp), n = Math.floor(Number(msg.n));
       if (!(n >= 1) || L <= OB_MIN_LV || n > L - OB_MIN_LV) err = L <= OB_MIN_LV ? `${this.obName(terr)}已經是 Lv${L}，不能再降了（最低 Lv${OB_MIN_LV}）` : `最多只能降 ${L - OB_MIN_LV} 級（島主現在 Lv${L}、最低降到 Lv${OB_MIN_LV}）`;
       else {
-        const cost = obCost(L, n);
-        const ph = { pending: true, by: { uid, name: String(att.user.name).slice(0, NAME_MAX) }, end: now + 60000 };
-        if (await this.state.storage.get(key)) err = "這位島主已經有一份委託了";
+        const cost = obCost(L, n), ph = { pending: true, by: { uid, name: uname }, end: now + 60000 };
+        if (await this.state.storage.get(key)) err = "這位島主已經有一份委託了，可以到它那裡疊加";
         else {
           await this.state.storage.put(key, ph);   // 先占位（檢查與寫入之間沒有非 storage 的 await）
           if (!(await this.obChips(ws, uid, -cost, "ob_propose", { terr, n, L }))) { await this.state.storage.delete(key); err = `籌碼不足（賞金需要 ${cost}）`; }
           else {
-            const b = { id: `o${now}`, terr, L0: L, n, amt: cost, by: ph.by, at: now, end: now + OB_MS, taker: null, killed: null };
+            const f0 = { uid, name: uname, amt: cost };
+            const b = { id: `o${now}`, terr, L0: L, n, amt: cost, funders: [f0], by: f0, at: now, last: now, end: obEnd(now, now), heroAt: now + OB_HERO_WAIT_MS, taker: null, killed: null, notes: [] };
             try { await this.state.storage.put(key, b); } catch (e) { await this.obChips(ws, uid, cost, "ob_propose_rollback", { terr }); await this.state.storage.delete(key); err = "建立委託失敗，已退回籌碼"; }
-            if (!err) { this.log("island", "ob_new", { cid: att.id, ...attActor(att), terr, n, L0: L, amt: cost }); await this.setOwnerAlarm(b.end); }
+            if (!err) this.log("island", "ob_new", { cid: att.id, ...attActor(att), terr, n, L0: L, amt: cost });
           }
         }
       }
     } else {
-      const b = await this.state.storage.get(key);
+      const b = await this.obGet(terr);
       if (!b || b.pending) err = "這位島主目前沒有委託";
-      else if (a === "accept") {
+      else if (a === "stack") {   // 疊加：指定新的總降級數 N（> 目前、≤ min(島主現在等級−5, 最初等級 L0)），付 cost(L0,N)−cost(L0,目前總 n) 的差額；已被承接就不能疊加
+        const d = await this.getDragon(terr), curLv = dlLv(d.xp), N = Math.floor(Number(msg.n)), maxN = Math.min(curLv - OB_MIN_LV, b.L0);
+        if (b.taker) err = "委託已經有人承接了，等結束才能疊加";
+        else if (!(N > b.n) || N > maxN) err = maxN <= b.n ? "已經降不更多了" : `總降級數要在 ${b.n + 1}～${maxN} 之間`;
+        else {
+          const diff = obCost(b.L0, N) - obCost(b.L0, b.n);
+          if (!(await this.obChips(ws, uid, -diff, "ob_stack", { terr, from: b.n, to: N }))) err = `籌碼不足（疊加需要 ${diff}）`;
+          else {
+            const b2 = await this.obGet(terr);   // 扣款期間可能被別人變更：重讀比對，變了就退回
+            if (!b2 || b2.pending || b2.id !== b.id || b2.n !== b.n || b2.taker) { await this.obChips(ws, uid, diff, "ob_stack_rollback", { terr }); err = "委託剛被變更，已退回籌碼，請重試"; }
+            else {
+              const f = b2.funders.find(x => x.uid === uid);
+              if (f) f.amt += diff; else b2.funders.push({ uid, name: uname, amt: diff });
+              b2.n = N; b2.amt += diff; b2.last = now; b2.end = obEnd(b2.at, now);
+              await this.state.storage.put(key, b2);
+              this.log("island", "ob_stack", { cid: att.id, ...attActor(att), terr, id: b2.id, from: b.n, to: N, diff, end: b2.end });
+              for (const o of b2.funders) if (o.uid !== uid) await this.obNotify(o.uid, { k: "stacked", terr, name: this.obName(terr), n: N, by: uname });
+            }
+          }
+        }
+      } else if (a === "update") {   // 更新：把 L0 換成島主現在的等級、照新 L0 重算總賞金；補差額（更新的人付）或按出資比例退差額；已被承接就不能更新
+        const d = await this.getDragon(terr), curLv = dlLv(d.xp);
+        if (!b.funders.some(f => f.uid === uid)) err = "只有出資的人能更新委託";
+        else if (b.taker) err = "委託已經有人承接了，等結束才能更新";
+        else if (curLv - OB_MIN_LV < b.n) err = `島主現在 Lv${curLv}，這份委託要降 ${b.n} 級已超過上限，請撤銷或等島主長回來`;
+        else {
+          const total = obCost(curLv, b.n), diff = total - b.amt;
+          if (diff === 0) err = "賞金不需要更新（島主等級跟提出時一樣）";
+          else if (diff > 0) {
+            if (!(await this.obChips(ws, uid, -diff, "ob_update", { terr, from: b.L0, to: curLv }))) err = `籌碼不足（更新需要補 ${diff}）`;
+            else {
+              const b2 = await this.obGet(terr);
+              if (!b2 || b2.pending || b2.id !== b.id || b2.n !== b.n || b2.amt !== b.amt || b2.taker) { await this.obChips(ws, uid, diff, "ob_update_rollback", { terr }); err = "委託剛被變更，已退回籌碼，請重試"; }
+              else {
+                b2.funders.find(x => x.uid === uid).amt += diff; b2.amt = total; b2.L0 = curLv;
+                await this.state.storage.put(key, b2);
+                this.log("island", "ob_update", { cid: att.id, ...attActor(att), terr, id: b2.id, to: curLv, diff });
+              }
+            }
+          } else {   // 島主等級變低：按出資比例退差額
+            const give = -diff, shares = b.funders.map(f => Math.floor(give * f.amt / b.amt));
+            shares[0] += give - shares.reduce((s, x) => s + x, 0);
+            const nb = { ...b, amt: total, L0: curLv, funders: b.funders.map((f, i) => ({ ...f, amt: f.amt - shares[i] })) };
+            await this.state.storage.put(key, nb);   // 先寫新狀態再退款
+            for (let i = 0; i < nb.funders.length; i++) if (shares[i] > 0 && !(await this.obChips(null, nb.funders[i].uid, shares[i], "ob_update_refund", { terr }))) this.log("err", "ob_refund_lost", { terr, uid: nb.funders[i].uid, amt: shares[i] });
+            this.log("island", "ob_update", { cid: att.id, ...attActor(att), terr, id: b.id, to: curLv, diff });
+          }
+        }
+      } else if (a === "accept") {
         if (b.taker) err = "已經有人接了這份委託";
-        else if (b.by.uid === uid) err = "不能接自己提出的委託";
+        else if (b.funders.some(f => f.uid === uid)) err = "出資的人不能接自己出資的委託";
         else {
           let holding = false;
-          for (const t2 of Object.keys(OWNER_TERRAINS)) { const o2 = t2 === terr ? null : await this.state.storage.get("ob:" + t2); if (o2 && o2.taker && o2.taker.uid === uid) holding = true; }
+          for (const t2 of Object.keys(OWNER_TERRAINS)) { const o2 = t2 === terr ? null : await this.obGet(t2); if (o2 && o2.taker && o2.taker.uid === uid) holding = true; }
           if (holding) err = "你已經接了另一份島主委託，先完成或放棄它";
           else {
-            const b2 = await this.state.storage.get(key);   // 重讀再寫（上面掃描期間可能被別人接走）
-            if (!b2 || b2.taker) err = "已經有人接了這份委託";
+            const b2 = await this.obGet(terr);   // 重讀再寫（上面掃描期間可能被別人接走）
+            if (!b2 || b2.pending || b2.taker) err = "已經有人接了這份委託";
             else {
-              await this.state.storage.put(key, { ...b2, taker: { uid, name: String(att.user.name).slice(0, NAME_MAX) }, killed: null });
+              await this.state.storage.put(key, { ...b2, taker: { uid, name: uname }, killed: null, heroAt: null });
               this.log("island", "ob_accept", { cid: att.id, ...attActor(att), terr, id: b2.id });
-              await this.obNotify(b2.by.uid, { k: "taken", terr, name: this.obName(terr), n: b2.n, by: String(att.user.name).slice(0, NAME_MAX) });
+              for (const f of b2.funders) await this.obNotify(f.uid, { k: "taken", terr, name: this.obName(terr), n: b2.n, by: uname });
             }
           }
         }
       } else if (a === "abandon") {
         if (!b.taker || b.taker.uid !== uid) err = "你沒有承接這份委託";
         else {
-          await this.state.storage.put(key, { ...b, taker: null, killed: null });
+          const heroAt = now + OB_HERO_RETRY_MS;   // 玩家放棄：固定 1 天後由勇者接手（超過時限就不出動）
+          await this.state.storage.put(key, { ...b, taker: null, killed: null, heroAt: heroAt < b.end ? heroAt : null });
           this.log("island", "ob_abandon", { cid: att.id, ...attActor(att), terr, id: b.id });
-          await this.obNotify(b.by.uid, { k: "released", terr, name: this.obName(terr), n: b.n });
+          for (const f of b.funders) await this.obNotify(f.uid, { k: "released", terr, name: this.obName(terr), n: b.n });
         }
       } else if (a === "deliver") {
         if (!b.taker || b.taker.uid !== uid) err = "你沒有承接這份委託";
@@ -5616,33 +5725,32 @@ export class Island {
           if (!(await this.obChips(ws, uid, b.amt, "ob_deliver", { terr, n: b.n }))) { await this.state.storage.put(key, b); err = "領賞金失敗，請稍後再試"; }
           else {
             const text = String(msg.m || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, OB_MSG_MAX);
-            const d = await this.getDragon(terr), cur = dlLv(d.xp), target = Math.max(OB_MIN_LV, b.killed.lv - b.n);
-            if (target < cur) {   // 降級：xp 設成目標等級的起點、hp 夾到新上限（比照 maOwnerXp）；不會把島主往上調
-              d.xp = obXpAtLv(target); d.hp = Math.min(d.hp, dragonMaxHp(d));
-              await this.saveDragon(terr);
-              this.broadcast({ t: "dragon", ev: "hp", hp: d.hp, lvl: dlLv(d.xp), max: dragonMaxHp(d) }, null, terr);
-            }
-            this.log("island", "ob_deliver", { cid: att.id, ...attActor(att), terr, id: b.id, n: b.n, amt: b.amt, from: b.killed.lv, to: Math.min(cur, target) });
-            await this.obNotify(b.by.uid, { k: "done", terr, name: this.obName(terr), n: b.n, amt: b.amt, by: b.taker.name, msg: text });
+            const [from, to] = await this.obLower(terr, b.killed.lv, b.n);
+            this.log("island", "ob_deliver", { cid: att.id, ...attActor(att), terr, id: b.id, n: b.n, amt: b.amt, from, to });
+            for (const f of b.funders) await this.obNotify(f.uid, { k: "done", terr, name: this.obName(terr), n: b.n, amt: f.amt, by: b.taker.name, msg: text });
           }
         }
-      } else if (a === "cancel") {
-        if (b.by.uid !== uid) err = "只有提出委託的人能撤銷";
+      } else if (a === "cancel") {   // 撤銷：只有第一位委託人；付「他自己出的金額」的 5 成違約金（有承接者給承接者，沒人就燒掉），其他疊加者全額退費並收到通知
+        if (b.funders[0].uid !== uid) err = "只有最初提出委託的人能撤銷";
         else {
           await this.state.storage.delete(key);
-          const pen = Math.floor(b.amt * OB_PENALTY);
-          if (!(await this.obChips(ws, uid, b.amt - pen, "ob_cancel_refund", { terr, penalty: pen }))) { await this.state.storage.put(key, b); err = "退款失敗，請稍後再試"; }
+          const f0 = b.funders[0], pen = Math.floor(f0.amt * OB_PENALTY);
+          if (!(await this.obChips(ws, uid, f0.amt - pen, "ob_cancel_refund", { terr, penalty: pen }))) { await this.state.storage.put(key, b); err = "退款失敗，請稍後再試"; }
           else {
             this.log("island", "ob_cancel", { cid: att.id, ...attActor(att), terr, id: b.id, amt: b.amt, penalty: pen, taker: b.taker ? b.taker.uid : null });
-            if (b.taker) {   // 違約金給已承接的人（付不出去就燒掉，記日誌）
-              const paid = await this.obChips(null, b.taker.uid, pen, "ob_cancel_penalty", { terr });
-              if (!paid) this.log("err", "ob_penalty_lost", { terr, uid: b.taker.uid, pen });
+            for (const f of b.funders.slice(1)) {
+              if (!(await this.obChips(null, f.uid, f.amt, "ob_cancel_stack_refund", { terr }))) this.log("err", "ob_refund_lost", { terr, uid: f.uid, amt: f.amt });
+              await this.obNotify(f.uid, { k: "cancelled_stack", terr, name: this.obName(terr), n: b.n, amt: f.amt });
+            }
+            if (b.taker) {
+              if (!(await this.obChips(null, b.taker.uid, pen, "ob_cancel_penalty", { terr }))) this.log("err", "ob_penalty_lost", { terr, uid: b.taker.uid, pen });
               await this.obNotify(b.taker.uid, { k: "cancelled", terr, name: this.obName(terr), n: b.n, pen });
             }
           }
         }
       } else err = "未知的操作";
     }
+    await this.obArm();   // 結算到點的事、把下一個到期／勇者出動時間排進鬧鐘
     await this.obSend(ws, att, err);
   }
   async getMobDefs() {   // mobs.json（台詞招式表 lineSkills 用）

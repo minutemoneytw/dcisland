@@ -371,6 +371,14 @@ def sanitize_state(s, prev):
 BTY_WEEK_MS, BTY_N_FIXED, BTY_N_SCALED, BTY_KILL_CD = 7 * 86400000, 20, 5, 0.15   # 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔（秒）
 # 冒險者酒吧：島主討伐委託（2026-12-04，階段 3；與 worker/src/index.js 的 obMsg 等同步）：降 n 級（從 Lv L）的賞金＝250·n·(2L−n+1)；最多降到 Lv5；時限 7 天；撤銷付 5 成違約金
 OB_MS, OB_MIN_LV, OB_PENALTY, OB_MSG_MAX, OB_CD, OB_INBOX_MAX = 7 * 86400000, 5, 0.5, 60, 0.4, 20
+OB_MAX_MS, OB_HERO_WAIT_MS, OB_HERO_RETRY_MS = 14 * 86400000, 3 * 86400000, 86400000   # 階段 4：總期限上限 14 天、沒人接 3 天後勇者出動、放棄／失敗後 1 天再出動
+HERO_JOBS = ["騎士", "戰士", "白魔法師", "賢者", "忍者", "龍騎士", "吟遊詩人", "黑魔法師"]
+HERO_RACES = ["人類", "妖精", "貓族", "矮人", "巨人"]
+HERO_WIN = ["小事一樁，島主已經回去反省了。", "這位島主比傳說中好打。", "順手解決了，賞金我就心領了（其實是被櫃檯收走）。", "打完收工，請不用找我。"]
+HERO_FAIL = ["被島主打得落荒而逃，改天再來。", "裝備忘在旅店了，明天再戰。", "島主比想像中強，下一位勇者會接手。", "迷路迷到天黑，沒找到島主。"]
+
+def ob_end(at, last):
+    return min(last + OB_MS, at + OB_MAX_MS)   # 到期＝min(最後一次疊加＋7 天, 最初提出＋14 天)
 INBOX = {}   # uid -> [通知…]（本機版只放記憶體；Worker 版存 Registry 的 inbox:<uid>）
 INBOX_LOCK = threading.Lock()
 
@@ -387,7 +395,10 @@ def ob_note_text(it):
             "done": f"「{it.get('name')}」討伐成功！{it.get('by')} 領走了賞金" + (f"，留言：{it.get('msg')}" if it.get("msg") else ""),
             "expired": f"你的「{it.get('name')}」討伐委託到期了，{it.get('amt')} 籌碼已全額退回",
             "expired_taker": f"你承接的「{it.get('name')}」討伐委託到期了",
-            "cancelled": f"「{it.get('name')}」討伐委託被委託人撤銷了，你獲得違約金 {it.get('pen')} 籌碼"}.get(k, "委託通知")
+            "cancelled": f"「{it.get('name')}」討伐委託被委託人撤銷了，你獲得違約金 {it.get('pen')} 籌碼",
+            "stacked": f"{it.get('by')} 疊加了你的「{it.get('name')}」討伐委託，總降級數變成 {it.get('n')} 級",
+            "hero_done": f"「{it.get('name')}」被{it.get('by')}討伐了（降 {it.get('n')} 級）：{it.get('msg')}",
+            "cancelled_stack": f"你疊加的「{it.get('name')}」討伐委託被撤銷了，{it.get('amt')} 籌碼已全額退回"}.get(k, "委託通知")
 
 XP_XPE_MAX = 25          # 擊倒非主動怪單次事件的 XP 上限（防亂報；一般野怪是 1）
 XP_MAX = 200000          # XP 總量上限（防灌分的保險；等級無上限是設計，這裡只是存檔安全閥）
@@ -10615,7 +10626,7 @@ class Room:
             v["kill"] = 1
         return v
 
-    # ---- 冒險者酒吧：島主討伐委託（階段 3）----
+    # ---- 冒險者酒吧：島主討伐委託（階段 3 核心＋階段 4 疊加／更新／不知名的勇者；與 worker/src/index.js 的 obMsg 等同步，欄位說明見那邊）----
     def ob_name(self, terr):
         return next((o["name"] for o in MA_OWNERS if o["terrain"] == terr), terr)
 
@@ -10626,7 +10637,7 @@ class Room:
         if after is None:
             return False
         self.log_chips({"uid": uid}, before, after - before, after, reason, extra)
-        for cid, cc in self.user_clients(uid):
+        for cid, _cc in self.user_clients(uid):
             self.send_to(cid, {"t": "chips", "chips": after, "k": "ob"})
         return True
 
@@ -10642,23 +10653,76 @@ class Room:
         for cid, _cc in self.user_clients(uid):
             self.send_to(cid, {"t": "ob", "inboxN": n, "note": ob_note_text(item)})
 
+    def ob_lower(self, terr, base_lv, n):
+        """降級：xp 設成 Lv max(5, base_lv−n) 的起點、hp 夾到新上限；不會把島主往上調。回 (原等級, 之後等級)。"""
+        outs = []
+        with self.lock:
+            d = self.dragon_state(terr)
+            cur, target = dl_lv(d.get("xp", 0)), max(OB_MIN_LV, base_lv - n)
+            if target < cur:
+                d["xp"] = ob_xp_at_lv(target)
+                d["hp"] = min(d["hp"], dragon_max_hp(d))
+                m2 = dragon_hp_msg(d)
+                outs = [(ccid, m2) for ccid, cc in self.clients.items() if cc.get("terrain") == terr]
+        for ccid, m2 in outs:
+            self.send_to(ccid, m2)
+        return cur, min(cur, target)
+
+    def ob_expire(self, terr, b):
+        """到期（或島主已降到最低、勇者無事可做）：每位出資者全額退回自己出的；退不了的留著一分鐘後重試。"""
+        now = time.time() * 1000
+        self.ob.pop(terr, None)   # 先寫終態
+        failed = [f for f in b["funders"] if not self.ob_chips(f["uid"], f["amt"], "ob_expire_refund", {"terr": terr})]
+        self.log("island", "ob_expire", {"terr": terr, "id": b["id"], "funders": len(b["funders"]), "amt": b["amt"], "failed": len(failed)})
+        if failed:
+            self.ob[terr] = {**b, "funders": failed, "amt": sum(f["amt"] for f in failed), "end": now + 60000, "heroAt": None, "taker": None, "killed": None}
+            return
+        for f in b["funders"]:
+            self.ob_notify(f["uid"], {"k": "expired", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"]})
+        if b.get("taker"):
+            self.ob_notify(b["taker"]["uid"], {"k": "expired_taker", "terr": terr, "name": self.ob_name(terr), "n": b["n"]})
+
+    def ob_hero(self, terr, b):
+        """不知名的勇者出動一次（成功率 95% 起算、島主比 L0 高越多越容易失敗，上限 50% 失敗）。成功＝賞金燒掉、島主降 n 級；失敗＝留言、1 天後再出動。回更新後的委託（None＝已結束）。"""
+        now = time.time() * 1000
+        with self.lock:
+            cur = dl_lv(self.dragon_state(terr).get("xp", 0))
+        if cur <= OB_MIN_LV:
+            self.ob_expire(terr, b)
+            return None
+        hero = f"不知名的勇者（{random.choice(HERO_RACES)}・{random.choice(HERO_JOBS)}）"
+        fail_p = min(0.5, 0.05 + 0.25 * max(0, cur - b["L0"]) / b["L0"])
+        if random.random() >= fail_p:
+            self.ob.pop(terr, None)   # 先寫終態（賞金不發給任何人＝燒掉）
+            frm, to = self.ob_lower(terr, cur, b["n"])
+            text = random.choice(HERO_WIN)
+            self.log("island", "ob_hero_done", {"terr": terr, "id": b["id"], "n": b["n"], "amt": b["amt"], "burned": b["amt"], "from": frm, "to": to, "failP": fail_p})
+            for f in b["funders"]:
+                self.ob_notify(f["uid"], {"k": "hero_done", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"], "by": hero, "msg": text})
+            return None
+        b["notes"] = (b["notes"] + [{"hero": hero, "ok": False, "ts": int(now), "msg": random.choice(HERO_FAIL)}])[-5:]
+        b["heroAt"] += OB_HERO_RETRY_MS
+        if b["heroAt"] >= b["end"]:
+            b["heroAt"] = None
+        self.log("island", "ob_hero_fail", {"terr": terr, "id": b["id"], "failP": fail_p, "next": b["heroAt"]})
+        return b
+
     def ob_sweep(self):
+        """結算到期的委託（退費）、占位逾時丟掉、勇者到點出動（本機版沒有鬧鐘，每次櫃檯操作時順手做）。"""
         now = time.time() * 1000
         for terr in list(OWNER_TERRAINS):
             b = self.ob.get(terr)
-            if not b or now < b["end"]:
+            if not b:
                 continue
-            del self.ob[terr]   # 先寫終態
             if b.get("pending"):
+                if now >= b["end"]:
+                    del self.ob[terr]
                 continue
-            ok = self.ob_chips(b["by"]["uid"], b["amt"], "ob_expire_refund", {"terr": terr})
-            self.log("island", "ob_expire", {"terr": terr, "id": b["id"], "uid": b["by"]["uid"], "amt": b["amt"], "refunded": ok})
-            if not ok:
-                self.ob[terr] = {**b, "end": now + 60000}
+            if now >= b["end"]:
+                self.ob_expire(terr, b)
                 continue
-            self.ob_notify(b["by"]["uid"], {"k": "expired", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": b["amt"]})
-            if b.get("taker"):
-                self.ob_notify(b["taker"]["uid"], {"k": "expired_taker", "terr": terr, "name": self.ob_name(terr), "n": b["n"]})
+            while b and not b["taker"] and b["heroAt"] and now >= b["heroAt"] and now < b["end"]:
+                b = self.ob_hero(terr, b)
 
     def ob_owner_killed(self, terrain, kill_lv):
         """島主被擊倒：30 秒內的參與者裡有承接者，就記「已擊倒」（之後才能到櫃檯交付）。"""
@@ -10683,16 +10747,20 @@ class Room:
                 o = {"terr": terr, "name": self.ob_name(terr), "lv": dl_lv(d.get("xp", 0))}
                 b = self.ob.get(terr)
                 if b:
-                    o["b"] = {"pending": True} if b.get("pending") else {"n": b["n"], "amt": b["amt"], "L0": b["L0"], "by": b["by"]["name"], "end": b["end"],
-                                                                         "taker": b["taker"]["name"] if b.get("taker") else None, "killed": bool(b.get("killed")),
-                                                                         "mineBy": b["by"]["uid"] == uid, "mineTaker": bool(b.get("taker")) and b["taker"]["uid"] == uid}
+                    o["b"] = {"pending": True} if b.get("pending") else {
+                        "n": b["n"], "amt": b["amt"], "L0": b["L0"], "end": b["end"], "by": b["funders"][0]["name"],
+                        "funders": [{"name": f["name"], "amt": f["amt"], "mine": f["uid"] == uid} for f in b["funders"]],
+                        "taker": b["taker"]["name"] if b.get("taker") else None, "killed": bool(b.get("killed")),
+                        "mineBy": b["funders"][0]["uid"] == uid, "mineFunder": any(f["uid"] == uid for f in b["funders"]),
+                        "mineTaker": bool(b.get("taker")) and b["taker"]["uid"] == uid,
+                        "heroAt": None if b.get("taker") else b["heroAt"], "notes": b["notes"][-3:]}
                 owners.append(o)
         with INBOX_LOCK:
             inbox = list(INBOX.get(uid, [])) if uid else []
         return {"t": "ob", "owners": owners, "inbox": inbox, "login": bool(uid)}
 
     def ob_msg(self, cid, msg):
-        """ob {a: list|propose|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入。"""
+        """ob {a: list|propose|stack|update|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入。"""
         with self.lock:
             c = self.clients.get(cid)
         if not c or self.terrain_of(cid) != "bar":
@@ -10709,6 +10777,13 @@ class Room:
             self.ob_sweep()
             terr = str(msg.get("terr") or "")
             valid = terr in OWNER_TERRAINS
+            try:
+                nn = int(float(msg.get("n")))
+            except (TypeError, ValueError):
+                nn = 0
+            with self.lock:
+                cur_lv = dl_lv(self.dragon_state(terr).get("xp", 0)) if valid else 0
+            ms = int(now * 1000)
             if a == "list":
                 pass
             elif not uid:
@@ -10719,46 +10794,96 @@ class Room:
             elif not valid:
                 err = "找不到這位島主"
             elif a == "propose":
-                with self.lock:
-                    L = dl_lv(self.dragon_state(terr).get("xp", 0))
-                try:
-                    n = int(float(msg.get("n")))
-                except (TypeError, ValueError):
-                    n = 0
-                if n < 1 or L <= OB_MIN_LV or n > L - OB_MIN_LV:
-                    err = f"{self.ob_name(terr)}已經是 Lv{L}，不能再降了（最低 Lv{OB_MIN_LV}）" if L <= OB_MIN_LV else f"最多只能降 {L - OB_MIN_LV} 級（島主現在 Lv{L}、最低降到 Lv{OB_MIN_LV}）"
+                if nn < 1 or cur_lv <= OB_MIN_LV or nn > cur_lv - OB_MIN_LV:
+                    err = f"{self.ob_name(terr)}已經是 Lv{cur_lv}，不能再降了（最低 Lv{OB_MIN_LV}）" if cur_lv <= OB_MIN_LV else f"最多只能降 {cur_lv - OB_MIN_LV} 級（島主現在 Lv{cur_lv}、最低降到 Lv{OB_MIN_LV}）"
                 elif terr in self.ob:
-                    err = "這位島主已經有一份委託了"
+                    err = "這位島主已經有一份委託了，可以到它那裡疊加"
                 else:
-                    cost = ob_cost(L, n)
-                    if not self.ob_chips(uid, -cost, "ob_propose", {"terr": terr, "n": n, "L": L}):
+                    cost = ob_cost(cur_lv, nn)
+                    if not self.ob_chips(uid, -cost, "ob_propose", {"terr": terr, "n": nn, "L": cur_lv}):
                         err = f"籌碼不足（賞金需要 {cost}）"
                     else:
-                        ms = int(now * 1000)
-                        self.ob[terr] = {"id": f"o{ms}", "terr": terr, "L0": L, "n": n, "amt": cost, "by": {"uid": uid, "name": uname}, "at": ms, "end": ms + OB_MS, "taker": None, "killed": None}
-                        self.log("island", "ob_new", {**client_actor(c), "terr": terr, "n": n, "L0": L, "amt": cost})
+                        f0 = {"uid": uid, "name": uname, "amt": cost}
+                        self.ob[terr] = {"id": f"o{ms}", "terr": terr, "L0": cur_lv, "n": nn, "amt": cost, "funders": [f0], "at": ms, "last": ms, "end": ob_end(ms, ms),
+                                         "heroAt": ms + OB_HERO_WAIT_MS, "taker": None, "killed": None, "notes": []}
+                        self.log("island", "ob_new", {**client_actor(c), "terr": terr, "n": nn, "L0": cur_lv, "amt": cost})
             else:
                 b = self.ob.get(terr)
                 if not b or b.get("pending"):
                     err = "這位島主目前沒有委託"
+                elif a == "stack":
+                    max_n = min(cur_lv - OB_MIN_LV, b["L0"])
+                    if b["taker"]:
+                        err = "委託已經有人承接了，等結束才能疊加"
+                    elif not nn > b["n"] or nn > max_n:
+                        err = "已經降不更多了" if max_n <= b["n"] else f"總降級數要在 {b['n'] + 1}～{max_n} 之間"
+                    else:
+                        diff = ob_cost(b["L0"], nn) - ob_cost(b["L0"], b["n"])
+                        if not self.ob_chips(uid, -diff, "ob_stack", {"terr": terr, "from": b["n"], "to": nn}):
+                            err = f"籌碼不足（疊加需要 {diff}）"
+                        else:
+                            f = next((x for x in b["funders"] if x["uid"] == uid), None)
+                            if f:
+                                f["amt"] += diff
+                            else:
+                                b["funders"].append({"uid": uid, "name": uname, "amt": diff})
+                            old_n = b["n"]
+                            b["n"], b["amt"], b["last"], b["end"] = nn, b["amt"] + diff, ms, ob_end(b["at"], ms)
+                            self.log("island", "ob_stack", {**client_actor(c), "terr": terr, "id": b["id"], "from": old_n, "to": nn, "diff": diff, "end": b["end"]})
+                            for o in b["funders"]:
+                                if o["uid"] != uid:
+                                    self.ob_notify(o["uid"], {"k": "stacked", "terr": terr, "name": self.ob_name(terr), "n": nn, "by": uname})
+                elif a == "update":
+                    if not any(f["uid"] == uid for f in b["funders"]):
+                        err = "只有出資的人能更新委託"
+                    elif b["taker"]:
+                        err = "委託已經有人承接了，等結束才能更新"
+                    elif cur_lv - OB_MIN_LV < b["n"]:
+                        err = f"島主現在 Lv{cur_lv}，這份委託要降 {b['n']} 級已超過上限，請撤銷或等島主長回來"
+                    else:
+                        total = ob_cost(cur_lv, b["n"])
+                        diff = total - b["amt"]
+                        if diff == 0:
+                            err = "賞金不需要更新（島主等級跟提出時一樣）"
+                        elif diff > 0:
+                            if not self.ob_chips(uid, -diff, "ob_update", {"terr": terr, "from": b["L0"], "to": cur_lv}):
+                                err = f"籌碼不足（更新需要補 {diff}）"
+                            else:
+                                next(x for x in b["funders"] if x["uid"] == uid)["amt"] += diff
+                                b["amt"], b["L0"] = total, cur_lv
+                                self.log("island", "ob_update", {**client_actor(c), "terr": terr, "id": b["id"], "to": cur_lv, "diff": diff})
+                        else:   # 島主等級變低：按出資比例退差額
+                            give = -diff
+                            shares = [give * f["amt"] // b["amt"] for f in b["funders"]]
+                            shares[0] += give - sum(shares)
+                            for f, sh in zip(b["funders"], shares):
+                                f["amt"] -= sh
+                            b["amt"], b["L0"] = total, cur_lv
+                            for f, sh in zip(b["funders"], shares):
+                                if sh > 0 and not self.ob_chips(f["uid"], sh, "ob_update_refund", {"terr": terr}):
+                                    self.log("err", "ob_refund_lost", {"terr": terr, "uid": f["uid"], "amt": sh})
+                            self.log("island", "ob_update", {**client_actor(c), "terr": terr, "id": b["id"], "to": cur_lv, "diff": diff})
                 elif a == "accept":
                     if b["taker"]:
                         err = "已經有人接了這份委託"
-                    elif b["by"]["uid"] == uid:
-                        err = "不能接自己提出的委託"
+                    elif any(f["uid"] == uid for f in b["funders"]):
+                        err = "出資的人不能接自己出資的委託"
                     elif any(o.get("taker") and o["taker"]["uid"] == uid for t2, o in self.ob.items() if t2 != terr):
                         err = "你已經接了另一份島主委託，先完成或放棄它"
                     else:
-                        b["taker"], b["killed"] = {"uid": uid, "name": uname}, None
+                        b["taker"], b["killed"], b["heroAt"] = {"uid": uid, "name": uname}, None, None
                         self.log("island", "ob_accept", {**client_actor(c), "terr": terr, "id": b["id"]})
-                        self.ob_notify(b["by"]["uid"], {"k": "taken", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "by": uname})
+                        for f in b["funders"]:
+                            self.ob_notify(f["uid"], {"k": "taken", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "by": uname})
                 elif a == "abandon":
                     if not b["taker"] or b["taker"]["uid"] != uid:
                         err = "你沒有承接這份委託"
                     else:
-                        b["taker"], b["killed"] = None, None
+                        hero_at = ms + OB_HERO_RETRY_MS   # 玩家放棄：固定 1 天後由勇者接手（超過時限就不出動）
+                        b["taker"], b["killed"], b["heroAt"] = None, None, hero_at if hero_at < b["end"] else None
                         self.log("island", "ob_abandon", {**client_actor(c), "terr": terr, "id": b["id"]})
-                        self.ob_notify(b["by"]["uid"], {"k": "released", "terr": terr, "name": self.ob_name(terr), "n": b["n"]})
+                        for f in b["funders"]:
+                            self.ob_notify(f["uid"], {"k": "released", "terr": terr, "name": self.ob_name(terr), "n": b["n"]})
                 elif a == "deliver":
                     if not b["taker"] or b["taker"]["uid"] != uid:
                         err = "你沒有承接這份委託"
@@ -10771,32 +10896,29 @@ class Room:
                             err = "領賞金失敗，請稍後再試"
                         else:
                             text = re.sub(r"[\x00-\x1f]", " ", str(msg.get("m") or "")).strip()[:OB_MSG_MAX]
-                            outs = []
-                            with self.lock:
-                                d = self.dragon_state(terr)
-                                cur, target = dl_lv(d.get("xp", 0)), max(OB_MIN_LV, b["killed"]["lv"] - b["n"])
-                                if target < cur:   # 降級：xp 設成目標等級的起點、hp 夾到新上限；不會把島主往上調
-                                    d["xp"] = ob_xp_at_lv(target)
-                                    d["hp"] = min(d["hp"], dragon_max_hp(d))
-                                    m2 = dragon_hp_msg(d)
-                                    outs = [(ccid, m2) for ccid, cc in self.clients.items() if cc.get("terrain") == terr]
-                            for ccid, m2 in outs:
-                                self.send_to(ccid, m2)
-                            self.log("island", "ob_deliver", {**client_actor(c), "terr": terr, "id": b["id"], "n": b["n"], "amt": b["amt"], "from": b["killed"]["lv"], "to": min(cur, target)})
-                            self.ob_notify(b["by"]["uid"], {"k": "done", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": b["amt"], "by": b["taker"]["name"], "msg": text})
+                            frm, to = self.ob_lower(terr, b["killed"]["lv"], b["n"])
+                            self.log("island", "ob_deliver", {**client_actor(c), "terr": terr, "id": b["id"], "n": b["n"], "amt": b["amt"], "from": frm, "to": to})
+                            for f in b["funders"]:
+                                self.ob_notify(f["uid"], {"k": "done", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"], "by": b["taker"]["name"], "msg": text})
                 elif a == "cancel":
-                    if b["by"]["uid"] != uid:
-                        err = "只有提出委託的人能撤銷"
+                    if b["funders"][0]["uid"] != uid:
+                        err = "只有最初提出委託的人能撤銷"
                     else:
                         del self.ob[terr]
-                        pen = int(b["amt"] * OB_PENALTY)
-                        if not self.ob_chips(uid, b["amt"] - pen, "ob_cancel_refund", {"terr": terr, "penalty": pen}):
+                        f0 = b["funders"][0]
+                        pen = int(f0["amt"] * OB_PENALTY)
+                        if not self.ob_chips(uid, f0["amt"] - pen, "ob_cancel_refund", {"terr": terr, "penalty": pen}):
                             self.ob[terr] = b
                             err = "退款失敗，請稍後再試"
                         else:
                             self.log("island", "ob_cancel", {**client_actor(c), "terr": terr, "id": b["id"], "amt": b["amt"], "penalty": pen, "taker": b["taker"]["uid"] if b["taker"] else None})
-                            if b["taker"]:   # 違約金給已承接的人
-                                self.ob_chips(b["taker"]["uid"], pen, "ob_cancel_penalty", {"terr": terr})
+                            for f in b["funders"][1:]:
+                                if not self.ob_chips(f["uid"], f["amt"], "ob_cancel_stack_refund", {"terr": terr}):
+                                    self.log("err", "ob_refund_lost", {"terr": terr, "uid": f["uid"], "amt": f["amt"]})
+                                self.ob_notify(f["uid"], {"k": "cancelled_stack", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"]})
+                            if b["taker"]:
+                                if not self.ob_chips(b["taker"]["uid"], pen, "ob_cancel_penalty", {"terr": terr}):
+                                    self.log("err", "ob_penalty_lost", {"terr": terr, "uid": b["taker"]["uid"], "pen": pen})
                                 self.ob_notify(b["taker"]["uid"], {"k": "cancelled", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "pen": pen})
                 else:
                     err = "未知的操作"

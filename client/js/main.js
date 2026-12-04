@@ -17459,6 +17459,7 @@ function onNetOb(m) {
 }
 const OB_KIND_TEXT = { taken: it => `${it.by} 接下了你的「${it.name}」討伐委託`, released: it => `承接者放棄了你的「${it.name}」討伐委託，它回到了布告欄`,
   done: it => `「${it.name}」討伐成功！由 ${it.by} 完成，降了 ${it.n} 級${it.msg ? `；留言：「${it.msg}」` : ''}`, expired: it => `你的「${it.name}」討伐委託到期了，${it.amt} 籌碼已全額退回`,
+  stacked: it => `${it.by} 疊加了你的「${it.name}」討伐委託，總降級數變成 ${it.n} 級`, hero_done: it => `「${it.name}」被${it.by}討伐了（降 ${it.n} 級）：${it.msg}`, cancelled_stack: it => `你疊加的「${it.name}」討伐委託被撤銷了，${it.amt} 籌碼已全額退回`,
   expired_taker: it => `你承接的「${it.name}」討伐委託到期了`, cancelled: it => `「${it.name}」討伐委託被委託人撤銷了，你獲得違約金 ${it.pen} 籌碼` };
 function renderOb() {
   const body = $('obBody'), v = S.ob; body.innerHTML = '';
@@ -17485,17 +17486,36 @@ function renderOb() {
       continue;
     }
     if (b.pending) { el('div', 'ob-note', '有人正在提出委託…', row); continue; }
-    el('div', '', `委託：降 ${b.n} 級（提出時 Lv${b.L0}）· 賞金 ${b.amt} 籌碼 · 委託人 ${b.by} · 剩 ${bountyLeft(b.end)}`, row);
-    el('div', 'ob-note', b.taker ? `承接者：${b.taker}${b.killed ? '（已擊倒島主，可以交付）' : '（進行中）'}` : '還沒有人承接', row);
+    el('div', '', `委託：降 ${b.n} 級（賞金依 Lv${b.L0} 計算）· 賞金共 ${b.amt} 籌碼 · 剩 ${bountyLeft(b.end)}`, row);
+    el('div', 'ob-note', `出資：${b.funders.map(f => `${f.name} ${f.amt}${f.mine ? '（你）' : ''}`).join('、')}`, row);
+    el('div', 'ob-note', b.taker ? `承接者：${b.taker}${b.killed ? '（已擊倒島主，可以交付）' : '（進行中）'}` : `還沒有人承接${b.heroAt ? `；沒人接的話，不知名的勇者約 ${bountyLeft(b.heroAt)} 後出動` : ''}`, row);
+    for (const nt of b.notes || []) el('div', 'ob-note', `${nt.hero}：${nt.msg}`, row);
+    row.appendChild(acts);   // 按鈕列放在資訊後面
     if (!v.login) continue;
     if (b.mineTaker) {
       const inp = el('input', 'm', null, acts); inp.maxLength = 60; inp.placeholder = '給委託人的留言（選填）';
       act(acts, '交付領賞', 'deliver', null, !b.killed).onclick = () => S.net.ob('deliver', { terr: o.terr, m: inp.value });
       act(acts, '放棄（貼回布告欄）', 'abandon', { terr: o.terr });
-    } else if (!b.taker && !b.mineBy) act(acts, '承接委託', 'accept', { terr: o.terr });
-    if (b.mineBy) {   // 撤銷：按兩次確認（Discord iframe 裡 confirm() 可能被擋）
-      const cb = act(acts, `撤銷（違約金 ${Math.floor(b.amt / 2)}）`, 'cancel', { terr: o.terr });
-      cb.onclick = () => { if (cb.dataset.arm) S.net.ob('cancel', { terr: o.terr }); else { cb.dataset.arm = 1; cb.textContent = `再按一次確認（扣 ${Math.floor(b.amt / 2)} 籌碼${b.taker ? '，給承接者' : '，燒掉'}）`; } };
+    } else if (!b.taker && !b.mineFunder) act(acts, '承接委託', 'accept', { terr: o.terr });
+    if (!b.taker) {   // 疊加：指定新的總降級數；更新：把賞金改依島主現在的等級重算（降低勇者失敗率；島主等級變低會按比例退差額）
+      const maxN = Math.min(o.lv - OB_MIN_LV, b.L0);
+      if (maxN > b.n) {
+        const acts2 = el('div', 'ob-acts', null, row);
+        el('span', '', '疊加：總共降', acts2); const inp = el('input', 'n', null, acts2); inp.type = 'number'; inp.min = b.n + 1; inp.max = maxN; inp.value = b.n + 1;
+        el('span', '', `級，要再付`, acts2); const price = el('b', '', '', acts2);
+        const upd = () => { const N = Math.floor(Number(inp.value)); price.textContent = N > b.n && N <= maxN ? `${obCost(b.L0, N) - obCost(b.L0, b.n)} 籌碼` : '—'; };
+        inp.oninput = upd; upd();
+        const go = el('button', 'ff-btn small', '疊加', acts2);
+        go.onclick = () => { const N = Math.floor(Number(inp.value)); if (!(N > b.n && N <= maxN)) { toast(`總降級數請輸入 ${b.n + 1}～${maxN}`, 1800); return; } S.net.ob('stack', { terr: o.terr, n: N }); };
+      }
+      if (b.mineFunder && o.lv - OB_MIN_LV >= b.n) {
+        const delta = obCost(o.lv, b.n) - b.amt;
+        if (delta !== 0) act(acts, delta > 0 ? `更新賞金（補 ${delta}）` : `更新賞金（退回 ${-delta}，按出資比例）`, 'update', { terr: o.terr });
+      }
+    }
+    if (b.mineBy) {   // 撤銷（只有最初的委託人）：按兩次確認（Discord iframe 裡 confirm() 可能被擋）；違約金以他自己出的金額算
+      const mine = b.funders[0].amt, cb = act(acts, `撤銷（違約金 ${Math.floor(mine / 2)}）`, 'cancel', { terr: o.terr });
+      cb.onclick = () => { if (cb.dataset.arm) S.net.ob('cancel', { terr: o.terr }); else { cb.dataset.arm = 1; cb.textContent = `再按一次確認（扣 ${Math.floor(mine / 2)} 籌碼${b.taker ? '，給承接者' : '，燒掉'}；其他疊加者全額退費）`; } };
     }
   }
   if (v.login) {
