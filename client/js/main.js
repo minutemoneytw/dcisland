@@ -5611,7 +5611,9 @@ function gbPaint(el) {
   track.classList.toggle('lose', slide.kind === 'lose');
   track.classList.toggle('gb-static', slide.text.length < 14);
 }
-function gbMarquee(box, v, mk) {   // 入座後機台畫面最上方。節點留著，重畫牌桌時跑馬燈不從頭跳
+const GB_GAMES = new Set(['slots', 'mary', 'sethslots', 'journeyslots', 'fishslots', 'blackjack', 'roulette', 'sicbo', 'mahjong']);   // 賭博類機台才有賭狗榜（2026-12-05 使用者定：非賭博遊戲不放）
+function gbMarquee(box, v, mk, game) {   // 入座後機台畫面最上方。節點留著，重畫牌桌時跑馬燈不從頭跳
+  if (!GB_GAMES.has(game)) { gbMarqueeOff(box); return; }
   let el = box.querySelector(':scope > .gb-marquee');
   if (!el) {
     el = mk('div', 'gb-marquee');
@@ -5668,8 +5670,8 @@ function buildTable() {
     box.appendChild(bs);
     return;
   }
-  if (!v) { gbMarquee(box, null, mk); box.appendChild(mk('div', 'table-status', '連線中…')); return; }
-  gbMarquee(box, v, mk);   // 入座或觀戰後：這一台的賭狗榜在畫面最上方
+  if (!v) { gbMarquee(box, null, mk, tb?.game); box.appendChild(mk('div', 'table-status', '連線中…')); return; }
+  gbMarquee(box, v, mk, tb?.game);   // 入座或觀戰後（賭博類才有）：這一台的賭狗榜在畫面最上方
   if (tb?.game === 'arcade') { buildArcade(box, v, mk, gd); return; }   // 俄羅斯方塊有自己的畫面（盤面＋聯機）
   if (tb?.game === 'gomoku') { buildGomoku(box, v, mk); return; }   // 五子棋有自己的畫面（棋盤）
   if (tb?.game === 'purify') { buildPurify(box, v, mk, gd); return; }   // 淨土守護戰有自己的畫面（5×5 的島、手牌、行動）
