@@ -65,14 +65,16 @@
     "look": {
      "race": "human2",
      "skin": "tan",
-     "hair": "h2_flip",
+     "hair": "h2_messy",
      "hairC": "#7a4a2a",
-     "top": "suit_jacket_m",
-     "topC": "#7a9a4a",
-     "bottom": "suit_pants_m",
-     "botC": "#6a5a3a",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#5a3a22"
+     "top": "farmer_shirt",
+     "topC": "#d8c070",
+     "bottom": "farmer_pants",
+     "botC": "#4a6a9a",
+     "shoe": "farmer_boots",
+     "shoeC": "#6a4a2a",
+     "hat": "farmer_hat",
+     "hatC": "#e8d080"
     },
     "lines": [
      "早安",
@@ -94,12 +96,12 @@
      "skin": "light",
      "hair": "h2_twin",
      "hairC": "#e8a040",
-     "top": "suit_jacket_m",
-     "topC": "#e86a6a",
-     "bottom": "suit_skirt",
+     "top": "catee_tee",
+     "topC": "#ffe070",
+     "bottom": "catee_shorts",
      "botC": "#4a6ad0",
-     "shoe": "pointed_shoes",
-     "shoeC": "#8a3a3a"
+     "shoe": "catee_sandals",
+     "shoeC": "#c05030"
     },
     "lines": [
      "你今天跳跳樂了嗎",
@@ -121,12 +123,14 @@
      "skin": "pale",
      "hair": "h2_pony",
      "hairC": "#4aa860",
-     "top": "suit_jacket_m",
+     "top": "uk_coat",
      "topC": "#3a8a5a",
-     "bottom": "suit_skirt",
+     "bottom": "uk_trousers",
      "botC": "#2f6a46",
      "shoe": "pointed_shoes",
-     "shoeC": "#244a34"
+     "shoeC": "#244a34",
+     "hat": "uk_cap",
+     "hatC": "#3a8a5a"
     },
     "lines": [
      "歡迎來到島上",
@@ -148,14 +152,14 @@
     "look": {
      "race": "human2",
      "skin": "tan",
-     "hair": "h2_oil",
+     "hair": "h2_halfshave",
      "hairC": "#2a2a30",
-     "top": "suit_jacket_m",
-     "topC": "#3a8ac8",
-     "bottom": "suit_pants_m",
+     "top": "pirate_vest",
+     "topC": "#c84a3a",
+     "bottom": "pirate_pants",
      "botC": "#e8d8b0",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#a08060"
+     "shoe": "pirate_boots",
+     "shoeC": "#7a5a3a"
     },
     "lines": [
      "適合翹班",
@@ -177,12 +181,14 @@
      "skin": "pale",
      "hair": "h2_bob",
      "hairC": "#d8d8e0",
-     "top": "suit_jacket_m",
+     "top": "villager_vest",
      "topC": "#d87a9a",
      "bottom": "suit_skirt",
      "botC": "#8a5a7a",
      "shoe": "pointed_shoes",
-     "shoeC": "#6a3a4a"
+     "shoeC": "#6a3a4a",
+     "hat": "knit_glasses",
+     "hatC": "#6a5a7a"
     },
     "lines": [
      "你好",
@@ -204,11 +210,11 @@
      "skin": "light",
      "hair": "h2_long",
      "hairC": "#3a6ad8",
-     "top": "suit_jacket_m",
+     "top": "sailor_top",
      "topC": "#4a90d8",
-     "bottom": "suit_skirt",
+     "bottom": "sailor_skirt",
      "botC": "#2a4a90",
-     "shoe": "pointed_shoes",
+     "shoe": "sailor_shoes",
      "shoeC": "#1e3466"
     },
     "lines": [
@@ -231,14 +237,16 @@
     "look": {
      "race": "giant2",
      "skin": "pale",
-     "hair": "h2_oil",
+     "hair": "h2_messy",
      "hairC": "#e8eef4",
-     "top": "suit_jacket_m",
+     "top": "knit_sweater",
      "topC": "#6a7a90",
-     "bottom": "suit_pants_m",
+     "bottom": "knit_pants",
      "botC": "#3a4458",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#2a303c"
+     "shoe": "work_boots",
+     "shoeC": "#2a303c",
+     "hat": "street_beanie",
+     "hatC": "#a8b8d0"
     },
     "lines": [
      "好",
@@ -259,12 +267,14 @@
      "skin": "light",
      "hair": "h2_puff",
      "hairC": "#f0f4ff",
-     "top": "suit_jacket_m",
+     "top": "hoodie_jacket",
      "topC": "#a8d4f0",
-     "bottom": "suit_skirt",
+     "bottom": "phones_shorts",
      "botC": "#ffffff",
-     "shoe": "pointed_shoes",
-     "shoeC": "#7a8aa0"
+     "shoe": "street_sneakers",
+     "shoeC": "#7a8aa0",
+     "hat": "street_beanie",
+     "hatC": "#e87a8a"
     },
     "lines": [
      "哇，是新朋友！",
@@ -285,12 +295,14 @@
      "skin": "deep",
      "hair": "h2_bob",
      "hairC": "#dfe8f0",
-     "top": "suit_jacket_m",
+     "top": "uk_coat",
      "topC": "#c8d8e8",
-     "bottom": "suit_skirt",
+     "bottom": "uk_trousers",
      "botC": "#8aa0b8",
      "shoe": "pointed_shoes",
-     "shoeC": "#5a6a80"
+     "shoeC": "#5a6a80",
+     "hat": "uk_cap",
+     "hatC": "#c8d8e8"
     },
     "lines": [
      "歡迎來到島上",
@@ -312,13 +324,13 @@
     "look": {
      "race": "cat2",
      "skin": "deep",
-     "hair": "h2_flip",
+     "hair": "h2_messy",
      "hairC": "#402060",
-     "top": "suit_jacket_m",
+     "top": "hoodie_jacket",
      "topC": "#2a2040",
-     "bottom": "suit_pants_m",
+     "bottom": "hoodie_pants",
      "botC": "#201830",
-     "shoe": "leather_shoes_m",
+     "shoe": "hoodie_shoes",
      "shoeC": "#120c1c",
      "eyeC": "#e8c030"
     },
@@ -341,12 +353,14 @@
      "skin": "pale",
      "hair": "h2_long",
      "hairC": "#b0a0e8",
-     "top": "suit_jacket_m",
+     "top": "sage_coat",
      "topC": "#4a3a8a",
-     "bottom": "suit_skirt",
+     "bottom": "sage_pants",
      "botC": "#2a2060",
-     "shoe": "pointed_shoes",
+     "shoe": "sage_boots",
      "shoeC": "#1a1440",
+     "hat": "sage_hat",
+     "hatC": "#4a3a8a",
      "eyeC": "#80d0ff"
     },
     "lines": [
@@ -369,9 +383,9 @@
      "skin": "tan",
      "hair": "h2_twin",
      "hairC": "#a050d0",
-     "top": "suit_jacket_m",
+     "top": "uk_coat",
      "topC": "#8a4ab0",
-     "bottom": "suit_skirt",
+     "bottom": "sailor_skirt",
      "botC": "#5a2a80",
      "shoe": "pointed_shoes",
      "shoeC": "#3a1a54"
@@ -398,12 +412,14 @@
      "skin": "deep",
      "hair": "h2_bob",
      "hairC": "#607040",
-     "top": "suit_jacket_m",
+     "top": "bard_garb",
      "topC": "#4a5a30",
-     "bottom": "suit_pants_m",
+     "bottom": "bard_pants",
      "botC": "#3a3a22",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#2a2416"
+     "shoe": "bard_boots",
+     "shoeC": "#2a2416",
+     "hat": "bard_hat",
+     "hatC": "#5a6a38"
     },
     "lines": [
      "(一些富含哲理的話)",
@@ -425,11 +441,11 @@
      "skin": "light",
      "hair": "h2_puff",
      "hairC": "#c05030",
-     "top": "suit_jacket_m",
+     "top": "villager_vest",
      "topC": "#d8a050",
-     "bottom": "suit_skirt",
+     "bottom": "work_pants",
      "botC": "#7a4a2a",
-     "shoe": "pointed_shoes",
+     "shoe": "work_boots",
      "shoeC": "#4a2a18"
     },
     "lines": [
@@ -451,9 +467,9 @@
      "skin": "pale",
      "hair": "h2_pony",
      "hairC": "#70c080",
-     "top": "suit_jacket_m",
+     "top": "uk_coat",
      "topC": "#4a9a60",
-     "bottom": "suit_skirt",
+     "bottom": "uk_trousers",
      "botC": "#306a40",
      "shoe": "pointed_shoes",
      "shoeC": "#204a2c"
@@ -480,12 +496,14 @@
      "skin": "deep",
      "hair": "h2_oil",
      "hairC": "#30201a",
-     "top": "suit_jacket_m",
+     "top": "work_coverall",
      "topC": "#5a2a20",
-     "bottom": "suit_pants_m",
+     "bottom": "work_pants",
      "botC": "#2a2a30",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#201810"
+     "shoe": "work_boots",
+     "shoeC": "#201810",
+     "hat": "work_helmet",
+     "hatC": "#8a6a40"
     },
     "lines": [
      "熱死人了！",
@@ -504,14 +522,16 @@
     "look": {
      "race": "dwarf2",
      "skin": "tan",
-     "hair": "h2_flip",
+     "hair": "h2_halfshave",
      "hairC": "#a03020",
-     "top": "suit_jacket_m",
+     "top": "phones_jacket",
      "topC": "#8a6a40",
-     "bottom": "suit_pants_m",
+     "bottom": "phones_shorts",
      "botC": "#4a4040",
-     "shoe": "leather_shoes_m",
-     "shoeC": "#2a2020"
+     "shoe": "phones_sneakers",
+     "shoeC": "#2a2020",
+     "hat": "phones_cans",
+     "hatC": "#3a3a48"
     },
     "lines": [
      "你今天柏德之門3了嗎？",
@@ -532,9 +552,9 @@
      "skin": "light",
      "hair": "h2_twin",
      "hairC": "#e04030",
-     "top": "suit_jacket_m",
+     "top": "uk_coat",
      "topC": "#d04040",
-     "bottom": "suit_skirt",
+     "bottom": "sailor_skirt",
      "botC": "#7a2020",
      "shoe": "pointed_shoes",
      "shoeC": "#501414"
@@ -559,14 +579,16 @@
     "look": {
      "race": "human2",
      "skin": "light",
-     "hair": "h2_pony",
+     "hair": "h2_wavy",
      "hairC": "#f0b0c0",
-     "top": "suit_jacket_m",
+     "top": "sweet_dress",
      "topC": "#f0a0b8",
-     "bottom": "suit_skirt",
+     "bottom": "sweet_skirt",
      "botC": "#a0c8e8",
-     "shoe": "pointed_shoes",
-     "shoeC": "#7a6a8a"
+     "shoe": "sweet_boots",
+     "shoeC": "#7a6a8a",
+     "hat": "sweet_hat",
+     "hatC": "#f0a0b8"
     },
     "lines": [
      "歡迎來到和平島",
@@ -592,13 +614,13 @@
     "look": {
      "race": "human2",
      "skin": "tan",
-     "hair": "h2_flip",
+     "hair": "h2_halfshave",
      "hairC": "#3a2a1a",
-     "top": "suit_jacket_m",
+     "top": "warrior_armor",
      "topC": "#7a2a2a",
-     "bottom": "suit_pants_m",
+     "bottom": "warrior_legs",
      "botC": "#3a2a22",
-     "shoe": "leather_shoes_m",
+     "shoe": "warrior_boots",
      "shoeC": "#2a1a12"
     },
     "lines": [
@@ -619,7 +641,7 @@
     "look": {
      "race": "human2",
      "skin": "light",
-     "hair": "h2_pony",
+     "hair": "h2_wavy",
      "hairC": "#7a4a2a",
      "top": "suit_jacket_m",
      "topC": "#3a6a4a",
@@ -644,9 +666,9 @@
     "look": {
      "race": "human2",
      "skin": "tan",
-     "hair": "h2_flip",
+     "hair": "h2_oil",
      "hairC": "#9a9a9a",
-     "top": "suit_jacket_m",
+     "top": "pirate_vest",
      "topC": "#8a5a2a",
      "bottom": "suit_pants_m",
      "botC": "#2a2018",
@@ -671,13 +693,13 @@
   "look": {
    "race": "human2",
    "skin": "tan",
-   "hair": "h2_flip",
+   "hair": "h2_halfshave",
    "hairC": "#3a2a1a",
-   "top": "suit_jacket_m",
+   "top": "warrior_armor",
    "topC": "#7a2a2a",
-   "bottom": "suit_pants_m",
+   "bottom": "warrior_legs",
    "botC": "#3a2a22",
-   "shoe": "leather_shoes_m",
+   "shoe": "warrior_boots",
    "shoeC": "#2a1a12"
   },
   "lines": [
