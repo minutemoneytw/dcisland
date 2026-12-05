@@ -1,5 +1,5 @@
 {
- "_comment": "NPC 設定。terrains＝每張地圖各自的 NPC（切換地圖不會帶著走）：每張 2 位一般 NPC + 1 位嚮導（guide:true，跟他講話會跳出 help 操作說明）；機械島目前還沒有 NPC；和平島只有一位固定不動的嚮導（pos＝格子座標、fixed:true，在扭蛋機右邊）。每位都有自己的個性與台詞（lines，隨機說一句、不連續重複）。look 是新人類系列的固定造型：race（種族 id）、skin（膚色 id）、hair（髮型款式 id）、hairC／eyeC（髮色／眼睛色碼）、top／bottom／shoe（外觀 id）與 topC／botC／shoeC（衣服顏色色碼），款式與可選值見 avatar.json。加 NPC/台詞＝改這個檔，不用改程式。 barDoor＝冒險者酒吧的入口 NPC（每座非酒吧地形各一位，在整座島上隨機走動、小地圖有標點；action:'bar_enter' 跟他說話就傳送進酒吧）；terrains.bar＝酒吧裡的出口 NPC（action:'bar_exit'，固定在南側，傳回草島出生點）。",
+ "_comment": "NPC 設定。terrains＝每張地圖各自的 NPC（切換地圖不會帶著走）：每張 2 位一般 NPC + 1 位嚮導（guide:true，跟他講話會跳出 help 操作說明）；和平島只有一位固定不動的嚮導（pos＝格子座標、fixed:true，在扭蛋機右邊）。每位都有自己的個性與台詞（lines，隨機說一句、不連續重複）。look 是新人類系列的固定造型：race（種族 id）、skin（膚色 id）、hair（髮型款式 id）、hairC／eyeC（髮色／眼睛色碼）、top／bottom／shoe（外觀 id）與 topC／botC／shoeC（衣服顏色色碼），款式與可選值見 avatar.json。加 NPC/台詞＝改這個檔，不用改程式。 barDoor＝冒險者酒吧的入口 NPC（每座非酒吧地形各一位，在整座島上隨機走動、小地圖有標點；action:'bar_enter' 跟他說話就傳送進酒吧）；terrains.bar＝酒吧裡的出口 NPC（action:'bar_exit'，固定在南側，傳回草島出生點）。",
  "range": 80,
  "duration": 3,
  "help": {
@@ -571,6 +571,90 @@
      "這裡的石頭特別硬，多敲幾下"
     ],
     "guide": true
+   }
+  ],
+  "machine": [
+   {
+    "name": "小扳",
+    "look": {
+     "race": "dwarf2",
+     "skin": "light",
+     "hair": "h2_messy",
+     "hairC": "#3ab8c0",
+     "top": "street_jacket",
+     "topC": "#e08a30",
+     "bottom": "street_pants",
+     "botC": "#3a4a5a",
+     "shoe": "street_sneakers",
+     "shoeC": "#2a2a30"
+    },
+    "lines": [
+     "這顆螺絲到底是哪來的",
+     "別動！那個零件還在轉",
+     "再轉半圈就好",
+     "聽，這聲音不對勁",
+     "潤滑油，誰有潤滑油",
+     "我的扳手呢？剛剛還在手上",
+     "齒輪咬太緊了，要鬆一點",
+     "修好了！……大概",
+     "有圖紙就不會拆壞了"
+    ]
+   },
+   {
+    "name": "零號",
+    "look": {
+     "race": "giant2",
+     "skin": "pale",
+     "hair": "h2_oil",
+     "hairC": "#8a929c",
+     "top": "knight_armor",
+     "topC": "#8a96a8",
+     "bottom": "knight_legs",
+     "botC": "#5a6676",
+     "shoe": "knight_boots",
+     "shoeC": "#3a4452",
+     "eyeC": "#40e0ff"
+    },
+    "lines": [
+     "嗶。偵測到訪客",
+     "巡邏程序，執行中",
+     "一切運作正常",
+     "能量剩餘，百分之八十七",
+     "請勿觸碰運轉中的機械",
+     "偵測到不明生物，確認為友善",
+     "……（嗡嗡嗡）",
+     "指令不明，請重新輸入",
+     "正在回想：昨天的午餐是什麼"
+    ]
+   },
+   {
+    "name": "嚮導・小銀",
+    "guide": true,
+    "look": {
+     "race": "human2",
+     "skin": "pale",
+     "hair": "h2_pony",
+     "hairC": "#b8c4d0",
+     "top": "uk_coat",
+     "topC": "#6a8aa8",
+     "bottom": "uk_trousers",
+     "botC": "#3a4a60",
+     "shoe": "pointed_shoes",
+     "shoeC": "#2a3444",
+     "hat": "uk_cap",
+     "hatC": "#6a8aa8"
+    },
+    "lines": [
+     "歡迎來到島上",
+     "機器的聲音有點吵，請多包涵",
+     "很高興見到你",
+     "需要導覽嗎？",
+     "地上的管線小心別絆倒喔",
+     "有不懂的可以問我",
+     "今天也請多指教",
+     "機械島的零件都很寶貴，別弄丟了",
+     "想看看操作說明嗎？"
+    ]
    }
   ],
   "peace": [
