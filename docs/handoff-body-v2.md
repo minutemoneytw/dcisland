@@ -20,7 +20,7 @@
   - 預覽上有兩個小東西：男式西裝皮鞋層正面待機格 (16,63) 一顆孤立像素（`gen_male.py` 資料本來就有），以及素體腳底第 60 排有一條約 6 格寬的皮膚色細線（可能是素體圖的地面影子）；使用者說不重要，沒動。
 
 ## 1. 已經完成、不要重做的事（都已 commit 在 `new-style-characters` 分支）
-- 5 個種族（名稱已去掉「新」字）、髮型款式系統（`own.styles.hair`，id `h2_*`）、髮型 7 種：鮑伯（預設）／中長髮／蓬蓬短髮／外翹髮／馬尾／雙馬尾／油頭（地圖資料在 `tools/gen_school.py`，字串列，照使用者參考圖取輪廓與明暗）。
+- 5 個種族（名稱已去掉「新」字）、髮型款式系統（`own.styles.hair`，id `h2_*`）、髮型 7 種：鮑伯（預設）／中長髮／蓬蓬短髮／外翹髮／馬尾／雙馬尾／油頭／亂髮（h2_messy，2026-12-05 使用者給的藍色亂髮參考圖，1:1 不縮放，地圖在 `tools/gen_messy.py`）（其餘地圖資料在 `tools/gen_school.py`，字串列，照使用者參考圖取輪廓與明暗）。
 - 膚色換色（`DYE_SLOTS['skin']`，連 hair／top 層一起套）、眼睛顏色換色（`eg2`／`eg3` 灰階）、髮色換色。
 - **服裝＝「外觀」（glam）**：女式西裝外套／西裝短裙／尖皮鞋（預設選這三件）、男式西裝外套／西裝褲／皮鞋（`tools/gen_male.py`）、預設中性 T恤／長褲／鞋子（`tools/gen_casual.py`，id `tshirt`／`pants`／`shoes`）。
   引擎：`main.js` 的 `chibiSprite` 支援上衣／褲子／鞋子各自的「款式」（look.top／bottom／shoe 的外觀 id＝款式 id）與「遮罩」（`erase`，destination-out 擦掉身體層的手／腿）；`DEFAULT_GLAM`。

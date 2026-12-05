@@ -2426,6 +2426,13 @@
        "sheets": {
         "hair": "human2_hair_oil.png"
        }
+      },
+      {
+       "id": "h2_messy",
+       "name": "亂髮",
+       "sheets": {
+        "hair": "human2_hair_messy.png"
+       }
       }
      ],
      "top": [
@@ -4466,6 +4473,13 @@
        "name": "油頭",
        "sheets": {
         "hair": "human2_hair_oil.png"
+       }
+      },
+      {
+       "id": "h2_messy",
+       "name": "亂髮",
+       "sheets": {
+        "hair": "human2_hair_messy.png"
        }
       }
      ],
@@ -6511,6 +6525,13 @@
        "sheets": {
         "hair": "human2_hair_oil.png"
        }
+      },
+      {
+       "id": "h2_messy",
+       "name": "亂髮",
+       "sheets": {
+        "hair": "human2_hair_messy.png"
+       }
       }
      ],
      "top": [
@@ -8551,6 +8572,13 @@
        "name": "油頭",
        "sheets": {
         "hair": "dwarf2_hair_oil.png"
+       }
+      },
+      {
+       "id": "h2_messy",
+       "name": "亂髮",
+       "sheets": {
+        "hair": "dwarf2_hair_messy.png"
        }
       }
      ],
@@ -10594,6 +10622,13 @@
        "name": "油頭",
        "sheets": {
         "hair": "giant2_hair_oil.png"
+       }
+      },
+      {
+       "id": "h2_messy",
+       "name": "亂髮",
+       "sheets": {
+        "hair": "giant2_hair_messy.png"
        }
       }
      ],
