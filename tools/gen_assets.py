@@ -1137,6 +1137,7 @@ import gen_knight   # 騎士套裝（tools/gen_knight.py：頭盔／鎧甲／腿
 import gen_british   # 英倫風格外觀（tools/gen_british.py：報童帽／格紋披肩外套／長褲／皮靴，幾何沿用男式西裝）
 import gen_bard   # 吟遊詩人套裝（tools/gen_bard.py：帽子／斗篷／長褲／靴子，幾何沿用男式西裝）
 import gen_wavy   # 波浪長髮＋蝴蝶結髮型（tools/gen_wavy.py，程式畫）
+import gen_halfshave   # 半剃頭髮型（tools/gen_halfshave.py）
 import gen_messy   # 藍色亂髮（tools/gen_messy.py：照使用者參考圖 1:1 的字母地圖）
 import gen_phones   # 耳機街頭外觀（tools/gen_phones.py：耳罩式耳機／白色連帽外套＋音符Ｔ恤／黑短褲／紫條長襪白球鞋）
 import gen_catee   # 貓咪Ｔ恤夏日外觀（tools/gen_catee.py：太陽眼鏡／貓咪短袖Ｔ恤／牛仔短褲／綁帶涼鞋）
@@ -1191,6 +1192,9 @@ SCHOOL_OIL_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL
 SCHOOL_MESSY_HAIR = gen_messy.messy_hair_sheet(SCHOOL_SHEETS)   # 藍色亂髮（2026-12-05，使用者給的參考圖，1:1 不縮放）
 SCHOOL_MESSY_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_MESSY_HAIR})['hair']
 SCHOOL_MESSY_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_MESSY_HAIR})['hair']
+SCHOOL_SHAVE_HAIR = gen_halfshave.halfshave_hair_sheet(SCHOOL_SHEETS)   # 半剃頭（2026-12-05，使用者給的藍色參考圖，1:1 不縮放）
+SCHOOL_SHAVE_HAIR_DWARF = gen_school.shrink_sheets({'hair': SCHOOL_SHAVE_HAIR})['hair']
+SCHOOL_SHAVE_HAIR_GIANT = gen_school.giant_sheets({**SCHOOL_SHEETS, 'hair': SCHOOL_SHAVE_HAIR})['hair']
 # 新人類系列目前的整套衣服是「外觀」（glam，不是職業裝備；使用者 2026-11-23 定）：女式西裝外套／西裝短裙／尖皮鞋，沒有圖檔（畫在 human2_* 的 top／bottom／shoes 層），
 # dye＝該層的換色顏色（跟 own.dye 同一份，面板的換色鈕用）。客戶端預設每個職業都選這三件（見 main.js 的 DEFAULT_GLAM）
 SCHOOL_DYE = {r["slot"]: r["colors"] for r in gen_school.dye_rules(SCHOOL_SHEETS)}
@@ -1698,7 +1702,8 @@ def school_hair_styles(prefix):
             dict(id="h2_twin", name="雙馬尾", sheets={"hair": f"{prefix}_hair_twin.png"}),
             dict(id="h2_wavy", name="公主頭", sheets={"hair": f"{prefix}_hair_wavy.png", "hairbg": f"{prefix}_hairbg_wavy.png", "hairbk": f"{prefix}_hairbk_wavy.png"}),
             dict(id="h2_oil", name="油頭", sheets={"hair": f"{prefix}_hair_oil.png"}),
-            dict(id="h2_messy", name="亂髮", sheets={"hair": f"{prefix}_hair_messy.png"})]
+            dict(id="h2_messy", name="亂髮", sheets={"hair": f"{prefix}_hair_messy.png"}),
+            dict(id="h2_halfshave", name="半剃頭", sheets={"hair": f"{prefix}_hair_halfshave.png"})]
 SCHOOL_EAR_SHEETS = gen_school.build_sheets(ears=True)   # 新妖精：同一個人，多一層 hat（正面、側面的尖耳，蓋在頭髮上面）
 
 LPC_RACES = [                    # 種族：耳朵圖層＝sheet（來自 LPC ears）；scale＝人類模組整體縮放倍率
@@ -6063,6 +6068,9 @@ def main():
     save_chibi_layer(SCHOOL_MESSY_HAIR, "human2_hair_messy.png", sub)   # 亂髮
     save_chibi_layer(SCHOOL_MESSY_HAIR_DWARF, "dwarf2_hair_messy.png", sub)
     save_chibi_layer(SCHOOL_MESSY_HAIR_GIANT, "giant2_hair_messy.png", sub)
+    save_chibi_layer(SCHOOL_SHAVE_HAIR, "human2_hair_halfshave.png", sub)   # 半剃頭
+    save_chibi_layer(SCHOOL_SHAVE_HAIR_DWARF, "dwarf2_hair_halfshave.png", sub)
+    save_chibi_layer(SCHOOL_SHAVE_HAIR_GIANT, "giant2_hair_halfshave.png", sub)
     for pre, mal in (("human2", SCHOOL_MALE), ("dwarf2", SCHOOL_MALE_DWARF), ("giant2", SCHOOL_MALE_GIANT)):
         for ln in ("top", "bottom", "shoes"):
             save_chibi_layer(mal[ln], f"{pre}_m_{ln}.png", sub)              # 男式西裝

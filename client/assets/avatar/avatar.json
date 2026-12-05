@@ -2433,6 +2433,13 @@
        "sheets": {
         "hair": "human2_hair_messy.png"
        }
+      },
+      {
+       "id": "h2_halfshave",
+       "name": "半剃頭",
+       "sheets": {
+        "hair": "human2_hair_halfshave.png"
+       }
       }
      ],
      "top": [
@@ -4480,6 +4487,13 @@
        "name": "亂髮",
        "sheets": {
         "hair": "human2_hair_messy.png"
+       }
+      },
+      {
+       "id": "h2_halfshave",
+       "name": "半剃頭",
+       "sheets": {
+        "hair": "human2_hair_halfshave.png"
        }
       }
      ],
@@ -6532,6 +6546,13 @@
        "sheets": {
         "hair": "human2_hair_messy.png"
        }
+      },
+      {
+       "id": "h2_halfshave",
+       "name": "半剃頭",
+       "sheets": {
+        "hair": "human2_hair_halfshave.png"
+       }
       }
      ],
      "top": [
@@ -8579,6 +8600,13 @@
        "name": "亂髮",
        "sheets": {
         "hair": "dwarf2_hair_messy.png"
+       }
+      },
+      {
+       "id": "h2_halfshave",
+       "name": "半剃頭",
+       "sheets": {
+        "hair": "dwarf2_hair_halfshave.png"
        }
       }
      ],
@@ -10629,6 +10657,13 @@
        "name": "亂髮",
        "sheets": {
         "hair": "giant2_hair_messy.png"
+       }
+      },
+      {
+       "id": "h2_halfshave",
+       "name": "半剃頭",
+       "sheets": {
+        "hair": "giant2_hair_halfshave.png"
        }
       }
      ],
