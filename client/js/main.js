@@ -3236,6 +3236,7 @@ function spawnNPCs() {
     for (let t = 0; t < 200; t++) {
       const gx = Math.floor(Math.random() * COLS), gy = Math.floor(Math.random() * ROWS);
       if (S.world.types[gy * COLS + gx] !== 2 || S.occ.has(key(gx, gy)) || secretCell(gx, gy)) continue;
+      if (blocked(gx * CELL + CELL / 2, gy * CELL + CELL / 2)) continue;   // 不能生在大螢幕／遊戲桌／餐飲區等物件的格子裡（會卡在裡面出不來）
       const p = makePlayer(bd.name, { look: bd.look, npc: true });
       p.x = gx * CELL + CELL / 2; p.y = gy * CELL + CELL / 2; p.home = { x: p.x, y: p.y };
       p.roam = COLS * CELL; p.lines = bd.lines; p.action = bd.action; p.barDoor = true; p.idle = Math.random() * 2;
@@ -3441,6 +3442,13 @@ function stepPlayer(p, dt) {
 
 function stepNPC(p, dt) {
   if (p.fixed) { p.moving = false; p.frame = 0; if (p.idle > 0) p.idle -= dt; return; }   // 固定不動的 NPC（說話時仍會轉向玩家，見 talkTo）
+  if (p.barDoor && blocked(p.x, p.y)) {   // 入口 NPC 被物件（大螢幕、擺上去的家具）壓住了：搬到附近一格空地，不然他永遠出不來
+    for (let t = 0; t < 60; t++) {
+      const gx = Math.floor(p.x / CELL) + Math.floor(Math.random() * 25) - 12, gy = Math.floor(p.y / CELL) + Math.floor(Math.random() * 25) - 12;
+      if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS || S.world.types[gy * COLS + gx] !== 2 || secretCell(gx, gy) || blocked(gx * CELL + CELL / 2, gy * CELL + CELL / 2)) continue;
+      p.x = gx * CELL + CELL / 2; p.y = gy * CELL + CELL / 2; p.target = null; break;
+    }
+  }
   if (p.idle > 0) { p.idle -= dt; p.moving = false; p.frame = 0; return; }
   if (!p.target || Math.hypot(p.target.x - p.x, p.target.y - p.y) < 4) {
     // 換目標
@@ -3452,6 +3460,7 @@ function stepNPC(p, dt) {
         let ok = true;
         const fi = S.occ.get(key(x, y));
         if (fi !== undefined && furnitureDef(S.furnItems[fi].type).solid) ok = false;
+        if (ok && p.barDoor && blocked(x * CELL + CELL / 2, y * CELL + CELL / 2)) ok = false;   // 入口 NPC：目標不選物件（大螢幕、遊戲桌）占著的格子
         if (ok) { p.target = { x: x * CELL + CELL / 2, y: y * CELL + CELL / 2 }; break; }
       }
     }
