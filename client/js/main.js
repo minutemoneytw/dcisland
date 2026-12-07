@@ -5129,6 +5129,9 @@ const CRAFT_KINDS = ['mat', 'furn', 'rec'];
 function craftNorm(c) { const o = {}; for (const k of ['mat', 'furn', 'rec']) o[k] = (c && typeof c[k] === 'object' && c[k] && !Array.isArray(c[k])) ? { ...c[k] } : {}; return o; }   // function 宣告（S 初始化時要用到）
 const craftSave = () => lsSet('dcisland.m0.craft', S.craft);
 const matDef = id => S.craftDB?.matById.get(id) || null;
+// 合成系統總開關（2026-12-07 使用者要求「先關掉打怪掉落、素材圖鑑、合成配方，之後整個重作」）：false＝不載入 craft.json，
+// 所有掉素材／素材圖鑑／合成／配方筆記都因 S.craftDB 為 null 而自然停用；資料與程式保留，重作時改回 true 或改寫。
+const CRAFT_ENABLED = false;
 const recipeKey = ids => [...ids].sort().join('+');
 function initCraft(db) {
   if (!db || !Array.isArray(db.materials)) return;
@@ -18585,7 +18588,7 @@ async function boot() {
   Object.assign(S, { furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB });
   S.sealImg = await optImg('assets/skills/seal_glyphs.png');   // 忍術結印的梵文字（3 格 18×18）；缺圖就畫文字
   loadJobs(jobsDB);
-  initCraft(craftDB);
+  initCraft(CRAFT_ENABLED ? craftDB : null);   // 關閉時 S.craftDB 維持 null：沒有打怪／採集／釣魚掉素材、圖鑑只剩魚類圖鑑
   S.gamesDB = gamesDB;
   initPets(petsDB, buffBarBuild);   // 還原上次還沒過期的寵物
   S.myLook = myLook;   // net.js 送 state 時用（自己的顯示造型）
