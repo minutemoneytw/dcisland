@@ -70,3 +70,4 @@
 - 2026-12-02 戰神賽特・沙漠秘境機台美術（`client/assets/games/sethslots/*.png`、`bg.jpg`）：本專案原創 AI 生圖並經 Python 裁切去背之古埃及神殿背景、5 顆切面寶石、4 件黃金聖物、聖甲蟲、4 階靈魂之火倍數球與戰神賽特破屏立繪（不含任何外部遊戲素材或商標）。
 - 2026-12-03 西遊取經・火焰山機台美術（`client/assets/games/journeyslots/*.png`、`bg.jpg`）：本專案以 AI 生圖＋ Pillow 裁切去背之師徒胸像、妖精寶石符、經書、三昧真火球、悟空破屏立繪與火焰山背景（不含外部遊戲商標）。
 - 2026-12-03 西遊取經・火焰山機台日文短語音（`client/assets/games/journeyslots/voice/*.mp3`）：以 Microsoft Edge TTS（`edge-tts`，聲線 `ja-JP-NanamiNeural`）合成之機台短句（取経スタート／火焰山到着／西天到達／経典展開／大当り／師徒問答／正解／残念）；非真人錄音、不含第三方遊戲商標音效。
+- 2026-12-07 賭場小廳招牌中文字（`client/assets/terrain/peace/secret_sign_*.png`）：BoutiqueBitmap 9×9 點陣字型 v1.9（SIL Open Font License 1.1，使用者提供；字型檔**不進 repo**）。只把招牌用到的 12 個字（大漁老虎小瑪莉賽特火焰山）的 9×9 點陣取出、存成 `tools/gen_casino.py` 的 `_HAN` 資料，再由產生器畫成招牌圖。OFL 允許商用與改作；衍生的點陣圖不另外販售字型本身。

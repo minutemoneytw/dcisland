@@ -4617,7 +4617,7 @@ function drawSecretRoom(sc, W, ims) {   // 隱藏房間：地毯、北／東／�
   } else if (W) drawRoomWalls({ ...W, h: 3 }, ims, sc.box);
   // 五台招牌都在北牆木板上（跑馬燈下面、機台名稱上面）。牆頂已經貼齊地圖北邊，不能再往上畫
   for (const [key, id] of [['signFish', 'fishslots'], ['signSlots', 'slots'], ['signMary', 'mary'], ['signSeth', 'sethslots'], ['signJourney', 'journeyslots']]) {
-    const spr = ims[sc[key]], tb = secretTable(id); if (spr && tb) drawSecretSign(spr, tb.cell[0] + tb.w / 2, top * CELL + 64);
+    const spr = ims[sc[key]], tb = secretTable(id); if (spr && tb) drawSecretSign(spr, tb.cell[0] + tb.w / 2, top * CELL + 54);
   }
   // 南面直接沿用主房間的北牆（2026-11-24 使用者回報：進隱藏房間後簾子同一側的牆壁會消失——原本在這裡把北牆整條蓋成深色背面，拿掉了；牆照常畫、門洞由門簾蓋住）
 }
@@ -4632,31 +4632,20 @@ function secretDecorEntries(list, sc, ims) {   // 會跟人物一起排序的擺
     const dw = spr.fw * 2, dh = spr.fh * 2, dx = Math.round(x), dy = Math.round(y);
     list.push({ y: sortY, draw: () => { ctx.imageSmoothingEnabled = false; drawSpr(spr, 0, dx, dy, dw, dh); } });
   };
-  const plant = ims[sc.plant];
-  if (plant) {
-    const dw = plant.fw * 2, dh = plant.fh * 2;
-    for (const [cx, cy] of [[bx0 + 0.4, by0 + 0.7], [bx1 - 0.35, by0 + 0.7], [bx0 + 0.4, by1 - 0.15], [bx1 - 0.35, by1 - 0.15]])
-      put(plant, cx * CELL - dw / 2, cy * CELL - dh, cy * CELL);
-  }
   const lamp = ims[sc.lamp];
-  if (lamp) {   // 壁燈收在東西牆中段，不擋機台名稱、也不擋角落的盆栽
-    const dw = lamp.fw * 2, dh = lamp.fh * 2, ly = (by0 + 4.2) * CELL;
-    put(lamp, (bx0 - 0.85) * CELL, ly, ly + dh);
-    put(lamp, (bx1 + 0.15) * CELL, ly, ly + dh);
-  }
-  const ch = ims[sc.chandelier];
-  const seth = secretTable('sethslots'), journey = secretTable('journeyslots');
-  if (ch && seth && journey) {   // 吊在賽特與火焰山中間的空檔，鏈子從跑馬燈垂到走道，不壓到機台
-    const dw = ch.fw * 2, dh = ch.fh * 2, cx = (seth.cell[0] + seth.w + journey.cell[0]) / 2;
-    const x = cx * CELL - dw / 2, y = (by0 - 3) * CELL + 16;
-    put(ch, x, y, y + dh);
+  const slots = ['fishslots', 'slots', 'mary', 'sethslots', 'journeyslots'].map(secretTable).filter(Boolean);
+  if (lamp) {   // 壁燈（小燈籠）掛在北牆、相鄰兩台機台的中間
+    const dw = lamp.fw * 2, dh = lamp.fh * 2, ly = (by0 - 3) * CELL + 26;
+    for (let i = 0; i + 1 < slots.length; i++) {
+      const mx = (slots[i].cell[0] + slots[i].w + slots[i + 1].cell[0]) / 2;
+      put(lamp, mx * CELL - dw / 2, ly, ly + dh);
+    }
   }
   const rope = ims[sc.rope];
   const pit = ['blackjack', 'roulette', 'mahjong', 'sicbo'].map(secretTable).filter(Boolean);
-  if (rope && pit.length) {   // 橫向絨繩拉在牌桌北緣。排序靠上緣，人走在前面會蓋過它
-    const x0 = Math.min(...pit.map(t => t.cell[0]));
-    const y = Math.min(...pit.map(t => t.cell[1])) * CELL - rope.fh * 2 - 22;
-    put(rope, x0 * CELL, y, y);
+  if (rope && pit.length) {   // 紅龍：圖跟 box 一樣寬（門洞那段是空的），拉在牌桌北緣。排序靠上緣，人走在前面會蓋過它
+    const y = Math.min(...pit.map(t => t.cell[1])) * CELL - rope.fh * 2 - 20;
+    put(rope, bx0 * CELL, y, y);
   }
 }
 function drawBubble(x, y, text, alpha) {
@@ -16967,7 +16956,7 @@ function draw() {
     const d = secret.door;
     list.push({ y: (d[3] + 1) * CELL, draw: () => drawSpr(ims[secret.curtain], 0, d[0] * CELL, d[1] * CELL, (d[2] - d[0] + 1) * CELL, (d[3] - d[1] + 1) * CELL) });
   }
-  if (secret) secretDecorEntries(list, secret, ims);   // 隱藏房的吊燈、盆栽、絨繩、南邊招牌（純外觀）
+  if (secret) secretDecorEntries(list, secret, ims);   // 隱藏房的壁燈、紅龍（純外觀）
   const shown = secret && !S.secretOpen ? list.filter(o => o.y >= secret.door[1] * CELL) : list;   // 隱藏區沒打開：裡面的機台、別人、名牌一律不畫
   shown.sort((a, b) => a.y - b.y).forEach(o => o.draw());
 

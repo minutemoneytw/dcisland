@@ -232,8 +232,8 @@
    "id": "t99",
    "game": "mary",
    "cell": [
-    37,
-    3
+    38,
+    2.5
    ],
    "w": 2,
    "h": 3
@@ -242,8 +242,8 @@
    "id": "t98",
    "game": "blackjack",
    "cell": [
-    29,
-    9
+    28,
+    10
    ],
    "w": 3,
    "h": 2
@@ -252,8 +252,8 @@
    "id": "t92",
    "game": "journeyslots",
    "cell": [
-    47,
-    3
+    48,
+    2.5
    ],
    "w": 2,
    "h": 3
@@ -262,8 +262,8 @@
    "id": "t94",
    "game": "sethslots",
    "cell": [
-    42,
-    3
+    43,
+    2.5
    ],
    "w": 2,
    "h": 3
@@ -272,8 +272,8 @@
    "id": "t95",
    "game": "fishslots",
    "cell": [
-    29,
-    3
+    28,
+    2.5
    ],
    "w": 2,
    "h": 3
@@ -283,7 +283,7 @@
    "game": "slots",
    "cell": [
     33,
-    3
+    2.5
    ],
    "w": 2,
    "h": 3
@@ -292,8 +292,8 @@
    "id": "t96",
    "game": "roulette",
    "cell": [
-    35,
-    9
+    34,
+    10
    ],
    "w": 3,
    "h": 2
@@ -302,8 +302,8 @@
    "id": "t93",
    "game": "sicbo",
    "cell": [
-    47,
-    9
+    48,
+    10
    ],
    "w": 3,
    "h": 2
@@ -312,8 +312,8 @@
    "id": "t26",
    "game": "mahjong",
    "cell": [
-    41,
-    9
+    40,
+    10
    ],
    "w": 3,
    "h": 2
@@ -428,9 +428,7 @@
   "signMary": "secret_sign_mary.png",
   "signSeth": "secret_sign_seth.png",
   "signJourney": "secret_sign_journey.png",
-  "plant": "secret_plant.png",
   "lamp": "secret_lamp.png",
-  "chandelier": "secret_chandelier.png",
   "rope": "secret_rope.png"
  },
  "props": [
