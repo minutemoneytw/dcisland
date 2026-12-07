@@ -731,8 +731,6 @@ import gen_messy   # 藍色亂髮（tools/gen_messy.py：照使用者參考圖 1
 import gen_phones   # 耳機街頭外觀（tools/gen_phones.py：耳罩式耳機／白色連帽外套＋音符Ｔ恤／黑短褲／紫條長襪白球鞋）
 import gen_catee   # 貓咪Ｔ恤夏日外觀（tools/gen_catee.py：太陽眼鏡／貓咪短袖Ｔ恤／牛仔短褲／綁帶涼鞋）
 import outfit_outline   # 外觀最外面輪廓線加深（tools/outfit_outline.py）
-import gen_furn2   # 桌子／鋼琴／壁爐／長椅的 2×1 重畫版（2026-12-07，tools/gen_furn2.py；四個朝向共用同一張圖）
-import gen_xmas   # 聖誕家具（2026-12-07，tools/gen_xmas.py：樹、薑餅屋、壁爐、雪橇、餐桌、雪人、雪景球、雪堆、禮物堆…；程式畫）
 import gen_casino   # 賭場小廳（隱藏區）重畫版：地毯／北牆／招牌／壁燈／紅龍（tools/gen_casino.py）
 import gen_villager   # 村民上衣外觀（tools/gen_villager.py：米白襯衫＋棕色背心＋領口綁帶＋腰帶皮袋；只有上衣一件）
 import gen_work   # 工作服外觀（tools/gen_work.py：黃色安全帽／灰藍工裝上衣＋工裝褲（分開的兩件）／棕色硬皮靴）
@@ -1621,113 +1619,14 @@ def with_glow(weapons):
     return out
 
 # ---------------- 家具 ----------------
-def sofa():
-    r = hx("#c9544f"); rd = shade(r, 0.72)
-    cv = Canvas(16, 15)
-    cv.rect(2, 4, 13, 10, r)      # 座面+背
-    cv.rect(2, 4, 13, 5, shade(r, 1.12))
-    cv.rect(2, 7, 13, 7, shade(r, 0.9))
-    cv.rect(2, 4, 3, 11, rd); cv.rect(12, 4, 13, 11, rd)  # 手臂
-    cv.rect(2, 11, 13, 12, rd)
-    cv.rect(4, 13, 5, 13, hx("#4a3630")); cv.rect(10, 13, 11, 13, hx("#4a3630"))
-    cv.outline()
-    return cv
 
-def table():
-    w = hx("#a57c4e")
-    cv = Canvas(16, 14)
-    cv.rect(2, 6, 13, 8, w)
-    cv.rect(2, 6, 13, 6, shade(w, 1.15))
-    cv.rect(2, 8, 13, 8, shade(w))
-    cv.rect(4, 9, 5, 12, shade(w, 0.85)); cv.rect(10, 9, 11, 12, shade(w, 0.85))
-    cv.outline()
-    return cv
 
-def chair():
-    w = hx("#b8865a")
-    cv = Canvas(16, 14)
-    # 比角色（含手臂 10 格寬）更寬一點，坐上去時椅背/椅面才會從兩側露出來
-    cv.rect(2, 3, 13, 5, w)      # 背
-    cv.rect(2, 6, 13, 8, shade(w, 1.1))   # 座
-    cv.rect(2, 6, 2, 8, shade(w, 0.8)); cv.rect(13, 6, 13, 8, shade(w, 0.8))
-    cv.rect(3, 9, 3, 12, shade(w, 0.85)); cv.rect(12, 9, 12, 12, shade(w, 0.85))
-    cv.outline()
-    return cv
 
-def plant():
-    cv = Canvas(16, 24)
-    leaf = hx("#4d9e46")
-    for cx, cy, rx, ry, c in [(8, 8, 4.5, 3.5, leaf), (5, 11, 3.2, 2.6, leaf),
-                              (11, 11, 3.2, 2.6, leaf), (8, 12, 2.4, 2.0, shade(leaf, 0.85))]:
-        cv.ellipse(cx, cy, rx, ry, c)
-    cv.ellipse(6, 7, 1.8, 1.2, shade(leaf, 1.18))
-    pot = hx("#b0703f")
-    cv.rect(4, 16, 11, 18, pot)
-    for x in range(5, 11):
-        grad = (min(15, 4 + (x - 4) // 2), 16 + (2 if x == 4 or x == 11 else 0), 21)
-    cv.rect(5, 18, 10, 21, shade(pot, 0.85))
-    cv.rect(4, 16, 11, 17, pot)
-    cv.outline()
-    return cv
 
-def rug():
-    P = hx("#b3544e"); W = hx("#e8dcc4"); E = hx("#c9807a")
-    cv = Canvas(32, 32)
-    cv.rect(0, 0, 31, 31, P)
-    cv.rect(2, 2, 29, 29, W)
-    cv.rect(4, 4, 27, 27, E)
-    for y in range(6, 27, 4):
-        for x in range(6, 27, 4):
-            cv.set(x, y, W)
-            if (x + y) % 8 == 0:
-                cv.set(x + 2, y + 2, W)
-    cv.rect(0, 0, 31, 0, shade(P, 0.8)); cv.rect(0, 31, 31, 31, shade(P, 0.8))
-    cv.rect(0, 0, 0, 31, shade(P, 0.8)); cv.rect(31, 0, 31, 31, shade(P, 0.8))
-    return cv
 
-def lamp():
-    cv = Canvas(16, 24)
-    cv.rect(5, 2, 10, 7, hx("#f2e2b0"))
-    cv.rect(5, 7, 10, 8, shade(hx("#f2e2b0"), 0.8))
-    cv.rect(7, 8, 8, 19, hx("#5a4632"))
-    cv.rect(6, 20, 9, 21, shade(hx("#5a4632"), 0.8))
-    cv.outline()
-    return cv
 
-def tv():
-    cv = Canvas(16, 16)
-    cv.rect(3, 4, 12, 12, hx("#3c3a44"))
-    cv.rect(4, 5, 11, 10, hx("#7ec8e8"))
-    cv.rect(10, 5, 10, 10, shade(hx("#7ec8e8"), 0.85))
-    cv.rect(5, 13, 6, 14, hx("#2a2830")); cv.rect(9, 13, 10, 14, hx("#2a2830"))
-    cv.outline()
-    return cv
 
-def cat():
-    cv = Canvas(16, 12)
-    f = hx("#8a8a94"); fd = shade(f, 0.8)
-    cv.ellipse(7, 8, 4.5, 3.0, f)
-    cv.ellipse(7, 4.5, 3.0, 2.6, f)
-    cv.set(5, 1, f); cv.set(4, 0, f); cv.set(8, 1, f); cv.set(9, 0, f)  # 耳
-    cv.set(5, 2, f); cv.set(8, 2, f)
-    cv.set(6, 4, (48, 42, 52, 255)); cv.set(8, 4, (48, 42, 52, 255))
-    for k, y in enumerate([8, 9, 10]):
-        cv.set(12 + k - 1, y - 1, f)
-    cv.set(14, 7, f); cv.set(13, 6, f); cv.set(12, 5, f)
-    cv.rect(5, 10, 6, 10, fd); cv.rect(9, 10, 10, 10, fd)
-    cv.outline()
-    return cv
 
-def sign():
-    cv = Canvas(16, 24)
-    w = hx("#c49a62")
-    cv.rect(2, 4, 13, 11, w)
-    cv.rect(3, 5, 12, 10, shade(w, 1.18))
-    cv.rect(3, 10, 12, 10, shade(w, 0.85))
-    cv.hline(4, 11, 7, shade(w, 0.6)); cv.hline(4, 9, 9, shade(w, 0.6))
-    cv.rect(7, 12, 8, 21, shade(w, 0.8))
-    cv.outline()
-    return cv
 
 # ---- 小動物（FF14 野生動物致敬：自製點陣，非 SE 素材）----
 def bird():  # 圓喙鳥（大朵金色巨嘴，為黃色大鳥風致敬）
@@ -2127,32 +2026,7 @@ def tool_axe():  # 斧頭（斧刃在右側＝揮向前方時朝外）
     cv.outline((30, 24, 22, 255))
     return cv
 
-def bed():   # 單人床（1 寬×2 長：床頭在上、床尾在下；2026-11-25 使用者要求 1:2）：睡覺時頭與肩膀躺在枕頭／床單上，被子從 quiltRow＝19 開始蓋到床尾（頭不被切到、被子蓋在身體被切掉的那條線上）
-    cv = Canvas(16, 40)
-    cf = hx("#4a6ab0"); cfd = shade(cf, 0.8)
-    cv.rect(1, 5, 14, 36, hx("#a57c4e"))       # 床架
-    cv.rect(2, 6, 13, 21, hx("#f2ede0"))       # 床單（頭與肩膀躺在這裡）
-    cv.ellipse(8, 8, 6.0, 3.0, hx("#ffffff"))   # 枕頭
-    cv.rect(2, 19, 13, 35, cf)                 # 棉被（2026-11-25 往上延伸 3 格：22→19）
-    cv.rect(2, 19, 13, 19, shade(cf, 1.15))
-    for y in (25, 31):                         # 被子上的兩道摺痕
-        cv.hline(3, 12, y, cfd)
-    cv.rect(1, 36, 14, 37, cfd)                # 床尾板
-    cv.rect(2, 38, 3, 39, hx("#4a3630")); cv.rect(12, 38, 13, 39, hx("#4a3630"))
-    cv.outline()
-    return cv
 
-def shelf():
-    cv = Canvas(16, 24)
-    w = hx("#8a6238")
-    cv.rect(2, 3, 13, 21, w)
-    cv.rect(3, 4, 12, 20, shade(w, 1.1))
-    for y in (7, 12, 17):
-        cv.rect(3, y, 12, y, shade(w, 0.7))
-        for i, x in enumerate((4, 7, 10)):
-            cv.rect(x, y - 2, x + 1, y - 1, [hx("#c9544f"), hx("#4078b0"), hx("#4a9e5a")][i])
-    cv.outline()
-    return cv
 
 # ---------------- 地形定義 ----------------
 TERRAINS = [
@@ -3627,496 +3501,49 @@ def table_gomoku():
 
 # ---------------- 合成：素材圖示（16×16）與可合成家具 ----------------
 # 素材清單與配方在 client/assets/craft/craft.json（手寫資料，不由這裡產生）；這裡只畫圖。素材 id 與檔名對應：craft/<id>.png
-def _mat_log(c):
-    cv = Canvas(16, 16); cv.rect(2, 5, 13, 11, c); cv.ellipse(13, 8, 2, 3, shade(c, 1.25)); cv.set(13, 8, shade(c, .8)); cv.hline(3, 11, 7, shade(c, .85)); cv.outline(); return cv
-def _mat_stone(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 6, 4.5, c); cv.ellipse(6, 7, 2.5, 1.6, shade(c, 1.25)); cv.outline(); return cv
-def _mat_leaf(c):
-    cv = Canvas(16, 16)
-    for i in range(10): cv.ellipse(3 + i, 12 - i * .8, 2.2, 1.4, c)
-    for i in range(9): cv.set(3 + i, 12 - int(i * .8), shade(c, .7))
-    cv.outline(); return cv
-def _mat_shell(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 8, 6, 5, c); cv.rect(5, 12, 10, 13, c)
-    for x in (4, 6, 8, 10, 12): cv.vline(x, 5, 11, shade(c, .8))
-    cv.outline(); return cv
-def _mat_drop(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 10, 4, 4, c); cv.rect(7, 3, 8, 6, c); cv.rect(6, 6, 9, 7, c); cv.set(6, 9, shade(c, 1.4)); cv.outline(); return cv
-def _mat_cap(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 7, 6, 4.5, c); cv.rect(0, 8, 15, 8, T8); cv.rect(6, 9, 9, 13, hx("#e8dcc4"))
-    for x, y in ((5, 5), (9, 4), (11, 7)): cv.set(x, y, hx("#fff4e0"))
-    cv.outline(); return cv
-def _mat_shard(c):
-    cv = Canvas(16, 16)
-    for i in range(6): cv.rect(8 - i, 2 + i * 2, 8 + i // 2, 3 + i * 2, c)
-    cv.vline(8, 3, 11, shade(c, 1.35)); cv.outline(); return cv
-def _mat_spark(c):
-    cv = Canvas(16, 16)
-    for i in range(1, 7):
-        cv.set(8, 8 - i, c); cv.set(8, 8 + i, c); cv.set(8 - i, 8, c); cv.set(8 + i, 8, c)
-    cv.ellipse(8, 8, 2.5, 2.5, shade(c, 1.3)); cv.outline(); return cv
-def _mat_gear(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 8, 5, 5, c)
-    for a in range(8):
-        x = 8 + round(math.cos(a * math.pi / 4) * 6); y = 8 + round(math.sin(a * math.pi / 4) * 6); cv.rect(x - 1, y - 1, x + 1, y + 1, c)
-    cv.ellipse(8, 8, 2, 2, T8); cv.outline(); return cv
-def _mat_scale(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 8, 5, 6, c); cv.ellipse(6, 6, 1.5, 2, shade(c, 1.35))
-    for y in (6, 9, 12): cv.hline(5, 11, y, shade(c, .8))
-    cv.outline(); return cv
-def _mat_fluff(c):
-    cv = Canvas(16, 16)
-    for cx, cy in ((5, 8), (8, 6), (11, 8), (7, 10), (10, 11), (5, 11)): cv.ellipse(cx, cy, 3, 3, c)
-    cv.set(6, 6, shade(c, 1.1)); cv.outline(); return cv
-def _mat_feather(c):
-    cv = Canvas(16, 16)
-    for i in range(10): cv.ellipse(4 + i, 11 - i * .8, 2.4, 1.6, c)
-    for i in range(12): cv.set(2 + i, 13 - int(i * .85), shade(c, .6))
-    cv.outline(); return cv
-def _mat_plank(c):
-    cv = Canvas(16, 16); cv.rect(1, 3, 14, 12, c)
-    for y in (6, 9): cv.hline(1, 14, y, shade(c, .8))
-    cv.set(3, 4, shade(c, .6)); cv.set(12, 10, shade(c, .6)); cv.outline(); return cv
-def _mat_rope(c):
-    cv = Canvas(16, 16)
-    for i in range(4): cv.ellipse(8, 8, 6 - i, 5 - i, c if i % 2 == 0 else shade(c, .75))
-    cv.ellipse(8, 8, 1, 1, T8); cv.outline(); return cv
-def _mat_cloth(c):
-    cv = Canvas(16, 16); cv.rect(2, 3, 13, 12, c)
-    for x in range(2, 14, 3): cv.vline(x, 3, 12, shade(c, .88))
-    for y in range(3, 13, 3): cv.hline(2, 13, y, shade(c, 1.1))
-    cv.outline(); return cv
-def _mat_glue(c):
-    cv = Canvas(16, 16); cv.rect(4, 6, 11, 13, c); cv.rect(5, 3, 10, 5, shade(c, .7)); cv.rect(6, 7, 7, 11, shade(c, 1.3)); cv.outline(); return cv
-def _mat_pane(c):
-    cv = Canvas(16, 16); cv.rect(2, 2, 13, 13, c)
-    for i in range(5): cv.set(4 + i, 10 - i, hx("#ffffff"))
-    cv.outline(hx("#3a5a70")); return cv
-def _mat_bar(c):
-    cv = Canvas(16, 16); cv.rect(2, 6, 12, 12, c); cv.rect(2, 6, 12, 7, shade(c, 1.3)); cv.rect(11, 6, 13, 11, shade(c, .8)); cv.outline(); return cv
 
 # 素材 id → (畫法, 顏色)；顏色也寫在 craft.json 的 color（掉落物小圓點用），兩邊要一致
-MATERIAL_ICONS = dict(
-    wood=(_mat_log, "#a9743f"), stone=(_mat_stone, "#8d939b"), palm_leaf=(_mat_leaf, "#5fae4e"), shell=(_mat_shell, "#f0c4b0"),
-    pine_resin=(_mat_drop, "#e0a63a"), mushroom_cap=(_mat_cap, "#c8503c"), glow_spore=(_mat_spark, "#7ae8d0"), glass_shard=(_mat_shard, "#9fd8f0"),
-    obsidian=(_mat_stone, "#3a2f4a"), gear=(_mat_gear, "#a8b0b8"), fish_scale=(_mat_scale, "#7fc6e8"), wool=(_mat_fluff, "#f0ede4"),
-    feather=(_mat_feather, "#e8c070"),
-    plank=(_mat_plank, "#c89a5a"), rope=(_mat_rope, "#c9b27a"), cloth=(_mat_cloth, "#d878a0"), glue=(_mat_glue, "#e8d890"),
-    glass_pane=(_mat_pane, "#a8dcf0"), steel=(_mat_bar, "#8aa0b8"),
-)
 
-def stool():
-    w = hx("#c89a5a"); cv = Canvas(16, 14)
-    cv.rect(3, 4, 12, 6, shade(w, 1.1)); cv.rect(4, 7, 4, 12, shade(w, .8)); cv.rect(11, 7, 11, 12, shade(w, .8)); cv.hline(4, 11, 10, shade(w, .7))
-    cv.outline(); return cv
 
-def glow_lamp():
-    cv = Canvas(16, 24); g = hx("#7ae8d0")
-    cv.rect(7, 10, 8, 20, hx("#6e6a78")); cv.rect(4, 20, 11, 22, hx("#55525e"))
-    cv.ellipse(8, 7, 5, 5.5, hx("#bff8ec")); cv.ellipse(8, 7, 3, 3.5, g); cv.set(6, 5, hx("#ffffff"))
-    cv.outline(); return cv
 
-def fish_tank():
-    cv = Canvas(16, 16)
-    cv.rect(1, 3, 14, 13, hx("#4a7ea0")); cv.rect(2, 4, 13, 12, hx("#8ed0ea"))
-    cv.rect(1, 12, 14, 13, hx("#6b5a4a")); cv.rect(3, 10, 6, 11, hx("#e8c070")); cv.rect(8, 8, 11, 9, hx("#f08a50")); cv.set(12, 7, hx("#f08a50")); cv.set(7, 6, hx("#ffffff"))
-    cv.rect(4, 11, 4, 11, hx("#5a9a50")); cv.outline(); return cv
 
-def steel_shelf():
-    cv = Canvas(16, 24); m = hx("#8aa0b8")
-    cv.rect(2, 2, 13, 22, shade(m, .75)); cv.rect(3, 3, 12, 21, shade(m, 1.1))
-    for y in (8, 14, 20): cv.rect(2, y, 13, y + 1, m)
-    for x, y, c in ((4, 5, "#d4604a"), (7, 5, "#4a8ad4"), (10, 4, "#e8c070"), (5, 11, "#6ac07a"), (9, 11, "#d878a0"), (6, 17, "#e8dcc4")):
-        cv.rect(x, y, x + 1, 7 if y < 8 else y + 2, hx(c))
-    cv.outline(); return cv
 
-def _mat_petal(c):
-    cv = Canvas(16, 16)
-    for a in range(5):
-        x = 8 + round(math.cos(a * 2 * math.pi / 5 - math.pi / 2) * 3.6); y = 8 + round(math.sin(a * 2 * math.pi / 5 - math.pi / 2) * 3.6); cv.ellipse(x, y, 2.6, 2.6, c)
-    cv.ellipse(8, 8, 2, 2, hx("#f2d14a")); cv.outline(); return cv
-def _mat_pearl(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 8, 5, 5, c); cv.ellipse(6, 6, 1.6, 1.6, hx("#ffffff")); cv.set(10, 10, shade(c, .8)); cv.outline(hx("#6a6a88")); return cv
-def _mat_cube(c):
-    cv = Canvas(16, 16); cv.rect(3, 4, 12, 13, c); cv.rect(3, 4, 12, 5, shade(c, 1.25)); cv.rect(11, 4, 12, 13, shade(c, .85)); cv.set(5, 8, hx("#ffffff")); cv.set(6, 7, hx("#ffffff")); cv.outline(hx("#3a5a80")); return cv
-def _mat_crystal(c):
-    cv = Canvas(16, 16)
-    for bx, h in ((4, 6), (8, 9), (11, 5)):
-        cv.rect(bx, 13 - h, bx + 1, 13, c); cv.set(bx, 12 - h, shade(c, 1.3)); cv.set(bx + 1, 12 - h, shade(c, 1.3))
-    cv.outline(); return cv
-def _mat_chunk(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 5.5, 4.5, c); cv.ellipse(6, 7, 1.5, 1.2, shade(c, 1.6)); cv.set(10, 10, shade(c, 1.6)); cv.outline(); return cv
-def _mat_ore(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 6, 4.5, hx("#7a7f88"))
-    for x, y in ((5, 8), (8, 11), (10, 7), (7, 6), (11, 10)): cv.rect(x, y, x + 1, y + 1, c)
-    cv.outline(); return cv
-def _mat_sand(c):
-    cv = Canvas(16, 16)
-    for y in range(7, 13):
-        w = 2 + (y - 7) * 1.2
-        cv.rect(int(8 - w), y, int(8 + w), y, c if y % 2 else shade(c, .92))
-    cv.set(6, 11, shade(c, .7)); cv.set(10, 9, shade(c, 1.2)); cv.outline(); return cv
-def _mat_skin(c):
-    cv = Canvas(16, 16); cv.rect(3, 4, 12, 12, c); cv.rect(2, 6, 3, 7, c); cv.rect(12, 9, 13, 10, c)
-    for x, y in ((5, 6), (8, 9), (10, 6), (6, 10)): cv.set(x, y, shade(c, .7)); cv.set(x + 1, y, shade(c, 1.3))
-    cv.outline(); return cv
-def _mat_brick(c):
-    cv = Canvas(16, 16); cv.rect(1, 3, 14, 12, c)
-    for y in (6, 9): cv.hline(1, 14, y, shade(c, .7))
-    for x, y0 in ((5, 3), (10, 3), (3, 7), (8, 7), (12, 7), (5, 10), (10, 10)): cv.vline(x, y0, y0 + 2, shade(c, .7))
-    cv.outline(); return cv
-def _mat_paper(c):
-    cv = Canvas(16, 16); cv.rect(3, 2, 12, 13, c); cv.rect(10, 2, 12, 4, shade(c, .85))
-    for y in (6, 8, 10): cv.hline(5, 10, y, shade(c, .6))
-    cv.outline(); return cv
-def _mat_bark(c):
-    cv = Canvas(16, 16); cv.rect(3, 3, 12, 12, c)
-    for x in (5, 8, 11): cv.vline(x, 3, 12, shade(c, .7))
-    cv.set(6, 7, shade(c, 1.3)); cv.set(9, 5, shade(c, 1.3)); cv.outline(); return cv
-def _mat_leather(c):
-    cv = Canvas(16, 16); cv.rect(2, 4, 13, 12, c); cv.rect(2, 4, 13, 5, shade(c, 1.2))
-    for x in range(3, 13, 2): cv.set(x, 11, shade(c, .6))
-    cv.outline(); return cv
 
-def _mat_egg(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 4.5, 5.5, c); cv.ellipse(6.5, 6.5, 1.4, 2, shade(c, 1.12)); cv.outline(); return cv
-def _mat_gel(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 10, 6, 4, c); cv.ellipse(8, 7, 4, 3.5, c); cv.ellipse(6, 6, 1.5, 1.2, shade(c, 1.45))
-    cv.set(10, 10, shade(c, .75)); cv.outline(); return cv
-def _mat_fang(c):
-    cv = Canvas(16, 16)
-    for i in range(9): cv.rect(6 + i // 3, 3 + i, 9 - i // 4, 3 + i, c)
-    cv.vline(7, 4, 9, shade(c, 1.2)); cv.rect(5, 2, 10, 3, shade(c, .8)); cv.outline(); return cv
-def _mat_felt(c):
-    cv = Canvas(16, 16); cv.rect(2, 4, 13, 11, c); cv.rect(2, 4, 13, 5, shade(c, 1.15))
-    for x in range(3, 13, 3): cv.set(x, 8, shade(c, .85)); cv.set(x + 1, 10, shade(c, .85))
-    cv.outline(); return cv
 
-MATERIAL_ICONS.update(
-    egg=(_mat_egg, "#f4e8d0"), slime_gel=(_mat_gel, "#6ad08a"), rabbit_fur=(_mat_fluff, "#e0c8a8"),
-    dragon_scale=(_mat_scale, "#c84a4a"), dragon_fang=(_mat_fang, "#f0ead8"),
-    felt=(_mat_felt, "#c8a888"), dragon_plate=(_mat_bar, "#a8404a"),
-)
 
-MATERIAL_ICONS.update(
-    petal=(_mat_petal, "#f08ab8"), bark=(_mat_bark, "#8a5e3a"), charcoal=(_mat_chunk, "#3a3a40"), sand=(_mat_sand, "#e8d49a"),
-    sulfur=(_mat_crystal, "#e8e03a"), ice=(_mat_cube, "#bfe6f8"), moonstone=(_mat_chunk, "#b8c0f0"), iron_ore=(_mat_ore, "#d88a4a"),
-    frog_skin=(_mat_skin, "#6ab04a"), pearl=(_mat_pearl, "#f4f0ec"),
-    brick=(_mat_brick, "#c4684a"), paper=(_mat_paper, "#f0ead8"), iron_ingot=(_mat_bar, "#6a7480"), leather=(_mat_leather, "#9a6a40"),
-)
 
-def _mat_bone(c):
-    cv = Canvas(16, 16)
-    for i in range(9): cv.rect(3 + i, 11 - i, 4 + i, 12 - i, c)
-    for x, y in ((2, 11), (4, 13), (11, 2), (13, 4)): cv.ellipse(x + 1, y + 1, 1.6, 1.6, c)
-    cv.set(6, 9, shade(c, 1.3)); cv.outline(); return cv
-def _mat_horn(c):
-    cv = Canvas(16, 16)
-    for i in range(10): cv.rect(4 + i // 2, 12 - i, 8 + i // 2 - i // 3, 12 - i, c)
-    cv.rect(3, 12, 9, 13, shade(c, .75)); cv.vline(6, 5, 11, shade(c, 1.25)); cv.outline(); return cv
-def _mat_wing(c):
-    cv = Canvas(16, 16)
-    for i in range(4): cv.ellipse(4 + i * 3, 9 + (i % 2) * 2, 2.6, 4.5 - i * .3, c)
-    cv.hline(2, 14, 5, shade(c, .6)); cv.set(4, 6, shade(c, 1.3)); cv.outline(); return cv
-def _mat_ear(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 3, 6, c); cv.ellipse(8, 10, 1.4, 3.6, shade(c, 1.25)); cv.set(7, 5, shade(c, 1.4)); cv.outline(); return cv
-def _mat_meat(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 9, 6, 4.5, c); cv.ellipse(6, 8, 2, 1.4, shade(c, 1.3)); cv.set(10, 10, shade(c, .7)); cv.set(11, 8, hx("#6a8a3a")); cv.outline(); return cv
-def _mat_core(c):
-    cv = Canvas(16, 16); cv.ellipse(8, 8, 5.5, 5.5, shade(c, .7)); cv.ellipse(8, 8, 4, 4, c); cv.ellipse(7, 7, 1.6, 1.6, shade(c, 1.5))
-    cv.hline(2, 4, 8, shade(c, .7)); cv.hline(12, 14, 8, shade(c, .7)); cv.outline(); return cv
-def _mat_bundle(c):
-    cv = Canvas(16, 16); cv.rect(4, 4, 11, 12, c); cv.rect(4, 4, 11, 5, shade(c, 1.25)); cv.rect(4, 8, 11, 8, shade(c, .6)); cv.rect(7, 3, 8, 13, shade(c, .7)); cv.outline(); return cv
 
-MATERIAL_ICONS.update(
-    goblin_ear=(_mat_ear, "#6ab04a"), imp_horn=(_mat_horn, "#a8a0d8"), rotten_flesh=(_mat_meat, "#8a9a5a"), bone=(_mat_bone, "#ece4cc"),
-    antler=(_mat_horn, "#b88a5a"), tusk=(_mat_fang, "#e8dcc0"), hide=(_mat_leather, "#7a5a3a"), bear_claw=(_mat_fang, "#d8d0c4"),
-    bat_wing=(_mat_wing, "#6a5a8a"), demon_horn=(_mat_horn, "#c83a3a"), golem_core=(_mat_core, "#7ad0e8"),
-    thick_leather=(_mat_leather, "#6a4a2a"), bone_beam=(_mat_bar, "#d8cfb0"), bat_silk=(_mat_cloth, "#7a5a9a"), demon_steel=(_mat_bar, "#8a2a3a"),
-    golem_engine=(_mat_gear, "#58a8c8"), compost=(_mat_bundle, "#6a5a3a"), polished_tusk=(_mat_fang, "#fff4dc"), polished_antler=(_mat_horn, "#d8b078"),
-    imp_charm=(_mat_bundle, "#9a6ad8"), claw_charm=(_mat_bundle, "#c8b090"),
-)
 
-def flower_pot():
-    cv = Canvas(16, 24); pot = hx("#c4684a")
-    cv.rect(4, 16, 11, 21, pot); cv.rect(4, 16, 11, 17, shade(pot, 1.2)); cv.rect(5, 19, 10, 21, shade(pot, .85))
-    cv.rect(7, 9, 8, 15, hx("#4d9e46"))
-    for cx, cy, c in ((8, 6, "#f08ab8"), (5, 9, "#f2d14a"), (11, 9, "#e8e4f0")): cv.ellipse(cx, cy, 2.6, 2.6, hx(c)); cv.set(cx, cy, hx("#f2d14a") if c != "#f2d14a" else hx("#d88a4a"))
-    cv.outline(); return cv
 
-def desk():
-    w = hx("#c89a5a"); cv = Canvas(16, 16)
-    cv.rect(1, 5, 14, 7, shade(w, 1.1)); cv.rect(1, 7, 14, 8, shade(w, .8)); cv.rect(2, 9, 3, 14, shade(w, .8)); cv.rect(12, 9, 13, 14, shade(w, .8)); cv.rect(4, 9, 6, 11, shade(w, .9))
-    cv.rect(8, 3, 11, 4, hx("#f0ead8")); cv.outline(); return cv
 
-def ice_sculpture():
-    cv = Canvas(16, 24); c = hx("#bfe6f8")
-    cv.rect(3, 19, 12, 21, shade(c, .8))
-    cv.rect(6, 8, 9, 18, c); cv.rect(4, 12, 11, 15, c); cv.rect(7, 4, 8, 8, shade(c, 1.2)); cv.set(7, 3, shade(c, 1.2)); cv.set(8, 3, shade(c, 1.2))
-    cv.vline(7, 6, 17, hx("#ffffff")); cv.outline(hx("#3a5a80")); return cv
 
-def moon_lamp():
-    cv = Canvas(16, 24)
-    cv.rect(7, 12, 8, 20, hx("#6e6a78")); cv.rect(4, 20, 11, 22, hx("#55525e"))
-    cv.ellipse(8, 7, 5, 5.5, hx("#dfe4ff")); cv.ellipse(10, 7, 3.4, 4.4, hx("#6a70b8")); cv.set(5, 5, hx("#ffffff"))   # 月牙
-    cv.outline(); return cv
 
-def iron_chair():
-    w = hx("#6a7480"); cv = Canvas(16, 14)
-    cv.rect(2, 3, 13, 5, w); cv.rect(2, 6, 13, 8, shade(w, 1.2)); cv.rect(2, 6, 2, 8, shade(w, .8)); cv.rect(13, 6, 13, 8, shade(w, .8))
-    cv.rect(3, 9, 3, 12, shade(w, .85)); cv.rect(12, 9, 12, 12, shade(w, .85)); cv.hline(3, 12, 5, hx("#d88a4a"))
-    cv.outline(); return cv
 
-def lava_lamp():
-    cv = Canvas(16, 24)
-    cv.rect(4, 20, 11, 22, hx("#55525e")); cv.rect(5, 5, 10, 19, hx("#7a2a1a")); cv.rect(6, 6, 9, 18, hx("#f06a2a"))
-    cv.ellipse(8, 10, 1.8, 1.8, hx("#f8d04a")); cv.ellipse(8, 15, 2, 2, hx("#f8d04a")); cv.rect(5, 3, 10, 4, hx("#55525e")); cv.set(6, 7, hx("#ffe9b0"))
-    cv.outline(); return cv
 
-def leather_chair():
-    w = hx("#9a6a40"); cv = Canvas(16, 14)
-    cv.rect(2, 3, 13, 5, shade(w, 1.1)); cv.rect(2, 6, 13, 8, shade(w, 1.25)); cv.rect(2, 6, 2, 8, shade(w, .8)); cv.rect(13, 6, 13, 8, shade(w, .8))
-    cv.rect(3, 9, 3, 12, hx("#5a3e24")); cv.rect(12, 9, 12, 12, hx("#5a3e24")); cv.set(5, 4, shade(w, .7)); cv.set(10, 4, shade(w, .7))
-    cv.outline(); return cv
 
-def pearl_statue():
-    cv = Canvas(16, 24); b = hx("#c4684a")
-    cv.rect(3, 17, 12, 21, b); cv.rect(3, 17, 12, 18, shade(b, 1.2)); cv.rect(4, 20, 11, 21, shade(b, .8))
-    cv.ellipse(8, 11, 5, 5, hx("#f4f0ec")); cv.ellipse(6, 9, 1.8, 1.8, hx("#ffffff")); cv.set(10, 13, hx("#c8c0e0"))
-    cv.outline(hx("#6a6a88")); return cv
 
-def rabbit_rug():   # 兔毛小地毯
-    c = hx("#e0c8a8"); cv = Canvas(16, 12)
-    cv.ellipse(8, 6, 7, 4.5, c); cv.ellipse(8, 6, 5, 3, shade(c, 1.12))
-    for x in (3, 6, 9, 12): cv.set(x, 10, shade(c, .8))
-    cv.outline(); return cv
 
-def jelly_lamp():   # 果凍燈：玻璃罩裡一團發光的凝膠
-    cv = Canvas(16, 24)
-    cv.rect(4, 20, 11, 22, hx("#55525e")); cv.rect(5, 6, 10, 19, hx("#bfe8f0"))
-    cv.ellipse(7.5, 14, 2.5, 3.5, hx("#6ad08a")); cv.ellipse(8.5, 9.5, 1.6, 1.8, hx("#9af0b0")); cv.set(6, 8, hx("#ffffff"))
-    cv.rect(5, 4, 10, 5, hx("#55525e")); cv.outline(); return cv
 
-def slime_sofa():   # 彈彈沙發：史萊姆凝膠坐墊
-    g = hx("#6ad08a"); w = hx("#8a5a34"); cv = Canvas(16, 15)
-    cv.rect(2, 3, 13, 6, shade(g, .9)); cv.rect(2, 7, 13, 10, g); cv.ellipse(5, 8, 1.5, 1, shade(g, 1.3)); cv.ellipse(10, 8, 1.5, 1, shade(g, 1.3))
-    cv.rect(1, 6, 2, 11, w); cv.rect(13, 6, 14, 11, w); cv.rect(2, 11, 13, 12, shade(w, .8)); cv.rect(3, 13, 4, 13, shade(w, .6)); cv.rect(11, 13, 12, 13, shade(w, .6))
-    cv.outline(); return cv
 
-def egg_nest():   # 鳥巢擺飾：樹皮編的窩裡有兩顆蛋
-    b = hx("#8a5e3a"); cv = Canvas(16, 14)
-    cv.ellipse(8, 9, 6.5, 3.5, b); cv.hline(3, 12, 8, shade(b, 1.25)); cv.hline(4, 11, 11, shade(b, .75))
-    cv.ellipse(6.5, 6.5, 2, 2.5, hx("#f4e8d0")); cv.ellipse(9.5, 6.5, 2, 2.5, hx("#e8dcc0")); cv.set(6, 5, hx("#ffffff"))
-    cv.set(12, 6, hx("#e8c070")); cv.set(13, 5, hx("#e8c070"))   # 一根羽毛
-    cv.outline(); return cv
 
-def park_bench():   # 長椅：公園那種木長椅，鐵腳
-    w = hx("#b8864e"); iron = hx("#4a4e58"); cv = Canvas(16, 16)
-    cv.rect(1, 3, 14, 4, w); cv.rect(1, 6, 14, 7, w); cv.hline(1, 14, 3, shade(w, 1.25)); cv.hline(1, 14, 6, shade(w, 1.25))   # 椅背兩條板
-    cv.rect(1, 4, 2, 11, iron); cv.rect(13, 4, 14, 11, iron)                                                                   # 椅背立柱（兼扶手）
-    cv.rect(0, 9, 15, 11, w); cv.hline(0, 15, 9, shade(w, 1.3)); cv.hline(0, 15, 11, shade(w, .7))                             # 椅面
-    cv.rect(2, 12, 3, 14, iron); cv.rect(12, 12, 13, 14, iron)                                                                 # 椅腳
-    cv.outline(); return cv
 
-def beanbag():   # 懶骨頭：圓滾滾、頂端凹下去的坐墊
-    c = hx("#e8648c"); cv = Canvas(16, 14)
-    cv.ellipse(8, 8, 7, 5, c); cv.ellipse(8, 5.5, 4.5, 2.4, shade(c, .8))   # 本體與頂端的凹陷
-    cv.ellipse(5, 8, 1.6, 1.2, shade(c, 1.3)); cv.set(11, 10, shade(c, .75)); cv.hline(4, 12, 12, shade(c, .7))
-    cv.outline(); return cv
 
-def wardrobe():   # 衣櫃：深色木頭雙開門，門上兩個把手
-    w = hx("#7a5230"); cv = Canvas(16, 24)
-    cv.rect(2, 1, 13, 22, w); cv.rect(2, 1, 13, 2, shade(w, 1.3)); cv.rect(1, 0, 14, 1, shade(w, 1.15))   # 櫃身與頂板
-    cv.rect(3, 3, 7, 20, shade(w, 1.1)); cv.rect(8, 3, 12, 20, shade(w, 1.1)); cv.vline(7, 3, 20, shade(w, .6))   # 兩扇門
-    for x0 in (3, 8): cv.rect(x0 + 1, 5, x0 + 3, 9, shade(w, .92)); cv.rect(x0 + 1, 12, x0 + 3, 18, shade(w, .92))   # 門板的凹格
-    cv.set(6, 11, hx("#e8c070")); cv.set(8, 11, hx("#e8c070"))   # 把手
-    cv.rect(3, 22, 4, 23, shade(w, .6)); cv.rect(11, 22, 12, 23, shade(w, .6))   # 櫃腳
-    cv.outline(); return cv
 
-def coffee_table():   # 茶几：矮矮的圓木桌，上面一杯茶和一本書
-    w = hx("#c89a5a"); cv = Canvas(16, 14)
-    cv.ellipse(8, 6, 7, 3.5, shade(w, 1.1)); cv.ellipse(8, 5.5, 5.5, 2.4, shade(w, 1.25))   # 桌面
-    cv.rect(7, 9, 8, 12, shade(w, .8)); cv.rect(4, 12, 11, 12, shade(w, .65))                 # 桌腳與底座
-    cv.rect(4, 3, 7, 5, hx("#6a8ac8")); cv.hline(4, 7, 3, hx("#9ab8f0"))                      # 一本書
-    cv.rect(10, 2, 12, 5, hx("#f4f0e4")); cv.hline(10, 12, 2, hx("#8a5a34")); cv.set(13, 3, hx("#e8e4d8"))   # 茶杯
-    cv.outline(); return cv
 
-def piano():   # 鋼琴：黑色直立式鋼琴，前面一排黑白琴鍵
-    cv = Canvas(16, 18); k = hx("#22222a")
-    cv.rect(1, 1, 14, 11, k); cv.rect(1, 1, 14, 2, shade(k, 1.8)); cv.rect(3, 4, 12, 8, shade(k, 1.25)); cv.rect(5, 4, 10, 7, hx("#f0e6c8")); cv.hline(6, 9, 5, hx("#6a6a72")); cv.hline(6, 9, 6, hx("#6a6a72"))   # 琴身與譜架（上面一張樂譜）
-    cv.rect(0, 12, 15, 13, shade(k, 1.4))                                                                                     # 琴鍵蓋
-    cv.rect(1, 13, 14, 14, hx("#f4f0e4"))
-    for x in (2, 4, 7, 9, 11): cv.rect(x, 13, x, 14, k)                                                                       # 黑鍵
-    cv.rect(2, 15, 3, 17, shade(k, .8)); cv.rect(12, 15, 13, 17, shade(k, .8))                                                # 琴腳
-    cv.outline(); return cv
 
-def fireplace():   # 壁爐：磚砌的壁爐，爐膛裡燒著火，上面一塊木頭爐台
-    b = hx("#b4583e"); cv = Canvas(16, 22)
-    cv.rect(1, 2, 14, 21, b)
-    for y in range(3, 21, 3):
-        cv.hline(1, 14, y, shade(b, .7))
-        for x in range(2 + (y // 3 % 2) * 3, 14, 6): cv.vline(x, y - 2 if y > 3 else y, y, shade(b, .7))
-    cv.rect(0, 0, 15, 2, hx("#8a5a34")); cv.hline(0, 15, 0, hx("#b07a44"))   # 爐台
-    cv.rect(4, 9, 11, 21, hx("#1c1214"))                                       # 爐膛
-    cv.ellipse(7.5, 18, 3.5, 2.6, hx("#e8801a")); cv.ellipse(7.5, 17, 2.2, 3.2, hx("#f8c030")); cv.set(7, 15, hx("#fff0a0")); cv.set(8, 14, hx("#f8c030"))   # 火
-    cv.rect(4, 20, 11, 21, hx("#5a4a3a"))                                      # 柴
-    cv.outline(); return cv
 
-def floor_mirror():   # 落地鏡：木框的長鏡子，斜斜的反光
-    w = hx("#8a5a34"); cv = Canvas(16, 24)
-    cv.rect(3, 1, 12, 20, w); cv.rect(4, 2, 11, 19, hx("#bfe3f0"))
-    for i in range(5): cv.set(5 + i, 6 - i + 8, hx("#ffffff")); cv.set(6 + i, 6 - i + 8, hx("#e8f7fb"))   # 斜向反光
-    cv.hline(4, 11, 2, hx("#dff3f9")); cv.rect(7, 20, 8, 21, shade(w, .8)); cv.rect(4, 22, 11, 22, shade(w, .65))   # 支架與底座
-    cv.outline(); return cv
 
-def folding_screen():   # 屏風：木框紙面的三折屏風，畫著遠山與月亮
-    w = hx("#8a5a34"); paper = hx("#f0e6c8"); cv = Canvas(16, 24)
-    cv.rect(1, 2, 14, 21, w)
-    for x0 in (2, 6, 10):
-        cv.rect(x0, 3, x0 + 3, 20, paper); cv.hline(x0, x0 + 3, 3, shade(paper, 1.08))
-    cv.ellipse(11.5, 7, 1.6, 1.6, hx("#e8c070"))                                                  # 月亮
-    for x, y in ((3, 16), (4, 15), (5, 14), (6, 14), (7, 15), (8, 16), (9, 15), (10, 14), (11, 15), (12, 16)): cv.rect(x, y, x, 19, hx("#6a8a7a") if x < 7 else hx("#5a7a6a"))   # 遠山
-    cv.rect(1, 21, 14, 22, shade(w, .6)); cv.outline(); return cv
 
-def antler_rack():   # 鹿角掛架：木板底座，頂上一對分岔的鹿角
-    a = hx("#d8b078"); w = hx("#8a5a34"); cv = Canvas(16, 24)
-    cv.rect(7, 12, 8, 20, w); cv.rect(4, 20, 11, 22, shade(w, .7)); cv.rect(5, 9, 10, 12, shade(w, 1.15)); cv.hline(5, 10, 9, shade(w, 1.35))   # 立柱、底座、頭骨板
-    for sx, d in ((6, -1), (9, 1)):   # 左右兩支鹿角：主幹往外上方、分出三叉
-        for i in range(7): cv.set(sx + d * (i // 2), 8 - i, a)
-        for ox, oy in ((1, 5), (2, 3), (3, 1)): cv.set(sx + d * ox, 8 - oy, a); cv.set(sx + d * (ox + 1), 8 - oy - 1, a)
-    cv.set(6, 6, shade(a, 1.3)); cv.outline(); return cv
 
-def hide_rug():   # 獸皮地毯：攤開的獸皮，四肢往外撐
-    c = hx("#7a5a3a"); cv = Canvas(16, 13)
-    cv.ellipse(8, 6.5, 5.5, 4, c); cv.ellipse(3, 3, 2, 1.6, c); cv.ellipse(13, 3, 2, 1.6, c); cv.ellipse(3, 10, 2, 1.6, c); cv.ellipse(13, 10, 2, 1.6, c)
-    cv.ellipse(8, 6.5, 3.4, 2.4, shade(c, 1.18)); cv.set(7, 5, shade(c, 1.4)); cv.set(10, 8, shade(c, .75)); cv.set(5, 8, shade(c, .8))
-    cv.outline(); return cv
 
-def bone_bench():   # 骨梁長椅：粗骨梁當椅身與腳，皮革坐墊
-    b = hx("#d8cfb0"); lt = hx("#6a4a2a"); cv = Canvas(16, 15)
-    cv.rect(1, 6, 14, 8, b); cv.hline(1, 14, 6, shade(b, 1.2)); cv.hline(1, 14, 8, shade(b, .75))   # 骨梁椅身
-    cv.rect(2, 4, 13, 5, shade(lt, 1.1)); cv.hline(2, 13, 4, shade(lt, 1.35))                          # 皮革坐墊
-    for x in (0, 14): cv.ellipse(x + .5, 7, 1.6, 1.8, b)                                               # 梁端的骨節
-    for x in (3, 11): cv.rect(x, 9, x + 1, 13, shade(b, .85)); cv.rect(x - 1, 13, x + 2, 13, shade(b, .6))   # 兩隻骨腳
-    cv.outline(); return cv
 
-def demon_candelabra():   # 魔鋼燭台：暗紅魔鋼的三叉燭台，上面飄著硫磺色的火
-    m = hx("#8a2a3a"); f = hx("#e8e03a"); cv = Canvas(16, 24)
-    cv.rect(7, 12, 8, 20, m); cv.rect(4, 20, 11, 22, shade(m, .75)); cv.rect(6, 19, 9, 20, shade(m, 1.2))   # 柱身與底座
-    cv.rect(3, 11, 12, 11, m); cv.vline(3, 8, 11, m); cv.vline(12, 8, 11, m); cv.vline(7, 8, 11, m); cv.vline(8, 8, 11, m)   # 三叉
-    for x in (3, 7, 12):   # 燭與火
-        cv.rect(x, 6, x + (1 if x == 7 else 0), 8, hx("#f0ead8"))
-        cv.ellipse(x + (.5 if x == 7 else 0), 3.5, 1.4, 2.4, f); cv.set(x, 2, hx("#ff9a40")); cv.set(x, 4, hx("#ffffff"))
-    cv.outline(); return cv
 
-def bat_screen():   # 蝠翼綢屏風：三折的紫色蝠翼綢，下緣一圈木框
-    p = hx("#7a5a9a"); w = hx("#8a5a34"); cv = Canvas(16, 24)
-    cv.rect(1, 3, 14, 21, shade(w, .8))
-    for k, x0 in enumerate((2, 6, 10)):
-        c = p if k % 2 == 0 else shade(p, .85); cv.rect(x0, 4, x0 + 3, 20, c); cv.hline(x0, x0 + 3, 4, shade(c, 1.25))
-        cv.set(x0 + 1, 9, hx("#2a1a3a")); cv.set(x0 + 2, 10, hx("#2a1a3a")); cv.set(x0, 11, hx("#2a1a3a")); cv.set(x0 + 3, 11, hx("#2a1a3a")); cv.hline(x0, x0 + 3, 12, hx("#3a2a4a"))   # 蝠翼圖樣
-    cv.rect(1, 21, 14, 22, shade(w, .6)); cv.outline(); return cv
 
-def golem_gadget():   # 魔像機關擺飾：玻璃罩裡一個發藍光的魔像核心，兩側嵌著齒輪
-    cv = Canvas(16, 24); g = hx("#58a8c8")
-    cv.rect(3, 19, 12, 22, hx("#6a7480")); cv.rect(3, 19, 12, 19, hx("#9aa4b0"))   # 底座
-    cv.rect(4, 6, 11, 18, hx("#cfe8f0")); cv.hline(4, 11, 6, hx("#ffffff")); cv.rect(3, 4, 12, 5, hx("#55525e"))   # 玻璃罩
-    cv.ellipse(7.5, 12, 3.4, 3.4, shade(g, .7)); cv.ellipse(7.5, 12, 2.4, 2.4, hx("#7ad0e8")); cv.set(6, 11, hx("#ffffff"))   # 發光核心
-    for x, y in ((5, 8), (10, 16)):   # 小齒輪
-        cv.ellipse(x, y, 1.6, 1.6, hx("#a8b0b8")); cv.set(x, y, hx("#55525e"))
-    cv.outline(); return cv
 
-def charm_curtain():   # 護符門簾：橫桿上垂下一排串飾——紫色護符、熊爪、布條
-    cv = Canvas(16, 24)
-    cv.rect(1, 3, 14, 4, hx("#8a5a34")); cv.hline(1, 14, 3, hx("#b07a44")); cv.rect(0, 2, 0, 5, hx("#6a4424")); cv.rect(15, 2, 15, 5, hx("#6a4424"))   # 橫桿
-    for k, x in enumerate((3, 6, 9, 12)):
-        cv.vline(x, 5, 9 + (k % 2) * 3, hx("#c9b27a"))   # 繩
-        y = 10 + (k % 2) * 3
-        if k % 2 == 0:
-            cv.rect(x - 1, y, x + 1, y + 4, hx("#9a6ad8")); cv.set(x, y + 1, hx("#fff0b0")); cv.set(x - 1, y + 4, shade(hx("#9a6ad8"), .7)); cv.set(x + 1, y + 4, shade(hx("#9a6ad8"), .7))   # 護符
-        else:
-            for i in range(5): cv.set(x - (i // 3), y + i, hx("#d8d0c4")); cv.set(x - (i // 3) + 1, y + i, hx("#c8b090"))   # 熊爪
-    for x in (4, 8, 11): cv.rect(x, 15, x, 21, hx("#d878a0")); cv.set(x, 21, shade(hx("#d878a0"), .7))   # 垂下的布條
-    cv.outline(); return cv
 
-def compost_bed():   # 花圃：木框裡一壟深色堆肥土，長出花
-    cv = Canvas(16, 16); w = hx("#8a5a34"); soil = hx("#4a3a2a")
-    cv.rect(1, 9, 14, 14, w); cv.hline(1, 14, 9, shade(w, 1.25)); cv.rect(2, 10, 13, 12, soil); cv.hline(2, 13, 10, shade(soil, .75))
-    for x in (4, 8, 12): cv.vline(x, 6, 9, hx("#4d9e46"))
-    for cx, cy, c in ((4, 5, "#f08ab8"), (8, 3, "#f2d14a"), (12, 5, "#e8e4f0")): cv.ellipse(cx, cy, 1.9, 1.9, hx(c)); cv.set(cx, cy, hx("#f2a030"))
-    cv.set(5, 11, shade(soil, 1.4)); cv.set(10, 11, shade(soil, 1.4)); cv.outline(); return cv
 
-def dragon_shield():   # 龍鱗盾牌擺飾（立在鐵架上）
-    r = hx("#a8404a"); cv = Canvas(16, 24)
-    cv.rect(7, 18, 8, 21, hx("#6a7480")); cv.rect(4, 21, 11, 22, hx("#55525e"))
-    cv.rect(3, 3, 12, 11, r); cv.rect(4, 12, 11, 14, r); cv.rect(6, 15, 9, 16, r); cv.set(7, 17, r); cv.set(8, 17, r)
-    for y in (5, 8, 11): cv.hline(4, 11, y, shade(r, .75))
-    cv.vline(7, 4, 15, hx("#d8b050")); cv.set(5, 4, shade(r, 1.4))
-    cv.outline(); return cv
 
-def dragon_trophy():   # 龍牙獎盃
-    cv = Canvas(16, 24); gold = hx("#e8b83a")
-    cv.rect(4, 20, 11, 22, hx("#8a5a34")); cv.rect(6, 17, 9, 19, gold); cv.rect(4, 13, 11, 16, gold); cv.rect(4, 13, 11, 13, shade(gold, 1.2))
-    f = hx("#f0ead8")
-    for i in range(10): cv.rect(6 + i // 4, 3 + i, 9 - i // 5, 3 + i, f)   # 立起來的龍牙
-    cv.vline(7, 4, 10, hx("#ffffff")); cv.set(8, 15, hx("#f4f0ec"))   # 一顆珍珠
-    cv.outline(); return cv
 
-FURN_MANIFEST = dict(
-    scale=2, tile=TILE,
-    items=[
-        dict(id="sofa",  name="沙發",  w=1, h=1, solid=True,  sprite="sofa.png", use="sit"),
-        dict(id="table", name="桌子",  w=2, h=1, solid=True,  sprite="table.png"),
-        dict(id="chair", name="椅子",  w=1, h=1, solid=True,  sprite="chair.png", use="sit"),
-        dict(id="plant", name="植栽",  w=1, h=1, solid=True,  sprite="plant.png"),
-        dict(id="rug",   name="地毯",  w=2, h=2, solid=False, sprite="rug.png", legacy=True),   # 已改為地板（floor_rug）；保留定義讓舊存檔擺著的還看得到、拿得走，但不列在面板
-        dict(id="lamp",  name="電燈",  w=1, h=1, solid=True,  sprite="lamp.png"),
-        dict(id="tv",    name="電視",  w=1, h=1, solid=True,  sprite="tv.png"),
-        dict(id="bed",   name="床",    w=1, h=2, solid=True,  sprite="bed.png", use="sleep", quiltRow=19, rotSwap=True, quiltSide=[17, 9, 13, 10]),
-        dict(id="shelf", name="書架",  w=1, h=1, solid=True,  sprite="shelf.png"),
-        dict(id="sign",  name="看板",  w=1, h=1, solid=True,  sprite="sign.png", text=True),
-        # 2026-11-14：新增的預設家具（不用合成）
-        dict(id="park_bench",      name="長椅",   w=2, h=1, solid=True, sprite="park_bench.png", use="sit"),
-        dict(id="beanbag",         name="懶骨頭", w=1, h=1, solid=True, sprite="beanbag.png", use="sit"),
-        dict(id="wardrobe",        name="衣櫃",   w=1, h=1, solid=True, sprite="wardrobe.png"),
-        dict(id="coffee_table",    name="茶几",   w=1, h=1, solid=True, sprite="coffee_table.png"),
-        dict(id="piano",           name="鋼琴",   w=2, h=1, solid=True, sprite="piano.png"),
-        dict(id="fireplace",       name="壁爐",   w=2, h=1, solid=True, sprite="fireplace.png"),
-        dict(id="floor_mirror",    name="落地鏡", w=1, h=1, solid=True, sprite="floor_mirror.png"),
-        dict(id="folding_screen",  name="屏風",   w=1, h=1, solid=True, sprite="folding_screen.png"),
-        # 以下是「合成家具」：craft=True＝要在合成面板做出來才解鎖（解鎖後無限使用），配方在 client/assets/craft/craft.json
-        dict(id="stool",       name="木凳",   w=1, h=1, solid=True,  sprite="stool.png", use="sit", craft=True),
-        dict(id="glow_lamp",   name="螢光燈", w=1, h=1, solid=True,  sprite="glow_lamp.png", craft=True),
-        dict(id="fish_tank",   name="魚缸",   w=1, h=1, solid=True,  sprite="fish_tank.png", craft=True),
-        dict(id="steel_shelf", name="鋼架",   w=1, h=1, solid=True,  sprite="steel_shelf.png", craft=True),
-        dict(id="flower_pot",     name="花盆",     w=1, h=1, solid=True, sprite="flower_pot.png", craft=True),
-        dict(id="desk",           name="書桌",     w=1, h=1, solid=True, sprite="desk.png", craft=True),
-        dict(id="ice_sculpture",  name="冰雕",     w=1, h=1, solid=True, sprite="ice_sculpture.png", craft=True),
-        dict(id="moon_lamp",      name="月光燈",   w=1, h=1, solid=True, sprite="moon_lamp.png", craft=True),
-        dict(id="iron_chair",     name="鐵椅",     w=1, h=1, solid=True, sprite="iron_chair.png", use="sit", craft=True),
-        dict(id="lava_lamp",      name="熔岩燈",   w=1, h=1, solid=True, sprite="lava_lamp.png", craft=True),
-        dict(id="leather_chair",  name="皮椅",     w=1, h=1, solid=True, sprite="leather_chair.png", use="sit", craft=True),
-        dict(id="pearl_statue",   name="珍珠擺飾", w=1, h=1, solid=True, sprite="pearl_statue.png", craft=True),
-        # 2026-11-09：用新怪物的掉落合成的家具
-        dict(id="rabbit_rug",     name="兔毛小地毯", w=1, h=1, solid=False, sprite="rabbit_rug.png", craft=True),
-        dict(id="jelly_lamp",     name="果凍燈",   w=1, h=1, solid=True, sprite="jelly_lamp.png", craft=True),
-        dict(id="slime_sofa",     name="彈彈沙發", w=1, h=1, solid=True, sprite="slime_sofa.png", use="sit", craft=True),
-        dict(id="egg_nest",       name="鳥巢擺飾", w=1, h=1, solid=True, sprite="egg_nest.png", craft=True),
-        dict(id="dragon_shield",  name="龍鱗盾牌", w=1, h=1, solid=True, sprite="dragon_shield.png", craft=True),
-        dict(id="dragon_trophy",  name="龍牙獎盃", w=1, h=1, solid=True, sprite="dragon_trophy.png", craft=True),
-        # 2026-11-14：用新怪物（哥布林、小鬼、骷髏、鹿、野豬、白熊、蝙蝠、小惡魔、魔像、殭屍）的掉落合成的家具
-        dict(id="antler_rack",      name="鹿角掛架",   w=1, h=1, solid=True,  sprite="antler_rack.png", craft=True),
-        dict(id="hide_rug",         name="獸皮地毯",   w=1, h=1, solid=False, sprite="hide_rug.png", craft=True),
-        dict(id="bone_bench",       name="骨梁長椅",   w=1, h=1, solid=True,  sprite="bone_bench.png", use="sit", craft=True),
-        dict(id="demon_candelabra", name="魔鋼燭台",   w=1, h=1, solid=True,  sprite="demon_candelabra.png", craft=True),
-        dict(id="bat_screen",       name="蝠翼綢屏風", w=1, h=1, solid=True,  sprite="bat_screen.png", craft=True),
-        dict(id="golem_gadget",     name="魔像機關擺飾", w=1, h=1, solid=True, sprite="golem_gadget.png", craft=True),
-        dict(id="charm_curtain",    name="護符門簾",   w=1, h=1, solid=True,  sprite="charm_curtain.png", craft=True),
-        dict(id="compost_bed",      name="花圃",       w=1, h=1, solid=True,  sprite="compost_bed.png", craft=True),
-        # 2026-12-07：聖誕家具（直接開放，不用合成；多格的有 w／h；四個朝向共用同一張圖，見 FURN_SYM）
-        *[dict(id=_i, name=_nm, w=_w, h=_h, solid=_i != "snow_pile", sprite=f"{_i}.png") for _i, (_nm, _w, _h, _fn) in gen_xmas.XMAS_ITEMS.items()],
-    ],
-)
 
 # FF14 致敬野生動物（三種）＋各地形島主 + 各地形出現組合
 # ---------------- 外部（img2pixel 自製）素材登記簿 ----------------
@@ -4572,6 +3999,21 @@ MOBS_BY_TERRAIN = {
 
 # ---------------- 地板（裝飾模式的地板層，16×16 無縫磚，畫在地面與家具之間）----------------
 # 多格地板（manifest 標 w/h，例如地毯 2×2）是一整張圖，從錨點格（左上）畫起；鋪下去會取代範圍內的單格地板，多格地板彼此不重疊
+def rug():
+    P = hx("#b3544e"); W = hx("#e8dcc4"); E = hx("#c9807a")
+    cv = Canvas(32, 32)
+    cv.rect(0, 0, 31, 31, P)
+    cv.rect(2, 2, 29, 29, W)
+    cv.rect(4, 4, 27, 27, E)
+    for y in range(6, 27, 4):
+        for x in range(6, 27, 4):
+            cv.set(x, y, W)
+            if (x + y) % 8 == 0:
+                cv.set(x + 2, y + 2, W)
+    cv.rect(0, 0, 31, 0, shade(P, 0.8)); cv.rect(0, 31, 31, 31, shade(P, 0.8))
+    cv.rect(0, 0, 0, 31, shade(P, 0.8)); cv.rect(31, 0, 31, 31, shade(P, 0.8))
+    return cv
+
 def floor_wood():
     base, dark, hi = hx("#b98a5a"), hx("#8a6038"), hx("#cfa26e")
     cv = Canvas(16, 16)
@@ -5216,137 +4658,18 @@ def fish_manifest():
         out["terrains"].setdefault(t, []).append(dict(id=fid, name=name, rarity=rar, size=list(size), big=big, sprite=f"{fid}.png"))
     return out
 
-# ---- 家具的 4 個朝向（2026-11-15，使用者要求）：0＝正面（原本那張圖，朝下）、1＝朝左、2＝背面（朝上）、3＝朝右 ----
-# 分級處理：沒有方向性的家具（植栽、燈、桌、地毯、看板…）4 個朝向共用同一張圖（不產生額外圖檔、manifest 沒有 dirs）；
-# 有方向性的（約 23 件）：座椅類（椅子、沙發、長椅）與床各自照實際形狀畫「側面剖面」與「背面」（FURN_SEATS／furn_bed_variants）；
-# 其餘箱型家具（櫃子、電視、鋼琴、壁爐…）背面＝抹平細節的整塊板、側面＝只有「深度」那麼窄的一塊板（FURN_THIN 是扁平的更窄）。右＝左的鏡像。
-# 之後想要精緻版，在 furn_variants 對該 id 另外處理即可（檔名 {id}_l／_b／_r.png）。
-FURN_SYM = {"table", "plant", "rug", "lamp", "coffee_table", "flower_pot", "glow_lamp", "moon_lamp", "lava_lamp", "jelly_lamp", "stool", "beanbag",
-            "ice_sculpture", "pearl_statue", "rabbit_rug", "hide_rug", "egg_nest", "demon_candelabra", "golem_gadget", "compost_bed", "sign"} | set(gen_xmas.XMAS_ITEMS) | set(gen_furn2.FURN2_ITEMS)
-FURN_OUTLINE = (40, 32, 30, 255)
-furn_h = {}   # 家具 id → 正面圖高度（產生 manifest 的 seat 欄位用）
 
-def _furn_mix(a, b, t):
-    return (round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t), round(a[2] + (b[2] - a[2]) * t), 255)
 
-def _furn_mirror(cv):
-    out = Canvas(cv.w, cv.h)
-    for y in range(cv.h):
-        for x in range(cv.w):
-            out.set(cv.w - 1 - x, y, cv.get(x, y))
-    return out
 
-def furn_flat(cv):
-    """把細節抹平：非輪廓的顏色往主色靠 75%、整體略暗，上緣兩列提亮（箱型家具的背面／側面都是一整塊板）。"""
-    cnt = {}
-    for y in range(cv.h):
-        for x in range(cv.w):
-            c = cv.get(x, y)
-            if c[3] and c != FURN_OUTLINE:
-                cnt[c[:3]] = cnt.get(c[:3], 0) + 1
-    if not cnt:
-        return cv
-    dom = max(cnt, key=cnt.get)
-    out = Canvas(cv.w, cv.h)
-    top = {x: next((y for y in range(cv.h) if cv.get(x, y)[3]), None) for x in range(cv.w)}
-    for y in range(cv.h):
-        for x in range(cv.w):
-            c = cv.get(x, y)
-            if not c[3]:
-                continue
-            if c == FURN_OUTLINE:
-                out.set(x, y, c)
-                continue
-            n = shade(_furn_mix(c, dom + (255,), 0.75), 0.88)
-            if top[x] is not None and y <= top[x] + 2:
-                n = shade(n, 1.15)
-            out.set(x, y, n)
-    return out
 
-def furn_squeeze(cv, nw):
-    """水平壓成 nw 格寬並置中（箱型家具的側面：只剩「深度」那麼寬）。"""
-    out = Canvas(cv.w, cv.h)
-    ox = (cv.w - nw) // 2
-    for y in range(cv.h):
-        for x in range(nw):
-            c = cv.get(min(cv.w - 1, int(x * cv.w / nw)), y)
-            if c[3]:
-                out.set(ox + x, y, c)
-    for y in range(cv.h):   # 背向的那一側加深一欄
-        c = out.get(ox + nw - 1, y)
-        if c[3] and c != FURN_OUTLINE:
-            out.set(ox + nw - 1, y, shade(c, 0.8))
-    return out
 
 # 座椅類（椅子、沙發、長椅）：依各自的配色與列範圍畫「側面剖面」與「背面」。
 # 參數：W／H 畫布、bt 椅背頂、st 座面頂、sb 座面底（含底座）、lb 椅腳底、cb／cs／cl 椅背／座面／椅腳色、arm 扶手色（沙發有）
-FURN_SEATS = {
-    "sofa":          dict(W=16, H=15, bt=4, st=7, sb=12, lb=13, cb=shade(hx("#c9544f"), 0.95), cs=hx("#c9544f"), cl=hx("#4a3630"), arm=shade(hx("#c9544f"), 0.72)),
-    "chair":         dict(W=16, H=14, bt=3, st=6, sb=8, lb=12, cb=hx("#b8865a"), cs=shade(hx("#b8865a"), 1.1), cl=shade(hx("#b8865a"), 0.85)),
-    "iron_chair":    dict(W=16, H=14, bt=3, st=6, sb=8, lb=12, cb=hx("#6a7480"), cs=shade(hx("#6a7480"), 1.2), cl=shade(hx("#6a7480"), 0.85)),
-    "leather_chair": dict(W=16, H=14, bt=3, st=6, sb=8, lb=12, cb=shade(hx("#9a6a40"), 1.1), cs=shade(hx("#9a6a40"), 1.25), cl=hx("#5a3e24")),
-    "slime_sofa":    dict(W=16, H=15, bt=3, st=7, sb=12, lb=13, cb=shade(hx("#6ad08a"), 0.9), cs=hx("#6ad08a"), cl=shade(hx("#8a5a34"), 0.6), arm=hx("#8a5a34")),
-    "park_bench":    dict(W=32, H=20, bt=2, st=11, sb=13, lb=18, cb=hx("#b8864e"), cs=hx("#b8864e"), cl=hx("#4a4e58")),
-    "bone_bench":    dict(W=16, H=15, bt=4, st=6, sb=8, lb=13, cb=shade(hx("#6a4a2a"), 1.1), cs=hx("#d8cfb0"), cl=shade(hx("#d8cfb0"), 0.85)),
-}
 
-def furn_seat_variants(W, H, bt, st, sb, lb, cb, cs, cl, arm=None):
-    # 朝左（側面剖面）：右邊是椅背的細條、座面往左伸出、前後各一隻椅腳；有扶手的（沙發）扶手板擋在座面前面
-    side = Canvas(W, H)
-    side.rect(3, sb + 1, 4, lb, cl); side.rect(11, sb + 1, 12, lb, shade(cl, 0.85))
-    side.rect(2, st, 12, sb, cs); side.hline(2, 12, st, shade(cs, 1.2)); side.vline(2, st, sb, shade(cs, 0.82))
-    side.rect(10, bt, 12, sb, cb); side.vline(10, bt, st - 1, shade(cb, 1.15)); side.vline(12, bt, sb, shade(cb, 0.8))
-    if arm:
-        side.rect(3, st - 2, 11, sb, arm); side.hline(3, 11, st - 2, shade(arm, 1.25)); side.vline(3, st - 2, sb, shade(arm, 0.85))
-    side.outline()
-    # 背面：椅背的背板蓋住座面，只露出兩側的扶手與椅腳
-    back = Canvas(W, H)
-    back.rect(3, sb + 1, 4, lb, cl); back.rect(11, sb + 1, 12, lb, cl)
-    back.rect(2, bt, 13, sb, shade(cb, 0.88)); back.hline(2, 13, bt, shade(cb, 1.12)); back.hline(2, 13, sb, shade(cb, 0.7))
-    if arm:
-        back.rect(2, st - 1, 3, sb, shade(arm, 0.9)); back.rect(12, st - 1, 13, sb, shade(arm, 0.9))
-    for x in range(4, 12, 3):   # 椅背背板的接縫
-        back.vline(x, bt + 1, st - 1, shade(cb, 0.78))
-    back.outline()
-    return {1: side, 2: back, 3: _furn_mirror(side)}
 
-def furn_bed_variants(front):
-    # 床（16×40，1 寬×2 長，正面＝從床尾看：枕頭在遠端上方、棉被在前面；quiltRow＝22）。
-    # 旋轉時寬高互換（manifest rotSwap）：朝左（1）＝床橫過來 2 寬×1 長（32×24），床頭在左端；朝右（3）＝左右鏡像（床頭在右端）；朝上（2）＝從床頭看（還是 1×2）。
-    wood, wd = hx("#a57c4e"), shade(hx("#a57c4e"), 0.8)
-    cf = hx("#4a6ab0"); leg = hx("#4a3630"); cfd = shade(cf, 0.8)
-    side = Canvas(32, 24)
-    side.rect(2, 20, 3, 23, leg); side.rect(28, 20, 29, 23, leg)
-    side.rect(1, 17, 30, 19, wood); side.hline(1, 30, 17, shade(wood, 1.15)); side.hline(1, 30, 19, wd)       # 側面床框
-    side.rect(1, 9, 3, 19, wood); side.vline(1, 9, 19, shade(wood, 1.15)); side.vline(3, 9, 19, wd)          # 床頭板（高）
-    side.rect(29, 13, 30, 19, wood); side.vline(30, 13, 19, wd)                                              # 床尾板（矮）
-    side.rect(4, 12, 18, 16, hx("#f2ede0"))                                                                   # 床單（頭與肩膀躺在這裡）
-    side.ellipse(8, 13, 4.2, 1.8, hx("#ffffff"))                                                              # 枕頭
-    side.rect(17, 10, 28, 16, cf); side.hline(17, 28, 10, shade(cf, 1.15)); side.hline(17, 28, 16, cfd)      # 棉被（往床頭方向延伸 2 格：19→17；quiltSide＝[17, 9, 13, 10]：x, y, w, h）
-    side.vline(23, 11, 15, cfd)
-    side.outline()
-    back = Canvas(16, 40)
-    back.rect(2, 38, 3, 39, leg); back.rect(12, 38, 13, 39, leg)
-    back.rect(2, 5, 13, 21, cf); back.hline(2, 13, 5, shade(cf, 1.15))                                        # 遠端露出長長一截棉被
-    for y in (11, 17):
-        back.hline(3, 12, y, cfd)
-    back.rect(1, 22, 14, 37, shade(wood, 0.9)); back.hline(1, 14, 22, shade(wood, 1.2)); back.hline(1, 14, 37, wd)   # 床頭板背板（整片）
-    for x in (5, 8, 11):
-        back.vline(x, 24, 35, wd)
-    back.outline()
-    return {1: side, 2: back, 3: _furn_mirror(side)}
 
 # 其餘有方向性的家具＝箱型：背面是一整塊板，側面是「深度」那麼窄的一塊板；扁平的（屏風、鏡子、窗簾、掛飾）側面更窄
-FURN_THIN = {"folding_screen": 4, "floor_mirror": 5, "charm_curtain": 4, "dragon_shield": 4, "dragon_trophy": 6, "antler_rack": 5, "bat_screen": 4}
 
-def furn_variants(fid, cv):
-    if fid in FURN_SEATS:
-        return furn_seat_variants(**FURN_SEATS[fid])
-    if fid == "bed":
-        return furn_bed_variants(cv)
-    flat = furn_flat(cv)
-    side = furn_squeeze(flat, FURN_THIN.get(fid, 8))
-    return {1: side, 2: flat, 3: _furn_mirror(side)}
 
 def main():
     print("== 外部素材（img2pixel）登記檢查 ==")
@@ -5443,34 +4766,7 @@ def main():
         write_json(os.path.join(ASSETS, sub, "terrain.json"), td)
         print(f"  terrain/{t['id']}/terrain.json")
 
-    print("== 家具 ==")
-    for fn, cv in [("sofa", sofa()), ("table", gen_furn2.table()), ("chair", chair()),
-                   ("plant", plant()), ("rug", rug()), ("lamp", lamp()),
-                   ("tv", tv()), ("cat", cat()), ("bed", bed()),
-                   ("shelf", shelf()), ("sign", sign()),
-                   ("stool", stool()), ("glow_lamp", glow_lamp()), ("fish_tank", fish_tank()), ("steel_shelf", steel_shelf()),
-                   ("flower_pot", flower_pot()), ("desk", desk()), ("ice_sculpture", ice_sculpture()), ("moon_lamp", moon_lamp()),
-                   ("iron_chair", iron_chair()), ("lava_lamp", lava_lamp()), ("leather_chair", leather_chair()), ("pearl_statue", pearl_statue()),
-                   ("rabbit_rug", rabbit_rug()), ("jelly_lamp", jelly_lamp()), ("slime_sofa", slime_sofa()), ("egg_nest", egg_nest()),
-                   ("dragon_shield", dragon_shield()), ("dragon_trophy", dragon_trophy()),
-                   ("park_bench", gen_furn2.park_bench()), ("beanbag", beanbag()), ("wardrobe", wardrobe()), ("coffee_table", coffee_table()),
-                   ("piano", gen_furn2.piano()), ("fireplace", gen_furn2.fireplace()), ("floor_mirror", floor_mirror()), ("folding_screen", folding_screen()),
-                   ("antler_rack", antler_rack()), ("hide_rug", hide_rug()), ("bone_bench", bone_bench()), ("demon_candelabra", demon_candelabra()),
-                   ("bat_screen", bat_screen()), ("golem_gadget", golem_gadget()), ("charm_curtain", charm_curtain()), ("compost_bed", compost_bed()),
-                   *[(_i, _fn()) for _i, (_nm, _w, _h, _fn) in gen_xmas.XMAS_ITEMS.items()]]:
-        save(cv, fn + ".png", "furniture")
-        furn_h[fn] = cv.h
-        if fn not in FURN_SYM:   # 有方向性的家具：朝左／背面／朝右（簡化版，見 furn_variants）
-            for d, v in furn_variants(fn, cv).items():
-                save(v, f"{fn}_{ {1: 'l', 2: 'b', 3: 'r'}[d] }.png", "furniture")
-    for it in FURN_MANIFEST["items"]:
-        if it.get("use") == "sit":   # 坐姿（2026-11-15）：front＝椅面前緣那一列（人從這列以下裁掉、家具這一截重畫在人身上）、back＝背面時椅背頂那一列、drop＝人往下沉幾 px
-            sp = FURN_SEATS.get(it["id"])
-            it["seat"] = dict(front=sp["st"] + 1, back=sp["bt"], drop=max(2, 22 - (sp["H"] - sp["st"]) * 2)) if sp else dict(front=furn_h[it["id"]] // 2, back=furn_h[it["id"]] // 2, drop=4)
-        if it["id"] not in FURN_SYM:
-            it["dirs"] = [f"{it['id']}_l.png", f"{it['id']}_b.png", f"{it['id']}_r.png"]   # 朝向 1／2／3 的圖（沒有 dirs＝4 個朝向共用 sprite）
-    write_json(os.path.join(ASSETS, "furniture", "furniture.json"), FURN_MANIFEST)
-    print("  furniture/furniture.json")
+    write_json(os.path.join(ASSETS, "furniture", "furniture.json"), dict(scale=2, tile=16, items=[]))   # 家具全刪（2026-12-07）；新家具改由外部素材圖集匯入
     print("== 和平島遊戲桌 ==")
     save(table_oldmaid(), "table_oldmaid.png", "games")
     save(table_gomoku(), "table_gomoku.png", "games")

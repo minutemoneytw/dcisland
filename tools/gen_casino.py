@@ -2,10 +2,64 @@
 
 配色規則（只用這幾組，不再各自亂配）：
   底＝深酒紅（WINE）＋金（GOLD）＋暖黑木（WOOD／INK）；霓虹色只出現在「機台招牌」與跑馬燈，且每塊招牌只用一個色相。
-Canvas／配色小工具沿用 gen_xmas（介面同 gen_assets 的 Canvas）。座標一律是「美術像素」（1 格＝16 px，畫面再 ×2）。
+Canvas／hx／shade 自帶一份（介面同 gen_assets 的 Canvas），不依賴別的檔。座標一律是「美術像素」（1 格＝16 px，畫面再 ×2）。
 """
-import gen_xmas as gx
-from gen_xmas import Canvas, hx, shade
+import math
+
+T8 = (0, 0, 0, 0)
+OUT = (40, 32, 30, 255)
+
+
+def hx(s):
+    s = s.lstrip('#')
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), 255)
+
+
+def shade(c, k):
+    return (max(0, min(255, int(c[0] * k))), max(0, min(255, int(c[1] * k))), max(0, min(255, int(c[2] * k))), 255)
+
+
+class Canvas:
+    def __init__(self, w, h):
+        self.w, self.h = w, h
+        self.buf = [[T8] * w for _ in range(h)]
+
+    def set(self, x, y, c):
+        if 0 <= x < self.w and 0 <= y < self.h and len(c) == 4:
+            self.buf[y][x] = c
+
+    def rect(self, x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                self.set(x, y, c)
+
+    def hline(self, x0, x1, y, c):
+        self.rect(x0, y, x1, y, c)
+
+    def vline(self, x, y0, y1, c):
+        self.rect(x, y0, x, y1, c)
+
+    def ellipse(self, cx, cy, rx, ry, c):
+        for y in range(math.ceil(cy - ry), math.floor(cy + ry) + 1):
+            for x in range(math.ceil(cx - rx), math.floor(cx + rx) + 1):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    self.set(x, y, c)
+
+    def get(self, x, y):
+        return self.buf[y][x]
+
+    def outline(self, oc=OUT):
+        marks = []
+        for y in range(self.h):
+            for x in range(self.w):
+                if self.buf[y][x][3] == 0:
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        xx, yy = x + dx, y + dy
+                        if 0 <= xx < self.w and 0 <= yy < self.h and self.buf[yy][xx][3] != 0:
+                            marks.append((x, y))
+                            break
+        for x, y in marks:
+            self.buf[y][x] = oc
 
 INK = hx('#100c0a')
 WINE_D, WINE, WINE_L, ROSE = hx('#2a0a14'), hx('#4a1424'), hx('#62192f'), hx('#8a3050')

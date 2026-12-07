@@ -6012,7 +6012,20 @@ export class Island {
   }
 
   async getFurn(terrain) {
-    return (await this.state.storage.get("furn:" + terrain)) || [];
+    await this.getFurnDefs();   // 先確保 manifest 已載入（失敗時 this.furnDefs 維持 null、下面不會清）
+    const items = (await this.state.storage.get("furn:" + terrain)) || [];
+    // 舊家具清除（2026-12-07，使用者決定把所有舊家具刪掉改用新素材）：manifest 沒有的種類一律移除，免得變成「看不見卻放不下」的 1×1 鬼擋格。
+    // 只在 furniture.json 已成功載入時才清（this.furnDefs 為 null＝尚未載入或載入失敗，絕不動資料）
+    const defs = this.furnDefs;
+    if (defs && items.length) {
+      const kept = items.filter(it => it && defs.has(it.type));
+      if (kept.length !== items.length) {
+        await this.state.storage.put("furn:" + terrain, kept);
+        this.log("island", "furn_purge", { terrain, removed: items.length - kept.length, kept: kept.length });
+        return kept;
+      }
+    }
+    return items;
   }
 
   async fetch(request) {
