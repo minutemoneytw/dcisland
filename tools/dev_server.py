@@ -10900,7 +10900,7 @@ class Room:
                             frm, to = self.ob_lower(terr, b["killed"]["lv"], b["n"])
                             self.log("island", "ob_deliver", {**client_actor(c), "terr": terr, "id": b["id"], "n": b["n"], "amt": b["amt"], "from": frm, "to": to})
                             for f in b["funders"]:
-                                self.ob_notify(f["uid"], {"k": "done", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"], "by": b["taker"]["name"], "msg": text})
+                                self.ob_notify(f["uid"], {"k": "done", "terr": terr, "name": self.ob_name(terr), "n": b["n"], "amt": f["amt"], "by": b["taker"]["name"], "msg": text, **({"look": c["state"]["look"]} if c.get("state") and c["state"].get("look") else {})})   # look：承接者交付當下的造型（過濾後的 state.look），留言視窗畫他的頭像
                 elif a == "cancel":
                     if b["funders"][0]["uid"] != uid:
                         err = "只有最初提出委託的人能撤銷"

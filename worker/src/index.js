@@ -5728,7 +5728,7 @@ export class Island {
             const text = String(msg.m || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, OB_MSG_MAX);
             const [from, to] = await this.obLower(terr, b.killed.lv, b.n);
             this.log("island", "ob_deliver", { cid: att.id, ...attActor(att), terr, id: b.id, n: b.n, amt: b.amt, from, to });
-            for (const f of b.funders) await this.obNotify(f.uid, { k: "done", terr, name: this.obName(terr), n: b.n, amt: f.amt, by: b.taker.name, msg: text });
+            for (const f of b.funders) await this.obNotify(f.uid, { k: "done", terr, name: this.obName(terr), n: b.n, amt: f.amt, by: b.taker.name, msg: text, ...(att.state && att.state.look ? { look: att.state.look } : {}) });   // look：承接者交付當下的造型（過濾後的 state.look），留言視窗畫他的頭像
           }
         }
       } else if (a === "cancel") {   // 撤銷：只有第一位委託人；付「他自己出的金額」的 5 成違約金（有承接者給承接者，沒人就燒掉），其他疊加者全額退費並收到通知
