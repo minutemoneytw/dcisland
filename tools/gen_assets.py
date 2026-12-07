@@ -1142,6 +1142,8 @@ import gen_messy   # 藍色亂髮（tools/gen_messy.py：照使用者參考圖 1
 import gen_phones   # 耳機街頭外觀（tools/gen_phones.py：耳罩式耳機／白色連帽外套＋音符Ｔ恤／黑短褲／紫條長襪白球鞋）
 import gen_catee   # 貓咪Ｔ恤夏日外觀（tools/gen_catee.py：太陽眼鏡／貓咪短袖Ｔ恤／牛仔短褲／綁帶涼鞋）
 import outfit_outline   # 外觀最外面輪廓線加深（tools/outfit_outline.py）
+import gen_furn2   # 桌子／鋼琴／壁爐／長椅的 2×1 重畫版（2026-12-07，tools/gen_furn2.py；四個朝向共用同一張圖）
+import gen_xmas   # 聖誕家具（2026-12-07，tools/gen_xmas.py：樹、薑餅屋、壁爐、雪橇、餐桌、雪人、雪景球、雪堆、禮物堆…；程式畫）
 import gen_villager   # 村民上衣外觀（tools/gen_villager.py：米白襯衫＋棕色背心＋領口綁帶＋腰帶皮袋；只有上衣一件）
 import gen_work   # 工作服外觀（tools/gen_work.py：黃色安全帽／灰藍工裝上衣＋工裝褲（分開的兩件）／棕色硬皮靴）
 import gen_knit   # 高領毛衣外觀（tools/gen_knit.py：細框圓眼鏡／米白高領毛衣＋金項鍊／灰黑反摺寬褲／米色厚底球鞋）
@@ -4474,7 +4476,7 @@ FURN_MANIFEST = dict(
     scale=2, tile=TILE,
     items=[
         dict(id="sofa",  name="沙發",  w=1, h=1, solid=True,  sprite="sofa.png", use="sit"),
-        dict(id="table", name="桌子",  w=1, h=1, solid=True,  sprite="table.png"),
+        dict(id="table", name="桌子",  w=2, h=1, solid=True,  sprite="table.png"),
         dict(id="chair", name="椅子",  w=1, h=1, solid=True,  sprite="chair.png", use="sit"),
         dict(id="plant", name="植栽",  w=1, h=1, solid=True,  sprite="plant.png"),
         dict(id="rug",   name="地毯",  w=2, h=2, solid=False, sprite="rug.png", legacy=True),   # 已改為地板（floor_rug）；保留定義讓舊存檔擺著的還看得到、拿得走，但不列在面板
@@ -4484,12 +4486,12 @@ FURN_MANIFEST = dict(
         dict(id="shelf", name="書架",  w=1, h=1, solid=True,  sprite="shelf.png"),
         dict(id="sign",  name="看板",  w=1, h=1, solid=True,  sprite="sign.png", text=True),
         # 2026-11-14：新增的預設家具（不用合成）
-        dict(id="park_bench",      name="長椅",   w=1, h=1, solid=True, sprite="park_bench.png", use="sit"),
+        dict(id="park_bench",      name="長椅",   w=2, h=1, solid=True, sprite="park_bench.png", use="sit"),
         dict(id="beanbag",         name="懶骨頭", w=1, h=1, solid=True, sprite="beanbag.png", use="sit"),
         dict(id="wardrobe",        name="衣櫃",   w=1, h=1, solid=True, sprite="wardrobe.png"),
         dict(id="coffee_table",    name="茶几",   w=1, h=1, solid=True, sprite="coffee_table.png"),
-        dict(id="piano",           name="鋼琴",   w=1, h=1, solid=True, sprite="piano.png"),
-        dict(id="fireplace",       name="壁爐",   w=1, h=1, solid=True, sprite="fireplace.png"),
+        dict(id="piano",           name="鋼琴",   w=2, h=1, solid=True, sprite="piano.png"),
+        dict(id="fireplace",       name="壁爐",   w=2, h=1, solid=True, sprite="fireplace.png"),
         dict(id="floor_mirror",    name="落地鏡", w=1, h=1, solid=True, sprite="floor_mirror.png"),
         dict(id="folding_screen",  name="屏風",   w=1, h=1, solid=True, sprite="folding_screen.png"),
         # 以下是「合成家具」：craft=True＝要在合成面板做出來才解鎖（解鎖後無限使用），配方在 client/assets/craft/craft.json
@@ -4521,6 +4523,8 @@ FURN_MANIFEST = dict(
         dict(id="golem_gadget",     name="魔像機關擺飾", w=1, h=1, solid=True, sprite="golem_gadget.png", craft=True),
         dict(id="charm_curtain",    name="護符門簾",   w=1, h=1, solid=True,  sprite="charm_curtain.png", craft=True),
         dict(id="compost_bed",      name="花圃",       w=1, h=1, solid=True,  sprite="compost_bed.png", craft=True),
+        # 2026-12-07：聖誕家具（直接開放，不用合成；多格的有 w／h；四個朝向共用同一張圖，見 FURN_SYM）
+        *[dict(id=_i, name=_nm, w=_w, h=_h, solid=_i != "snow_pile", sprite=f"{_i}.png") for _i, (_nm, _w, _h, _fn) in gen_xmas.XMAS_ITEMS.items()],
     ],
 )
 
@@ -5628,7 +5632,7 @@ def fish_manifest():
 # 其餘箱型家具（櫃子、電視、鋼琴、壁爐…）背面＝抹平細節的整塊板、側面＝只有「深度」那麼窄的一塊板（FURN_THIN 是扁平的更窄）。右＝左的鏡像。
 # 之後想要精緻版，在 furn_variants 對該 id 另外處理即可（檔名 {id}_l／_b／_r.png）。
 FURN_SYM = {"table", "plant", "rug", "lamp", "coffee_table", "flower_pot", "glow_lamp", "moon_lamp", "lava_lamp", "jelly_lamp", "stool", "beanbag",
-            "ice_sculpture", "pearl_statue", "rabbit_rug", "hide_rug", "egg_nest", "demon_candelabra", "golem_gadget", "compost_bed", "sign"}
+            "ice_sculpture", "pearl_statue", "rabbit_rug", "hide_rug", "egg_nest", "demon_candelabra", "golem_gadget", "compost_bed", "sign"} | set(gen_xmas.XMAS_ITEMS) | set(gen_furn2.FURN2_ITEMS)
 FURN_OUTLINE = (40, 32, 30, 255)
 furn_h = {}   # 家具 id → 正面圖高度（產生 manifest 的 seat 欄位用）
 
@@ -5692,7 +5696,7 @@ FURN_SEATS = {
     "iron_chair":    dict(W=16, H=14, bt=3, st=6, sb=8, lb=12, cb=hx("#6a7480"), cs=shade(hx("#6a7480"), 1.2), cl=shade(hx("#6a7480"), 0.85)),
     "leather_chair": dict(W=16, H=14, bt=3, st=6, sb=8, lb=12, cb=shade(hx("#9a6a40"), 1.1), cs=shade(hx("#9a6a40"), 1.25), cl=hx("#5a3e24")),
     "slime_sofa":    dict(W=16, H=15, bt=3, st=7, sb=12, lb=13, cb=shade(hx("#6ad08a"), 0.9), cs=hx("#6ad08a"), cl=shade(hx("#8a5a34"), 0.6), arm=hx("#8a5a34")),
-    "park_bench":    dict(W=16, H=16, bt=3, st=9, sb=11, lb=14, cb=hx("#b8864e"), cs=hx("#b8864e"), cl=hx("#4a4e58")),
+    "park_bench":    dict(W=32, H=20, bt=2, st=11, sb=13, lb=18, cb=hx("#b8864e"), cs=hx("#b8864e"), cl=hx("#4a4e58")),
     "bone_bench":    dict(W=16, H=15, bt=4, st=6, sb=8, lb=13, cb=shade(hx("#6a4a2a"), 1.1), cs=hx("#d8cfb0"), cl=shade(hx("#d8cfb0"), 0.85)),
 }
 
@@ -5853,7 +5857,7 @@ def main():
         print(f"  terrain/{t['id']}/terrain.json")
 
     print("== 家具 ==")
-    for fn, cv in [("sofa", sofa()), ("table", table()), ("chair", chair()),
+    for fn, cv in [("sofa", sofa()), ("table", gen_furn2.table()), ("chair", chair()),
                    ("plant", plant()), ("rug", rug()), ("lamp", lamp()),
                    ("tv", tv()), ("cat", cat()), ("bed", bed()),
                    ("shelf", shelf()), ("sign", sign()),
@@ -5862,10 +5866,11 @@ def main():
                    ("iron_chair", iron_chair()), ("lava_lamp", lava_lamp()), ("leather_chair", leather_chair()), ("pearl_statue", pearl_statue()),
                    ("rabbit_rug", rabbit_rug()), ("jelly_lamp", jelly_lamp()), ("slime_sofa", slime_sofa()), ("egg_nest", egg_nest()),
                    ("dragon_shield", dragon_shield()), ("dragon_trophy", dragon_trophy()),
-                   ("park_bench", park_bench()), ("beanbag", beanbag()), ("wardrobe", wardrobe()), ("coffee_table", coffee_table()),
-                   ("piano", piano()), ("fireplace", fireplace()), ("floor_mirror", floor_mirror()), ("folding_screen", folding_screen()),
+                   ("park_bench", gen_furn2.park_bench()), ("beanbag", beanbag()), ("wardrobe", wardrobe()), ("coffee_table", coffee_table()),
+                   ("piano", gen_furn2.piano()), ("fireplace", gen_furn2.fireplace()), ("floor_mirror", floor_mirror()), ("folding_screen", folding_screen()),
                    ("antler_rack", antler_rack()), ("hide_rug", hide_rug()), ("bone_bench", bone_bench()), ("demon_candelabra", demon_candelabra()),
-                   ("bat_screen", bat_screen()), ("golem_gadget", golem_gadget()), ("charm_curtain", charm_curtain()), ("compost_bed", compost_bed())]:
+                   ("bat_screen", bat_screen()), ("golem_gadget", golem_gadget()), ("charm_curtain", charm_curtain()), ("compost_bed", compost_bed()),
+                   *[(_i, _fn()) for _i, (_nm, _w, _h, _fn) in gen_xmas.XMAS_ITEMS.items()]]:
         save(cv, fn + ".png", "furniture")
         furn_h[fn] = cv.h
         if fn not in FURN_SYM:   # 有方向性的家具：朝左／背面／朝右（簡化版，見 furn_variants）

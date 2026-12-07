@@ -24,7 +24,7 @@
   {
    "id": "table",
    "name": "桌子",
-   "w": 1,
+   "w": 2,
    "h": 1,
    "solid": true,
    "sprite": "table.png"
@@ -133,21 +133,16 @@
   {
    "id": "park_bench",
    "name": "長椅",
-   "w": 1,
+   "w": 2,
    "h": 1,
    "solid": true,
    "sprite": "park_bench.png",
    "use": "sit",
    "seat": {
-    "front": 10,
-    "back": 3,
-    "drop": 8
-   },
-   "dirs": [
-    "park_bench_l.png",
-    "park_bench_b.png",
-    "park_bench_r.png"
-   ]
+    "front": 12,
+    "back": 2,
+    "drop": 4
+   }
   },
   {
    "id": "beanbag",
@@ -187,28 +182,18 @@
   {
    "id": "piano",
    "name": "鋼琴",
-   "w": 1,
+   "w": 2,
    "h": 1,
    "solid": true,
-   "sprite": "piano.png",
-   "dirs": [
-    "piano_l.png",
-    "piano_b.png",
-    "piano_r.png"
-   ]
+   "sprite": "piano.png"
   },
   {
    "id": "fireplace",
    "name": "壁爐",
-   "w": 1,
+   "w": 2,
    "h": 1,
    "solid": true,
-   "sprite": "fireplace.png",
-   "dirs": [
-    "fireplace_l.png",
-    "fireplace_b.png",
-    "fireplace_r.png"
-   ]
+   "sprite": "fireplace.png"
   },
   {
    "id": "floor_mirror",
@@ -559,6 +544,142 @@
    "solid": true,
    "sprite": "compost_bed.png",
    "craft": true
+  },
+  {
+   "id": "xmas_tree",
+   "name": "聖誕樹",
+   "w": 2,
+   "h": 2,
+   "solid": true,
+   "sprite": "xmas_tree.png"
+  },
+  {
+   "id": "xmas_gifts",
+   "name": "禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts.png"
+  },
+  {
+   "id": "snowman",
+   "name": "雪人",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "snowman.png"
+  },
+  {
+   "id": "gingerbread_house",
+   "name": "薑餅屋",
+   "w": 2,
+   "h": 2,
+   "solid": true,
+   "sprite": "gingerbread_house.png"
+  },
+  {
+   "id": "xmas_fireplace",
+   "name": "聖誕壁爐",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_fireplace.png"
+  },
+  {
+   "id": "sleigh",
+   "name": "聖誕雪橇",
+   "w": 3,
+   "h": 2,
+   "solid": true,
+   "sprite": "sleigh.png"
+  },
+  {
+   "id": "xmas_table",
+   "name": "聖誕餐桌",
+   "w": 3,
+   "h": 2,
+   "solid": true,
+   "sprite": "xmas_table.png"
+  },
+  {
+   "id": "candy_lamp",
+   "name": "拐杖糖路燈",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "candy_lamp.png"
+  },
+  {
+   "id": "reindeer",
+   "name": "馴鹿擺飾",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "reindeer.png"
+  },
+  {
+   "id": "xmas_wreath",
+   "name": "聖誕花圈",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_wreath.png"
+  },
+  {
+   "id": "snow_globe",
+   "name": "雪景球",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "snow_globe.png"
+  },
+  {
+   "id": "snow_pile",
+   "name": "雪堆",
+   "w": 2,
+   "h": 1,
+   "solid": false,
+   "sprite": "snow_pile.png"
+  },
+  {
+   "id": "xmas_gifts_red",
+   "name": "紅色禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts_red.png"
+  },
+  {
+   "id": "xmas_gifts_blue",
+   "name": "藍色禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts_blue.png"
+  },
+  {
+   "id": "xmas_gifts_green",
+   "name": "綠色禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts_green.png"
+  },
+  {
+   "id": "xmas_gifts_purple",
+   "name": "紫色禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts_purple.png"
+  },
+  {
+   "id": "xmas_gifts_gold",
+   "name": "金色禮物堆",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas_gifts_gold.png"
   }
  ]
 }
