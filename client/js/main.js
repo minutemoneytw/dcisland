@@ -175,6 +175,12 @@ function inSecretArea(x, y, id = S.terrain) {   // 隱藏區含四周的牆（�
   const b = sc.box;
   return secretCell(x, y, id) || (x >= b[0] - 1 && x <= b[2] + 1 && y >= b[1] - 4 && y <= b[3]);
 }
+function secretNoBuild(x, y, id = S.terrain) {   // 擺家具的限制（2026-12-07 使用者要求賭場也能放家具）：只擋隱藏區的牆與門洞，房間地板本身可以擺
+  const sc = secretOf(id); if (!sc) return false;
+  const b = sc.box;
+  return inSecretArea(x, y, id) && !(x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
+}
+
 function updateSecret() {   // 每幀：自己走進門簾後面就打開（遲滯：往回退到牆外一點才關，不會在門口閃）
   const sc = secretOf(), me = S.players[0];
   if (!sc || !me) { S.secretOpen = false; return; }
@@ -17137,7 +17143,7 @@ function canPlace(typeId, x, y, dir = 0) {
   for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) {
     const xx = x + dx, yy = y + dy;
     if (xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS) return false;
-    if (!groundAt(xx, yy) || inSecretArea(xx, yy)) return false;   // 水上要先鋪地板；隱藏區不能擺
+    if (!groundAt(xx, yy) || secretNoBuild(xx, yy)) return false;   // 水上要先鋪地板；隱藏區只有房間地板能擺（牆、門洞不行）
     if (S.occ.get(key(xx, yy)) !== undefined) return false;
   }
   return true;
@@ -17289,7 +17295,7 @@ function canPlaceIn(list, typeId, x, y, floor = S.floorMap, dir = 0) {
   const def = furnDimsOf(furnitureDef(typeId), dir);
   for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) {
     const xx = x + dx, yy = y + dy;
-    if (xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS || !groundAt(xx, yy, floor) || inSecretArea(xx, yy) || tableAtCell(xx, yy) || propAtCell(xx, yy)) return false;
+    if (xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS || !groundAt(xx, yy, floor) || secretNoBuild(xx, yy) || tableAtCell(xx, yy) || propAtCell(xx, yy)) return false;
   }
   return !list.some(it => { const d = itemDims(it);
     return x < it.cell[0] + d.w && it.cell[0] < x + def.w && y < it.cell[1] + d.h && it.cell[1] < y + def.h; });
