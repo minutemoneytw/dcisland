@@ -5507,10 +5507,6 @@ def main():
     save(table_crowd(), "table_crowd.png", "games")
     save(table_planet(), "table_planet.png", "games")
     save(table_planet(True), "table_planet2.png", "games")
-    print("== 合成素材圖示 ==")
-    for mid, (fn, col) in MATERIAL_ICONS.items():
-        save(fn(hx(col)), mid + ".png", "craft")
-
     print("== 地板 ==")
     save(floor_wood(), "floor_wood.png", "floors")
     save(floor_stone(), "floor_stone.png", "floors")

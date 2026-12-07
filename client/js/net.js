@@ -146,7 +146,6 @@ export function connectNet(S, opts = {}) {
       case 'bty': if (opts.onBounty) opts.onBounty(msg); break;   // 冒險者酒吧的怪物委託狀態 {b, mine, login, kill?}（只回給自己、不廣播；2026-12-04）
       case 'buy': if (opts.onBuy) opts.onBuy(msg); break;   // 酒吧餐飲購買結果 {id, ok}（登入者；ok 才給效果）
       case 'ob': if (opts.onOb) opts.onOb(msg); break;   // 冒險者酒吧的島主討伐委託：{owners, inbox, login, err?}（狀態）、{note, inboxN?}（即時提示）；只回給自己（2026-12-04）
-      case 'craftdb': if (opts.onCraftDb) opts.onCraftDb(msg.craft); break;   // 合成解鎖紀錄（登入後由伺服器送來）
       case 'kills': if (opts.onKills) opts.onKills(msg.kills); break;         // 擊倒島主紀錄（登入後、擊倒島主時由伺服器送來；{地形: 時間}）
       case 'gstats': if (opts.onGstats) opts.onGstats(msg.gstats); break;          // 遊戲戰績（登入後、每局結算後由伺服器送來；{遊戲: {鍵: 數字}}，稱號用）
       case 'nick': if (opts.onNick) opts.onNick(msg.nick); break;                 // 我的暱稱（登入後、改暱稱後由伺服器送來；空字串＝沒設，用 Discord 名稱）
@@ -287,13 +286,8 @@ export function connectNet(S, opts = {}) {
   net.ob = (a, extra) => net.connected && send({ t: 'ob', a, ...(extra || {}) });
   net.bountyKill = m => net.connected && send({ t: 'bk', m });
   net.xpPetKill = () => net.connected && send({ t: 'xpe', k: 'petkill' });   // 和平島殺寵懲罰：不帶量，伺服器照現值自己算「掉一等」的扣量（worker／dev_server 限定 peace 地形＋夾頻）
-  // 合成解鎖（素材圖鑑／配方筆記）：登入者由伺服器存（訪客伺服器會略過）。craftUnlock＝解鎖一筆（k：mat／furn／rec）；craftSync＝補傳本機有、伺服器沒有的
-  // 和平島遊戲桌（牌局由伺服器權威）：a＝join（id；role＝'spec' 表示選觀戰）／leave／stand（入座改觀戰）／ready（v）／sit／draw（idx）／shuffle（抽鬼牌）／move（x, y；五子棋）／pos（x, y）、hit、finish（躲彈幕）／play（idx, color）、pass、uno、catch、timeout、mode（UNO；draw 在 UNO 是抽牌）
-  // 回座代碼 rk（斷線保留座位用，2026-11-16）：這個分頁隨機產生一組，入座（join）和斷線後回座（rejoin）時帶給伺服器；只放記憶體，重新整理頁面就換一組
   const rk = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   net.tbl = m => net.connected && send(m.a === 'join' || m.a === 'rejoin' ? { t: 'tbl', ...m, rk } : { t: 'tbl', ...m });
-  net.craftUnlock = (k, id) => net.connected && send({ t: 'craft', k, id });
-  net.craftSync = v => net.connected && send({ t: 'craftsync', mat: v.mat || [], furn: v.furn || [], rec: v.rec || [] });
 
   return net;
 }
