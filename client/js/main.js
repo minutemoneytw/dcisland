@@ -16936,7 +16936,7 @@ function draw() {
   for (const p of S.players) {
     if (p.dead) { list.push(tombEntry(p.x, p.y, p.name, DEAD_SECONDS - (performance.now() - p.deadAt) / 1000)); continue; }   // 死亡：畫墓碑不畫人（NPC 不會死，不受影響）
     list.push({
-      y: p.y + (p.pose ? 2 : 0),      // 坐著/睡著的人要畫在自己的椅子/床之後（排序鍵比家具大一點）
+      y: p.y + (p.pose ? (S.terrain === BAR_ID ? 6 : 2) : 0),      // 坐著/睡著的人要畫在自己的椅子/床之後（排序鍵比家具大一點）；酒吧的座位坐下時人上提 5px，所以要多加到 6 才排在座位圖後面
       draw: () => {
         const wid = p.tool || S.me.weapon;      // 打石頭/樹木時暫時換成鎬子/斧頭
         // 賢具不畫手持/腰間的武器圖（腰間那座看起來像殘影）：待機的四座漂浮賢具就是它的樣子（drawNoulithIdle）
@@ -16952,7 +16952,7 @@ function draw() {
     if (r.dead) { list.push(tombEntry(r.x, r.y, r.name, DEAD_SECONDS - (performance.now() - (r.deadAt || performance.now())) / 1000)); continue; }
     remotePetEntries(list, ctx, r);   // 對方的跟隨寵物（各自模擬）
     list.push({
-      y: r.y + (r.pose ? 2 : 0),
+      y: r.y + (r.pose ? (S.terrain === BAR_ID ? 6 : 2) : 0),
       draw: () => {   // 同島的人用暖金色名牌區分；賢具同樣不畫腰間武器圖
         drawNoulithIdle(r, r.weapon, 'back');
         drawPerson(r, r.weapon === 'tome' ? null : weaponImgFor(r.weapon, r.look?.wlook, r.look?.race), '#ffe9a8');
@@ -17491,7 +17491,7 @@ function onNetBounty(v) {
 // 狀態全在伺服器（籌碼保管、降級、通知都由伺服器做）；這裡只送操作（S.net.ob）與畫面。賞金公式與伺服器一致：降 n 級（從 Lv L）＝250·n·(2L−n+1)，最低降到 Lv5。
 const OB_MIN_LV = 5, obCost = (L, n) => 250 * n * (2 * L - n + 1);
 function openOb() { S.obOpen = true; $('obBox').classList.remove('hidden'); renderOb(); if (netOn()) S.net.ob('list'); }
-function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); }
+function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); $('obMsg')?.remove(); }
 // ---- 冒險者酒吧：吧台餐飲（階段 5）----
 // 用籌碼買、吃了短時間有效（和平島的點心飲料不能寫效果說明，酒吧不受這條限制，使用者 2026-12-04 定）。價格以伺服器的 BAR_MENU 為準（這裡只是顯示）；數值與時間集中在這一張表方便調。
 const BAR_FOOD = {
@@ -17597,10 +17597,54 @@ function renderOb() {
     el('div', 'ob-sec', '通知');
     if (!v.inbox?.length) el('div', 'ob-note', '沒有通知');
     else {
-      for (const it of [...v.inbox].reverse()) el('div', '', `${new Date(it.ts).toLocaleString('zh-TW', { hour12: false })}　${(OB_KIND_TEXT[it.k] || (() => '委託通知'))(it)}`);
+      for (const it of [...v.inbox].reverse()) {
+        const row = el('div', 'ob-inb'), ts = new Date(it.ts).toLocaleString('zh-TW', { hour12: false });
+        if (it.k === 'done' || it.k === 'hero_done') {   // 討伐成功：時間＋討伐內容＋「查看留言」鈕（留言與承接者的頭像、名字在小視窗裡）
+          el('span', '', `${ts}　「${it.name}」討伐成功（降 ${it.n} 級）`, row);
+          el('button', 'ff-btn small', '查看留言', row).onclick = () => obShowMsg(it);
+        } else el('span', '', `${ts}　${(OB_KIND_TEXT[it.k] || (() => '委託通知'))(it)}`, row);
+      }
       act(el('div', 'ob-acts'), '全部已讀', 'clear');
     }
   }
+}
+// 委託完成通知的留言視窗：左上頭像、左下名字（勇者＝「不知名的勇者」）、右邊留言。承接者的樣子：通知帶 look 就用，沒有就照名字抽一個（同一個名字每次一樣）；
+// 不知名的勇者的名字帶「（種族・職業）」，頭像照它畫（職業固定穿職業裝備）；髮色、瞳色（和其他沒指定的欄位）用名字當種子隨便抽
+const OB_HERO_RACE = { '人類': 'human2', '妖精': 'elf2', '貓族': 'cat2', '矮人': 'dwarf2', '巨人': 'giant2' };
+const OB_HAIR_COLORS = ['#7a4a2a', '#2a2020', '#d8b050', '#b0463a', '#7482b2', '#4a7a4a', '#9a6ab0', '#c8c8d0', '#e08a9a', '#3a5a8a'];
+const OB_EYE_COLORS = ['#4a3020', '#2a4a8a', '#3a7a4a', '#8a3a3a', '#6a4a9a', '#c89a3a', '#3a3a3a', '#4a8a9a'];
+function obLook(it) {
+  if (it.look) return it.look;
+  const by = String(it.by || ''), mm = by.match(/（(.+?)・(.+?)）/);
+  let h = 2166136261; for (const ch of by + '|' + (it.ts || 0)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const rnd = n => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; h ^= h >>> 13; return h % n; };
+  const races = (S.avatar.races || []).filter(r => r.own), jobs = Object.values(JOBS).filter(j => j && !j.hidden && j.gear);
+  const race = (mm && races.find(r => r.id === OB_HERO_RACE[mm[1]])) || races[rnd(races.length)] || races[0];
+  const job = (mm && jobs.find(j => j.name === mm[2])) || jobs[rnd(jobs.length)] || jobs[0];
+  const hairs = race?.own?.styles?.hair || [], skins = S.avatar.skins || [], g = job?.gear || {}, no = id => (!id || id === 'nohat') ? null : id;
+  const hair = hairs[rnd(hairs.length)]?.id, skin = skins[rnd(skins.length)]?.id;
+  return { race: race?.id || 'human2', skin, hair, hairC: OB_HAIR_COLORS[rnd(OB_HAIR_COLORS.length)], eyeC: OB_EYE_COLORS[rnd(OB_EYE_COLORS.length)],
+           hat: no(g.hat), top: no(g.top), bottom: no(g.bottom), shoe: no(g.shoe), wlook: null, shirt: 0, pants: 0 };
+}
+function obShowMsg(it) {
+  $('obMsg')?.remove();
+  const box = $('obBox'), wrap = document.createElement('div'); wrap.id = 'obMsg'; box.appendChild(wrap);
+  const left = document.createElement('div'); left.className = 'ob-msg-l'; wrap.appendChild(left);
+  const av = document.createElement('div'); av.className = 'ob-msg-av'; left.appendChild(av);
+  try {
+    const fi = (S.avatar.frames.states?.down_idle || [0])[0], src = charSprite(obLook(it), fi);
+    if (src) {
+      const cv = document.createElement('canvas'), size = 96; cv.width = size; cv.height = size;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+      const sh = Math.floor(src.height * 0.58), sc = size / Math.max(src.width, sh), dw = Math.floor(src.width * sc), dh = Math.floor(sh * sc);
+      g.drawImage(src, 0, 0, src.width, sh, Math.floor((size - dw) / 2), Math.floor((size - dh) / 2) + 6, dw, dh);
+      av.appendChild(cv);
+    }
+  } catch (e) { /* 頭像畫不出來就只留名字 */ }
+  const nm = document.createElement('div'); nm.className = 'ob-msg-name'; nm.textContent = String(it.by || '').replace(/（.*?）/, '') || '不知名的勇者'; left.appendChild(nm);
+  const right = document.createElement('div'); right.className = 'ob-msg-r'; wrap.appendChild(right);
+  const tx = document.createElement('div'); tx.className = 'ob-msg-text'; tx.textContent = it.msg || '（沒有留言）'; right.appendChild(tx);
+  const cl = document.createElement('button'); cl.className = 'ff-btn small'; cl.textContent = '關閉'; cl.onclick = () => wrap.remove(); right.appendChild(cl);
 }
 // 擊倒怪時（hitMob 的擊倒處）呼叫：已知有承接且是委託怪才報；還不知道本週委託（剛進遊戲、沒開過布告欄）就先全報，讓伺服器自己比對
 function bountyKill(od) {
