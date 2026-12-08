@@ -1,5 +1,301 @@
 {
  "scale": 2,
  "tile": 16,
- "items": []
+ "items": [
+  {
+   "id": "classic_sofa_stool",
+   "name": "沙發凳",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_sofa_stool.png",
+   "use": "sit",
+   "seat": {
+    "front": 10,
+    "back": 10,
+    "drop": 5
+   },
+   "dirs": [
+    "classic/classic_sofa_stool_l.png",
+    "classic/classic_sofa_stool_b.png",
+    "classic/classic_sofa_stool_r.png"
+   ]
+  },
+  {
+   "id": "classic_armchair",
+   "name": "單人沙發",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_armchair.png",
+   "use": "sit",
+   "seat": {
+    "front": 24,
+    "back": 18,
+    "drop": 6
+   },
+   "dirs": [
+    "classic/classic_armchair_l.png",
+    "classic/classic_armchair_b.png",
+    "classic/classic_armchair_r.png"
+   ]
+  },
+  {
+   "id": "classic_sofa",
+   "name": "沙發",
+   "pack": "classic",
+   "w": 3,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_sofa.png",
+   "use": "sit",
+   "seat": {
+    "front": 39,
+    "back": 33,
+    "drop": 6
+   },
+   "dirs": [
+    "classic/classic_sofa_l.png",
+    "classic/classic_sofa_b.png",
+    "classic/classic_sofa_r.png"
+   ]
+  },
+  {
+   "id": "classic_sofa_cushion",
+   "name": "靠枕沙發",
+   "pack": "classic",
+   "w": 3,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_sofa_cushion.png",
+   "use": "sit",
+   "seat": {
+    "front": 39,
+    "back": 33,
+    "drop": 6
+   },
+   "dirs": [
+    "classic/classic_sofa_cushion_l.png",
+    "classic/classic_sofa_cushion_b.png",
+    "classic/classic_sofa_cushion_r.png"
+   ]
+  },
+  {
+   "id": "classic_wood_chair",
+   "name": "木椅",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_wood_chair.png",
+   "use": "sit",
+   "seat": {
+    "front": 14,
+    "back": 10,
+    "drop": 6
+   },
+   "dirs": [
+    "classic/classic_wood_chair_l.png",
+    "classic/classic_wood_chair_b.png",
+    "classic/classic_wood_chair_r.png"
+   ]
+  },
+  {
+   "id": "classic_wardrobe",
+   "name": "木衣櫃",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_wardrobe.png",
+   "dirs": [
+    "classic/classic_wardrobe_l.png",
+    "classic/classic_wardrobe_b.png",
+    "classic/classic_wardrobe_r.png"
+   ]
+  },
+  {
+   "id": "classic_wardrobe_open",
+   "name": "木衣櫃（開門）",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_wardrobe_open.png",
+   "dirs": [
+    "classic/classic_wardrobe_open_l.png",
+    "classic/classic_wardrobe_open_b.png",
+    "classic/classic_wardrobe_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_bookcase",
+   "name": "書櫃",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_bookcase.png",
+   "dirs": [
+    "classic/classic_bookcase_l.png",
+    "classic/classic_bookcase_b.png",
+    "classic/classic_bookcase_r.png"
+   ]
+  },
+  {
+   "id": "classic_file_cabinet",
+   "name": "木文件櫃",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_file_cabinet.png",
+   "dirs": [
+    "classic/classic_file_cabinet_l.png",
+    "classic/classic_file_cabinet_b.png",
+    "classic/classic_file_cabinet_r.png"
+   ]
+  },
+  {
+   "id": "classic_file_cabinet_open",
+   "name": "木文件櫃（抽屜開）",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_file_cabinet_open.png",
+   "dirs": [
+    "classic/classic_file_cabinet_open_l.png",
+    "classic/classic_file_cabinet_open_b.png",
+    "classic/classic_file_cabinet_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_wood_table",
+   "name": "木桌",
+   "pack": "classic",
+   "w": 2,
+   "h": 2,
+   "solid": true,
+   "sprite": "classic/classic_wood_table.png",
+   "dirs": [
+    "classic/classic_wood_table_l.png",
+    "classic/classic_wood_table_b.png",
+    "classic/classic_wood_table_r.png"
+   ]
+  },
+  {
+   "id": "classic_desk",
+   "name": "辦公木桌",
+   "pack": "classic",
+   "w": 3,
+   "h": 2,
+   "solid": true,
+   "sprite": "classic/classic_desk.png",
+   "dirs": [
+    "classic/classic_desk_l.png",
+    "classic/classic_desk_b.png",
+    "classic/classic_desk_r.png"
+   ]
+  },
+  {
+   "id": "classic_wood_stool",
+   "name": "木凳",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_wood_stool.png",
+   "use": "sit",
+   "seat": {
+    "front": 8,
+    "back": 8,
+    "drop": 5
+   },
+   "dirs": [
+    "classic/classic_wood_stool_l.png",
+    "classic/classic_wood_stool_b.png",
+    "classic/classic_wood_stool_r.png"
+   ]
+  },
+  {
+   "id": "classic_office_chair",
+   "name": "辦公木椅",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_office_chair.png",
+   "use": "sit",
+   "seat": {
+    "front": 17,
+    "back": 14,
+    "drop": 6
+   },
+   "dirs": [
+    "classic/classic_office_chair_l.png",
+    "classic/classic_office_chair_b.png",
+    "classic/classic_office_chair_r.png"
+   ]
+  },
+  {
+   "id": "classic_low_table",
+   "name": "木矮長桌",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_low_table.png",
+   "dirs": [
+    "classic/classic_low_table_l.png",
+    "classic/classic_low_table_b.png",
+    "classic/classic_low_table_r.png"
+   ]
+  },
+  {
+   "id": "classic_low_cabinet",
+   "name": "木矮櫃",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_low_cabinet.png",
+   "dirs": [
+    "classic/classic_low_cabinet_l.png",
+    "classic/classic_low_cabinet_b.png",
+    "classic/classic_low_cabinet_r.png"
+   ]
+  },
+  {
+   "id": "classic_low_cabinet_open",
+   "name": "木矮櫃（抽屜開）",
+   "pack": "classic",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_low_cabinet_open.png",
+   "dirs": [
+    "classic/classic_low_cabinet_open_l.png",
+    "classic/classic_low_cabinet_open_b.png",
+    "classic/classic_low_cabinet_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_bed",
+   "name": "單人床",
+   "pack": "classic",
+   "w": 2,
+   "h": 4,
+   "solid": true,
+   "sprite": "classic/classic_bed.png",
+   "rotSwap": true,
+   "dirs": [
+    "classic/classic_bed_l.png",
+    "classic/classic_bed_b.png",
+    "classic/classic_bed_r.png"
+   ]
+  }
+ ]
 }

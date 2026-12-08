@@ -1,0 +1,153 @@
+"""把 `_incoming/` 的免費家具素材包（0-mem0ry）切成單件 PNG，並寫進 `client/assets/furniture/furniture.json`（2026-12-07）。
+
+來源 sheet 與矩形都寫死在 PACKS（矩形是 tools/slice_items.py 的編號預覽量出來的 [x0, y0, x1, y1]，含邊界），
+不用依賴 `_incoming/slices.json` 的編號（那個重切會變）。每件家具的各朝向圖：
+  front＝朝下（dir 0）、back＝朝上（dir 2）、side＝朝左（dir 1，素材畫的側面都是臉朝左）；朝右（dir 3）＝側面左右鏡像。
+各朝向會墊成同一張畫布（置中、底邊對齊），這樣左上角對格子時各方向位置一致。
+seat 以「離圖底幾列」記 front／back（各朝向圖高度不同時，換算成各自的列數），drop 是人往下沉幾 px。
+
+用法：python tools/import_furniture.py       （需要 `_incoming/` 素材；`_incoming/` 不進 git）
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import slice_items as si
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT = os.path.join(ROOT, 'client', 'assets', 'furniture')
+
+# 素材包：代號 → (sheet 路徑〔相對 _incoming〕, {編號: (x0, y0, x1, y1)})
+PACKS = {
+    'classic': ('Classic_Furniture/Classic_Furniture/classic_furnitureset.png', {
+        1: (230, 11, 249, 29), 2: (272, 7, 287, 27), 3: (1, 26, 30, 62), 4: (33, 33, 62, 62), 5: (68, 23, 93, 62),
+        6: (102, 26, 153, 62), 7: (166, 26, 217, 62), 8: (230, 33, 281, 62), 9: (292, 8, 317, 62), 10: (324, 8, 349, 62),
+        13: (306, 64, 318, 126), 14: (322, 64, 350, 126), 15: (16, 96, 31, 127), 16: (48, 103, 63, 127), 17: (80, 96, 95, 127),
+        19: (195, 72, 220, 126), 20: (227, 72, 252, 126), 21: (259, 72, 284, 126), 24: (1, 141, 30, 190), 25: (33, 141, 62, 190),
+        26: (82, 136, 93, 190), 27: (260, 136, 283, 190), 32: (96, 149, 127, 190), 33: (134, 152, 185, 190), 34: (198, 152, 249, 190),
+        35: (295, 166, 312, 187), 40: (1, 193, 30, 223), 47: (82, 214, 94, 255), 48: (109, 214, 126, 255), 49: (135, 215, 152, 248),
+        50: (167, 225, 184, 250), 51: (196, 220, 211, 255), 59: (1, 225, 30, 255), 60: (33, 225, 62, 255),
+        '71L': (64, 263, 95, 330), '71R': (96, 263, 127, 330),   # 71 是兩張床疊在一起：左＝床頭朝上（看到床尾）、右＝床頭朝下
+        72: (129, 272, 190, 319), 77: (198, 314, 217, 350), 80: (224, 327, 255, 350), 81: (261, 326, 282, 347), 82: (293, 326, 314, 347),
+    }),
+}
+
+# 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
+# 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、pad＝各朝向要不要墊成同一張畫布
+CLASSIC = [
+    dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
+    dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6)),
+    dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6)),
+    dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6)),
+    dict(id='wood_chair', name='木椅', front=15, back=16, side=17, h=1, seat=(18, 22, 6)),
+    dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1),
+    dict(id='wardrobe_open', name='木衣櫃（開門）', front=20, back=21, side=14, h=1),
+    dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1),
+    dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1),
+    dict(id='file_cabinet_open', name='木文件櫃（抽屜開）', front=60, back=40, side=48, h=1),
+    dict(id='wood_table', name='木桌', front=32, h=2),
+    dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=2),
+    dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
+    dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
+    dict(id='low_table', name='木矮長桌', front=80, side=77, h=1),
+    dict(id='low_cabinet', name='木矮櫃', front=81, h=1),
+    dict(id='low_cabinet_open', name='木矮櫃（抽屜開）', front=82, h=1),
+]
+
+
+def crop(rows, r):
+    x0, y0, x1, y1 = r
+    out = [bytearray(row[x0 * 4:(x1 + 1) * 4]) for row in rows[y0:y1 + 1]]
+    # 去掉左右／上下的全透明邊（切分兩張疊在一起的床時邊界可能多留一欄）
+    def empty_col(x): return all(row[x * 4 + 3] == 0 for row in out)
+    def empty_row(y): return all(out[y][x * 4 + 3] == 0 for x in range(len(out[0]) // 4))
+    while len(out[0]) // 4 > 1 and empty_col(0):
+        out = [row[4:] for row in out]
+    while len(out[0]) // 4 > 1 and empty_col(len(out[0]) // 4 - 1):
+        out = [row[:-4] for row in out]
+    while len(out) > 1 and empty_row(0): out = out[1:]
+    while len(out) > 1 and empty_row(len(out) - 1): out = out[:-1]
+    return out
+
+
+def flip(img):
+    return [bytearray(b''.join(bytes(row[x * 4:x * 4 + 4]) for x in range(len(row) // 4 - 1, -1, -1))) for row in img]
+
+
+def size(img):
+    return len(img[0]) // 4, len(img)
+
+
+def pad_to(img, W, H):
+    w, h = size(img)
+    left = (W - w) // 2
+    rows = [bytearray(W * 4) for _ in range(H - h)]
+    for row in img:
+        r = bytearray(W * 4)
+        r[left * 4:(left + w) * 4] = row
+        rows.append(r)
+    return rows
+
+
+def cells(px):   # 像素寬 → 格數：多出 4px 以內不算（16px＝1 格）
+    n, rem = divmod(px, 16)
+    return max(1, n + (1 if rem > 4 else 0))
+
+
+def build(pack, spec, src_rows, rects, items):
+    views = {}
+    for k in ('front', 'back', 'side'):
+        if spec.get(k) is not None:
+            views[k] = crop(src_rows, rects[spec[k]])
+    views.setdefault('back', views['front'])
+    views.setdefault('side', views['front'])
+    W = max(size(v)[0] for v in views.values())
+    H = max(size(v)[1] for v in views.values())
+    # 朝向 → 圖：0 前、1 朝左（側面）、2 後、3 朝右（側面鏡像）
+    order = [views['front'], views['side'], views['back'], flip(views['side'])]
+    order = [pad_to(v, W, H) for v in order]
+    fid = f'{pack}_{spec["id"]}'
+    files = []
+    for i, v in enumerate(order):
+        suffix = ['', '_l', '_b', '_r'][i]
+        rel = f'{pack}/{fid}{suffix}.png'
+        si.write_png(os.path.join(OUT, rel), W, H, v)
+        files.append(rel)
+    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(W), h=spec['h'], solid=True, sprite=files[0])
+    if spec.get('seat'):
+        f, b, drop = spec['seat']
+        it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop))
+    it['dirs'] = files[1:]
+    items.append(it)
+
+
+def build_bed(pack, src_rows, rects, items):
+    """單人床：直放（dir 0／2）2×4 格、橫放（dir 1／3）4×2 格（rotSwap）。睡覺姿勢還沒接（沒有 use），先只能當擺設。"""
+    head_up, head_down, side = crop(src_rows, rects['71L']), crop(src_rows, rects['71R']), crop(src_rows, rects[72])
+    imgs = [head_up, side, head_down, flip(side)]
+    fid = f'{pack}_bed'
+    files = []
+    for i, v in enumerate(imgs):
+        rel = f'{pack}/{fid}{["", "_l", "_b", "_r"][i]}.png'
+        si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
+        files.append(rel)
+    items.append(dict(id=fid, name='單人床', pack=pack, w=2, h=4, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:]))
+
+
+def main():
+    items = []
+    for pack, (rel, rects) in PACKS.items():
+        w, h, rows = si.read_png(os.path.join(si.INC, rel))
+        for spec in CLASSIC:
+            build(pack, spec, rows, rects, items)
+        build_bed(pack, rows, rects, items)
+    man = dict(scale=2, tile=16, items=items)
+    with open(os.path.join(OUT, 'furniture.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(man, f, ensure_ascii=False, indent=1)
+        f.write('\n')
+    print('家具', len(items), '件')
+
+
+if __name__ == '__main__':
+    main()
