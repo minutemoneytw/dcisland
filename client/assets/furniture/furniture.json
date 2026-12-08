@@ -2920,6 +2920,310 @@
    ]
   },
   {
+   "id": "xmas_bauble_garland",
+   "name": "吊球松葉掛飾",
+   "pack": "xmas",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_bauble_garland.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_bauble_garland_l.png",
+    "xmas/xmas_bauble_garland_b.png",
+    "xmas/xmas_bauble_garland_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_red_gold",
+   "name": "紅金禮物盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_red_gold.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_red_gold_l.png",
+    "xmas/xmas_gift_red_gold_b.png",
+    "xmas/xmas_gift_red_gold_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_blue_red",
+   "name": "藍紅長禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_blue_red.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_blue_red_l.png",
+    "xmas/xmas_gift_blue_red_b.png",
+    "xmas/xmas_gift_blue_red_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_green",
+   "name": "綠色禮物盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_green.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_green_l.png",
+    "xmas/xmas_gift_green_b.png",
+    "xmas/xmas_gift_green_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_red_ribbon",
+   "name": "紅色金緞禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_red_ribbon.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_red_ribbon_l.png",
+    "xmas/xmas_gift_red_ribbon_b.png",
+    "xmas/xmas_gift_red_ribbon_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_dots",
+   "name": "白點禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_dots.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_dots_l.png",
+    "xmas/xmas_gift_dots_b.png",
+    "xmas/xmas_gift_dots_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_green_flat",
+   "name": "綠色扁禮盒",
+   "pack": "xmas",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_green_flat.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_green_flat_l.png",
+    "xmas/xmas_gift_green_flat_b.png",
+    "xmas/xmas_gift_green_flat_r.png"
+   ]
+  },
+  {
+   "id": "xmas_poinsettia",
+   "name": "聖誕紅盆栽",
+   "pack": "xmas",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_poinsettia.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_poinsettia_l.png",
+    "xmas/xmas_poinsettia_b.png",
+    "xmas/xmas_poinsettia_r.png"
+   ]
+  },
+  {
+   "id": "xmas_snowman_doll",
+   "name": "雪人擺飾",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_snowman_doll.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_snowman_doll_l.png",
+    "xmas/xmas_snowman_doll_b.png",
+    "xmas/xmas_snowman_doll_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_bag",
+   "name": "紅白禮物袋",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_bag.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_bag_l.png",
+    "xmas/xmas_gift_bag_b.png",
+    "xmas/xmas_gift_bag_r.png"
+   ]
+  },
+  {
+   "id": "xmas_drumstick",
+   "name": "烤雞腿",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_drumstick.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_drumstick_l.png",
+    "xmas/xmas_drumstick_b.png",
+    "xmas/xmas_drumstick_r.png"
+   ]
+  },
+  {
+   "id": "xmas_cracker",
+   "name": "聖誕拉炮",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_cracker.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_cracker_l.png",
+    "xmas/xmas_cracker_b.png",
+    "xmas/xmas_cracker_r.png"
+   ]
+  },
+  {
+   "id": "xmas_pudding",
+   "name": "聖誕布丁",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_pudding.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_pudding_l.png",
+    "xmas/xmas_pudding_b.png",
+    "xmas/xmas_pudding_r.png"
+   ]
+  },
+  {
+   "id": "xmas_letter",
+   "name": "聖誕信",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_letter.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_letter_l.png",
+    "xmas/xmas_letter_b.png",
+    "xmas/xmas_letter_r.png"
+   ]
+  },
+  {
+   "id": "xmas_cookies",
+   "name": "巧克力餅乾",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_cookies.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_cookies_l.png",
+    "xmas/xmas_cookies_b.png",
+    "xmas/xmas_cookies_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_round",
+   "name": "條紋圓禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_round.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_round_l.png",
+    "xmas/xmas_gift_round_b.png",
+    "xmas/xmas_gift_round_r.png"
+   ]
+  },
+  {
+   "id": "xmas_mitten",
+   "name": "紅手套",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_mitten.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_mitten_l.png",
+    "xmas/xmas_mitten_b.png",
+    "xmas/xmas_mitten_r.png"
+   ]
+  },
+  {
+   "id": "xmas_wreath_mini",
+   "name": "迷你花圈",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_wreath_mini.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_wreath_mini_l.png",
+    "xmas/xmas_wreath_mini_b.png",
+    "xmas/xmas_wreath_mini_r.png"
+   ]
+  },
+  {
+   "id": "xmas_stocking_small",
+   "name": "小聖誕襪",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_stocking_small.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_stocking_small_l.png",
+    "xmas/xmas_stocking_small_b.png",
+    "xmas/xmas_stocking_small_r.png"
+   ]
+  },
+  {
+   "id": "xmas_card",
+   "name": "聖誕卡片",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_card.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_card_l.png",
+    "xmas/xmas_card_b.png",
+    "xmas/xmas_card_r.png"
+   ]
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",

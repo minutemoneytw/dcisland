@@ -113,6 +113,11 @@ PACKS = {
         133: (225, 321, 238, 334), 134: (243, 322, 254, 333), 135: (259, 321, 269, 334), 136: (274, 321, 285, 334), 147: (193, 337, 206, 350),
         151: (210, 337, 222, 349), 85: (166, 257, 187, 286), 86: (198, 259, 219, 286), 87: (229, 262, 252, 286), 110: (100, 290, 107, 300),
         111: (100, 306, 107, 316), 108: (81, 289, 94, 301), 109: (81, 305, 94, 317),
+        42: (130, 160, 157, 175), 54: (130, 176, 157, 191), 47: (1, 172, 14, 190), 48: (20, 172, 28, 190), 49: (35, 176, 44, 190),
+        50: (49, 177, 61, 190), 51: (65, 180, 79, 190), 52: (82, 177, 102, 190), 145: (101, 327, 120, 346), 154: (227, 338, 237, 349),
+        155: (242, 338, 253, 349), 156: (242, 353, 254, 365), 157: (257, 337, 270, 350), 158: (257, 353, 270, 366), 159: (273, 353, 286, 366),
+        160: (274, 338, 286, 349), 176: (210, 369, 221, 382), 178: (226, 370, 237, 381), 179: (241, 369, 254, 382), 180: (257, 370, 270, 381),
+        181: (273, 370, 286, 382),
     }),
 }
 
@@ -341,6 +346,26 @@ XMAS_SMALL = [
     dict(id='gingerbread_house', name='薑餅屋', front=85, back=86, side=87, h=0.5, small=True),
     dict(id='milk', name='牛奶', front=110, open=dict(front=111), h=0.5, small=True),
     dict(id='cookie_plate', name='餅乾盤', front=108, open=dict(front=109), h=0.5, small=True),
+    dict(id='bauble_garland', name='吊球松葉掛飾', front=42, frame2=54, h=0.5, small=True),
+    dict(id='gift_red_gold', name='紅金禮物盒', front=47, h=0.5, small=True),
+    dict(id='gift_blue_red', name='藍紅長禮盒', front=48, h=0.5, small=True),
+    dict(id='gift_green', name='綠色禮物盒', front=49, h=0.5, small=True),
+    dict(id='gift_red_ribbon', name='紅色金緞禮盒', front=50, h=0.5, small=True),
+    dict(id='gift_dots', name='白點禮盒', front=51, h=0.5, small=True),
+    dict(id='gift_green_flat', name='綠色扁禮盒', front=52, h=0.5, small=True),
+    dict(id='poinsettia', name='聖誕紅盆栽', front=145, h=0.5, small=True),
+    dict(id='snowman_doll', name='雪人擺飾', front=154, h=0.5, small=True),
+    dict(id='gift_bag', name='紅白禮物袋', front=155, h=0.5, small=True),
+    dict(id='drumstick', name='烤雞腿', front=156, h=0.5, small=True),
+    dict(id='cracker', name='聖誕拉炮', front=157, h=0.5, small=True),
+    dict(id='pudding', name='聖誕布丁', front=158, h=0.5, small=True),
+    dict(id='letter', name='聖誕信', front=159, h=0.5, small=True),
+    dict(id='cookies', name='巧克力餅乾', front=160, h=0.5, small=True),
+    dict(id='gift_round', name='條紋圓禮盒', front=176, h=0.5, small=True),
+    dict(id='mitten', name='紅手套', front=178, h=0.5, small=True),
+    dict(id='wreath_mini', name='迷你花圈', front=179, h=0.5, small=True),
+    dict(id='stocking_small', name='小聖誕襪', front=180, h=0.5, small=True),
+    dict(id='card', name='聖誕卡片', front=181, h=0.5, small=True),
 ]
 
 
