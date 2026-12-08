@@ -3231,6 +3231,7 @@ function spawnNPCs() {
     p.roam = d.guide ? 96 : 192;              // 嚮導只在原地附近晃，好找
     p.fixed = !!d.fixed;                      // fixed：站著不動（2026-11-14 和平島的嚮導）
     p.lines = d.lines; p.guide = !!d.guide; p.action = d.action; p.idle = Math.random() * 2;
+    if (d.face) p.d8 = d.face;                 // face：預設朝向（8 方向代號，例如 down）
     out.push(p);
   }
   // 冒險者酒吧的入口 NPC：每座非酒吧地形（含和平島）各一位，在整座島上隨機走動，小地圖有標點（docs/todo-bounty.md）
@@ -3444,6 +3445,7 @@ function stepPlayer(p, dt) {
 }
 
 function stepNPC(p, dt) {
+  if (p.faceBack && S.t >= p.faceBack.at) { p.dir = p.faceBack.dir; p.d8 = p.faceBack.d8; p.faceBack = null; }   // 對話結束：轉回原本的朝向
   if (p.fixed) { p.moving = false; p.frame = 0; if (p.idle > 0) p.idle -= dt; return; }   // 固定不動的 NPC（說話時仍會轉向玩家，見 talkTo）
   if (p.barDoor && blocked(p.x, p.y)) {   // 入口 NPC 被物件（大螢幕、擺上去的家具）壓住了：搬到附近一格空地，不然他永遠出不來
     for (let t = 0; t < 60; t++) {
@@ -4398,6 +4400,8 @@ function talkTo(n) {
   n.lastLine = line;
   n.say = { text: line, until: S.t + db.duration };
   n.idle = db.duration + .5; n.moving = false; n.target = null;      // 停下來說話，面向玩家
+  // 記住原本的朝向，話講完轉回去（還在講時又點一次：保留最早那個朝向，只延後）
+  n.faceBack = { dir: n.faceBack?.dir ?? n.dir, d8: n.faceBack?.d8 ?? n.d8, at: S.t + db.duration };
   if (Math.abs(me.x - n.x) > 6) n.dir = Math.sign(me.x - n.x);
   n.d8 = dir8Of(me.x - n.x, me.y - n.y);   // 轉向玩家（2026-11-27 使用者回報：原本只分左右，玩家在上方／下方也只看左右；改成 8 方向，人在上面就轉背面、在下面就轉正面）
   if (n.action === 'bar_enter' || n.action === 'bar_exit') {   // 酒吧入口／出口：先說一句話，約 1.5 秒後傳送（比照嚮導）
