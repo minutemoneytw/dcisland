@@ -86,6 +86,7 @@ const CELL = 32;             // 與 client/js/main.js 一致
 const HIT_RANGE = 140;       // 打可破壞物件時，玩家離目標最遠幾 px（客戶端範圍 72，留給延遲）
 const HIT_CD_MS = 300;       // 同一條連線兩次打擊最短間隔
 const SIGN_CD_MS = 1000;     // 同一條連線兩次改看板的最短間隔（每次都寫 storage＋廣播整份擺設）
+const FURN_OPEN_CD_MS = 300;   // 同一條連線兩次開關衣櫃／櫃子的最短間隔（每次都寫 storage＋廣播整份擺設）
 // 保存擺設的令牌桶：每次 commit 都寫 storage＋廣播整份清單。客戶端一次保存最多分成約 19 批（草稿上限 1500 項／每批 80），
 // 所以容許一次連發 COMMIT_BURST 批，之後每 COMMIT_REFILL_MS 回一批。dev_server.py 有同款（改一邊要改另一邊）
 const COMMIT_BURST = 20;
@@ -5279,6 +5280,7 @@ export class Island {
     this.targets = null;         // 可破壞物件定義（tools.json 的 targets）
     this.lastHit = new Map();    // ws -> 上次打擊的時間
     this.lastSign = new Map();   // ws -> 上次改看板的時間
+    this.lastFurnOpen = new Map();   // ws -> 上次開關家具的時間
     this.commitBucket = new Map();   // ws -> {n（剩幾批）, t（上次結算時間）}：保存擺設的令牌桶
     this.dragons = new Map();        // 地形 → 島主狀態（每座有島主的地形各一隻，懒載入 storage）
     this.dragonLoaded = new Set();   // 已嘗試從 storage 載過的地形
@@ -5432,7 +5434,7 @@ export class Island {
     try {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/furniture/furniture.json"));
       const man = await res.json();
-      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap }]));
+      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap, open: !!it.open }]));
     } catch (e) {
       this.log("err", "asset_error", { asset: "furniture.json", err: String(e) });
       return new Map();          // 載入失敗就不接受擺放，下次再試
@@ -7747,6 +7749,8 @@ export class Island {
       if (att.terrain) await this.commitFurn(ws, att, msg.t === "commit" ? msg.ops : [msg]);
     } else if (msg.t === "sign") {
       if (att.terrain) await this.editSign(ws, att, msg);
+    } else if (msg.t === "furnopen") {
+      if (att.terrain) await this.openFurn(ws, att, msg);
     } else if (msg.t === "event") {
       if (att.terrain) this.broadcast({ t: "event", id: att.id, kind: msg.kind }, ws, att.terrain);
     } else if (msg.t === "fish_hook") {   // 釣魚：拋竿，伺服器先抽好這一竿的魚、回稀有度（drop＝丟掉）
@@ -8653,6 +8657,24 @@ export class Island {
     this.broadcast({ t: "furn", items }, null, att.terrain);
   }
 
+  // 開關衣櫃／櫃子：所有人都能開關。只接受 manifest 有 open 的家具，指定要開還是要關（重送不會反轉），有變動才寫入並廣播整份擺設
+  async openFurn(ws, att, msg) {
+    const cell = msg.cell;
+    if (!Array.isArray(cell) || cell.length !== 2 || !Number.isInteger(cell[0]) || !Number.isInteger(cell[1]) || typeof msg.open !== "boolean") return;
+    const now = Date.now();
+    if (now - (this.lastFurnOpen.get(ws) || 0) < FURN_OPEN_CD_MS) return;
+    this.lastFurnOpen.set(ws, now);
+    const defs = await this.getFurnDefs(), items = await this.getFurn(att.terrain);
+    const it = items.find(o => {
+      const d = furnDim(defs.get(o.type), o.dir || 0);
+      return d && d.open && cell[0] >= o.cell[0] && cell[0] < o.cell[0] + d.w && cell[1] >= o.cell[1] && cell[1] < o.cell[1] + d.h;
+    });
+    if (!it || !!it.open === msg.open) return;
+    if (msg.open) it.open = true; else delete it.open;
+    await this.state.storage.put("furn:" + att.terrain, items);
+    this.broadcast({ t: "furn", items }, null, att.terrain);
+  }
+
   async webSocketClose(ws) { await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true); }   // 有人離線就把節流中的島主狀態全部寫掉（之後可能沒人了，DO 隨時會休眠）
   async webSocketError(ws, error) {
     const att = ws.deserializeAttachment() || {};
@@ -8664,6 +8686,7 @@ export class Island {
     this.rate.delete(ws);
     this.lastHit.delete(ws);
     this.lastSign.delete(ws);
+    this.lastFurnOpen.delete(ws);
     this.commitBucket.delete(ws);
     this.dragonHits.delete(ws);
     this.debuffs.delete(ws);

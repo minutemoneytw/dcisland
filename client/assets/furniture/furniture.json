@@ -114,17 +114,9 @@
     "classic/classic_wardrobe_l.png",
     "classic/classic_wardrobe_b.png",
     "classic/classic_wardrobe_r.png"
-   ]
-  },
-  {
-   "id": "classic_wardrobe_open",
-   "name": "木衣櫃（開門）",
-   "pack": "classic",
-   "w": 2,
-   "h": 1,
-   "solid": true,
-   "sprite": "classic/classic_wardrobe_open.png",
-   "dirs": [
+   ],
+   "open": [
+    "classic/classic_wardrobe_open.png",
     "classic/classic_wardrobe_open_l.png",
     "classic/classic_wardrobe_open_b.png",
     "classic/classic_wardrobe_open_r.png"
@@ -156,17 +148,9 @@
     "classic/classic_file_cabinet_l.png",
     "classic/classic_file_cabinet_b.png",
     "classic/classic_file_cabinet_r.png"
-   ]
-  },
-  {
-   "id": "classic_file_cabinet_open",
-   "name": "木文件櫃（抽屜開）",
-   "pack": "classic",
-   "w": 2,
-   "h": 1,
-   "solid": true,
-   "sprite": "classic/classic_file_cabinet_open.png",
-   "dirs": [
+   ],
+   "open": [
+    "classic/classic_file_cabinet_open.png",
     "classic/classic_file_cabinet_open_l.png",
     "classic/classic_file_cabinet_open_b.png",
     "classic/classic_file_cabinet_open_r.png"
@@ -266,17 +250,9 @@
     "classic/classic_low_cabinet_l.png",
     "classic/classic_low_cabinet_b.png",
     "classic/classic_low_cabinet_r.png"
-   ]
-  },
-  {
-   "id": "classic_low_cabinet_open",
-   "name": "木矮櫃（抽屜開）",
-   "pack": "classic",
-   "w": 2,
-   "h": 1,
-   "solid": true,
-   "sprite": "classic/classic_low_cabinet_open.png",
-   "dirs": [
+   ],
+   "open": [
+    "classic/classic_low_cabinet_open.png",
     "classic/classic_low_cabinet_open_l.png",
     "classic/classic_low_cabinet_open_b.png",
     "classic/classic_low_cabinet_open_r.png"

@@ -3,7 +3,8 @@
 來源 sheet 與矩形都寫死在 PACKS（矩形是 tools/slice_items.py 的編號預覽量出來的 [x0, y0, x1, y1]，含邊界），
 不用依賴 `_incoming/slices.json` 的編號（那個重切會變）。每件家具的各朝向圖：
   front＝朝下（dir 0）、back＝朝上（dir 2）、side＝朝左（dir 1，素材畫的側面都是臉朝左）；朝右（dir 3）＝側面左右鏡像。
-各朝向會墊成同一張畫布（置中、底邊對齊），這樣左上角對格子時各方向位置一致。
+各朝向（含打開的樣子）會墊成同一張畫布（置中、底邊對齊），這樣左上角對格子時各方向位置一致。
+可開關的家具側面靠右對齊：打開的側面圖多出來的門／抽屜在左邊，靠右櫃身才不會跳動（朝右是鏡像）。
 seat 以「離圖底幾列」記 front／back（各朝向圖高度不同時，換算成各自的列數），drop 是人往下沉幾 px。
 
 用法：python tools/import_furniture.py       （需要 `_incoming/` 素材；`_incoming/` 不進 git）
@@ -34,25 +35,23 @@ PACKS = {
 }
 
 # 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
-# 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、pad＝各朝向要不要墊成同一張畫布
+# 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
+# open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
     dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
     dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6)),
     dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6)),
     dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6)),
     dict(id='wood_chair', name='木椅', front=15, back=16, side=17, h=1, seat=(18, 22, 6)),
-    dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1),
-    dict(id='wardrobe_open', name='木衣櫃（開門）', front=20, back=21, side=14, h=1),
+    dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14)),
     dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1),
-    dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1),
-    dict(id='file_cabinet_open', name='木文件櫃（抽屜開）', front=60, back=40, side=48, h=1),
+    dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48)),
     dict(id='wood_table', name='木桌', front=32, h=2),
     dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=2),
     dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
     dict(id='low_table', name='木矮長桌', front=80, side=77, h=1),
-    dict(id='low_cabinet', name='木矮櫃', front=81, h=1),
-    dict(id='low_cabinet_open', name='木矮櫃（抽屜開）', front=82, h=1),
+    dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82)),
 ]
 
 
@@ -79,9 +78,9 @@ def size(img):
     return len(img[0]) // 4, len(img)
 
 
-def pad_to(img, W, H):
+def pad_to(img, W, H, right=False):
     w, h = size(img)
-    left = (W - w) // 2
+    left = W - w if right else (W - w) // 2
     rows = [bytearray(W * 4) for _ in range(H - h)]
     for row in img:
         r = bytearray(W * 4)
@@ -96,29 +95,38 @@ def cells(px):   # 像素寬 → 格數：多出 4px 以內不算（16px＝1 格
 
 
 def build(pack, spec, src_rows, rects, items):
-    views = {}
-    for k in ('front', 'back', 'side'):
-        if spec.get(k) is not None:
-            views[k] = crop(src_rows, rects[spec[k]])
-    views.setdefault('back', views['front'])
-    views.setdefault('side', views['front'])
-    W = max(size(v)[0] for v in views.values())
-    H = max(size(v)[1] for v in views.values())
-    # 朝向 → 圖：0 前、1 朝左（側面）、2 後、3 朝右（側面鏡像）
-    order = [views['front'], views['side'], views['back'], flip(views['side'])]
-    order = [pad_to(v, W, H) for v in order]
+    def load(src):
+        views = {k: crop(src_rows, rects[src[k]]) for k in ('front', 'back', 'side') if src.get(k) is not None}
+        views.setdefault('back', views['front'])
+        views.setdefault('side', views['front'])
+        return views
+    closed = load(spec)
+    states = [('', closed)]
+    if spec.get('open'):
+        states.append(('_open', load({**{k: spec.get(k) for k in ('front', 'back', 'side')}, **spec['open']})))
+    every = [v for _, views in states for v in views.values()]
+    W = max(size(v)[0] for v in every)
+    H = max(size(v)[1] for v in every)
     fid = f'{pack}_{spec["id"]}'
-    files = []
-    for i, v in enumerate(order):
-        suffix = ['', '_l', '_b', '_r'][i]
-        rel = f'{pack}/{fid}{suffix}.png'
-        si.write_png(os.path.join(OUT, rel), W, H, v)
-        files.append(rel)
+    out = []
+    for tag, views in states:
+        side = pad_to(views['side'], W, H, right=bool(spec.get('open')) and spec.get('side') is not None)
+        # 朝向 → 圖：0 前、1 朝左（側面）、2 後、3 朝右（側面鏡像）
+        order = [pad_to(views['front'], W, H), side, pad_to(views['back'], W, H), flip(side)]
+        files = []
+        for suffix, v in zip(('', '_l', '_b', '_r'), order):
+            rel = f'{pack}/{fid}{tag}{suffix}.png'
+            si.write_png(os.path.join(OUT, rel), W, H, v)
+            files.append(rel)
+        out.append(files)
+    files = out[0]
     it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(W), h=spec['h'], solid=True, sprite=files[0])
     if spec.get('seat'):
         f, b, drop = spec['seat']
         it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop))
     it['dirs'] = files[1:]
+    if len(out) > 1:
+        it['open'] = out[1]   # 打開時的四個朝向（朝下／左／上／右）
     items.append(it)
 
 

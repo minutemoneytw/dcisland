@@ -655,6 +655,7 @@ def dex_catch(uid, terrain, fid, size):
 HIT_RANGE = 140          # 打可破壞物件時，玩家離目標最遠幾 px（客戶端範圍 72，留給延遲）
 HIT_CD = 0.3             # 同一條連線兩次打擊最短間隔（秒）
 SIGN_CD = 1.0            # 同一條連線兩次改看板的最短間隔（秒；與 Worker 的 SIGN_CD_MS 一致）
+FURN_OPEN_CD = 0.3       # 同一條連線兩次開關衣櫃／櫃子的最短間隔（秒；與 Worker 的 FURN_OPEN_CD_MS 一致）
 COMMIT_BURST = 20        # 保存擺設的令牌桶：一次可連發幾批（客戶端一次保存最多約 19 批；與 Worker 一致）
 COMMIT_REFILL = 0.5      # 每幾秒回一批（與 Worker 的 COMMIT_REFILL_MS 一致）
 
@@ -815,8 +816,10 @@ def furn_defs():
             man = json.load(f)["items"]
             _FURN_DEFS = {it["id"]: (it["w"], it["h"]) for it in man}
             _FURN_ROT.update(it["id"] for it in man if it.get("rotSwap"))
+            _FURN_OPENABLE.update(it["id"] for it in man if it.get("open"))
     return _FURN_DEFS
 
+_FURN_OPENABLE = set()   # 可開關的家具（衣櫃、櫃子；furniture.json 有 open；2026-12-07）
 _FURN_ROT = set()   # 朝左／右（dir 1／3）時寬高互換的家具（床；2026-11-25；與 Worker 的 furnDim、main.js 的 furnDimsOf 一致）
 def furn_dims(defs, ftype, dr=0):
     w, h = defs.get(ftype, (1, 1))
@@ -8680,6 +8683,24 @@ class Room:
                     return True
         return False
 
+    def open_furn(self, terrain, cell, want):
+        """開關衣櫃／櫃子：所有人都能開關。回傳 True 表示有變動（與 Worker 的 openFurn 一致）。"""
+        if not (isinstance(cell, list) and len(cell) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in cell) and isinstance(want, bool)):
+            return False
+        defs = furn_defs()
+        with self.lock:
+            for it in self.furn_list(terrain):
+                w, h = furn_dims(defs, it["type"], it.get("dir", 0))
+                if it["type"] in _FURN_OPENABLE and it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
+                    if bool(it.get("open")) == want:
+                        return False
+                    if want:
+                        it["open"] = True
+                    else:
+                        it.pop("open", None)
+                    return True
+        return False
+
     def commit_furn(self, terrain, ops, admin, actor=None):
         """一批擺設操作：每個各自驗證（不合法的跳過），「清空」只有管理員能做。回傳 (applied, rejected, denied, furn_changed, floor_changed)。"""
         applied = rejected = 0
@@ -11120,6 +11141,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         last_xp_mob = 0.0       # 擊倒非主動怪的 XP 冷卻（2026-11-07）
         last_death_credit = 0.0   # 倒地記帳的每連線冷卻（DEATH_CREDIT_MIN）
         last_sign = 0.0         # 改看板的每連線冷卻
+        last_furn_open = 0.0    # 開關家具的每連線冷卻
         commit_tokens, commit_t = float(COMMIT_BURST), time.time()   # 保存擺設的令牌桶
         try:
             # 剛連上時還沒進任何地形：看不到也不被看到，等客戶端送 enter
@@ -11450,6 +11472,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                             room.broadcast({"t": "floor", "items": floor_to_list(room.floor_map(cur))}, terrain=cur)
                         with c.get("send") or threading.Lock():
                             ws_send(sock, json.dumps({"t": "commit_result", "applied": applied, "rejected": rejected, "denied": denied}))
+                elif t == "furnopen":   # 開關衣櫃／櫃子（所有人都能開關）
+                    cur = room.terrain_of(cid)
+                    now = time.time()
+                    if not cur or now - last_furn_open < FURN_OPEN_CD:
+                        continue
+                    last_furn_open = now
+                    if room.open_furn(cur, msg.get("cell"), msg.get("open")):
+                        room.broadcast({"t": "furn", "items": list(room.furn_list(cur))}, terrain=cur)
                 elif t == "sign":   # 看板改字（所有人都能改）
                     cur = room.terrain_of(cid)
                     now = time.time()

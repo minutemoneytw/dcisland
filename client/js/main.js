@@ -668,6 +668,8 @@ function doAttack(auto, wx, wy) {   // wx,wy：滑鼠點的世界座標（F 鍵�
       const sgn = quiet ? null : signNear(p);    // 身邊有看板就打開（長按自動連擊不會反覆打開）
       if (sgn) { S._hits = 1; openSign(sgn); S.holdSkipF = true; return; }
       const seat = quiet ? null : seatNear(p);   // 身邊有椅子/沙發/床就坐下（長按自動連擊不會反覆切換）
+      const opn = quiet ? null : openableNear(p);  // 身邊有衣櫃／櫃子就開關（和椅子都在旁邊時挑近的那個；坐著時按 F 是起身）
+      if (opn && !p.pose && !(seat && furnCenterDist(seat, p) < furnCenterDist(opn, p))) { S._hits = 1; toggleFurn(opn); S.holdSkipF = true; return; }
       if (seat) { S._hits = 1; usePose(seat); S.holdSkipF = true; return; }
       const prop = quiet ? null : propNear(p);     // 身邊有餐飲區就吃喝（長按不重複）
       if (prop) { S._hits = 1; useProp(prop); S.holdSkipF = true; return; }
@@ -4313,7 +4315,28 @@ function seatItem(p) {      // 現在坐/睡的那件家具（家具被拿走或
 // 家具朝向（2026-11-15，使用者要求）：dir 0 正面（朝下，原本那張圖）、1 朝左、2 背面（朝上）、3 朝右；項目上沒有 dir＝0。
 // 有方向性的家具 manifest 有 dirs（朝向 1／2／3 的圖，gen_assets.py 的 furn_variants 產生），沒有 dirs＝4 個朝向共用同一張圖
 const FURN_DIR_NAME = ['朝下', '朝左', '朝上', '朝右'];
-const furnImg = (type, dir) => (dir && S.furnImgs[`${type}@${dir}`]) || S.furnImgs[type];
+const furnImg = (type, dir, open) => (open && S.furnImgs[`${type}#open@${dir || 0}`]) || (dir && S.furnImgs[`${type}@${dir}`]) || S.furnImgs[type];
+
+// ---------------- 可開關的家具（manifest 有 open：衣櫃、櫃子；2026-12-07）----------------
+// 點它（左鍵／右鍵）或在旁邊按 F 開關。狀態記在擺設項目的 open 欄位，由伺服器同步（沒連線時存本機）
+const OPEN_RANGE = 90;
+const furnCenterDist = (it, p) => { const fd = itemDims(it); return Math.hypot((it.cell[0] + fd.w / 2) * CELL - p.x, (it.cell[1] + fd.h / 2) * CELL - p.y); };
+function openableNear(p) {   // F 鍵：身邊最近的可開關家具
+  let best = null, bd = 56;
+  for (const it of S.furnItems) {
+    if (!furnitureDef(it.type)?.open) continue;
+    const d = furnCenterDist(it, p);
+    if (d < bd) { bd = d; best = it; }
+  }
+  return best;
+}
+function toggleFurn(it) {
+  const p = S.players[0];
+  if (p.dead) return;
+  if (furnCenterDist(it, p) > OPEN_RANGE) { toast('走近一點', 1200); return; }
+  if (netOn()) S.net.openFurn(it.cell, !it.open);   // 結果以伺服器廣播的擺設為準
+  else { if (it.open) delete it.open; else it.open = true; saveLayout(); }
+}
 function furnAtPoint(wx, wy) {   // 世界座標點到哪件家具（依繪製範圍，後放的在上面）
   for (let i = S.furnItems.length - 1; i >= 0; i--) {
     const it = S.furnItems[i], def = furnitureDef(it.type), img = furnImg(it.type, it.dir);
@@ -16559,7 +16582,7 @@ function draw() {
     });
   }
   S.furnItems.forEach((it, idx) => {
-    const def = furnitureDef(it.type), img = furnImg(it.type, it.dir); if (!img) return;
+    const def = furnitureDef(it.type), img = furnImg(it.type, it.dir, it.open); if (!img) return;
     const fd = furnDimsOf(def, it.dir || 0);
     if (offView(it.cell[0] * CELL, (it.cell[1] + fd.h) * CELL, Math.max(fd.w * CELL, img.width * SC), img.height * SC, def.text ? 90 : 4)) return;
     list.push({
@@ -17097,7 +17120,7 @@ function onNetFurn(items) {
 // 裝飾模式的變動先記成「操作清單」S.draft（{t:'place',type,cell} / {t:'remove',cell} / {t:'clear'}），
 // 畫面上立刻看得到，但要按「完成」（或離開時選保存）才會真的送給伺服器；「取消變動」就全部丟掉。
 // 同島的人在你保存之前看不到。保存時伺服器會逐一驗證（被別人搶先占用的會被跳過），清空只有管理員能做。
-const cloneFurn = list => list.map(it => { const o = { type: it.type, cell: [it.cell[0], it.cell[1]] }; if (it.text) o.text = it.text; if (it.dir) o.dir = it.dir; return o; });
+const cloneFurn = list => list.map(it => { const o = { type: it.type, cell: [it.cell[0], it.cell[1]] }; if (it.text) o.text = it.text; if (it.dir) o.dir = it.dir; if (it.open) o.open = true; return o; });
 const furnCovers = (it, cell) => {
   const d = itemDims(it);
   return cell[0] >= it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] >= it.cell[1] && cell[1] < it.cell[1] + d.h;
@@ -18066,6 +18089,7 @@ function clickAttack(wx, wy) {
     if (scrCloseAt(wx, wy)) { S.mouseHeld = false; scrClose(); return; }   // 螢幕的關閉按鈕
     const f = furnAtPoint(wx, wy);
     if (f && furnitureDef(f.type)?.use) { usePose(f); return; }
+    if (f && furnitureDef(f.type)?.open) { toggleFurn(f); return; }
     if (f && furnitureDef(f.type)?.text) { openSign(f); return; }
     const pr = propAtPoint(wx, wy);
     if (pr) { if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); return; }   // 點餐飲區
@@ -18144,6 +18168,7 @@ canvas.addEventListener('contextmenu', e => {
     else if (scrCloseAt(wx, wy)) scrClose();
     else if (pr) { if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); }   // 右鍵點餐飲區
     else if (f && furnitureDef(f.type)?.use) usePose(f);
+    else if (f && furnitureDef(f.type)?.open) toggleFurn(f);
     else if (f && furnitureDef(f.type)?.text) openSign(f);
     else if (tb) { if (tableDist(tb, S.players[0].x, S.players[0].y) < TABLE_RANGE) openTable(tb); else toast('走近一點再入座', 1200); }
     else { const n = npcAt(wx, wy); if (n) talkTo(n); }
@@ -18438,6 +18463,7 @@ async function boot() {
     optImg('assets/external/img2pixel/fireball_burst.png').then(im => { if (im) S.burstSpr = makeSpr(im, { frames: 12, fw: 32, fh: 32 }); }),   // 火球命中爆炸 12 幀（LPC explosions 2，CC0）
     ...S.furn.items.map(async it => S.furnImgs[it.id] = await loadSpr(`assets/furniture/${it.sprite}`, it.anim)),
     ...S.furn.items.flatMap(it => (it.dirs || []).map(async (f, k) => { const im = await loadSpr(`assets/furniture/${f}`, it.anim).catch(() => null); if (im) S.furnImgs[`${it.id}@${k + 1}`] = im; })),   // 朝向 1／2／3 的圖；缺圖就退回正面那張
+    ...S.furn.items.flatMap(it => (it.open || []).map(async (f, k) => { const im = await loadSpr(`assets/furniture/${f}`, it.anim).catch(() => null); if (im) S.furnImgs[`${it.id}#open@${k}`] = im; })),   // 打開時的四個朝向
     // 人物分層 sheet：軀幹（膚色）是必要的（缺了畫不出人），頭髮／衣服／褲子／帽子缺圖就略過那一層
     ...[...(S.avatar.tops || []), ...(S.avatar.bottoms || []), ...(S.avatar.shoes || []), ...(S.avatar.hats || [])]
       .flatMap(it => [it.sheet, it.sheetF, it.dyeFrom]).filter((f, i, a) => f && a.indexOf(f) === i)   // 沒有圖的（不戴帽子的 nohat）不用載；服裝的女版 sheetF 也要載
