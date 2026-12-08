@@ -36,6 +36,8 @@ PACKS = {
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
         93: (416, 299, 446, 351), 100: (449, 326, 462, 351),   # 盆栽
+        101: (64, 363, 78, 446), 102: (160, 356, 175, 446), 109: (4, 380, 44, 446), 110: (97, 373, 140, 446),
+        113: (388, 433, 427, 478), 114: (455, 419, 471, 479), 115: (551, 419, 567, 479), 117: (484, 434, 523, 479),
     }),
 }
 
@@ -70,6 +72,13 @@ CLASSIC = [
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
     dict(id='low_table', name='木矮長桌', front=80, side=77, h=1),
     dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82)),
+]
+
+MIDCENTURY = [
+    dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, w=2, h=1),
+    dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, w=2, h=1),
+    dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, w=2, h=1),
+    dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, w=2, h=1),
 ]
 
 
@@ -202,6 +211,8 @@ def main():
     for spec in CLASSIC:
         build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
+    for spec in MIDCENTURY:
+        build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     man = dict(scale=1.5, tile=16, items=items)   # 1.5＝素材原尺寸（2 倍）的 75%（2026-12-07 使用者要求）

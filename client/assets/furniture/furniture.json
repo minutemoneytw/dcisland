@@ -303,6 +303,66 @@
    "headCol": 2
   },
   {
+   "id": "midcentury_display_empty",
+   "name": "木展示櫃（空）",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_display_empty.png",
+   "dirs": [
+    "midcentury/midcentury_display_empty_l.png",
+    "midcentury/midcentury_display_empty_b.png",
+    "midcentury/midcentury_display_empty_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_display_full",
+   "name": "木展示櫃（滿）",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_display_full.png",
+   "dirs": [
+    "midcentury/midcentury_display_full_l.png",
+    "midcentury/midcentury_display_full_b.png",
+    "midcentury/midcentury_display_full_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_shelf_full",
+   "name": "木置物架（滿）",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_shelf_full.png",
+   "dirs": [
+    "midcentury/midcentury_shelf_full_l.png",
+    "midcentury/midcentury_shelf_full_b.png",
+    "midcentury/midcentury_shelf_full_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_shelf_empty",
+   "name": "木置物架（空）",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_shelf_empty.png",
+   "dirs": [
+    "midcentury/midcentury_shelf_empty_l.png",
+    "midcentury/midcentury_shelf_empty_b.png",
+    "midcentury/midcentury_shelf_empty_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",
