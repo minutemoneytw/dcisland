@@ -1948,6 +1948,26 @@
    "solid": false,
    "rug": true,
    "sprite": "xmas/xmas_round_rug.png"
+  },
+  {
+   "id": "stylish_round_rug",
+   "name": "白色圓毯",
+   "pack": "stylish",
+   "w": 3,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "stylish/stylish_round_rug.png"
+  },
+  {
+   "id": "stylish_diamond_rug",
+   "name": "菱格地毯",
+   "pack": "stylish",
+   "w": 2,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "stylish/stylish_diamond_rug.png"
   }
  ]
 }
