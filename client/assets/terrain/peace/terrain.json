@@ -436,41 +436,41 @@
    "id": "drink",
    "kind": "drink",
    "name": "自助飲料",
-   "img": "drink_bar.png",
+   "img": "diner_drink.png",
    "cell": [
-    77,
+    76.5,
     14.5
    ],
-   "w": 2,
+   "w": 3,
    "h": 3
   },
   {
    "id": "snack",
    "kind": "food",
    "name": "點心吧",
-   "img": "snack_bar.png",
+   "img": "diner_snack.png",
    "cell": [
     80,
-    15
+    14.5
    ],
-   "w": 4,
-   "h": 2.5
+   "w": 4.5,
+   "h": 3
   },
   {
    "id": "dine_wall",
    "kind": "deco",
-   "img": "dine_partition.png",
+   "img": "diner_partition.png",
    "cell": [
     75,
-    14.5
+    14.75
    ],
    "w": 1,
-   "h": 5.5
+   "h": 5.25
   },
   {
    "id": "dine_rug",
    "kind": "rug",
-   "img": "dine_rug.png",
+   "img": "diner_floor.png",
    "cell": [
     76,
     16

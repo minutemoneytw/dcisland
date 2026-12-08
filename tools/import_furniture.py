@@ -750,6 +750,43 @@ def build_plant(pack, num, pid, name, src_rows, rects, items):
     items.append(dict(id=fid, name=name, pack=pack, w=n, h=n, solid=True, sprite=files[0], dirs=files[1:]))
 
 
+def stretch(img, W=None, H=None, head=12):
+    """吧台圖拉長：保留兩端（上下拉時保留上面 head 列），中間重複同一欄／列。"""
+    w, h = size(img)
+    if W:
+        return [bytearray(r[:head * 4] + r[head * 4:head * 4 + 4] * (W - w + 1) + r[(head + 1) * 4:]) for r in img]
+    return img[:head] + [bytearray(img[head]) for _ in range(H - h + 1)] + img[head + 1:]
+
+
+def paste(cv, img, x, y):
+    for j, row in enumerate(img):
+        for i in range(len(row) // 4):
+            if row[i * 4 + 3]:
+                cv[y + j][(x + i) * 4:(x + i) * 4 + 4] = row[i * 4:i * 4 + 4]
+
+
+def build_dining(src_rows, rects):
+    """和平島餐飲區用的固定物件圖（gen_assets.py 的 PROPS_BY_TERRAIN 引用）：1.5 倍畫的圖大小＝格數×32÷1.5；地板是 2 倍的黑白格。"""
+    peace = os.path.join(ROOT, 'client', 'assets', 'terrain', 'peace')
+    get = lambda n: crop(src_rows, rects[n])
+    blank = lambda W, H: [bytearray(W * 4) for _ in range(H)]
+    save = lambda name, cv: si.write_png(os.path.join(peace, name), size(cv)[0], size(cv)[1], cv)
+    base = get(15)   # 紅色直吧台 54×40，檯面在上半
+    drink = blank(64, 64)   # 3×3 格
+    paste(drink, stretch(base, W=64), 0, 24)
+    for n, x, y in ((87, 17, 9), (105, 5, 25), (130, 50, 20)):
+        paste(drink, get(n), x, y)
+    save('diner_drink.png', drink)
+    snack = blank(96, 64)   # 4.5×3 格
+    paste(snack, stretch(base, W=96), 0, 24)
+    for n, x, y in ((129, 5, 14), (134, 17, 23), ('103a', 36, 25), ('103b', 52, 25), (133, 71, 24), (139, 86, 21)):
+        paste(snack, get(n), x, y)
+    save('diner_snack.png', snack)
+    save('diner_partition.png', stretch(get(10), H=112))   # 1×5.25 格的直吧台當隔板
+    tile = get('floor_black')
+    save('diner_floor.png', [bytearray(bytes(tile[y % 16]) * 9) for y in range(80)])   # 9×5 格
+
+
 def main():
     items = []
     sheets = {pack: si.read_png(os.path.join(si.INC, rel))[2] for pack, (rel, _) in PACKS.items()}
@@ -783,6 +820,7 @@ def main():
         build('diner', spec, sheets['diner'], PACKS['diner'][1], items)
     for color in ('black', 'teal', 'orange', 'pink'):
         write_floor(f'floor_diner_{color}.png', crop(sheets['diner'], PACKS['diner'][1][f'floor_{color}']))
+    build_dining(sheets['diner'], PACKS['diner'][1])
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     for pack, num, rid, name in RUGS:

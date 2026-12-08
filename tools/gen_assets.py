@@ -2172,11 +2172,12 @@ def _bar_sets():
     return out
 
 PROPS_BY_TERRAIN = {
-    "peace": [dict(id="drink", kind="drink", name="自助飲料", img="drink_bar.png", cell=[77, 14.5], w=2, h=3),
-              dict(id="snack", kind="food", name="點心吧", img="snack_bar.png", cell=[80, 15], w=4, h=2.5),
+    # 餐飲區的圖是 50 年代餐廳素材（2026-12-08 使用者要求換掉自畫的），由 tools/import_furniture.py 的 build_dining 合成，這裡只擺位置
+    "peace": [dict(id="drink", kind="drink", name="自助飲料", img="diner_drink.png", cell=[76.5, 14.5], w=3, h=3),
+              dict(id="snack", kind="food", name="點心吧", img="diner_snack.png", cell=[80, 14.5], w=4.5, h=3),
               # 餐飲區的隔板與地毯（2026-11-13，使用者要求）：kind＝deco（擋路、不能互動、沒有名稱）／rug（畫在地板層、不擋路、可以走上去）
-              dict(id="dine_wall", kind="deco", img="dine_partition.png", cell=[75, 14.5], w=1, h=5.5),   # 西側一道矮隔板，從北牆伸到 y＝20（南邊開口當入口）
-              dict(id="dine_rug", kind="rug", img="dine_rug.png", cell=[76, 16], w=9, h=5),                # 地毯鋪滿隔板右邊到東牆
+              dict(id="dine_wall", kind="deco", img="diner_partition.png", cell=[75, 14.75], w=1, h=5.25),   # 西側一道直吧台當隔板，從北牆伸到 y＝20（南邊開口當入口）
+              dict(id="dine_rug", kind="rug", img="diner_floor.png", cell=[76, 16], w=9, h=5),                # 黑白格地板鋪滿隔板右邊到東牆
               # 夾娃娃機與扭蛋機（2026-11-14，使用者要求）：俄羅斯方塊機台右側、靠北牆；底邊要跟俄羅斯方塊機台對齊（y＋h＝17.5，所以夾娃娃機比較高、y 從 14 開始）。先只做外觀框架（kind=deco：擋路、沒有名稱、不能互動），
               # 獎勵怎麼處理還沒決定，之後要開放時把 kind 改成新的互動種類（客戶端 propUse／useProp）。**2026-11-19 起扭蛋機（kind=gacha）與夾娃娃機（kind=claw）都已開放互動**（見下面兩筆）
               # 扭蛋機（2026-11-19）已開放：kind＝gacha，走近按 F 開抽獎畫面（client/js/gacha.js，資料 assets/gacha/gacha.json，id 要對得上）；夾娃娃機（kind＝claw，client/js/claw.js，資料 assets/claw/claw.json）同理
@@ -2325,64 +2326,6 @@ def bar_chair(side):
     cv.rect(3, 16, 4, 22, dark); cv.rect(11, 16, 12, 22, dark)
     return cv
 
-def drink_bar():
-    """自助飲料機（32×48，畫 scale 2＝2×3 格）：不鏽鋼機身、上方藍色燈箱、四個出水口（可樂／柳橙／綠茶／奶茶色的按鈕）、
-    下方滴水盤，側邊一疊紙杯。"""
-    cv = Canvas(32, 48)
-    steel, dark = hx("#c4c9d2"), hx("#7a808c")
-    cv.rect(3, 2, 28, 46, steel)
-    cv.rect(3, 2, 4, 46, shade(steel, .8)); cv.rect(27, 2, 28, 46, shade(steel, .75))
-    cv.rect(4, 3, 27, 12, hx("#2f6fd0")); cv.hline(4, 27, 3, hx("#7ab0ff"))   # 燈箱
-    for k, c in enumerate(["#e84848", "#f0a020", "#40b060", "#e0c090"]):   # 燈箱上四種飲料的色塊
-        x = 6 + k * 5; cv.rect(x, 6, x + 3, 9, hx(c)); cv.set(x, 6, shade(hx(c), 1.4))
-    cv.rect(5, 14, 26, 31, hx("#20242c"))                       # 出水區（暗）
-    for k, c in enumerate(["#3a2018", "#f08a20", "#8ac060", "#c8a070"]):
-        x = 7 + k * 5
-        cv.rect(x, 15, x + 2, 17, hx("#9aa0aa")); cv.set(x + 1, 18, hx("#9aa0aa"))   # 出水口
-        cv.rect(x, 21, x + 2, 22, hx(c)); cv.hline(x, x + 2, 21, shade(hx(c), 1.35))   # 按鈕（飲料顏色）
-    cv.rect(6, 26, 11, 30, hx("#e8eef4")); cv.rect(7, 27, 10, 29, hx("#3a2018"))   # 一杯可樂
-    cv.rect(5, 31, 26, 33, dark); cv.hline(5, 26, 31, shade(dark, 1.3))   # 滴水盤
-    for k in range(4): cv.hline(7 + k * 5, 9 + k * 5, 32, hx("#4a505c"))
-    cv.rect(5, 35, 26, 45, shade(steel, .9)); cv.rect(13, 38, 18, 41, dark)   # 下櫃與把手
-    cv.rect(0, 20, 2, 33, hx("#f4f4f0")); cv.hline(0, 2, 20, hx("#d84040"))  # 側邊的一疊紙杯
-    for y in range(23, 33, 3): cv.hline(0, 2, y, hx("#d8d8d0"))
-    cv.outline()
-    return cv
-
-def dine_partition():
-    """餐飲區隔板（16×88，畫 scale 2＝1×5.5 格）：從北牆往房間裡伸出去的一道矮隔板，從側面看是一條細長的深色木框，
-    中間三段毛玻璃，頂端橫木、尾端一盆小觀葉植物收邊。"""
-    cv = Canvas(16, 88)
-    wood, glass = hx("#6a4428"), hx("#cfe4ec")
-    cv.rect(5, 4, 10, 76, wood)                                   # 木框
-    for y0, y1 in ((7, 26), (29, 48), (51, 70)):                  # 三段毛玻璃
-        cv.rect(6, y0, 9, y1, glass); cv.vline(7, y0 + 1, y1 - 1, shade(glass, 1.08)); cv.hline(6, 9, y1, shade(glass, .82))
-    cv.rect(4, 2, 11, 4, shade(wood, 1.25))                       # 頂端橫木
-    cv.rect(3, 78, 12, 86, hx("#b06a3a")); cv.hline(3, 12, 78, shade(hx("#b06a3a"), 1.25)); cv.hline(3, 12, 86, shade(hx("#b06a3a"), .7))   # 花盆
-    leaf = hx("#3c9a4a")
-    for cx, cy, rx, ry in ((7.5, 74, 4, 3), (4.5, 76, 2.5, 2), (10.5, 76, 2.5, 2), (7.5, 70.5, 2.5, 2.5)):
-        cv.ellipse(cx, cy, rx, ry, leaf)
-    cv.set(6, 72, shade(leaf, 1.35)); cv.set(9, 74, shade(leaf, 1.35))
-    cv.outline()
-    return cv
-
-def dine_rug():
-    """餐飲區地毯（144×80，畫 scale 2＝9×5 格）：酒紅底、米金色雙線邊框，中間一排排小菱形花紋（網咖／卡拉 OK 那種耐髒地毯）。"""
-    W, H = 144, 80
-    cv = Canvas(W, H)
-    base, deep, gold = hx("#8a2f3a"), hx("#6a2230"), hx("#e0c080")
-    cv.rect(0, 0, W - 1, H - 1, deep)
-    cv.rect(3, 3, W - 4, H - 4, base)
-    cv.rect(1, 1, W - 2, 1, gold); cv.rect(1, H - 2, W - 2, H - 2, gold); cv.rect(1, 1, 1, H - 2, gold); cv.rect(W - 2, 1, W - 2, H - 2, gold)   # 外框
-    cv.rect(5, 5, W - 6, 5, gold); cv.rect(5, H - 6, W - 6, H - 6, gold); cv.rect(5, 5, 5, H - 6, gold); cv.rect(W - 6, 5, W - 6, H - 6, gold)   # 內框
-    dia = shade(base, 1.22)
-    for k, y in enumerate(range(13, H - 9, 10)):                  # 菱形花紋（隔排錯開）
-        for x in range(13 + (k % 2) * 6, W - 10, 12):
-            for d in range(3):
-                cv.set(x - d, y - 2 + d, dia); cv.set(x + d, y - 2 + d, dia); cv.set(x - d, y + 2 - d, dia); cv.set(x + d, y + 2 - d, dia)
-            cv.set(x, y, gold)
-    return cv
-
 def lounge_rug():
     """圍觀休息區地毯（320×192，畫 scale 2＝20×12 格；2026-11-15 水池旁的地毯與休息區地毯合成一整塊）：深藍底、銀灰雙線外框、星點花紋；
     最上面一排（y 16～31，x 32～287）是透明的洞，讓水池的水面露出來，洞周圍另有一圈細框。"""
@@ -2407,37 +2350,6 @@ def lounge_rug():
     for y in range(hy0, hy1 + 1):                             # 挖洞：水面那一排透明
         for x in range(hx0, hx1 + 1):
             cv.set(x, y, (0, 0, 0, 0))
-    return cv
-
-def snack_bar():
-    """點心吧（64×40，畫 scale 2＝4×2.5 格）：木頭櫃台、檯面上有薯條、熱狗、爆米花桶、關東煮鍋（冒熱氣）、布丁與鬆餅。"""
-    cv = Canvas(64, 40)
-    wood, top = hx("#8a5a34"), hx("#d8c8a8")
-    cv.rect(0, 14, 63, 39, wood)
-    cv.rect(0, 14, 63, 18, top); cv.hline(0, 63, 14, shade(top, 1.15)); cv.hline(0, 63, 18, shade(top, .7))   # 檯面
-    for x in range(4, 60, 15):   # 櫃台正面的鑲板
-        cv.rect(x, 22, x + 11, 35, shade(wood, .88)); cv.hline(x, x + 11, 22, shade(wood, .7)); cv.hline(x, x + 11, 35, shade(wood, 1.15))
-    cv.rect(0, 37, 63, 39, shade(wood, .6))
-    # 爆米花桶（紅白條紋）
-    for y in range(4, 16):
-        for x in range(3, 11):
-            cv.set(x, y, hx("#e84848") if (x // 2) % 2 == 0 else hx("#f8f4ec"))
-    for x, y in [(3, 2), (5, 1), (7, 2), (9, 1), (4, 3), (6, 3), (8, 3), (10, 3), (6, 0)]:
-        cv.rect(x, y, x + 1, y + 1, hx("#fff4c0"))
-    # 薯條（紅盒＋黃條）
-    cv.rect(14, 9, 19, 16, hx("#d83838")); cv.hline(14, 19, 9, hx("#f06060"))
-    for x in (14, 16, 17, 19): cv.vline(x, 5 + (x % 3), 9, hx("#f8d040"))
-    # 熱狗（盤子上）
-    cv.rect(22, 13, 31, 15, hx("#f4f4f0")); cv.rect(23, 11, 30, 13, hx("#e8b060")); cv.rect(24, 10, 29, 11, hx("#c0503a")); cv.hline(25, 28, 10, hx("#f0d040"))
-    # 關東煮鍋（冒熱氣）
-    cv.rect(34, 8, 45, 16, hx("#9aa0aa")); cv.rect(35, 9, 44, 11, hx("#c89050"))
-    for x, c in [(36, "#f4f0e0"), (39, "#c84040"), (42, "#e8c070")]: cv.rect(x, 9, x + 1, 10, hx(c))
-    for x, y in [(37, 5), (38, 3), (41, 6), (42, 4), (40, 1)]: cv.set(x, y, hx("#ffffff"))
-    # 布丁兩個、鬆餅一盤
-    for x in (48, 52):
-        cv.rect(x, 12, x + 3, 15, hx("#f0d070")); cv.rect(x, 11, x + 3, 12, hx("#8a4a20"))
-    cv.rect(56, 13, 62, 15, hx("#f4f4f0")); cv.rect(57, 11, 61, 13, hx("#e0a050")); cv.set(59, 10, hx("#ffe8a0"))
-    cv.outline()
     return cv
 
 # ---------------- 和平島的遊戲桌（48×32，畫 scale 2＝3×2 格）----------------
@@ -4752,7 +4664,7 @@ def main():
         if t["id"] in PROPS_BY_TERRAIN:   # 固定小物件（餐飲區等）：圖放在地形資料夾
             td["props"] = PROPS_BY_TERRAIN[t["id"]]
             if t["id"] == "peace":
-                save(drink_bar(), "drink_bar.png", sub); save(snack_bar(), "snack_bar.png", sub); save(dine_partition(), "dine_partition.png", sub); save(dine_rug(), "dine_rug.png", sub); save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
+                save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
             if t["id"] == "bar":
                 save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub); save(bar_counter(), "bar_counter.png", sub); save(bar_table(), "bar_table.png", sub); save(bar_stool(), "bar_stool.png", sub); save(bar_chair("l"), "bar_chair_l.png", sub); save(bar_chair("r"), "bar_chair_r.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）
