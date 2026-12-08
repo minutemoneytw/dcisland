@@ -140,6 +140,26 @@ PACKS = {
         160: (274, 338, 286, 349), 176: (210, 369, 221, 382), 178: (226, 370, 237, 381), 179: (241, 369, 254, 382), 180: (257, 370, 270, 381),
         181: (273, 370, 286, 382),
     }),
+    'diner': ('50s_Diner/50s_Diner/50sdiner_set.png', {
+        1: (16, 25, 31, 59), 2: (48, 26, 63, 61), 3: (80, 32, 95, 60), 4: (99, 26, 124, 63), 5: (131, 33, 172, 62), 6: (181, 17, 202, 62),
+        7: (209, 17, 222, 43), 10: (213, 52, 234, 123), 11: (7, 73, 30, 126), 12: (36, 87, 77, 126), 13: (84, 99, 125, 124), 14: (129, 97, 142, 123),
+        15: (149, 84, 202, 123), 16: (181, 145, 202, 190), 17: (358, 132, 441, 171), 18: (16, 153, 31, 187), 19: (48, 154, 63, 189), 20: (80, 160, 95, 188),
+        21: (99, 154, 124, 191), 22: (131, 161, 172, 190), 24: (213, 180, 234, 251), 25: (358, 180, 441, 219), 26: (7, 201, 30, 254), 27: (36, 215, 77, 254),
+        28: (84, 227, 125, 252), 29: (129, 225, 142, 251), 30: (149, 212, 202, 251), 31: (357, 224, 378, 254), 32: (387, 224, 412, 238), 33: (423, 231, 439, 247),
+        34: (387, 240, 412, 254), 35: (358, 261, 441, 283), 36: (16, 281, 31, 315), 37: (48, 282, 63, 317), 38: (80, 288, 95, 316), 39: (99, 282, 124, 319),
+        40: (131, 289, 172, 318), 41: (181, 273, 202, 318), 42: (358, 292, 377, 316), 43: (390, 292, 409, 316), 44: (420, 288, 442, 318), 46: (358, 320, 378, 334),
+        47: (389, 322, 410, 349), 48: (418, 323, 445, 348), 49: (7, 329, 30, 382), 50: (149, 340, 202, 379), 51: (213, 308, 234, 379), 52: (353, 337, 366, 350),
+        53: (353, 353, 366, 366), 54: (369, 337, 382, 350), 55: (369, 353, 382, 366), 56: (36, 343, 77, 382), 57: (84, 355, 125, 380), 58: (129, 353, 142, 379),
+        59: (353, 369, 366, 382), 75: (130, 384, 142, 414), 76: (145, 385, 158, 413), 77: (165, 390, 172, 412), 78: (178, 391, 188, 412), 79: (195, 386, 220, 414),
+        80: (226, 386, 253, 414), 81: (258, 385, 271, 398), 82: (258, 401, 271, 414), 83: (274, 385, 286, 398), 84: (274, 401, 286, 414), 85: (288, 384, 300, 415),
+        86: (304, 384, 319, 431), 87: (322, 385, 350, 414), 88: (352, 384, 367, 415), 95: (1, 410, 14, 445), 96: (17, 410, 30, 445), 97: (44, 401, 62, 446),
+        98: (67, 402, 92, 445), 99: (100, 403, 123, 445), 100: (129, 416, 141, 446), 101: (145, 417, 158, 445), 102: (160, 416, 175, 430), 104: (273, 416, 287, 429),
+        105: (292, 417, 299, 431), 106: (324, 418, 330, 430), 108: (354, 417, 365, 430), 129: (180, 426, 187, 445), 130: (196, 426, 203, 445), 131: (212, 426, 219, 445),
+        133: (257, 432, 270, 445), 134: (272, 431, 287, 446), 135: (291, 434, 301, 444), 136: (307, 434, 317, 444), 137: (324, 433, 331, 446), 138: (336, 433, 342, 445),
+        139: (344, 434, 350, 446), 140: (352, 434, 367, 444), 141: (371, 433, 379, 446), '103a': (224, 416, 239, 430), '103b': (240, 416, 255, 430), '103c': (256, 416, 271, 430),
+        '132a': (224, 432, 239, 446), '132b': (240, 432, 255, 446), 'neon_diner': (387, 354, 428, 366), 'neon_icecream': (387, 371, 445, 381), 'neon_coffee': (384, 387, 431, 397), 'neon_milkshakes': (370, 403, 445, 413),
+        'neon_pies': (371, 419, 397, 429), 'neon_fries': (407, 419, 441, 429), 'neon_burgers': (388, 435, 442, 445),
+    }),
 }
 
 # 盆栽：(素材包, 編號, id, 中文名)。佔地依圖寬、最多 1×1（葉子可伸出去）；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
@@ -449,6 +469,88 @@ XMAS_SMALL = [
 FRONT_LIFT = 4   # 正面坐姿往上（往椅背）抬幾列
 
 
+# 50 年代餐廳（紅／薄荷綠／粉三色一套；整組 U 形吧台範例沒做，用直吧台自己拼）
+DINER = [
+    dict(id='chair_red', name='紅餐椅', front=2, back=3, side=1, h=1, seat=(18, 26, 6), side_seat=(6, 16)),
+    dict(id='booth_red', name='紅卡座', front=12, back=13, side=11, h=1, seat=(16, 26, 6), side_seat=(8, 22)),
+    dict(id='stool_red', name='紅吧台凳', front=14, h=0.5, seat=(20, 20, 5), side_seat=(6.5, 17), front_down=0),
+    dict(id='table_red', name='紅色餐桌', front=4, h=1, top=22),
+    dict(id='long_table_red', name='紅色長餐桌', front=5, side=6, h=1, top=18),
+    dict(id='counter_red', name='紅吧台', front=15, side=10, h=1, top=22),
+    dict(id='chair_teal', name='薄荷綠餐椅', front=19, back=20, side=18, h=1, seat=(18, 26, 6), side_seat=(6, 16)),
+    dict(id='booth_teal', name='薄荷綠卡座', front=27, back=28, side=26, h=1, seat=(16, 26, 6), side_seat=(8, 22)),
+    dict(id='stool_teal', name='薄荷綠吧台凳', front=29, h=0.5, seat=(20, 20, 5), side_seat=(6.5, 17), front_down=0),
+    dict(id='table_teal', name='薄荷綠色餐桌', front=21, h=1, top=22),
+    dict(id='long_table_teal', name='薄荷綠色長餐桌', front=22, side=16, h=1, top=18),
+    dict(id='counter_teal', name='薄荷綠吧台', front=30, side=24, h=1, top=22),
+    dict(id='chair_pink', name='粉紅餐椅', front=37, back=38, side=36, h=1, seat=(18, 26, 6), side_seat=(6, 16)),
+    dict(id='booth_pink', name='粉紅卡座', front=56, back=57, side=49, h=1, seat=(16, 26, 6), side_seat=(8, 22)),
+    dict(id='stool_pink', name='粉紅吧台凳', front=58, h=0.5, seat=(20, 20, 5), side_seat=(6.5, 17), front_down=0),
+    dict(id='table_pink', name='粉紅色餐桌', front=39, h=1, top=22),
+    dict(id='long_table_pink', name='粉紅色長餐桌', front=40, side=41, h=1, top=18),
+    dict(id='counter_pink', name='粉紅吧台', front=50, side=51, h=1, top=22),
+    dict(id='stool_white', name='白色吧台凳', front=7, h=0.5, seat=(20, 20, 5), side_seat=(6.5, 17), front_down=0),
+    dict(id='back_counter', name='餐廳後櫃檯', front=17, h=1, top=22),
+    dict(id='drawer_counter', name='餐廳抽屜櫃檯', front=25, h=1, top=22),
+    dict(id='jukebox', name='點唱機', front=98, back=99, side=97, h=1),
+]
+
+DINER_SMALL = [
+    dict(id='soda_fountain', name='汽水機', front=87, side=88, h=0.5, small=True),
+    dict(id='coffee_machine', name='咖啡機', front=80, side=86, open=dict(front=79, side=85), h=0.5, small=True),
+    dict(id='coffee_pot', name='咖啡壺', front=83, side=81, h=0.5, small=True),
+    dict(id='coffee_pot_orange', name='低咖啡因咖啡壺', front=84, side=82, h=0.5, small=True),
+    dict(id='mixer_white', name='白色奶昔機', front=75, side=76, h=0.5, small=True),
+    dict(id='mixer_teal', name='薄荷綠奶昔機', front=100, side=101, h=0.5, small=True),
+    dict(id='tap', name='飲料龍頭', front=77, side=78, h=0.5, small=True),
+    dict(id='plate', name='白盤', front=102, h=0.5, small=True),
+    dict(id='strawberry_pie', name='草莓派', front='103a', h=0.5, small=True),
+    dict(id='pumpkin_pie', name='南瓜派', front='103b', h=0.5, small=True),
+    dict(id='waffle', name='鬆餅', front='103c', h=0.5, small=True),
+    dict(id='lime_pie', name='萊姆派', front='132a', h=0.5, small=True),
+    dict(id='cherry_pie', name='櫻桃派', front='132b', h=0.5, small=True),
+    dict(id='hotdog', name='熱狗堡', front=104, h=0.5, small=True),
+    dict(id='burger_fries', name='漢堡薯條', front=133, h=0.5, small=True),
+    dict(id='burger', name='大漢堡', front=134, h=0.5, small=True),
+    dict(id='strawberry_cake', name='草莓鬆餅盤', front=140, h=0.5, small=True),
+    dict(id='cola', name='可樂', front=105, h=0.5, small=True),
+    dict(id='sugar', name='糖罐', front=106, h=0.5, small=True),
+    dict(id='mug', name='馬克杯', front=135, open=dict(front=136), h=0.5, small=True),
+    dict(id='sundae', name='聖代', front=108, h=0.5, small=True),
+    dict(id='shake_strawberry', name='草莓奶昔', front=129, h=0.5, small=True),
+    dict(id='shake_choco', name='巧克力奶昔', front=130, h=0.5, small=True),
+    dict(id='shake_vanilla', name='香草奶昔', front=131, h=0.5, small=True),
+    dict(id='napkins', name='餐巾架', front=137, h=0.5, small=True),
+    dict(id='mustard', name='黃芥末', front=138, h=0.5, small=True),
+    dict(id='ketchup', name='番茄醬', front=139, h=0.5, small=True),
+    dict(id='order_pad', name='點菜單', front=141, h=0.5, small=True),
+    dict(id='poster_shake', name='奶昔海報', front=31, h=0.5, small=True),
+    dict(id='poster_cola', name='汽水海報', front=32, h=0.5, small=True),
+    dict(id='poster_icecream', name='甜筒海報', front=34, h=0.5, small=True),
+    dict(id='poster_sundae', name='冰淇淋海報', front=44, h=0.5, small=True),
+    dict(id='poster_bottle', name='可樂瓶海報', front=47, h=0.5, small=True),
+    dict(id='poster_burger', name='漢堡海報', front=48, h=0.5, small=True),
+    dict(id='cola_sign', name='可樂招牌', front=46, h=0.5, small=True),
+    dict(id='menu_board', name='菜單看板', front=35, h=0.5, small=True),
+    dict(id='menu_blue', name='藍色菜單框', front=42, h=0.5, small=True),
+    dict(id='menu_pink', name='粉色菜單框', front=43, h=0.5, small=True),
+    dict(id='clock', name='粉色掛鐘', front=33, h=0.5, small=True),
+    dict(id='cap_blue', name='藍瓶蓋掛飾', front=52, h=0.5, small=True),
+    dict(id='cap_red', name='紅瓶蓋掛飾', front=54, h=0.5, small=True),
+    dict(id='record_pink', name='粉紅黑膠', front=53, h=0.5, small=True),
+    dict(id='record_teal', name='藍綠黑膠', front=55, h=0.5, small=True),
+    dict(id='record_white', name='白黑膠', front=59, h=0.5, small=True),
+    dict(id='guitar_teal', name='薄荷綠吉他', front=95, h=0.5, small=True),
+    dict(id='guitar_red', name='紅色吉他', front=96, h=0.5, small=True),
+    dict(id='neon_diner', name='DINER 霓虹燈', front='neon_diner', h=0.5, small=True),
+    dict(id='neon_icecream', name='ICE CREAM 霓虹燈', front='neon_icecream', h=0.5, small=True),
+    dict(id='neon_coffee', name='COFFEE 霓虹燈', front='neon_coffee', h=0.5, small=True),
+    dict(id='neon_milkshakes', name='MILKSHAKES 霓虹燈', front='neon_milkshakes', h=0.5, small=True),
+    dict(id='neon_pies', name='PIES 霓虹燈', front='neon_pies', h=0.5, small=True),
+    dict(id='neon_fries', name='FRIES 霓虹燈', front='neon_fries', h=0.5, small=True),
+    dict(id='neon_burgers', name='BURGERS 霓虹燈', front='neon_burgers', h=0.5, small=True),
+]
+
 def crop(rows, r):
     x0, y0, x1, y1 = r
     out = [bytearray(row[x0 * 4:(x1 + 1) * 4]) for row in rows[y0:y1 + 1]]
@@ -676,6 +778,8 @@ def main():
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
+    for spec in DINER + DINER_SMALL:
+        build('diner', spec, sheets['diner'], PACKS['diner'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     for pack, num, rid, name in RUGS:

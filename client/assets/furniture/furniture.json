@@ -4212,6 +4212,1267 @@
    ]
   },
   {
+   "id": "diner_chair_red",
+   "name": "紅餐椅",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_chair_red.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 18,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2,
+     16
+    ]
+   },
+   "dirs": [
+    "diner/diner_chair_red_l.png",
+    "diner/diner_chair_red_b.png",
+    "diner/diner_chair_red_r.png"
+   ]
+  },
+  {
+   "id": "diner_booth_red",
+   "name": "紅卡座",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_booth_red.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 38,
+    "back": 28,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     22
+    ]
+   },
+   "dirs": [
+    "diner/diner_booth_red_l.png",
+    "diner/diner_booth_red_b.png",
+    "diner/diner_booth_red_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_stool_red",
+   "name": "紅吧台凳",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "diner/diner_stool_red.png",
+   "top": 18,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     -0.5,
+     17
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "diner/diner_stool_red_l.png",
+    "diner/diner_stool_red_b.png",
+    "diner/diner_stool_red_r.png"
+   ]
+  },
+  {
+   "id": "diner_table_red",
+   "name": "紅色餐桌",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_table_red.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_table_red_l.png",
+    "diner/diner_table_red_b.png",
+    "diner/diner_table_red_r.png"
+   ]
+  },
+  {
+   "id": "diner_long_table_red",
+   "name": "紅色長餐桌",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_long_table_red.png",
+   "top": 18,
+   "dirs": [
+    "diner/diner_long_table_red_l.png",
+    "diner/diner_long_table_red_b.png",
+    "diner/diner_long_table_red_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_counter_red",
+   "name": "紅吧台",
+   "pack": "diner",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_counter_red.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_counter_red_l.png",
+    "diner/diner_counter_red_b.png",
+    "diner/diner_counter_red_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_chair_teal",
+   "name": "薄荷綠餐椅",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_chair_teal.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 18,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2,
+     16
+    ]
+   },
+   "dirs": [
+    "diner/diner_chair_teal_l.png",
+    "diner/diner_chair_teal_b.png",
+    "diner/diner_chair_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_booth_teal",
+   "name": "薄荷綠卡座",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_booth_teal.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 38,
+    "back": 28,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     22
+    ]
+   },
+   "dirs": [
+    "diner/diner_booth_teal_l.png",
+    "diner/diner_booth_teal_b.png",
+    "diner/diner_booth_teal_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_stool_teal",
+   "name": "薄荷綠吧台凳",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "diner/diner_stool_teal.png",
+   "top": 18,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     -0.5,
+     17
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "diner/diner_stool_teal_l.png",
+    "diner/diner_stool_teal_b.png",
+    "diner/diner_stool_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_table_teal",
+   "name": "薄荷綠色餐桌",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_table_teal.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_table_teal_l.png",
+    "diner/diner_table_teal_b.png",
+    "diner/diner_table_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_long_table_teal",
+   "name": "薄荷綠色長餐桌",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_long_table_teal.png",
+   "top": 18,
+   "dirs": [
+    "diner/diner_long_table_teal_l.png",
+    "diner/diner_long_table_teal_b.png",
+    "diner/diner_long_table_teal_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_counter_teal",
+   "name": "薄荷綠吧台",
+   "pack": "diner",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_counter_teal.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_counter_teal_l.png",
+    "diner/diner_counter_teal_b.png",
+    "diner/diner_counter_teal_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_chair_pink",
+   "name": "粉紅餐椅",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_chair_pink.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 18,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2,
+     16
+    ]
+   },
+   "dirs": [
+    "diner/diner_chair_pink_l.png",
+    "diner/diner_chair_pink_b.png",
+    "diner/diner_chair_pink_r.png"
+   ]
+  },
+  {
+   "id": "diner_booth_pink",
+   "name": "粉紅卡座",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_booth_pink.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 38,
+    "back": 28,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     22
+    ]
+   },
+   "dirs": [
+    "diner/diner_booth_pink_l.png",
+    "diner/diner_booth_pink_b.png",
+    "diner/diner_booth_pink_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_stool_pink",
+   "name": "粉紅吧台凳",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "diner/diner_stool_pink.png",
+   "top": 18,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     -0.5,
+     17
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "diner/diner_stool_pink_l.png",
+    "diner/diner_stool_pink_b.png",
+    "diner/diner_stool_pink_r.png"
+   ]
+  },
+  {
+   "id": "diner_table_pink",
+   "name": "粉紅色餐桌",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_table_pink.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_table_pink_l.png",
+    "diner/diner_table_pink_b.png",
+    "diner/diner_table_pink_r.png"
+   ]
+  },
+  {
+   "id": "diner_long_table_pink",
+   "name": "粉紅色長餐桌",
+   "pack": "diner",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_long_table_pink.png",
+   "top": 18,
+   "dirs": [
+    "diner/diner_long_table_pink_l.png",
+    "diner/diner_long_table_pink_b.png",
+    "diner/diner_long_table_pink_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_counter_pink",
+   "name": "粉紅吧台",
+   "pack": "diner",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_counter_pink.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_counter_pink_l.png",
+    "diner/diner_counter_pink_b.png",
+    "diner/diner_counter_pink_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_stool_white",
+   "name": "白色吧台凳",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "diner/diner_stool_white.png",
+   "top": 18,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     -0.5,
+     17
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "diner/diner_stool_white_l.png",
+    "diner/diner_stool_white_b.png",
+    "diner/diner_stool_white_r.png"
+   ]
+  },
+  {
+   "id": "diner_back_counter",
+   "name": "餐廳後櫃檯",
+   "pack": "diner",
+   "w": 4,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_back_counter.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_back_counter_l.png",
+    "diner/diner_back_counter_b.png",
+    "diner/diner_back_counter_r.png"
+   ]
+  },
+  {
+   "id": "diner_drawer_counter",
+   "name": "餐廳抽屜櫃檯",
+   "pack": "diner",
+   "w": 4,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_drawer_counter.png",
+   "top": 22,
+   "dirs": [
+    "diner/diner_drawer_counter_l.png",
+    "diner/diner_drawer_counter_b.png",
+    "diner/diner_drawer_counter_r.png"
+   ]
+  },
+  {
+   "id": "diner_jukebox",
+   "name": "點唱機",
+   "pack": "diner",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "diner/diner_jukebox.png",
+   "dirs": [
+    "diner/diner_jukebox_l.png",
+    "diner/diner_jukebox_b.png",
+    "diner/diner_jukebox_r.png"
+   ]
+  },
+  {
+   "id": "diner_soda_fountain",
+   "name": "汽水機",
+   "pack": "diner",
+   "w": 1.5,
+   "h": 1,
+   "solid": false,
+   "sprite": "diner/diner_soda_fountain.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_soda_fountain_l.png",
+    "diner/diner_soda_fountain_b.png",
+    "diner/diner_soda_fountain_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "diner_coffee_machine",
+   "name": "咖啡機",
+   "pack": "diner",
+   "w": 1.5,
+   "h": 1,
+   "solid": false,
+   "sprite": "diner/diner_coffee_machine.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_coffee_machine_l.png",
+    "diner/diner_coffee_machine_b.png",
+    "diner/diner_coffee_machine_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "diner/diner_coffee_machine_open.png",
+    "diner/diner_coffee_machine_open_l.png",
+    "diner/diner_coffee_machine_open_b.png",
+    "diner/diner_coffee_machine_open_r.png"
+   ]
+  },
+  {
+   "id": "diner_coffee_pot",
+   "name": "咖啡壺",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_coffee_pot.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_coffee_pot_l.png",
+    "diner/diner_coffee_pot_b.png",
+    "diner/diner_coffee_pot_r.png"
+   ]
+  },
+  {
+   "id": "diner_coffee_pot_orange",
+   "name": "低咖啡因咖啡壺",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_coffee_pot_orange.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_coffee_pot_orange_l.png",
+    "diner/diner_coffee_pot_orange_b.png",
+    "diner/diner_coffee_pot_orange_r.png"
+   ]
+  },
+  {
+   "id": "diner_mixer_white",
+   "name": "白色奶昔機",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_mixer_white.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_mixer_white_l.png",
+    "diner/diner_mixer_white_b.png",
+    "diner/diner_mixer_white_r.png"
+   ]
+  },
+  {
+   "id": "diner_mixer_teal",
+   "name": "薄荷綠奶昔機",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_mixer_teal.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_mixer_teal_l.png",
+    "diner/diner_mixer_teal_b.png",
+    "diner/diner_mixer_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_tap",
+   "name": "飲料龍頭",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_tap.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_tap_l.png",
+    "diner/diner_tap_b.png",
+    "diner/diner_tap_r.png"
+   ]
+  },
+  {
+   "id": "diner_plate",
+   "name": "白盤",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_plate.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_plate_l.png",
+    "diner/diner_plate_b.png",
+    "diner/diner_plate_r.png"
+   ]
+  },
+  {
+   "id": "diner_strawberry_pie",
+   "name": "草莓派",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_strawberry_pie.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_strawberry_pie_l.png",
+    "diner/diner_strawberry_pie_b.png",
+    "diner/diner_strawberry_pie_r.png"
+   ]
+  },
+  {
+   "id": "diner_pumpkin_pie",
+   "name": "南瓜派",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_pumpkin_pie.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_pumpkin_pie_l.png",
+    "diner/diner_pumpkin_pie_b.png",
+    "diner/diner_pumpkin_pie_r.png"
+   ]
+  },
+  {
+   "id": "diner_waffle",
+   "name": "鬆餅",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_waffle.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_waffle_l.png",
+    "diner/diner_waffle_b.png",
+    "diner/diner_waffle_r.png"
+   ]
+  },
+  {
+   "id": "diner_lime_pie",
+   "name": "萊姆派",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_lime_pie.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_lime_pie_l.png",
+    "diner/diner_lime_pie_b.png",
+    "diner/diner_lime_pie_r.png"
+   ]
+  },
+  {
+   "id": "diner_cherry_pie",
+   "name": "櫻桃派",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_cherry_pie.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_cherry_pie_l.png",
+    "diner/diner_cherry_pie_b.png",
+    "diner/diner_cherry_pie_r.png"
+   ]
+  },
+  {
+   "id": "diner_hotdog",
+   "name": "熱狗堡",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_hotdog.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_hotdog_l.png",
+    "diner/diner_hotdog_b.png",
+    "diner/diner_hotdog_r.png"
+   ]
+  },
+  {
+   "id": "diner_burger_fries",
+   "name": "漢堡薯條",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_burger_fries.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_burger_fries_l.png",
+    "diner/diner_burger_fries_b.png",
+    "diner/diner_burger_fries_r.png"
+   ]
+  },
+  {
+   "id": "diner_burger",
+   "name": "大漢堡",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_burger.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_burger_l.png",
+    "diner/diner_burger_b.png",
+    "diner/diner_burger_r.png"
+   ]
+  },
+  {
+   "id": "diner_strawberry_cake",
+   "name": "草莓鬆餅盤",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_strawberry_cake.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_strawberry_cake_l.png",
+    "diner/diner_strawberry_cake_b.png",
+    "diner/diner_strawberry_cake_r.png"
+   ]
+  },
+  {
+   "id": "diner_cola",
+   "name": "可樂",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_cola.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_cola_l.png",
+    "diner/diner_cola_b.png",
+    "diner/diner_cola_r.png"
+   ]
+  },
+  {
+   "id": "diner_sugar",
+   "name": "糖罐",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_sugar.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_sugar_l.png",
+    "diner/diner_sugar_b.png",
+    "diner/diner_sugar_r.png"
+   ]
+  },
+  {
+   "id": "diner_mug",
+   "name": "馬克杯",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_mug.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_mug_l.png",
+    "diner/diner_mug_b.png",
+    "diner/diner_mug_r.png"
+   ],
+   "open": [
+    "diner/diner_mug_open.png",
+    "diner/diner_mug_open_l.png",
+    "diner/diner_mug_open_b.png",
+    "diner/diner_mug_open_r.png"
+   ]
+  },
+  {
+   "id": "diner_sundae",
+   "name": "聖代",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_sundae.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_sundae_l.png",
+    "diner/diner_sundae_b.png",
+    "diner/diner_sundae_r.png"
+   ]
+  },
+  {
+   "id": "diner_shake_strawberry",
+   "name": "草莓奶昔",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_shake_strawberry.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_shake_strawberry_l.png",
+    "diner/diner_shake_strawberry_b.png",
+    "diner/diner_shake_strawberry_r.png"
+   ]
+  },
+  {
+   "id": "diner_shake_choco",
+   "name": "巧克力奶昔",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_shake_choco.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_shake_choco_l.png",
+    "diner/diner_shake_choco_b.png",
+    "diner/diner_shake_choco_r.png"
+   ]
+  },
+  {
+   "id": "diner_shake_vanilla",
+   "name": "香草奶昔",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_shake_vanilla.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_shake_vanilla_l.png",
+    "diner/diner_shake_vanilla_b.png",
+    "diner/diner_shake_vanilla_r.png"
+   ]
+  },
+  {
+   "id": "diner_napkins",
+   "name": "餐巾架",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_napkins.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_napkins_l.png",
+    "diner/diner_napkins_b.png",
+    "diner/diner_napkins_r.png"
+   ]
+  },
+  {
+   "id": "diner_mustard",
+   "name": "黃芥末",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_mustard.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_mustard_l.png",
+    "diner/diner_mustard_b.png",
+    "diner/diner_mustard_r.png"
+   ]
+  },
+  {
+   "id": "diner_ketchup",
+   "name": "番茄醬",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_ketchup.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_ketchup_l.png",
+    "diner/diner_ketchup_b.png",
+    "diner/diner_ketchup_r.png"
+   ]
+  },
+  {
+   "id": "diner_order_pad",
+   "name": "點菜單",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_order_pad.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_order_pad_l.png",
+    "diner/diner_order_pad_b.png",
+    "diner/diner_order_pad_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_shake",
+   "name": "奶昔海報",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_shake.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_shake_l.png",
+    "diner/diner_poster_shake_b.png",
+    "diner/diner_poster_shake_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_cola",
+   "name": "汽水海報",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_cola.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_cola_l.png",
+    "diner/diner_poster_cola_b.png",
+    "diner/diner_poster_cola_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_icecream",
+   "name": "甜筒海報",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_icecream.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_icecream_l.png",
+    "diner/diner_poster_icecream_b.png",
+    "diner/diner_poster_icecream_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_sundae",
+   "name": "冰淇淋海報",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_sundae.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_sundae_l.png",
+    "diner/diner_poster_sundae_b.png",
+    "diner/diner_poster_sundae_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_bottle",
+   "name": "可樂瓶海報",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_bottle.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_bottle_l.png",
+    "diner/diner_poster_bottle_b.png",
+    "diner/diner_poster_bottle_r.png"
+   ]
+  },
+  {
+   "id": "diner_poster_burger",
+   "name": "漢堡海報",
+   "pack": "diner",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_poster_burger.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_poster_burger_l.png",
+    "diner/diner_poster_burger_b.png",
+    "diner/diner_poster_burger_r.png"
+   ]
+  },
+  {
+   "id": "diner_cola_sign",
+   "name": "可樂招牌",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_cola_sign.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_cola_sign_l.png",
+    "diner/diner_cola_sign_b.png",
+    "diner/diner_cola_sign_r.png"
+   ]
+  },
+  {
+   "id": "diner_menu_board",
+   "name": "菜單看板",
+   "pack": "diner",
+   "w": 4,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_menu_board.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_menu_board_l.png",
+    "diner/diner_menu_board_b.png",
+    "diner/diner_menu_board_r.png"
+   ]
+  },
+  {
+   "id": "diner_menu_blue",
+   "name": "藍色菜單框",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_menu_blue.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_menu_blue_l.png",
+    "diner/diner_menu_blue_b.png",
+    "diner/diner_menu_blue_r.png"
+   ]
+  },
+  {
+   "id": "diner_menu_pink",
+   "name": "粉色菜單框",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_menu_pink.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_menu_pink_l.png",
+    "diner/diner_menu_pink_b.png",
+    "diner/diner_menu_pink_r.png"
+   ]
+  },
+  {
+   "id": "diner_clock",
+   "name": "粉色掛鐘",
+   "pack": "diner",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_clock.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_clock_l.png",
+    "diner/diner_clock_b.png",
+    "diner/diner_clock_r.png"
+   ]
+  },
+  {
+   "id": "diner_cap_blue",
+   "name": "藍瓶蓋掛飾",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_cap_blue.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_cap_blue_l.png",
+    "diner/diner_cap_blue_b.png",
+    "diner/diner_cap_blue_r.png"
+   ]
+  },
+  {
+   "id": "diner_cap_red",
+   "name": "紅瓶蓋掛飾",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_cap_red.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_cap_red_l.png",
+    "diner/diner_cap_red_b.png",
+    "diner/diner_cap_red_r.png"
+   ]
+  },
+  {
+   "id": "diner_record_pink",
+   "name": "粉紅黑膠",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_record_pink.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_record_pink_l.png",
+    "diner/diner_record_pink_b.png",
+    "diner/diner_record_pink_r.png"
+   ]
+  },
+  {
+   "id": "diner_record_teal",
+   "name": "藍綠黑膠",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_record_teal.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_record_teal_l.png",
+    "diner/diner_record_teal_b.png",
+    "diner/diner_record_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_record_white",
+   "name": "白黑膠",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_record_white.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_record_white_l.png",
+    "diner/diner_record_white_b.png",
+    "diner/diner_record_white_r.png"
+   ]
+  },
+  {
+   "id": "diner_guitar_teal",
+   "name": "薄荷綠吉他",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_guitar_teal.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_guitar_teal_l.png",
+    "diner/diner_guitar_teal_b.png",
+    "diner/diner_guitar_teal_r.png"
+   ]
+  },
+  {
+   "id": "diner_guitar_red",
+   "name": "紅色吉他",
+   "pack": "diner",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_guitar_red.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_guitar_red_l.png",
+    "diner/diner_guitar_red_b.png",
+    "diner/diner_guitar_red_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_diner",
+   "name": "DINER 霓虹燈",
+   "pack": "diner",
+   "w": 2,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_diner.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_diner_l.png",
+    "diner/diner_neon_diner_b.png",
+    "diner/diner_neon_diner_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_icecream",
+   "name": "ICE CREAM 霓虹燈",
+   "pack": "diner",
+   "w": 3,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_icecream.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_icecream_l.png",
+    "diner/diner_neon_icecream_b.png",
+    "diner/diner_neon_icecream_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_coffee",
+   "name": "COFFEE 霓虹燈",
+   "pack": "diner",
+   "w": 2.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_coffee.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_coffee_l.png",
+    "diner/diner_neon_coffee_b.png",
+    "diner/diner_neon_coffee_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_milkshakes",
+   "name": "MILKSHAKES 霓虹燈",
+   "pack": "diner",
+   "w": 3.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_milkshakes.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_milkshakes_l.png",
+    "diner/diner_neon_milkshakes_b.png",
+    "diner/diner_neon_milkshakes_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_pies",
+   "name": "PIES 霓虹燈",
+   "pack": "diner",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_pies.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_pies_l.png",
+    "diner/diner_neon_pies_b.png",
+    "diner/diner_neon_pies_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_fries",
+   "name": "FRIES 霓虹燈",
+   "pack": "diner",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_fries.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_fries_l.png",
+    "diner/diner_neon_fries_b.png",
+    "diner/diner_neon_fries_r.png"
+   ]
+  },
+  {
+   "id": "diner_neon_burgers",
+   "name": "BURGERS 霓虹燈",
+   "pack": "diner",
+   "w": 2.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "diner/diner_neon_burgers.png",
+   "small": true,
+   "dirs": [
+    "diner/diner_neon_burgers_l.png",
+    "diner/diner_neon_burgers_b.png",
+    "diner/diner_neon_burgers_r.png"
+   ]
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",
