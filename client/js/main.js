@@ -2868,7 +2868,7 @@ function blocked(px, py, ignoreFurn) { // 像素座標（腳底）；ignoreFurn�
   if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return true;
   if (!groundAt(x, y)) return true;   // 水（水上鋪了地板的可以走）
   if (ignoreFurn) return false;
-  if (tableAtCell(x, y) || propAtCell(x, y)) return true;   // 和平島的遊戲桌、餐飲區擋路
+  if (tableAtCell(x, y) || propAtCell(x, y) || decorBlocks(x, y)) return true;   // 和平島的遊戲桌、餐飲區擋路
   return !!S.solid?.has(halfKey(Math.floor(px * 2 / CELL), Math.floor(py * 2 / CELL)));
 }
 
@@ -15635,6 +15635,27 @@ function arOppEl(v, cab, mk, cs) {
 // 走既有的 state.fx 轉發（id 前面加 f，見 myFx），伺服器不用改。物件位置在 terrain.json 的 props（gen_assets.py 的 PROPS_BY_TERRAIN）。
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
+// ---- 酒吧的節慶布置（assets/terrain/bar/decor.json 的 on 是開關；純畫面，用擺設的圖，不是玩家擺的家具）----
+const decorHere = () => (S.terrain === BAR_ID && S.barDecor) || [];
+const decorBlocks = (x, y) => decorHere().some(d => d.block && x >= d.block[0] && x < d.block[0] + d.block[2] && y >= d.block[1] && y < d.block[1] + d.block[3]);
+function decorBox(d) {   // x＝中心格、y＝底邊格
+  const spr = S.furnImgs[d.item]; if (!spr) return null;
+  const sc = S.furn.scale || 2, w = spr.fw * sc, h = spr.fh * sc;
+  return { spr, x: Math.round(d.x * CELL - w / 2), y: Math.round(d.y * CELL - h), w, h };
+}
+function decorDraw(d) {
+  const b = decorBox(d); if (!b) return;
+  ctx.imageSmoothingEnabled = false;
+  drawSpr(b.spr, sprFrame(b.spr, cellPhase(Math.floor(d.x), Math.floor(d.y))), b.x, b.y, b.w, b.h);
+}
+function decorDrawEntries(list) { for (const d of decorHere()) if (!d.rug) list.push({ y: (d.z ?? d.y) * CELL, draw: () => decorDraw(d) }); }
+function decorTreeAt(wx, wy) {   // 布置裡的聖誕樹也能觸發小驚喜（回一個像擺設項目的東西給 xmasClick）
+  for (const d of decorHere()) {
+    const b = XMAS_TREES[d.item] && decorBox(d);
+    if (b && wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h) return { type: d.item, cell: [d.x - .5, d.y - 1] };
+  }
+  return null;
+}
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
 const propUse = pr => pr.kind === 'seat' || pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
@@ -16618,6 +16639,7 @@ function draw() {
   const secret = tMan.secret;
   if (secret && S.secretOpen) drawSecretRoom(secret, tMan.walls, ims);   // 隱藏區：只有走進門簾後面才畫
   for (const pr of tMan.props || []) if (pr.kind === 'rug' && ims[pr.img]) { const r = propRect(pr); drawSpr(ims[pr.img], 0, r.x, r.y, r.w, r.h); }   // 地毯（餐飲區）：地板層、角色與物件之下
+  for (const d of decorHere()) if (d.rug) decorDraw(d);   // 節慶布置的地毯
   // 地板層：蓋在地面上、家具與角色之下（多格地板從錨點畫整張，錨點在鏡頭左上外也要畫，所以往外多看幾格）
   for (let y = Math.max(0, y0 - FLOOR_MAX + 1); y <= y1; y++) for (let x = Math.max(0, x0 - FLOOR_MAX + 1); x <= x1; x++) {
     const fid = S.floorMap.get(y * COLS + x), spr = fid && S.floorImgs[fid];
@@ -16670,6 +16692,7 @@ function draw() {
   }
   tableDrawEntries(list);   // 和平島遊戲桌
   propDrawEntries(list);    // 和平島餐飲區
+  decorDrawEntries(list);   // 酒吧的節慶布置
   petEntries(list, ctx);    // 跟隨寵物
   // 掉落物
   for (const dr of S.drops) {
@@ -18351,7 +18374,7 @@ function clickAttack(wx, wy) {
     if (scrEyeAt(wx, wy)) { S.mouseHeld = false; scrViewToggle(); return; }   // 大螢幕旁的眼睛按鈕：觀看視角（不用走近）。mousedown 已經把 mouseHeld 設成 true，不放掉的話「按住滑鼠面向游標」會把剛轉向螢幕的角色轉去游標方向
     if (scrCloseAt(wx, wy)) { S.mouseHeld = false; scrClose(); return; }   // 螢幕的關閉按鈕
     const f = furnAtPoint(wx, wy);
-    xmasClick(f);   // 不攔點擊：照常往下走（揮擊等），才不會洩漏這棵樹能點
+    xmasClick(f || decorTreeAt(wx, wy));   // 不攔點擊：照常往下走（揮擊等），才不會洩漏這棵樹能點
     // 跟家具、餐飲區、遊戲桌、NPC 互動：放掉 mouseHeld，不然滑鼠還沒放開時 autoAttack 下一幀就接著揮武器
     if (f && furnitureDef(f.type)?.use) { S.mouseHeld = false; usePose(f); return; }
     if (f && furnitureDef(f.type)?.open) { S.mouseHeld = false; toggleFurn(f); return; }
@@ -18432,7 +18455,7 @@ canvas.addEventListener('contextmenu', e => {
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
-    xmasClick(f);
+    xmasClick(f || decorTreeAt(wx, wy));
     if (scrEyeAt(wx, wy)) scrViewToggle();   // 右鍵點眼睛按鈕也一樣
     else if (scrCloseAt(wx, wy)) scrClose();
     else if (pr) { if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); }   // 右鍵點餐飲區
@@ -18678,7 +18701,7 @@ let welcomeUntil = 0;
 async function boot() {
   $('btnDecor').disabled = false;
   // manifest：互不相依，一次全部並行抓（以前是一個接一個，首次進島要等一長串往返）
-  const [tjson, furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB, gamesDB, petsDB] = await Promise.all([
+  const [tjson, furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB, gamesDB, petsDB, barDecor] = await Promise.all([
     Promise.all(TERRAIN_IDS.map(id => loadJSON(`assets/terrain/${id}/terrain.json`))),
     loadJSON('assets/furniture/furniture.json'),
     loadJSON('assets/floors/floors.json'),
@@ -18692,7 +18715,9 @@ async function boot() {
     loadJSON('assets/jobs/jobs.json'),          // 職業（職能、職業武器、裝備、技能）
     loadJSON('assets/games/games.json').catch(() => null),   // 和平島遊戲桌的遊戲定義；讀不到就沒有遊戲桌
     loadJSON('assets/pets/pets.json').catch(() => null),     // 扭蛋寵物（種類／品種／上限）；讀不到就沒有寵物
+    loadJSON('assets/terrain/bar/decor.json').catch(() => null),   // 酒吧的節慶布置（開關在檔案裡）；讀不到就不布置
   ]);
+  S.barDecor = barDecor?.sets?.[barDecor.on] || [];
   TERRAIN_IDS.forEach((id, i) => S.terrains[id] = tjson[i]);
   Object.assign(S, { furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB });
   S.sealImg = await optImg('assets/skills/seal_glyphs.png');   // 忍術結印的梵文字（3 格 18×18）；缺圖就畫文字
