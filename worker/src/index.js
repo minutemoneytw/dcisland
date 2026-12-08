@@ -383,7 +383,7 @@ const HERO_JOBS = ["騎士", "戰士", "白魔法師", "賢者", "忍者", "龍�
 const HERO_WIN = ["小事一樁，島主已經回去反省了。", "這位島主比傳說中好打。", "順手解決了，賞金我就心領了（其實是被櫃檯收走）。", "打完收工，請不用找我。"];
 const HERO_FAIL = ["被島主打得落荒而逃，改天再來。", "裝備忘在旅店了，明天再戰。", "島主比想像中強，下一位勇者會接手。", "迷路迷到天黑，沒找到島主。"];
 const OB_MS = 7 * 86400000, OB_MIN_LV = 5, OB_PENALTY = 0.5, OB_MSG_MAX = 60, OB_CD_MS = 400, OB_INBOX_MAX = 20;
-const OB_URGENT = 0.5;   // 急件（2026-12-08）：委託人加價＝目前賞金總額的 5 成（燒掉、不退），不知名的勇者立刻出動；每份委託限一次
+const OB_URGENT = 0.2;   // 急件（2026-12-08）：委託人加價＝目前賞金總額的 2 成（成功才收走，勇者失敗就退回），不知名的勇者立刻出動；每份委託限一次
 const obNoteText = it => ({
   taken: `${it.by} 接下了你的「${it.name}」討伐委託`, released: `承接者放棄了你的「${it.name}」討伐委託，它回到了布告欄`,
   done: `「${it.name}」討伐成功！${it.by} 領走了賞金${it.msg ? `，留言：${it.msg}` : ""}`, expired: `你的「${it.name}」討伐委託到期了，${it.amt} 籌碼已全額退回`,
@@ -5757,7 +5757,10 @@ export class Island {
             await this.state.storage.put(key, nb);
             this.log("island", "ob_urgent", { cid: att.id, ...attActor(att), terr, id: nb.id, fee });
             const left = await this.obHero(terr, nb), fail = left && left.notes[left.notes.length - 1];   // 成功的通知由 obHero 送給所有出資者
-            if (fail) try { ws.send(JSON.stringify({ t: "ob", note: `${fail.hero}：${fail.msg}` })); } catch { /* 對方已斷線 */ }
+            if (fail) {   // 失敗：加價退回
+              if (!(await this.obChips(ws, uid, fee, "ob_urgent_refund", { terr }))) this.log("err", "ob_refund_lost", { terr, uid, amt: fee });
+              try { ws.send(JSON.stringify({ t: "ob", note: `${fail.hero}：${fail.msg}（急件加價 ${fee} 籌碼已退回）` })); } catch { /* 對方已斷線 */ }
+            }
           }
         }
       } else if (a === "accept") {

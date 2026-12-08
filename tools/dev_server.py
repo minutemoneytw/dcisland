@@ -371,7 +371,7 @@ def sanitize_state(s, prev):
 BTY_WEEK_MS, BTY_N_FIXED, BTY_N_SCALED, BTY_KILL_CD = 7 * 86400000, 20, 5, 0.15   # 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔（秒）
 # 冒險者酒吧：島主討伐委託（2026-12-04，階段 3；與 worker/src/index.js 的 obMsg 等同步）：降 n 級（從 Lv L）的賞金＝250·n·(2L−n+1)；最多降到 Lv5；時限 7 天；撤銷付 5 成違約金
 OB_MS, OB_MIN_LV, OB_PENALTY, OB_MSG_MAX, OB_CD, OB_INBOX_MAX = 7 * 86400000, 5, 0.5, 60, 0.4, 20
-OB_URGENT = 0.5   # 急件（2026-12-08）：委託人加價＝目前賞金總額的 5 成（燒掉、不退），不知名的勇者立刻出動；每份委託限一次
+OB_URGENT = 0.2   # 急件（2026-12-08）：委託人加價＝目前賞金總額的 2 成（成功才收走，勇者失敗就退回），不知名的勇者立刻出動；每份委託限一次
 OB_MAX_MS, OB_HERO_WAIT_MS, OB_HERO_RETRY_MS = 14 * 86400000, 3 * 86400000, 86400000   # 階段 4：總期限上限 14 天、沒人接 3 天後勇者出動、放棄／失敗後 1 天再出動
 HERO_JOBS = ["騎士", "戰士", "白魔法師", "賢者", "忍者", "龍騎士", "吟遊詩人", "黑魔法師"]
 HERO_RACES = ["人類", "妖精", "貓族", "矮人", "巨人"]
@@ -10972,7 +10972,9 @@ class Room:
                         left = self.ob_hero(terr, b)   # 成功的通知由 ob_hero 送給所有出資者
                         if left:
                             fail = left["notes"][-1]
-                            self.send_to(cid, {"t": "ob", "note": f"{fail['hero']}：{fail['msg']}"})
+                            if not self.ob_chips(uid, fee, "ob_urgent_refund", {"terr": terr}):   # 失敗：加價退回
+                                self.log("err", "ob_refund_lost", {"terr": terr, "uid": uid, "amt": fee})
+                            self.send_to(cid, {"t": "ob", "note": f"{fail['hero']}：{fail['msg']}（急件加價 {fee} 籌碼已退回）"})
                 elif a == "accept":
                     if b["taker"]:
                         err = "已經有人接了這份委託"
