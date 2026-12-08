@@ -2529,13 +2529,18 @@
    "use": "sit",
    "seat": {
     "front": 33,
-    "back": 23,
+    "back": 12,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
      -2.5,
      19
-    ]
+    ],
+    "sideNudge": [
+     -8,
+     0
+    ],
+    "frontDown": 9
    },
    "dirs": [
     "midcentury/midcentury_eames_l.png",
@@ -2562,7 +2567,15 @@
      3,
      11
     ],
-    "frontDown": 0
+    "sideNudge": [
+     -8,
+     -2
+    ],
+    "backNudge": [
+     0,
+     -4
+    ],
+    "frontDown": 4
    },
    "dirs": [
     "midcentury/midcentury_eames_ottoman_l.png",
