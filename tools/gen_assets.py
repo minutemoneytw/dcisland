@@ -4041,6 +4041,10 @@ FLOOR_MANIFEST = dict(
         dict(id="rustic", name="鄉村木地板", sprite="floor_rustic.png"),   # 同上
         dict(id="coastal", name="海風木地板", sprite="floor_coastal.png"),   # 同上
         dict(id="midcentury", name="拼花木地板", sprite="floor_midcentury.png"),   # 同上
+        dict(id="diner_black", name="黑白格地板", sprite="floor_diner_black.png"),   # 同上
+        dict(id="diner_teal", name="薄荷綠格地板", sprite="floor_diner_teal.png"),   # 同上
+        dict(id="diner_orange", name="奶油黃格地板", sprite="floor_diner_orange.png"),   # 同上
+        dict(id="diner_pink", name="粉紅格地板", sprite="floor_diner_pink.png"),   # 同上
     ],
 )
 

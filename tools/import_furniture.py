@@ -158,7 +158,8 @@ PACKS = {
         133: (257, 432, 270, 445), 134: (272, 431, 287, 446), 135: (291, 434, 301, 444), 136: (307, 434, 317, 444), 137: (324, 433, 331, 446), 138: (336, 433, 342, 445),
         139: (344, 434, 350, 446), 140: (352, 434, 367, 444), 141: (371, 433, 379, 446), '103a': (224, 416, 239, 430), '103b': (240, 416, 255, 430), '103c': (256, 416, 271, 430),
         '132a': (224, 432, 239, 446), '132b': (240, 432, 255, 446), 'neon_diner': (387, 354, 428, 366), 'neon_icecream': (387, 371, 445, 381), 'neon_coffee': (384, 387, 431, 397), 'neon_milkshakes': (370, 403, 445, 413),
-        'neon_pies': (371, 419, 397, 429), 'neon_fries': (407, 419, 441, 429), 'neon_burgers': (388, 435, 442, 445),
+        'neon_pies': (371, 419, 397, 429), 'neon_fries': (407, 419, 441, 429), 'neon_burgers': (388, 435, 442, 445), 'floor_black': (352, 0, 367, 15), 'floor_teal': (400, 0, 415, 15), 'floor_orange': (352, 32, 367, 47),
+        'floor_pink': (400, 32, 415, 47),
     }),
 }
 
@@ -780,6 +781,8 @@ def main():
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
     for spec in DINER + DINER_SMALL:
         build('diner', spec, sheets['diner'], PACKS['diner'][1], items)
+    for color in ('black', 'teal', 'orange', 'pink'):
+        write_floor(f'floor_diner_{color}.png', crop(sheets['diner'], PACKS['diner'][1][f'floor_{color}']))
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     for pack, num, rid, name in RUGS:

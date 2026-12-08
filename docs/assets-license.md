@@ -78,4 +78,4 @@
 - 2026-12-08 鄉村家具（`client/assets/furniture/rustic/*.png`、地板 `client/assets/floors/floor_rustic.png`）：0-mem0ry 的 Rustic Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品、盆栽、地毯與木地板（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 海濱家具（`client/assets/furniture/coastal/*.png`、地板 `client/assets/floors/floor_coastal.png`）：0-mem0ry 的 Coastal Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品、盆栽、地毯與木地板（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 中世紀現代家具補齊（`client/assets/furniture/midcentury/*.png`、地板 `client/assets/floors/floor_midcentury.png`）：同上述 midcentury modern 素材包，補做家具、小物品、地毯與拼花地板（雙人床與牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
-- 2026-12-08 50 年代餐廳家具（`client/assets/furniture/diner/*.png`）：0-mem0ry 的 50s Diner 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
+- 2026-12-08 50 年代餐廳家具（`client/assets/furniture/diner/*.png`、地板 `client/assets/floors/floor_diner_*.png`）：0-mem0ry 的 50s Diner 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品與地板（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
