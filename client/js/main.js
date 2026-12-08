@@ -18267,15 +18267,16 @@ function clickAttack(wx, wy) {
     if (scrEyeAt(wx, wy)) { S.mouseHeld = false; scrViewToggle(); return; }   // 大螢幕旁的眼睛按鈕：觀看視角（不用走近）。mousedown 已經把 mouseHeld 設成 true，不放掉的話「按住滑鼠面向游標」會把剛轉向螢幕的角色轉去游標方向
     if (scrCloseAt(wx, wy)) { S.mouseHeld = false; scrClose(); return; }   // 螢幕的關閉按鈕
     const f = furnAtPoint(wx, wy);
-    if (f && furnitureDef(f.type)?.use) { usePose(f); return; }
-    if (f && furnitureDef(f.type)?.open) { toggleFurn(f); return; }
-    if (f && furnitureDef(f.type)?.text) { openSign(f); return; }
+    // 跟家具、餐飲區、遊戲桌、NPC 互動：放掉 mouseHeld，不然滑鼠還沒放開時 autoAttack 下一幀就接著揮武器
+    if (f && furnitureDef(f.type)?.use) { S.mouseHeld = false; usePose(f); return; }
+    if (f && furnitureDef(f.type)?.open) { S.mouseHeld = false; toggleFurn(f); return; }
+    if (f && furnitureDef(f.type)?.text) { S.mouseHeld = false; openSign(f); return; }
     const pr = propAtPoint(wx, wy);
-    if (pr) { if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); return; }   // 點餐飲區
+    if (pr) { S.mouseHeld = false; if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); return; }   // 點餐飲區
     const tb = tableAtPoint(wx, wy);
-    if (tb) { if (tableDist(tb, S.players[0].x, S.players[0].y) < TABLE_RANGE) openTable(tb); else toast('走近一點再入座', 1200); return; }   // 點遊戲桌
+    if (tb) { S.mouseHeld = false; if (tableDist(tb, S.players[0].x, S.players[0].y) < TABLE_RANGE) openTable(tb); else toast('走近一點再入座', 1200); return; }   // 點遊戲桌
     const n = npcAt(wx, wy);
-    if (n) { talkTo(n); return; }                // 點 NPC：跟他說話（不是攻擊）
+    if (n) { S.mouseHeld = false; talkTo(n); return; }                // 點 NPC：跟他說話（不是攻擊）
   }
   if (S.players[0].pose && !(S.players[0].pose === 'sit' && isRod())) return;   // 坐著/睡著不能揮擊（例外：坐椅子拿釣竿可以點水面拋竿）
   if (S.players[0].dead) {                       // 死亡（墓碑）：不能攻擊，長按時不重複提示
