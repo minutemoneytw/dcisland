@@ -301,6 +301,132 @@
     29
    ],
    "headCol": 2
+  },
+  {
+   "id": "classic_bonsai",
+   "name": "小榕樹盆栽",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_bonsai.png",
+   "dirs": [
+    "classic/classic_bonsai_l.png",
+    "classic/classic_bonsai_b.png",
+    "classic/classic_bonsai_r.png"
+   ]
+  },
+  {
+   "id": "classic_branch",
+   "name": "枝葉盆栽",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_branch.png",
+   "dirs": [
+    "classic/classic_branch_l.png",
+    "classic/classic_branch_b.png",
+    "classic/classic_branch_r.png"
+   ]
+  },
+  {
+   "id": "classic_broadleaf",
+   "name": "大葉盆栽",
+   "pack": "classic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "classic/classic_broadleaf.png",
+   "dirs": [
+    "classic/classic_broadleaf_l.png",
+    "classic/classic_broadleaf_b.png",
+    "classic/classic_broadleaf_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_succulent",
+   "name": "迷你多肉",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_succulent.png",
+   "dirs": [
+    "midcentury/midcentury_succulent_l.png",
+    "midcentury/midcentury_succulent_b.png",
+    "midcentury/midcentury_succulent_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_aloe",
+   "name": "蘆薈盆栽",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_aloe.png",
+   "dirs": [
+    "midcentury/midcentury_aloe_l.png",
+    "midcentury/midcentury_aloe_b.png",
+    "midcentury/midcentury_aloe_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_succulent_stand",
+   "name": "高腳多肉盆栽",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_succulent_stand.png",
+   "dirs": [
+    "midcentury/midcentury_succulent_stand_l.png",
+    "midcentury/midcentury_succulent_stand_b.png",
+    "midcentury/midcentury_succulent_stand_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_palm",
+   "name": "棕櫚盆栽",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_palm.png",
+   "dirs": [
+    "midcentury/midcentury_palm_l.png",
+    "midcentury/midcentury_palm_b.png",
+    "midcentury/midcentury_palm_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_monstera",
+   "name": "高腳龜背芋",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_monstera.png",
+   "dirs": [
+    "midcentury/midcentury_monstera_l.png",
+    "midcentury/midcentury_monstera_b.png",
+    "midcentury/midcentury_monstera_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_snake_plant",
+   "name": "虎尾蘭盆栽",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_snake_plant.png",
+   "dirs": [
+    "midcentury/midcentury_snake_plant_l.png",
+    "midcentury/midcentury_snake_plant_b.png",
+    "midcentury/midcentury_snake_plant_r.png"
+   ]
   }
  ]
 }

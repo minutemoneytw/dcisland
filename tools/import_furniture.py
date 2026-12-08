@@ -31,8 +31,26 @@ PACKS = {
         50: (167, 225, 184, 250), 51: (196, 220, 211, 255), 59: (1, 225, 30, 255), 60: (33, 225, 62, 255),
         '71L': (64, 263, 95, 330), '71R': (96, 263, 127, 330),   # 71 是兩張床疊在一起：左＝床頭朝上（看到床尾）、右＝床頭朝下
         72: (129, 272, 190, 319), 77: (198, 314, 217, 350), 80: (224, 327, 255, 350), 81: (261, 326, 282, 347), 82: (293, 326, 314, 347),
+        67: (198, 261, 216, 286), 73: (228, 267, 247, 318), 74: (260, 289, 282, 319),   # 盆栽
+    }),
+    'midcentury': ('midcentury_modern_furnitureset.png', {
+        59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
+        93: (416, 299, 446, 351), 100: (449, 326, 462, 351),   # 盆栽
     }),
 }
+
+# 盆栽：(素材包, 編號, id, 中文名)。佔 1 格；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
+PLANTS = [
+    ('classic', 67, 'bonsai', '小榕樹盆栽'),
+    ('classic', 73, 'branch', '枝葉盆栽'),
+    ('classic', 74, 'broadleaf', '大葉盆栽'),
+    ('midcentury', 73, 'succulent', '迷你多肉'),
+    ('midcentury', 74, 'aloe', '蘆薈盆栽'),
+    ('midcentury', 75, 'succulent_stand', '高腳多肉盆栽'),
+    ('midcentury', 59, 'palm', '棕櫚盆栽'),
+    ('midcentury', 93, 'monstera', '高腳龜背芋'),
+    ('midcentury', 100, 'snake_plant', '虎尾蘭盆栽'),
+]
 
 # 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
 # 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
@@ -167,13 +185,25 @@ def build_bed(pack, src_rows, rects, items):
                       use='sleep', quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
 
 
+def build_plant(pack, num, pid, name, src_rows, rects, items):
+    img = crop(src_rows, rects[num])
+    fid = f'{pack}_{pid}'
+    files = []
+    for suffix, v in zip(('', '_l', '_b', '_r'), (img, img, flip(img), flip(img))):   # 朝下、左、上、右
+        rel = f'{pack}/{fid}{suffix}.png'
+        si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
+        files.append(rel)
+    items.append(dict(id=fid, name=name, pack=pack, w=1, h=1, solid=True, sprite=files[0], dirs=files[1:]))
+
+
 def main():
     items = []
-    for pack, (rel, rects) in PACKS.items():
-        w, h, rows = si.read_png(os.path.join(si.INC, rel))
-        for spec in CLASSIC:
-            build(pack, spec, rows, rects, items)
-        build_bed(pack, rows, rects, items)
+    sheets = {pack: si.read_png(os.path.join(si.INC, rel))[2] for pack, (rel, _) in PACKS.items()}
+    for spec in CLASSIC:
+        build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
+    build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
+    for pack, num, pid, name in PLANTS:
+        build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     man = dict(scale=1.5, tile=16, items=items)   # 1.5＝素材原尺寸（2 倍）的 75%（2026-12-07 使用者要求）
     with open(os.path.join(OUT, 'furniture.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
