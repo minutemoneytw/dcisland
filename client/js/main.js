@@ -4013,23 +4013,28 @@ function seatItemOf(p) {
 function drawPerson(p, wi, nameColor) {
   const it = p.pose === 'sit' ? seatItemOf(p) : null, def = it && furnitureDef(it.type), im = it && furnImg(it.type, it.dir);
   const sitOk = !!(it && (sitReal(p) || sitFishBody(p)));
-  if (!it || !def?.seat || !im || sitOk) {   // 沒有座位資料，或有真的 LPC sit 幀就直接畫
-    p.seatDrop = 0; drawPersonBase(p, wi, nameColor);
-    if (it && def?.seat && im && (it.dir || 0) === 2 && sitOk) {   // 椅子朝上（背對畫面）：椅背在人前面，把椅背那一截重畫在人身上（不然人整個壓在椅背上，只剩一團頭髮）
-      const rows = im.height - def.seat.back, sc = S.furn.scale || 2, bottom = (it.cell[1] + def.h) * CELL;
-      ctx.drawImage(im.img, 0, def.seat.back, im.fw, rows, it.cell[0] * CELL, bottom - rows * sc, im.width * sc, rows * sc);
-    }
+  if (!it || !def?.seat || !im) { p.seatDrop = 0; drawPersonBase(p, wi, nameColor); return; }   // 沒有座位資料就直接畫
+  const dir = it.dir || 0, back = dir === 2, box = furnBox(it.cell, def, dir, im), sc = box.sc;
+  const isSide = dir === 1 || dir === 3;
+  const sideLift = isSide ? (def.seat.sideLift || 0) : dir === 0 ? (def.seat.frontLift || 0) : 0;   // 人往上坐（長椅子的側面、正面往椅背靠；單位＝圖的列數）
+  const dx = isSide ? Math.round((def.seat.sideOut || 0) * sc) * (dir === 1 ? -1 : 1) : 0;   // 沙發側面：往面向的方向挪，腳才不會踩在扶手上
+  // 人往下／往上挪多少：座面比原本 2 倍圖矮了 (2 − sc) 倍就多沉一點，圖底邊抬高 lift 就跟著抬
+  const dy = Math.round((im.height - (back ? def.seat.back : def.seat.front)) * (2 - sc) - box.lift - sideLift * sc);
+  const part = from => ctx.drawImage(im.img, 0, from, im.fw, im.height - from, box.x, box.y + from * sc, box.w, (im.height - from) * sc);
+  if (sitOk) {   // 有真的 LPC sit 幀就直接畫
+    p.seatDrop = 0;
+    ctx.save(); ctx.translate(dx, dy); drawPersonBase(p, wi, nameColor); ctx.restore();
+    if (back) part(def.seat.back);   // 椅子朝上（背對畫面）：椅背在人前面，把椅背那一截重畫在人身上（不然人整個壓在椅背上，只剩一團頭髮）
     return;
   }
   p.seatDrop = def.seat.drop;
-  const from = (it.dir || 0) === 2 ? def.seat.back : def.seat.front, rows = im.height - from;
-  const sc = S.furn.scale || 2, bottom = (it.cell[1] + def.h) * CELL, cutY = bottom - rows * sc;
+  const from = (back ? def.seat.back : def.seat.front) - sideLift;
   ctx.save();
-  ctx.beginPath(); ctx.rect(p.x - 80, p.y - 320, 160, cutY - (p.y - 320)); ctx.clip();   // 只畫裁切線以上
-  ctx.translate(0, def.seat.drop);
+  ctx.beginPath(); ctx.rect(p.x - 100, p.y - 320, 200, box.y + from * sc - (p.y - 320)); ctx.clip();   // 只畫裁切線以上
+  ctx.translate(dx, def.seat.drop + dy);
   drawPersonBase(p, wi, nameColor);
   ctx.restore();
-  ctx.drawImage(im.img, 0, from, im.fw, rows, it.cell[0] * CELL, bottom - rows * sc, im.width * sc, rows * sc);   // 前景：椅面前緣（或椅背）蓋在人身上
+  part(from);   // 前景：椅面前緣（或椅背）蓋在人身上
 }
 const SIT_BACK_SHIFT = { human2: 2, elf2: 2, cat2: 2, dwarf2: 4, giant2: 1 };   // 側面坐姿往椅背挪幾格（1 格＝2px）
 function drawPersonBase(p, wi, nameColor) {
@@ -4121,7 +4126,7 @@ function drawPersonBase(p, wi, nameColor) {
   }
   if (p.pose === 'sleep') {   // 睡在床上：名牌移到床頭上方（不蓋在人臉上）
     const sit = seatItemOf(p), sim = sit && furnImg(sit.type, sit.dir);
-    if (sim) nameY = p.y - sim.height * (S.furn.scale || 2) - 6;
+    if (sim) nameY = furnBox(sit.cell, furnitureDef(sit.type), sit.dir, sim).y - 6;
   }
   // 名牌（FFXIV 感：白字黑邊）
   ctx.font = '10px "Microsoft JhengHei"';
@@ -4250,14 +4255,13 @@ function faceBoxOf(raceId, fi) {
   faceBoxCache.set(k, out);
   return out;
 }
-// 睡覺：只畫頭與肩膀躺在枕頭上，再把棉被蓋回去（p.x＝床的水平中心、p.y＝床的底邊）。床直放（朝下，1×2）：頭在上端的枕頭、被子從 quiltRow 蓋到床尾；橫放（朝左／右，2×1）：拿側面的頭與肩膀轉 90 度靠床頭端，臉朝上
+// 睡覺：只畫頭與肩膀躺在枕頭上，再把棉被蓋回去（p.x＝床的水平中心、p.y＝床的底邊）。床直放（朝下）：頭在上端的枕頭、被子從 quiltRow 蓋到床尾；橫放（朝左／右）：拿側面的頭與肩膀轉 90 度靠床頭端，臉朝上
 // 取框以「臉」為準（2026-11-25）：以人類幀的框（x 16..48、y 0..39，臉在其中）為標準，其他種族依 face 圖層的臉心與臉寬換算成各自幀畫布的框，所以矮人／巨人的臉跟人類一樣大、在同一個位置
 function drawSleeper(p) {
   const F = S.avatar.frames, frontFi = (F.states.down_idle || [0])[0], img = playerSpriteDiv(p, frontFi, true);   // 用正面待機的第 1 幀（閉眼的頭）切出頭與肩膀
   const it = seatItemOf(p), sdir = it?.dir || 0;
   const race = ownRaceOf(p === S.players[0] ? S.me.race : p.look?.race)?.id || 'human2', ffx = p.npc ? null : (p === S.players[0] ? myFx() : p.fx);
   const k = Math.min(1.2, foodScaleOf(ffx));   // 畫在床上的倍率：吃喝的巨大化／縮小有效，種族體型不算（臉要一樣大）；躺著的頭 1 倍（0.75 倍時最近鄰會把 1 像素粗的閉眼線抽掉）
-  if (sdir === 2) { drawZzz(p); return; }   // 背面（從床頭看）：人在床頭板後面，只留 Zzz
   const RX = 16, RW = 32, RH = 39;                 // 人類幀的取框（寬 32、高 39；底邊含一點肩膀，會被被子蓋住）
   const f0 = faceBoxOf('human2', frontFi), f1 = faceBoxOf(race, frontFi), u = f0 && f1 ? f1.w / f0.w : 1;   // u＝這個種族的幀畫布一個人類像素等於幾個像素
   // 取框：回 [來源 x, y, w, h]（race 幀畫布座標）與臉心在框內的位置 [dx, dy]（單位＝人類像素）
@@ -4266,9 +4270,12 @@ function drawSleeper(p) {
     if (!a0 || !a1) return { r: [RX, 0, RW, RH], fx: 16, fy: 24 };
     return { r: [a1.cx - (a0.cx - RX) * u, a1.cy - a0.cy * u, RW * u, RH * u], fx: a0.cx - RX, fy: a0.cy };
   };
-  const def = furnitureDef(p.seatType || 'bed'), bed = furnImg(p.seatType || 'bed', sdir);
-  if (sdir === 1 || sdir === 3) {   // 橫放的床（2×1）
-    const left = sdir === 1, x0 = it.cell[0] * CELL, bottom = (it.cell[1] + 1) * CELL, qs = def?.quiltSide;
+  const def = it && furnitureDef(it.type), bed = it && furnImg(it.type, sdir);
+  if (!def || !bed) { drawZzz(p); return; }
+  const box = furnBox(it.cell, def, sdir, bed), bs = box.sc;
+  if (sdir === 2) { drawZzz(p, box.y + box.h * .6); return; }   // 背面（從床頭看）：人在床頭板後面，只留 Zzz
+  if (sdir === 1 || sdir === 3) {   // 橫放的床
+    const left = sdir === 1, qs = def.quiltSide;
     const sideFi = (F.states.left_idle || [0])[0], side = playerSpriteDiv(p, sideFi, true), c = crop(sideFi), dw = RW * k, dh = RH * k;
     // 切面（頭與肩膀取框最底下那一排，身體被切掉的地方）的上端要貼齊被子的上緣，不然切面會露在被子上面、看起來像頭穿過床板：
     // 量那一排不透明像素的範圍，算出切面上端離臉心多遠，再把人往下／往上挪到切面上端剛好在被子上緣
@@ -4277,10 +4284,11 @@ function drawSleeper(p) {
     let ca = -1, cb = -1; for (let i = 0; i < cd.length / 4; i++) if (cd[i * 4 + 3]) { if (ca < 0) ca = i; cb = i; }
     const sc = dw / c.r[2], lxOf = col => -c.fx * k + (col - c.r[0]) * sc;   // 來源欄 → 轉向前的橫向位置（臉心＝0）
     const upOff = ca < 0 ? -dw / 2 : (left ? -lxOf(cx0 + cb + 1) : lxOf(cx0 + ca));   // 切面上端（螢幕上方那一頭）離臉心的距離（往下為正）
-    const quiltTopY = bottom - (bed.height - (qs ? qs[1] + 1 : 10)) * 2;             // 被子上緣（被子方塊的第一排不透明列）
+    const quiltTopY = box.y + ((qs ? qs[1] : 10) + 4) * bs;             // 切面上端對齊的高度（被子上緣往下一點，頭落在床墊中間）
     ctx.save();
-    // 頭頂貼著床頭端（床圖 x＝4，頭不會穿過床頭板）；肩膀那端在被子下面（被子從床圖 x＝17 開始，取框長 39px 一定蓋得到）（朝右的床：床圖鏡像）
-    ctx.translate(left ? x0 + 4 * 2 - 2 * 2 : x0 + bed.width * 2 - 4 * 2 + 2 * 2, quiltTopY - upOff - (left ? 4 : 1) * 2);   // 使用者微調（2026-11-25，單位＝床圖 1 格＝2px）：床頭在左的人往左 2、往上 4；床頭在右的人往右 2、往上 1
+    // 頭頂貼著床頭端（床圖 x＝def.headCol）；肩膀那端在被子下面（朝右的床：床圖鏡像）
+    const headX = (def.headCol ?? 4) * bs;
+    ctx.translate(left ? box.x + headX : box.x + box.w - headX, quiltTopY - upOff + (left ? -4 : 4));   // 使用者微調（2026-12-07，1 格＝2px）：床頭在左往上 2 格、在右往下 2 格
     ctx.rotate(left ? -Math.PI / 2 : Math.PI / 2);
     if (left) ctx.scale(-1, 1);   // 臉朝上（床是側面圖，人仰躺＝臉朝畫面上方）：朝左的床轉 -90° 要翻面、朝右的床轉 +90° 直接用（朝右的幀跟朝左的是同一張圖，畫的時候才鏡像）
     ctx.drawImage(side, c.r[0], c.r[1], c.r[2], c.r[3], -c.fx * k, 0, dw, dh);
@@ -4288,24 +4296,24 @@ function drawSleeper(p) {
     // 被子那一塊（左向圖座標 [x, y, w, h]；朝右是鏡像）蓋回去，遮住身體被切掉的那條線
     if (bed && qs) {
       const qx = left ? qs[0] : bed.width - qs[0] - qs[2];
-      ctx.drawImage(bed.img, qx, qs[1], qs[2], qs[3], x0 + qx * 2, bottom - (bed.height - qs[1]) * 2, qs[2] * 2, qs[3] * 2);
+      ctx.drawImage(bed.img, qx, qs[1], qs[2], qs[3], box.x + qx * bs, box.y + qs[1] * bs, qs[2] * bs, qs[3] * bs);
     }
-    drawZzz(p);
+    drawZzz(p, box.y + box.h * .45);
     return;
   }
-  if (bed && def?.quiltRow) {   // 直放的床（1×2）：被子從 quiltRow 開始蓋到床尾；頭與肩膀的底邊墊在被子上緣下面 2px（切線被被子蓋住、對得準）
-    const rows = bed.height - def.quiltRow, fi = sprFrame(bed, p.seat ? cellPhase(p.seat.cell[0], p.seat.cell[1]) : 0), quiltTop = p.y - rows * 2;
+  if (def.quiltRow) {   // 直放的床：被子從 quiltRow 開始蓋到床尾；頭與肩膀的底邊墊在被子上緣下面（切線被被子蓋住）
+    const rows = bed.height - def.quiltRow, fi = sprFrame(bed, p.seat ? cellPhase(p.seat.cell[0], p.seat.cell[1]) : 0), quiltTop = box.y + def.quiltRow * bs;
     const c = crop(frontFi), dw = RW * k, dh = RH * k;
-    ctx.drawImage(img, c.r[0], c.r[1], c.r[2], c.r[3], p.x - c.fx * k, quiltTop + 2 - dh + 4 * 2, dw, dh);   // 正面睡：使用者微調往下 4 格（2026-11-25，1 格＝2px）
-    ctx.drawImage(bed.img, fi * bed.fw, def.quiltRow, bed.fw, rows, p.x - bed.width, quiltTop, bed.width * 2, rows * 2);
+    ctx.drawImage(img, c.r[0], c.r[1], c.r[2], c.r[3], p.x - c.fx * k, quiltTop + 10 - dh, dw, dh);
+    ctx.drawImage(bed.img, fi * bed.fw, def.quiltRow, bed.fw, rows, box.x, quiltTop, box.w, rows * bs);
   }
-  drawZzz(p);
+  drawZzz(p, box.y + box.h * .35);
 }
-function drawZzz(p) {   // Zzz 飄字
+function drawZzz(p, y = p.y) {   // Zzz 飄字（y＝飄字基準高度）
   const ph = (S.t * 1.2) % 1;
   ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
   ctx.fillStyle = `rgba(190,215,255,${1 - ph})`; ctx.strokeStyle = `rgba(8,10,14,${.8 * (1 - ph)})`; ctx.lineWidth = 3;
-  ctx.strokeText('Z', p.x + 6 + ph * 14, p.y - 40 - ph * 16); ctx.fillText('Z', p.x + 6 + ph * 14, p.y - 40 - ph * 16);
+  ctx.strokeText('Z', p.x + 14 + ph * 14, y - 12 - ph * 16); ctx.fillText('Z', p.x + 14 + ph * 14, y - 12 - ph * 16);
 }
 
 // ---------------- 坐下 / 睡覺（家具 manifest 的 use: "sit" | "sleep"）----------------
@@ -4337,12 +4345,20 @@ function toggleFurn(it) {
   if (netOn()) S.net.openFurn(it.cell, !it.open);   // 結果以伺服器廣播的擺設為準
   else { if (it.open) delete it.open; else it.open = true; saveLayout(); }
 }
+// 家具畫在哪（2026-12-07）：圖用 furniture.json 的 scale 畫（1.5＝素材原尺寸的 75%），在佔的格子裡左右置中；
+// 比格子矮的上下也置中，比格子高的底邊離格子底邊 FURN_FOOT 往上長。lift＝圖底邊離格子底邊多高（坐在上面的人要跟著抬）
+const FURN_FOOT = 4;
+function furnBox(cell, def, dir, img) {
+  const sc = S.furn.scale || 2, fd = furnDimsOf(def, dir || 0), w = img.width * sc, h = img.height * sc;
+  const lift = Math.round(Math.max(FURN_FOOT, (fd.h * CELL - h) / 2));
+  return { x: Math.round(cell[0] * CELL + (fd.w * CELL - w) / 2), y: Math.round((cell[1] + fd.h) * CELL - lift - h), w, h, sc, lift };
+}
 function furnAtPoint(wx, wy) {   // 世界座標點到哪件家具（依繪製範圍，後放的在上面）
   for (let i = S.furnItems.length - 1; i >= 0; i--) {
     const it = S.furnItems[i], def = furnitureDef(it.type), img = furnImg(it.type, it.dir);
     if (!def || !img) continue;
-    const fd = itemDims(it), sc = S.furn.scale || 2, x0 = it.cell[0] * CELL, y1 = (it.cell[1] + fd.h) * CELL;
-    if (wx >= x0 && wx <= x0 + Math.max(fd.w * CELL, img.width * sc) && wy >= y1 - img.height * sc && wy <= y1) return it;
+    const b = furnBox(it.cell, def, it.dir, img);
+    if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h) return it;
   }
   return null;
 }
@@ -4691,10 +4707,16 @@ function seatNear(p) {     // F 鍵：身邊最近的可坐/可睡家具
   let best = null, bd = 56;
   for (const it of S.furnItems) {
     const def = furnitureDef(it.type); if (!def?.use) continue;
-    const fd = itemDims(it), d = Math.hypot((it.cell[0] + fd.w / 2) * CELL - p.x, (it.cell[1] + fd.h / 2) * CELL - p.y);
+    const d = seatDist(it, def, p);
     if (d < bd) { bd = d; best = it; }
   }
   return best;
+}
+// 到可坐／可睡家具的距離：一格的椅子算到格子中心；佔多格的（沙發、床）算到佔格範圍外緣再加半格（站在旁邊任何一處都能坐／躺）
+function seatDist(it, def, p) {
+  const fd = itemDims(it), x0 = it.cell[0] * CELL, y0 = it.cell[1] * CELL, x1 = x0 + fd.w * CELL, y1 = y0 + fd.h * CELL;
+  if (fd.w * fd.h === 1) return Math.hypot((x0 + x1) / 2 - p.x, (y0 + y1) / 2 - p.y);
+  return Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(y0 - p.y, 0, p.y - y1)) + CELL / 2;
 }
 function usePose(it) {
   const p = S.players[0], def = furnitureDef(it.type);
@@ -4704,8 +4726,8 @@ function usePose(it) {
     standUp(p);
     if (same) return;
   }
-  const fd = itemDims(it), cx = (it.cell[0] + fd.w / 2) * CELL, cy = (it.cell[1] + fd.h / 2) * CELL;
-  if (Math.hypot(cx - p.x, cy - p.y) > 80) { say(`靠近一點再${def.use === 'sit' ? '坐' : '躺'}`); return; }
+  const fd = itemDims(it), cx = (it.cell[0] + fd.w / 2) * CELL;
+  if (seatDist(it, def, p) > 80) { say(`靠近一點再${def.use === 'sit' ? '坐' : '躺'}`); return; }
   const sx = cx, sy = (it.cell[1] + fd.h) * CELL - (def.use === 'sit' ? 2 : 0);
   for (const r of S.remotes.values()) if (r.pose && Math.abs(r.x - sx) < 10 && Math.abs(r.y - sy) < 10) { say('這裡有人了'); return; }
   p.pose = def.use; p.seat = { type: it.type, cell: [it.cell[0], it.cell[1]] }; p.seatType = it.type; p.face = 'down'; p.d8 = 'down';
@@ -16583,20 +16605,20 @@ function draw() {
   }
   S.furnItems.forEach((it, idx) => {
     const def = furnitureDef(it.type), img = furnImg(it.type, it.dir, it.open); if (!img) return;
-    const fd = furnDimsOf(def, it.dir || 0);
-    if (offView(it.cell[0] * CELL, (it.cell[1] + fd.h) * CELL, Math.max(fd.w * CELL, img.width * SC), img.height * SC, def.text ? 90 : 4)) return;
+    const fd = furnDimsOf(def, it.dir || 0), box = furnBox(it.cell, def, it.dir, img);
+    if (offView(box.x, box.y + box.h, box.w, box.h, def.text ? 90 : 4)) return;
     list.push({
       y: (it.cell[1] + fd.h) * CELL - 1,
       draw: () => {
         ctx.save();
         if (idx === S.pickedIdx) ctx.globalAlpha = .5;
-        drawSpr(img, sprFrame(img, cellPhase(it.cell[0], it.cell[1])), it.cell[0] * CELL, (it.cell[1] + fd.h) * CELL - img.height * SC, img.width * SC, img.height * SC);
+        drawSpr(img, sprFrame(img, cellPhase(it.cell[0], it.cell[1])), box.x, box.y, box.w, box.h);
         if (def.text && it.text) {   // 看板的字：走近（約 4 格內）才顯示在上方，只顯示第一行前 16 字，點開看全文
           const me = S.players[0], cx = (it.cell[0] + def.w / 2) * CELL, cy = (it.cell[1] + def.h) * CELL;
           if (Math.hypot(cx - me.x, cy - me.y) < 130) {
             const line = it.text.split('\n')[0], txt = line.length > 16 ? line.slice(0, 16) + '…' : line;
             ctx.font = '10px "Microsoft JhengHei"'; ctx.textAlign = 'center';
-            const ty = cy - img.height * SC - 6, w = ctx.measureText(txt).width + 10;
+            const ty = box.y - 6, w = ctx.measureText(txt).width + 10;
             ctx.fillStyle = 'rgba(20,16,12,.78)'; ctx.fillRect(cx - w / 2, ty - 11, w, 15);
             ctx.fillStyle = '#ffe9a8'; ctx.fillText(txt, cx, ty);
           }
@@ -16832,7 +16854,8 @@ function draw() {
     ctx.fillStyle = valid ? 'rgba(90,220,120,.28)' : 'rgba(220,80,80,.3)';
     ctx.fillRect(mx * CELL, my * CELL, w, h);
     ctx.globalAlpha = .75;
-    drawSpr(img, sprFrame(img), mx * CELL, (my + fd.h) * CELL - img.height * SC, img.width * SC, img.height * SC);
+    const gb = furnBox([mx, my], def, S.rot || 0, img);
+    drawSpr(img, sprFrame(img), gb.x, gb.y, gb.w, gb.h);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = valid ? 'rgba(120,255,160,.8)' : 'rgba(255,120,120,.8)';
     ctx.strokeRect(mx * CELL + .5, my * CELL + .5, w - 1, h - 1);

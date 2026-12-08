@@ -1,5 +1,5 @@
 {
- "scale": 2,
+ "scale": 1.5,
  "tile": 16,
  "items": [
   {
@@ -14,7 +14,8 @@
    "seat": {
     "front": 10,
     "back": 10,
-    "drop": 5
+    "drop": 5,
+    "frontLift": 4
    },
    "dirs": [
     "classic/classic_sofa_stool_l.png",
@@ -34,13 +35,16 @@
    "seat": {
     "front": 24,
     "back": 18,
-    "drop": 6
+    "drop": 6,
+    "frontLift": 4,
+    "sideOut": 5
    },
    "dirs": [
     "classic/classic_armchair_l.png",
     "classic/classic_armchair_b.png",
     "classic/classic_armchair_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_sofa",
@@ -54,13 +58,17 @@
    "seat": {
     "front": 39,
     "back": 33,
-    "drop": 6
+    "drop": 6,
+    "frontLift": 4,
+    "sideOut": 5,
+    "sideLift": 16
    },
    "dirs": [
     "classic/classic_sofa_l.png",
     "classic/classic_sofa_b.png",
     "classic/classic_sofa_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_sofa_cushion",
@@ -74,13 +82,17 @@
    "seat": {
     "front": 39,
     "back": 33,
-    "drop": 6
+    "drop": 6,
+    "frontLift": 4,
+    "sideOut": 5,
+    "sideLift": 16
    },
    "dirs": [
     "classic/classic_sofa_cushion_l.png",
     "classic/classic_sofa_cushion_b.png",
     "classic/classic_sofa_cushion_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_wood_chair",
@@ -94,7 +106,8 @@
    "seat": {
     "front": 14,
     "back": 10,
-    "drop": 6
+    "drop": 6,
+    "frontLift": 4
    },
    "dirs": [
     "classic/classic_wood_chair_l.png",
@@ -115,6 +128,7 @@
     "classic/classic_wardrobe_b.png",
     "classic/classic_wardrobe_r.png"
    ],
+   "rotSwap": true,
    "open": [
     "classic/classic_wardrobe_open.png",
     "classic/classic_wardrobe_open_l.png",
@@ -134,7 +148,8 @@
     "classic/classic_bookcase_l.png",
     "classic/classic_bookcase_b.png",
     "classic/classic_bookcase_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_file_cabinet",
@@ -149,6 +164,7 @@
     "classic/classic_file_cabinet_b.png",
     "classic/classic_file_cabinet_r.png"
    ],
+   "rotSwap": true,
    "open": [
     "classic/classic_file_cabinet_open.png",
     "classic/classic_file_cabinet_open_l.png",
@@ -175,14 +191,15 @@
    "name": "辦公木桌",
    "pack": "classic",
    "w": 3,
-   "h": 2,
+   "h": 1,
    "solid": true,
    "sprite": "classic/classic_desk.png",
    "dirs": [
     "classic/classic_desk_l.png",
     "classic/classic_desk_b.png",
     "classic/classic_desk_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_wood_stool",
@@ -196,7 +213,8 @@
    "seat": {
     "front": 8,
     "back": 8,
-    "drop": 5
+    "drop": 5,
+    "frontLift": 4
    },
    "dirs": [
     "classic/classic_wood_stool_l.png",
@@ -216,7 +234,8 @@
    "seat": {
     "front": 17,
     "back": 14,
-    "drop": 6
+    "drop": 6,
+    "frontLift": 4
    },
    "dirs": [
     "classic/classic_office_chair_l.png",
@@ -236,7 +255,8 @@
     "classic/classic_low_table_l.png",
     "classic/classic_low_table_b.png",
     "classic/classic_low_table_r.png"
-   ]
+   ],
+   "rotSwap": true
   },
   {
    "id": "classic_low_cabinet",
@@ -271,7 +291,16 @@
     "classic/classic_bed_l.png",
     "classic/classic_bed_b.png",
     "classic/classic_bed_r.png"
-   ]
+   ],
+   "use": "sleep",
+   "quiltRow": 21,
+   "quiltSide": [
+    19,
+    11,
+    38,
+    29
+   ],
+   "headCol": 2
   }
  ]
 }

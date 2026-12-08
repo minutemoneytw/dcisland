@@ -39,20 +39,23 @@ PACKS = {
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
     dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
-    dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6)),
-    dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6)),
-    dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6)),
+    dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6), side_out=5),
+    dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6), side_lift=16, side_out=5),
+    dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6), side_lift=16, side_out=5),
     dict(id='wood_chair', name='木椅', front=15, back=16, side=17, h=1, seat=(18, 22, 6)),
     dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14)),
     dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1),
     dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48)),
     dict(id='wood_table', name='木桌', front=32, h=2),
-    dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=2),
+    dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=1),
     dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
     dict(id='low_table', name='木矮長桌', front=80, side=77, h=1),
     dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82)),
 ]
+
+
+FRONT_LIFT = 4   # 正面坐姿往上（往椅背）抬幾列
 
 
 def crop(rows, r):
@@ -78,9 +81,10 @@ def size(img):
     return len(img[0]) // 4, len(img)
 
 
-def pad_to(img, W, H, right=False):
+def pad_to(img, W, H, left=None):
     w, h = size(img)
-    left = W - w if right else (W - w) // 2
+    if left is None:
+        left = (W - w) // 2
     rows = [bytearray(W * 4) for _ in range(H - h)]
     for row in img:
         r = bytearray(W * 4)
@@ -105,34 +109,53 @@ def build(pack, spec, src_rows, rects, items):
     if spec.get('open'):
         states.append(('_open', load({**{k: spec.get(k) for k in ('front', 'back', 'side')}, **spec['open']})))
     every = [v for _, views in states for v in views.values()]
-    W = max(size(v)[0] for v in every)
     H = max(size(v)[1] for v in every)
+    # 畫布高度全部一樣（seat 的列數才一致），寬度各朝向分開（畫的時候各自在佔格裡置中）；開／關兩張要同寬、櫃身不跳
+    FW = max(size(views[k])[0] for _, views in states for k in ('front', 'back'))
+    own_side = spec.get('side') is not None
+    SW = max(size(views['side'])[0] for _, views in states)
+    if spec.get('open') and own_side:   # 打開的側面門／抽屜往左多出去：畫布加寬到「關著的櫃身」仍在正中間
+        body = size(closed['side'])[0]
+        SW = 2 * size(states[1][1]['side'])[0] - body
     fid = f'{pack}_{spec["id"]}'
     out = []
     for tag, views in states:
-        side = pad_to(views['side'], W, H, right=bool(spec.get('open')) and spec.get('side') is not None)
+        if spec.get('open') and own_side:
+            side = pad_to(views['side'], SW, H, left=(SW + size(closed['side'])[0]) // 2 - size(views['side'])[0])
+        else:
+            side = pad_to(views['side'], SW if own_side else FW, H)
         # 朝向 → 圖：0 前、1 朝左（側面）、2 後、3 朝右（側面鏡像）
-        order = [pad_to(views['front'], W, H), side, pad_to(views['back'], W, H), flip(side)]
+        order = [pad_to(views['front'], FW, H), side, pad_to(views['back'], FW, H), flip(side)]
         files = []
         for suffix, v in zip(('', '_l', '_b', '_r'), order):
             rel = f'{pack}/{fid}{tag}{suffix}.png'
-            si.write_png(os.path.join(OUT, rel), W, H, v)
+            si.write_png(os.path.join(OUT, rel), size(v)[0], H, v)
             files.append(rel)
         out.append(files)
     files = out[0]
-    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(W), h=spec['h'], solid=True, sprite=files[0])
+    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(FW), h=spec['h'], solid=True, sprite=files[0])
     if spec.get('seat'):
         f, b, drop = spec['seat']
-        it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop))
+        it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop, frontLift=FRONT_LIFT))
+        if spec.get('side_out'):
+            it['seat']['sideOut'] = spec['side_out']   # 側面坐姿往面向的方向挪幾欄
+        if spec.get('side_lift'):
+            it['seat']['sideLift'] = spec['side_lift']   # 側面坐姿往上抬幾列
     it['dirs'] = files[1:]
+    if own_side and it['w'] != it['h']:
+        it['rotSwap'] = True   # 轉成側面時佔格的寬高互換（沒有自己側面圖的家具轉了圖也一樣，就不換）
     if len(out) > 1:
         it['open'] = out[1]   # 打開時的四個朝向（朝下／左／上／右）
     items.append(it)
 
 
+BED_SIDE = os.path.join(ROOT, 'tools', 'hand', 'classic_bed_side.png')
+
+
 def build_bed(pack, src_rows, rects, items):
-    """單人床：直放（dir 0／2）2×4 格、橫放（dir 1／3）4×2 格（rotSwap）。睡覺姿勢還沒接（沒有 use），先只能當擺設。"""
-    head_up, head_down, side = crop(src_rows, rects['71L']), crop(src_rows, rects['71R']), crop(src_rows, rects[72])
+    """單人床：直放（dir 0／2）2×4 格、橫放（dir 1／3）4×2 格（rotSwap）。睡覺：quiltRow＝直放圖從第幾列起是被子；quiltSide＝橫放（床頭在左）圖的被子矩形；headCol＝橫放時頭頂貼在第幾欄。"""
+    head_up, head_down = crop(src_rows, rects['71L']), crop(src_rows, rects['71R'])
+    side = si.read_png(BED_SIDE)[2]   # 使用者改過的側面（枕頭加寬、棉被交界移到第 19 欄）
     imgs = [head_up, side, head_down, flip(side)]
     fid = f'{pack}_bed'
     files = []
@@ -140,7 +163,8 @@ def build_bed(pack, src_rows, rects, items):
         rel = f'{pack}/{fid}{["", "_l", "_b", "_r"][i]}.png'
         si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
         files.append(rel)
-    items.append(dict(id=fid, name='單人床', pack=pack, w=2, h=4, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:]))
+    items.append(dict(id=fid, name='單人床', pack=pack, w=2, h=4, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
+                      use='sleep', quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
 
 
 def main():
@@ -150,7 +174,7 @@ def main():
         for spec in CLASSIC:
             build(pack, spec, rows, rects, items)
         build_bed(pack, rows, rects, items)
-    man = dict(scale=2, tile=16, items=items)
+    man = dict(scale=1.5, tile=16, items=items)   # 1.5＝素材原尺寸（2 倍）的 75%（2026-12-07 使用者要求）
     with open(os.path.join(OUT, 'furniture.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
         f.write('\n')

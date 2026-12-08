@@ -71,4 +71,4 @@
 - 2026-12-03 西遊取經・火焰山機台美術（`client/assets/games/journeyslots/*.png`、`bg.jpg`）：本專案以 AI 生圖＋ Pillow 裁切去背之師徒胸像、妖精寶石符、經書、三昧真火球、悟空破屏立繪與火焰山背景（不含外部遊戲商標）。
 - 2026-12-03 西遊取經・火焰山機台日文短語音（`client/assets/games/journeyslots/voice/*.mp3`）：以 Microsoft Edge TTS（`edge-tts`，聲線 `ja-JP-NanamiNeural`）合成之機台短句（取経スタート／火焰山到着／西天到達／経典展開／大当り／師徒問答／正解／残念）；非真人錄音、不含第三方遊戲商標音效。
 - 2026-12-07 賭場小廳招牌中文字（`client/assets/terrain/peace/secret_sign_*.png`）：BoutiqueBitmap 9×9 點陣字型 v1.9（SIL Open Font License 1.1，使用者提供；字型檔**不進 repo**）。只把招牌用到的 12 個字（大漁老虎小瑪莉賽特火焰山）的 9×9 點陣取出、存成 `tools/gen_casino.py` 的 `_HAN` 資料，再由產生器畫成招牌圖。OFL 允許商用與改作；衍生的點陣圖不另外販售字型本身。
-- 2026-12-07 經典家具（`client/assets/furniture/classic/*.png`）：0-mem0ry 的 Classic Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），用 `tools/import_furniture.py` 裁成單件、朝右的圖由側面左右鏡像，沒有改畫。包內 `Info.txt` 沒有寫授權條款，**授權範圍以 itch.io 該素材包頁面為準（待確認）**；repo 為私人、原始素材包不進 repo。
+- 2026-12-07 經典家具（`client/assets/furniture/classic/*.png`）：0-mem0ry 的 Classic Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），用 `tools/import_furniture.py` 裁成單件、朝右的圖由側面左右鏡像；除了床的側面（`tools/hand/classic_bed_side.png`，使用者改過枕頭與棉被交界）之外沒有改畫。包內 `Info.txt` 沒有寫授權條款，**授權範圍以 itch.io 該素材包頁面為準（待確認）**；repo 為私人、原始素材包不進 repo。
