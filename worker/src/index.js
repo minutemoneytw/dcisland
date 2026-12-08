@@ -225,6 +225,8 @@ function furnDim(d, dir) {
 }
 // 小物品（furniture.json 標 small；2026-12-07）：可以疊在一般家具上。重疊只在「同類之間」不允許（一格最多一件家具＋一件小物品）
 const isSmall = (defs, type) => !!defs.get(type)?.small;
+// 地毯（furniture.json 標 rug；2026-12-08）：佔地的每一整格都要鋪了地板；不佔位置（彼此、與家具都可重疊）、不能旋轉，撤除要帶 rug:true
+const isRug = (defs, type) => !!defs.get(type)?.rug;
 // 該格最上面那件的索引（小物品優先），沒有回 -1；旋轉用。與 main.js 的 furnTopIndex、dev_server.py 的 furn_top 一致
 function furnTopIndex(items, defs, cell) {
   const covers = it => {
@@ -232,13 +234,13 @@ function furnTopIndex(items, defs, cell) {
     return cell[0] >= it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] >= it.cell[1] && cell[1] < it.cell[1] + d.h;
   };
   const i = items.findIndex(it => isSmall(defs, it.type) && covers(it));
-  return i >= 0 ? i : items.findIndex(covers);
+  return i >= 0 ? i : items.findIndex(it => !isRug(defs, it.type) && covers(it));
 }
 // 家具座標以「格」為單位、可以是半格（2026-12-08）；佔地 w／h 也可能是 .5。地板仍是整格
 const isHalfCell = c => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0] * 2) && Number.isInteger(c[1] * 2) && typeof c[0] === "number" && typeof c[1] === "number";
 // 對一份擺設清單套用單一操作（place / remove / clear），成功回 true。清空的權限在呼叫端檢查。
 // ground(x,y)＝那格能不能放東西（陸地，或水上鋪了地板）；規則與 client/js/main.js 的 canPlaceIn、dev_server.py 的 edit_furn／commit_furn 一致
-function applyFurnOp(items, defs, op, ground) {
+function applyFurnOp(items, defs, op, ground, floored) {   // floored(x,y)＝那格有沒有鋪地板（地毯用）
   const cell = op.cell;
   const validCell = isHalfCell(cell);
   // 佔地碰到的整格都要能放（陸地或水上有地板）
@@ -254,9 +256,12 @@ function applyFurnOp(items, defs, op, ground) {
     const fd = furnDim(def, pd);
     if (x < 0 || y < 0 || x + fd.w > COLS || y + fd.h > ROWS) return false;
     if (ground && !grounded(x, y, fd.w, fd.h)) return false;   // 水上要有地板
-    for (const it of items) {
+    if (def.rug) {   // 地毯：整片都要有地板
+      for (let gy = Math.floor(y); gy < y + fd.h; gy++) for (let gx = Math.floor(x); gx < x + fd.w; gx++) if (!floored || !floored(gx, gy)) return false;
+    }
+    for (const it of def.rug ? [] : items) {
       const d = furnDim(defs.get(it.type), it.dir || 0);
-      if (!d || isSmall(defs, it.type) !== !!def.small) continue;
+      if (!d || isRug(defs, it.type) || isSmall(defs, it.type) !== !!def.small) continue;
       if (x < it.cell[0] + d.w && it.cell[0] < x + fd.w && y < it.cell[1] + d.h && it.cell[1] < y + fd.h) return false;
     }
     const it = { type: String(op.type), cell: [x, y] };
@@ -274,7 +279,7 @@ function applyFurnOp(items, defs, op, ground) {
       if (x + nd.w > COLS || y + nd.h > ROWS) return false;
       if (ground && !grounded(x, y, nd.w, nd.h)) return false;
       for (const o of items) {
-        if (o === it || isSmall(defs, o.type) !== isSmall(defs, it.type)) continue;
+        if (o === it || isRug(defs, o.type) || isSmall(defs, o.type) !== isSmall(defs, it.type)) continue;
         const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
         if (x < o.cell[0] + d.w && o.cell[0] < x + nd.w && y < o.cell[1] + d.h && o.cell[1] < y + nd.h) return false;
       }
@@ -289,7 +294,11 @@ function applyFurnOp(items, defs, op, ground) {
       const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
       return c[0] >= o.cell[0] && c[0] < o.cell[0] + d.w && c[1] >= o.cell[1] && c[1] < o.cell[1] + d.h;
     };
-    const host = op.small === true ? null : items.find(o => !isSmall(defs, o.type) && covers(o, cell));
+    if (op.rug === true) {   // 只收該格最上面（最後放）的地毯
+      for (let k = items.length - 1; k >= 0; k--) if (isRug(defs, items[k].type) && covers(items[k], cell)) { items.splice(k, 1); return true; }
+      return false;
+    }
+    const host = op.small === true ? null : items.find(o => !isSmall(defs, o.type) && !isRug(defs, o.type) && covers(o, cell));
     const center = o => { const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0); return [o.cell[0] + d.w / 2, o.cell[1] + d.h / 2]; };   // 小物品中心點落在家具佔地上＝放在它上面
     if (host) {
       for (let k = items.length - 1; k >= 0; k--) if (items[k] === host || (isSmall(defs, items[k].type) && covers(host, center(items[k])))) items.splice(k, 1);
@@ -329,6 +338,11 @@ function applyFloorOp(floor, sizes, op, items, defs, land) {   // land＝島形�
   if (op.type === null) {
     const k = floorAt(floor, sizes, x, y);
     if (k < 0) return false;
+    if (items) {   // 上面有地毯就不能拆（要先收地毯）
+      const ax = k % COLS, ay = Math.floor(k / COLS), s = sizes.get(floor.get(k)) || { w: 1, h: 1 };
+      const rugs = items.filter(it => isRug(defs, it.type));
+      for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) if (cellHasFurn(rugs, defs, [ax + dx, ay + dy])) return false;
+    }
     if (land && items) {   // 拆掉後水上那格會沒有地板：上面有家具就不能拆
       const ax = k % COLS, ay = Math.floor(k / COLS), s = sizes.get(floor.get(k)) || { w: 1, h: 1 };
       for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) {
@@ -5457,7 +5471,7 @@ export class Island {
     try {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/furniture/furniture.json"));
       const man = await res.json();
-      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap, open: !!it.open, small: !!it.small }]));
+      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap, open: !!it.open, small: !!it.small, rug: !!it.rug }]));
     } catch (e) {
       this.log("err", "asset_error", { asset: "furniture.json", err: String(e) });
       return new Map();          // 載入失敗就不接受擺放，下次再試
@@ -8629,6 +8643,7 @@ export class Island {
     // 水邊：家具在水上的格子要有地板；水上有家具的地板不能拆。還沒收到島形時不檢查（退回只靠客戶端擋）
     const floor = await this.getFloor(terrain), floorDefs = await this.getFloorDefs(), land = await this.getDragonMap(terrain);
     const ground = land ? (x, y) => !!land[y * COLS + x] || floorAt(floor, floorDefs, x, y) >= 0 : null;
+    const floored = (x, y) => { const k = floorAt(floor, floorDefs, x, y); return k >= 0 && floorDefs.has(floor.get(k)); };   // 清單裡已移除的舊地板不算
     let furnApplied = 0, floorApplied = 0;
     let placed = 0, removed = 0, cleared = 0;
     let applied = 0, rejected = 0, denied = false;
@@ -8639,7 +8654,7 @@ export class Island {
         continue;
       }
       if (op.t === "clear" && !att.admin) { denied = true; continue; }
-      if (applyFurnOp(items, defs, op, ground)) {
+      if (applyFurnOp(items, defs, op, ground, floored)) {
         applied++; furnApplied++;
         if (op.t === "place") placed++;
         else if (op.t === "remove") removed++;

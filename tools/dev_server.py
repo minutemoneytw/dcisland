@@ -825,9 +825,11 @@ def furn_defs():
             _FURN_ROT.update(it["id"] for it in man if it.get("rotSwap"))
             _FURN_OPENABLE.update(it["id"] for it in man if it.get("open"))
             _FURN_SMALL.update(it["id"] for it in man if it.get("small"))
+            _FURN_RUG.update(it["id"] for it in man if it.get("rug"))
     return _FURN_DEFS
 
 _FURN_SMALL = set()   # 小物品（furniture.json 有 small；2026-12-07）：可以疊在一般家具上，重疊只在同類之間不允許
+_FURN_RUG = set()   # 地毯（furniture.json 有 rug；2026-12-08）：整片要鋪地板、不佔位置、不能旋轉，撤除要帶 rug（與 Worker 一致）
 _FURN_OPENABLE = set()   # 可開關的家具（衣櫃、櫃子；furniture.json 有 open；2026-12-07）
 _FURN_ROT = set()   # 朝左／右（dir 1／3）時寬高互換的家具（床；2026-11-25；與 Worker 的 furnDim、main.js 的 furnDimsOf 一致）
 def furn_dims(defs, ftype, dr=0):
@@ -842,7 +844,7 @@ def furn_top(items, defs, cell):
         if it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
             if it["type"] in _FURN_SMALL:
                 return i
-            if best < 0:
+            if best < 0 and it["type"] not in _FURN_RUG:
                 best = i
     return best
 
@@ -8526,6 +8528,10 @@ class Room:
             if a is None:
                 return False
             land, items = self.dragon_maps.get(terrain), self.furn_list(terrain)
+            furn_defs()   # 確保 _FURN_RUG 已載入
+            rugs, (fw, fh) = [o for o in items if o["type"] in _FURN_RUG], defs.get(floor[a], (1, 1))
+            if any(cell_has_furn(rugs, [a[0] + dx, a[1] + dy]) for dy in range(fh) for dx in range(fw)):   # 上面有地毯就不能拆
+                return False
             if land:   # 拆掉後水上那格會沒有地板：上面有家具就不能拆
                 w, h = defs.get(floor[a], (1, 1))
                 for dy in range(h):
@@ -8635,8 +8641,13 @@ class Room:
             if not grounded(x, y, d[0], d[1]):   # 水上的格子要有地板（與 Worker 的 applyFurnOp、main.js 的 canPlaceIn 一致；還沒收到島形時不檢查）
                 return False
             small = str(msg.get("type")) in _FURN_SMALL
-            for it in items:
-                if (it["type"] in _FURN_SMALL) != small:
+            rug = str(msg.get("type")) in _FURN_RUG
+            if rug:   # 地毯：整片都要有地板
+                floor = self.floor_map(terrain)
+                if any(floor_at(floor, gx, gy) is None for gy in range(int(y), math.ceil(y + d[1])) for gx in range(int(x), math.ceil(x + d[0]))):
+                    return False
+            for it in [] if rug else items:
+                if it["type"] in _FURN_RUG or (it["type"] in _FURN_SMALL) != small:
                     continue
                 w, h = furn_dims(defs, it["type"], it.get("dir", 0))
                 if x < it["cell"][0] + w and it["cell"][0] < x + d[0] and y < it["cell"][1] + h and it["cell"][1] < y + d[1]:
@@ -8664,7 +8675,7 @@ class Room:
                     if not grounded(x, y, nw, nh):
                         return False
                     for o in items:
-                        if o is it or (o["type"] in _FURN_SMALL) != (it["type"] in _FURN_SMALL):
+                        if o is it or o["type"] in _FURN_RUG or (o["type"] in _FURN_SMALL) != (it["type"] in _FURN_SMALL):
                             continue
                         ow, oh = furn_dims(defs, o["type"], o.get("dir", 0))
                         if x < o["cell"][0] + ow and o["cell"][0] < x + nw and y < o["cell"][1] + oh and o["cell"][1] < y + nh:
@@ -8682,7 +8693,13 @@ class Room:
             def covers(o, c):
                 w, h = furn_dims(defs, o["type"], o.get("dir", 0))
                 return o["cell"][0] <= c[0] < o["cell"][0] + w and o["cell"][1] <= c[1] < o["cell"][1] + h
-            host = None if msg.get("small") is True else next((o for o in items if o["type"] not in _FURN_SMALL and covers(o, cell)), None)
+            if msg.get("rug") is True:   # 只收該格最上面（最後放）的地毯
+                for k in range(len(items) - 1, -1, -1):
+                    if items[k]["type"] in _FURN_RUG and covers(items[k], cell):
+                        del items[k]
+                        return True
+                return False
+            host = None if msg.get("small") is True else next((o for o in items if o["type"] not in _FURN_SMALL and o["type"] not in _FURN_RUG and covers(o, cell)), None)
             def center(o):   # 小物品中心點落在家具佔地上＝放在它上面
                 w, h = furn_dims(defs, o["type"], o.get("dir", 0))
                 return o["cell"][0] + w / 2, o["cell"][1] + h / 2

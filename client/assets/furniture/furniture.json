@@ -635,6 +635,16 @@
     "midcentury/midcentury_snake_plant_b.png",
     "midcentury/midcentury_snake_plant_r.png"
    ]
+  },
+  {
+   "id": "xmas_round_rug",
+   "name": "聖誕圓毯",
+   "pack": "xmas",
+   "w": 3,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "xmas/xmas_round_rug.png"
   }
  ]
 }

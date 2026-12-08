@@ -3998,22 +3998,7 @@ MOBS_BY_TERRAIN = {
 }
 
 # ---------------- 地板（裝飾模式的地板層，16×16 無縫磚，畫在地面與家具之間）----------------
-# 多格地板（manifest 標 w/h，例如地毯 2×2）是一整張圖，從錨點格（左上）畫起；鋪下去會取代範圍內的單格地板，多格地板彼此不重疊
-def rug():
-    P = hx("#b3544e"); W = hx("#e8dcc4"); E = hx("#c9807a")
-    cv = Canvas(32, 32)
-    cv.rect(0, 0, 31, 31, P)
-    cv.rect(2, 2, 29, 29, W)
-    cv.rect(4, 4, 27, 27, E)
-    for y in range(6, 27, 4):
-        for x in range(6, 27, 4):
-            cv.set(x, y, W)
-            if (x + y) % 8 == 0:
-                cv.set(x + 2, y + 2, W)
-    cv.rect(0, 0, 31, 0, shade(P, 0.8)); cv.rect(0, 31, 31, 31, shade(P, 0.8))
-    cv.rect(0, 0, 0, 31, shade(P, 0.8)); cv.rect(31, 0, 31, 31, shade(P, 0.8))
-    return cv
-
+# 地毯不是地板（2026-12-08 改成家具清單裡的「地毯」分類）。多格地板（manifest 標 w/h，目前沒有）是一整張圖，從錨點格（左上）畫起；鋪下去會取代範圍內的單格地板，多格地板彼此不重疊
 def floor_wood():
     base, dark, hi = hx("#b98a5a"), hx("#8a6038"), hx("#cfa26e")
     cv = Canvas(16, 16)
@@ -4052,7 +4037,6 @@ FLOOR_MANIFEST = dict(
         dict(id="wood", name="木紋地板", sprite="floor_wood.png"),
         dict(id="stone", name="石製地板", sprite="floor_stone.png"),
         dict(id="snow", name="雪地", sprite="floor_snow.png"),
-        dict(id="rug", name="地毯", sprite="floor_rug.png", w=2, h=2),   # 多格地板：一次鋪 w×h 格（圖 16w×16h），彼此不重疊
     ],
 )
 
@@ -4813,7 +4797,6 @@ def main():
     save(floor_wood(), "floor_wood.png", "floors")
     save(floor_stone(), "floor_stone.png", "floors")
     save(floor_snow(), "floor_snow.png", "floors")
-    save(rug(), "floor_rug.png", "floors")            # 地毯：2×2 格（32×32），沿用家具地毯的圖
     write_json(os.path.join(ASSETS, "floors", "floors.json"), FLOOR_MANIFEST)
     print("  floors/floors.json")
 

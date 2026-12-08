@@ -43,6 +43,7 @@ PACKS = {
         1: (291, 10, 316, 29), 2: (323, 10, 348, 29), 3: (353, 5, 367, 30), 8: (290, 32, 316, 62), 9: (323, 32, 346, 62),
         18: (290, 64, 316, 94), 10: (4, 17, 45, 95), 12: (147, 17, 188, 95), 36: (214, 97, 248, 175), 68: (214, 178, 248, 255),
         39: (113, 139, 126, 157), 41: (129, 139, 142, 155), 43: (147, 137, 157, 157),
+        146: (130, 321, 191, 382),
         91: (307, 249, 319, 286), 92: (323, 249, 335, 286), 93: (339, 249, 351, 286), 143: (35, 328, 59, 382),
     }),
 }
@@ -227,6 +228,21 @@ def build_bed(pack, src_rows, rects, items):
                       use='sleep', top=12, quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
 
 
+# 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
+RUGS = [
+    ('xmas', 146, 'round_rug', '聖誕圓毯'),
+]
+
+
+def build_rug(pack, num, rid, name, src_rows, rects, items):
+    img = crop(src_rows, rects[num])
+    fid = f'{pack}_{rid}'
+    rel = f'{pack}/{fid}.png'
+    si.write_png(os.path.join(OUT, rel), size(img)[0], size(img)[1], img)
+    tall = [bytearray(b''.join(bytes(img[y][x * 4:x * 4 + 4]) for y in range(len(img)))) for x in range(size(img)[0])]   # 轉置，用 half() 量高度
+    items.append(dict(id=fid, name=name, pack=pack, w=half(img), h=half(tall), solid=False, rug=True, sprite=rel))
+
+
 def build_plant(pack, num, pid, name, src_rows, rects, items):
     img = crop(src_rows, rects[num])
     fid = f'{pack}_{pid}'
@@ -251,6 +267,8 @@ def main():
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
+    for pack, num, rid, name in RUGS:
+        build_rug(pack, num, rid, name, sheets[pack], PACKS[pack][1], items)
     man = dict(scale=SCALE, tile=16, items=items)
     with open(os.path.join(OUT, 'furniture.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
