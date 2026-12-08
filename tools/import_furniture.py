@@ -163,6 +163,17 @@ STYLISH = [
     dict(id='turntable', name='唱盤機', front=97, side=98, back=99, h=1),
     dict(id='floor_lamp', name='立燈', front=70, h=0.5, open=dict(front=71)),
 ]
+STYLISH_SMALL = [
+    dict(id='cushion_red', name='紅黑靠枕', front=55, h=0.5, small=True),
+    dict(id='cushion_white', name='白灰靠枕', front=56, h=0.5, small=True),
+    dict(id='rose_glass', name='玫瑰細花瓶', front=42, h=0.5, small=True),
+    dict(id='painting_heart', name='愛心迷宮畫', front=43, h=0.5, small=True),
+    dict(id='painting_stripe', name='紅黑抽象畫', front=44, h=0.5, small=True),
+    dict(id='champagne', name='香檳', front=59, h=0.5, small=True),
+    dict(id='flute', name='香檳杯', front=60, open=dict(front=61), h=0.5, small=True),
+    dict(id='candlesticks', name='雙燭台', front=52, open=dict(front=53), h=0.5, small=True),
+    dict(id='table_lamp', name='圓罩檯燈', front=72, open=dict(front=73), h=0.5, small=True),
+]
 
 MIDCENTURY = [
     dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, h=1, keep_h=True, top=61),
@@ -384,7 +395,7 @@ def main():
     for spec in CLASSIC + CLASSIC_SMALL:
         build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
-    for spec in STYLISH:
+    for spec in STYLISH + STYLISH_SMALL:
         build('stylish', spec, sheets['stylish'], PACKS['stylish'][1], items)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)

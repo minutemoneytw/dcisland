@@ -909,6 +909,159 @@
    ]
   },
   {
+   "id": "stylish_cushion_red",
+   "name": "紅黑靠枕",
+   "pack": "stylish",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_cushion_red.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_cushion_red_l.png",
+    "stylish/stylish_cushion_red_b.png",
+    "stylish/stylish_cushion_red_r.png"
+   ]
+  },
+  {
+   "id": "stylish_cushion_white",
+   "name": "白灰靠枕",
+   "pack": "stylish",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_cushion_white.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_cushion_white_l.png",
+    "stylish/stylish_cushion_white_b.png",
+    "stylish/stylish_cushion_white_r.png"
+   ]
+  },
+  {
+   "id": "stylish_rose_glass",
+   "name": "玫瑰細花瓶",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_rose_glass.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_rose_glass_l.png",
+    "stylish/stylish_rose_glass_b.png",
+    "stylish/stylish_rose_glass_r.png"
+   ]
+  },
+  {
+   "id": "stylish_painting_heart",
+   "name": "愛心迷宮畫",
+   "pack": "stylish",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_painting_heart.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_painting_heart_l.png",
+    "stylish/stylish_painting_heart_b.png",
+    "stylish/stylish_painting_heart_r.png"
+   ]
+  },
+  {
+   "id": "stylish_painting_stripe",
+   "name": "紅黑抽象畫",
+   "pack": "stylish",
+   "w": 2,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_painting_stripe.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_painting_stripe_l.png",
+    "stylish/stylish_painting_stripe_b.png",
+    "stylish/stylish_painting_stripe_r.png"
+   ]
+  },
+  {
+   "id": "stylish_champagne",
+   "name": "香檳",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_champagne.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_champagne_l.png",
+    "stylish/stylish_champagne_b.png",
+    "stylish/stylish_champagne_r.png"
+   ]
+  },
+  {
+   "id": "stylish_flute",
+   "name": "香檳杯",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_flute.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_flute_l.png",
+    "stylish/stylish_flute_b.png",
+    "stylish/stylish_flute_r.png"
+   ],
+   "open": [
+    "stylish/stylish_flute_open.png",
+    "stylish/stylish_flute_open_l.png",
+    "stylish/stylish_flute_open_b.png",
+    "stylish/stylish_flute_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_candlesticks",
+   "name": "雙燭台",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_candlesticks.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_candlesticks_l.png",
+    "stylish/stylish_candlesticks_b.png",
+    "stylish/stylish_candlesticks_r.png"
+   ],
+   "open": [
+    "stylish/stylish_candlesticks_open.png",
+    "stylish/stylish_candlesticks_open_l.png",
+    "stylish/stylish_candlesticks_open_b.png",
+    "stylish/stylish_candlesticks_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_table_lamp",
+   "name": "圓罩檯燈",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "stylish/stylish_table_lamp.png",
+   "small": true,
+   "dirs": [
+    "stylish/stylish_table_lamp_l.png",
+    "stylish/stylish_table_lamp_b.png",
+    "stylish/stylish_table_lamp_r.png"
+   ],
+   "open": [
+    "stylish/stylish_table_lamp_open.png",
+    "stylish/stylish_table_lamp_open_l.png",
+    "stylish/stylish_table_lamp_open_b.png",
+    "stylish/stylish_table_lamp_open_r.png"
+   ]
+  },
+  {
    "id": "midcentury_display_empty",
    "name": "木展示櫃（空）",
    "pack": "midcentury",
