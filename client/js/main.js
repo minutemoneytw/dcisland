@@ -17351,11 +17351,11 @@ function dropHeld() {
   for (const o of moves) stageOp(o.dir ? { t: 'place', type: o.type, cell: o.cell, dir: o.dir } : { t: 'place', type: o.type, cell: o.cell });
   S.held = null; toast('移動');
 }
-// 裝飾模式按 R：游標指著已擺好的家具就轉那一件（記成草稿，按「完成」才保存）；沒指著就轉「下一件要放的」預覽方向
+// 裝飾模式按 R：面板上有選家具時只轉「下一件要放的」預覽方向；沒選東西時，游標指著已擺好的家具就轉那一件（記成草稿，按「完成」才保存）
 function decorRotate() {
   if (S.mode === 'decor' && S.held) { rotateHeld(); return; }   // 搬移中：轉手上那件（上面的小物品跟著轉）
   if (S.mode !== 'decor' || S.decorTab === 'floor' || S.decorTab === 'rug') return;   // 地毯沒有方向
-  const it = S.mouseCell && (smallAtPointer() || S.furnItems[furnTopIndex(S.furnItems, S.mouseCell)]);
+  const it = !S.sel && S.mouseCell && (smallAtPointer() || S.furnItems[furnTopIndex(S.furnItems, S.mouseCell)]);
   if (it) {
     const nd = ((it.dir || 0) + 1) % 4;
     if (S.draft.length >= 300) { toast('未保存的變動太多了，請先按「完成」保存'); return; }
@@ -17709,8 +17709,8 @@ function buildFurnPanel() {
   $('tabFurn').classList.toggle('active', S.decorTab === 'furn'); $('tabSmall').classList.toggle('active', S.decorTab === 'small'); $('tabFloor').classList.toggle('active', floorTab); $('tabRug').classList.toggle('active', S.decorTab === 'rug');
   $('furnHint').textContent = floorTab ? '長按左鍵鋪設／長按右鍵拆除 · 按「完成」才會保存 · E／Esc 離開'
                                        : S.decorTab === 'rug' ? '左鍵放置（要先有地板，可重疊）／右鍵收最上面那塊 · 沒選東西時點地毯可搬移 · 按「完成」才會保存 · E／Esc 離開'
-                                       : S.decorTab === 'small' ? '左鍵放置／右鍵只收小物品 · 沒選東西時點小物品可搬移 · R 旋轉（指著已擺的轉那一件）· 按「完成」才會保存 · E／Esc 離開'
-                                       : '左鍵放置／右鍵移除（上面的小物品一起收）· 沒選東西時點家具可搬移 · R 旋轉（指著已擺的家具轉那一件）· 按「完成」才會保存 · E／Esc 離開';
+                                       : S.decorTab === 'small' ? '左鍵放置／右鍵只收小物品 · 沒選東西時點小物品可搬移 · R 旋轉（沒選東西時轉指著的那一件）· 按「完成」才會保存 · E／Esc 離開'
+                                       : '左鍵放置／右鍵移除（上面的小物品一起收）· 沒選東西時點家具可搬移 · R 旋轉（沒選東西時轉指著的那一件）· 按「完成」才會保存 · E／Esc 離開';
   $('furnClear').classList.toggle('hidden', floorTab);        // 清空只針對擺設，地板用長按右鍵拆
   const box = $('furnList'); box.innerHTML = '';
   if (floorTab) {
