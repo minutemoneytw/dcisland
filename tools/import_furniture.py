@@ -415,6 +415,9 @@ def build_bed(pack, name, head_up, head_down, side, items, **sleep):
 # 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
 RUGS = [
     ('xmas', 146, 'round_rug', '聖誕圓毯'),
+    ('rustic', 55, 'fur_rug', '米白毛圓毯'),
+    ('rustic', 57, 'tribal_rug', '民族風地毯'),
+    ('rustic', 58, 'stripe_rug', '鄉村條紋地毯'),
     ('stylish', 92, 'round_rug', '白色圓毯'),
     ('stylish', 93, 'diamond_rug', '菱格地毯'),
 ]
