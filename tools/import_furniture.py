@@ -417,6 +417,21 @@ def build_bed(pack, name, head_up, head_down, side, items, **sleep):
                       use='sleep', top=12, **sleep))
 
 
+def widen_pillow(img):
+    """鄉村床側面照經典床的改法（使用者定）：枕頭加寬 6 欄、棉被交界移到第 19 欄。原本第 13～21 欄（枕頭右邊線、反摺、紅邊）整段右移，空出來的補枕頭。"""
+    px = lambda row, x: bytes(row[x * 4:x * 4 + 4])
+    out = [bytearray(r) for r in img]
+    white, line = px(img[16], 8), px(img[34], 8)
+    for y in range(9, 41):
+        out[y][19 * 4:28 * 4] = img[y][13 * 4:22 * 4]
+        for x in range(13, 19):
+            c = px(img[y], 12)
+            if 12 <= y <= 35:
+                c = line if x == 13 and 15 <= y <= 34 else white
+            out[y][x * 4:x * 4 + 4] = c
+    return out
+
+
 # 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
 RUGS = [
     ('xmas', 146, 'round_rug', '聖誕圓毯'),
@@ -474,7 +489,8 @@ def main():
     for spec in RUSTIC + RUSTIC_SMALL:
         build('rustic', spec, sheets['rustic'], PACKS['rustic'][1], items)
     rr = PACKS['rustic'][1]
-    build_bed('rustic', '格紋單人床', *(crop(sheets['rustic'], rr[n]) for n in (39, 40, 44)), items, quiltRow=22, quiltSide=[19, 12, 39, 29], headCol=3)
+    up, down, side = (crop(sheets['rustic'], rr[n]) for n in (39, 40, 44))
+    build_bed('rustic', '格紋單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     write_floor('floor_rustic.png', crop(sheets['rustic'], rr['floor']))
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
