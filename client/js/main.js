@@ -4299,6 +4299,19 @@ function drawSleeper(p) {
   const def = it && furnitureDef(it.type), bed = it && furnImg(it.type, sdir);
   if (!def || !bed) { drawZzz(p); return; }
   const box = furnBox(it.cell, def, sdir, bed), bs = box.sc;
+  if (def.lounge) {   // 貴妃椅：沒有棉被，整個人躺上去（臉心對到頭枕；側面轉 90 度、臉朝上，朝下直躺、朝上頭在靠近畫面那端）
+    const side = sdir === 1 || sdir === 3, fi = side ? (F.states.left_idle || [0])[0] : frontFi, body = side ? playerSpriteDiv(p, fi, true) : img;
+    const face = faceBoxOf(race, fi) || { cx: body.width / 2, cy: 24 }, s = k / u;
+    const [col, up] = side ? def.lounge.side : [null, sdir === 2 ? def.lounge.back : def.lounge.front];
+    ctx.save();
+    ctx.translate(!side ? p.x : sdir === 1 ? box.x + col * bs : box.x + box.w - col * bs, box.y + box.h - up * bs);
+    if (sdir === 3) ctx.scale(-1, 1);
+    if (side) ctx.rotate(Math.PI / 2); else if (sdir === 2) ctx.rotate(Math.PI);
+    ctx.drawImage(body, -face.cx * s, -face.cy * s, body.width * s, body.height * s);
+    ctx.restore();
+    drawZzz(p, box.y + box.h * .35);
+    return;
+  }
   if (sdir === 2) { drawZzz(p, box.y + box.h * .6); return; }   // 背面（從床頭看）：人在床頭板後面，只留 Zzz
   if (sdir === 1 || sdir === 3) {   // 橫放的床
     const left = sdir === 1, qs = def.quiltSide;

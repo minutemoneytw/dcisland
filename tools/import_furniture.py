@@ -161,6 +161,14 @@ PACKS = {
         'neon_pies': (371, 419, 397, 429), 'neon_fries': (407, 419, 441, 429), 'neon_burgers': (388, 435, 442, 445), 'floor_black': (352, 0, 367, 15), 'floor_teal': (400, 0, 415, 15), 'floor_orange': (352, 32, 367, 47),
         'floor_pink': (400, 32, 415, 47),
     }),
+    'mansion': ('FancyMansion_Furniture/FancyMansion_Furniture/fancy_mansion_furnitureset.png', {
+        1: (71, 36, 88, 59), 2: (97, 22, 126, 63), 3: (129, 32, 158, 63), 4: (162, 19, 188, 63), 8: (359, 26, 376, 60), 11: (384, 39, 415, 60),
+        16: (134, 67, 153, 90), 17: (167, 69, 184, 90), 18: (192, 66, 223, 93), 19: (225, 68, 254, 91), 20: (260, 65, 283, 95), 21: (292, 65, 315, 95),
+        32: (232, 116, 247, 151), 33: (264, 123, 279, 149), 34: (294, 122, 309, 153), 36: (326, 128, 345, 159), 39: (390, 128, 406, 159), 41: (358, 137, 377, 159),
+        42: (1, 181, 62, 223), 43: (65, 192, 126, 223), 44: (134, 167, 158, 223), 53: (4, 252, 43, 319), 54: (68, 249, 107, 319), 55: (144, 248, 159, 319),
+        56: (228, 256, 267, 319), 57: (304, 251, 319, 319), 59: (164, 259, 203, 319), 60: (323, 288, 375, 319), 61: (387, 266, 412, 318), 62: (6, 327, 25, 382),
+        63: (67, 331, 92, 382), 69: (387, 335, 412, 382), 70: (35, 347, 60, 382), 74: (195, 343, 236, 382), 75: (259, 343, 300, 382), 79: (289, 391, 350, 472),
+    }),
 }
 
 # 盆栽：(素材包, 編號, id, 中文名)。佔地依圖寬、最多 1×1（葉子可伸出去）；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
@@ -552,6 +560,31 @@ DINER_SMALL = [
     dict(id='neon_burgers', name='BURGERS 霓虹燈', front='neon_burgers', h=0.5, small=True),
 ]
 
+# 豪華宅邸（2026-12-08，使用者圈選的部分）。side_flip＝素材的側面朝右，左右翻成朝左
+# lounge＝沒有棉被、整個人躺上去：頭（臉心）離圖底幾列；side＝[朝左那張的第幾欄, 離圖底幾列]
+MANSION = [
+    dict(id='side_table', name='雕花小邊桌', front=1, h=1, top=17),
+    dict(id='armchair', name='紅絨高背椅', front=2, back=3, side=4, h=1, seat=(16, 32, 6), side_seat=(10, 19)),
+    dict(id='low_table', name='雕花矮桌', front=11, side=8, h=1, top=15),
+    dict(id='chair', name='紅絨雕花餐椅', front=32, back=33, side=34, h=1, seat=(17, 23, 6), side_seat=(7, 16), side_nudge=(0, 1), front_down=9),
+    dict(id='swivel_chair', name='木轉椅', front=36, back=41, side=39, h=1, seat=(14, 21, 6), side_seat=(8, 13), front_down=5),
+    dict(id='sofa', name='紅絨長沙發', front=42, back=43, side=44, h=1, seat=(16, 28, 6), side_seat=(10, 28)),
+    dict(id='bookcase', name='雕花大書櫃', front=53, back=54, side=55, h=1, top=60),
+    dict(id='cabinet_bookcase', name='雕花附櫃書櫃', front=59, back=56, side=57, h=1, top=54),
+    dict(id='chaise', name='紅絨貴妃椅', front=61, back=69, side=60, side_flip=True, h=3,
+         lounge=dict(front=40, back=21, side=[36, 24])),
+    dict(id='grandfather_clock', name='落地鐘', front=62, h=0.5),
+    dict(id='globe_bar', name='地球儀酒櫃', front=70, open=dict(front=63), h=1),
+    dict(id='fireplace', name='雕花壁爐', front=74, open=dict(front=75), h=1, top=36),
+]
+
+MANSION_SMALL = [
+    dict(id=pid, name=name, front=n, h=0.5, small=True) for n, pid, name in (
+        (16, 'painting_tower', '金框山景畫'), (17, 'painting_rose', '金框玫瑰畫'), (18, 'painting_still', '金框靜物畫'),
+        (19, 'painting_castle', '金框城堡畫'), (20, 'portrait_lady', '仕女肖像畫'), (21, 'portrait_gentleman', '紳士肖像畫'))
+]
+
+
 def crop(rows, r):
     x0, y0, x1, y1 = r
     out = [bytearray(row[x0 * 4:(x1 + 1) * 4]) for row in rows[y0:y1 + 1]]
@@ -602,6 +635,8 @@ def build(pack, spec, src_rows, rects, items):
         views = {k: crop(src_rows, rects[src[k]]) for k in ('front', 'back', 'side', 'right') if src.get(k) is not None}
         views.setdefault('back', views['front'])
         views.setdefault('side', views['front'])
+        if spec.get('side_flip'):
+            views['side'] = flip(views['side'])
         return views
     closed = load(spec)
     states = [('', closed)]
@@ -660,6 +695,8 @@ def build(pack, spec, src_rows, rects, items):
                 it['seat'][out_key] = [v * 2 for v in spec[key]]   # 格 → px
         if 'front_down' in spec:
             it['seat']['frontDown'] = spec['front_down']
+    if spec.get('lounge'):
+        it.update(use='sleep', lounge=spec['lounge'])
     if blink:
         it['anim'] = dict(frames=2, fps=1)   # 每秒換一張（各棵依格子錯開，見 main.js 的 cellPhase）
     it['dirs'] = files[1:]
@@ -703,6 +740,7 @@ def widen_pillow(img):
 
 # 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
 RUGS = [
+    ('mansion', 79, 'red_rug', '紅金宮廷地毯'),
     ('xmas', 146, 'round_rug', '聖誕圓毯'),
     ('midcentury', 9, 'ring_rug_grey', '灰色同心圓毯'),
     ('midcentury', 17, 'ring_rug_orange', '橘色同心圓毯'),
@@ -821,6 +859,8 @@ def main():
     for color in ('black', 'teal', 'orange', 'pink'):
         write_floor(f'floor_diner_{color}.png', crop(sheets['diner'], PACKS['diner'][1][f'floor_{color}']))
     build_dining(sheets['diner'], PACKS['diner'][1])
+    for spec in MANSION + MANSION_SMALL:
+        build('mansion', spec, sheets['mansion'], PACKS['mansion'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     for pack, num, rid, name in RUGS:

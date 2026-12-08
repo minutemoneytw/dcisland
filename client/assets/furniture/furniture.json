@@ -5489,6 +5489,349 @@
    ]
   },
   {
+   "id": "mansion_side_table",
+   "name": "雕花小邊桌",
+   "pack": "mansion",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_side_table.png",
+   "top": 17,
+   "dirs": [
+    "mansion/mansion_side_table_l.png",
+    "mansion/mansion_side_table_b.png",
+    "mansion/mansion_side_table_r.png"
+   ]
+  },
+  {
+   "id": "mansion_armchair",
+   "name": "紅絨高背椅",
+   "pack": "mansion",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "mansion/mansion_armchair.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 29,
+    "back": 13,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3.5,
+     19
+    ]
+   },
+   "dirs": [
+    "mansion/mansion_armchair_l.png",
+    "mansion/mansion_armchair_b.png",
+    "mansion/mansion_armchair_r.png"
+   ]
+  },
+  {
+   "id": "mansion_low_table",
+   "name": "雕花矮桌",
+   "pack": "mansion",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_low_table.png",
+   "top": 15,
+   "dirs": [
+    "mansion/mansion_low_table_l.png",
+    "mansion/mansion_low_table_b.png",
+    "mansion/mansion_low_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "mansion_chair",
+   "name": "紅絨雕花餐椅",
+   "pack": "mansion",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_chair.png",
+   "top": 15,
+   "use": "sit",
+   "seat": {
+    "front": 19,
+    "back": 13,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -1,
+     16
+    ],
+    "sideNudge": [
+     0,
+     2
+    ],
+    "frontDown": 9
+   },
+   "dirs": [
+    "mansion/mansion_chair_l.png",
+    "mansion/mansion_chair_b.png",
+    "mansion/mansion_chair_r.png"
+   ]
+  },
+  {
+   "id": "mansion_swivel_chair",
+   "name": "木轉椅",
+   "pack": "mansion",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_swivel_chair.png",
+   "top": 12,
+   "use": "sit",
+   "seat": {
+    "front": 18,
+    "back": 11,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -0.5,
+     13
+    ],
+    "frontDown": 5
+   },
+   "dirs": [
+    "mansion/mansion_swivel_chair_l.png",
+    "mansion/mansion_swivel_chair_b.png",
+    "mansion/mansion_swivel_chair_r.png"
+   ]
+  },
+  {
+   "id": "mansion_sofa",
+   "name": "紅絨長沙發",
+   "pack": "mansion",
+   "w": 3,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_sofa.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 41,
+    "back": 29,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2.5,
+     28
+    ]
+   },
+   "dirs": [
+    "mansion/mansion_sofa_l.png",
+    "mansion/mansion_sofa_b.png",
+    "mansion/mansion_sofa_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "mansion_bookcase",
+   "name": "雕花大書櫃",
+   "pack": "mansion",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_bookcase.png",
+   "top": 60,
+   "dirs": [
+    "mansion/mansion_bookcase_l.png",
+    "mansion/mansion_bookcase_b.png",
+    "mansion/mansion_bookcase_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "mansion_cabinet_bookcase",
+   "name": "雕花附櫃書櫃",
+   "pack": "mansion",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_cabinet_bookcase.png",
+   "top": 54,
+   "dirs": [
+    "mansion/mansion_cabinet_bookcase_l.png",
+    "mansion/mansion_cabinet_bookcase_b.png",
+    "mansion/mansion_cabinet_bookcase_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "mansion_chaise",
+   "name": "紅絨貴妃椅",
+   "pack": "mansion",
+   "w": 1,
+   "h": 2.5,
+   "solid": true,
+   "sprite": "mansion/mansion_chaise.png",
+   "use": "sleep",
+   "lounge": {
+    "front": 40,
+    "back": 21,
+    "side": [
+     36,
+     24
+    ]
+   },
+   "dirs": [
+    "mansion/mansion_chaise_l.png",
+    "mansion/mansion_chaise_b.png",
+    "mansion/mansion_chaise_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "mansion_grandfather_clock",
+   "name": "落地鐘",
+   "pack": "mansion",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "mansion/mansion_grandfather_clock.png",
+   "dirs": [
+    "mansion/mansion_grandfather_clock_l.png",
+    "mansion/mansion_grandfather_clock_b.png",
+    "mansion/mansion_grandfather_clock_r.png"
+   ]
+  },
+  {
+   "id": "mansion_globe_bar",
+   "name": "地球儀酒櫃",
+   "pack": "mansion",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_globe_bar.png",
+   "dirs": [
+    "mansion/mansion_globe_bar_l.png",
+    "mansion/mansion_globe_bar_b.png",
+    "mansion/mansion_globe_bar_r.png"
+   ],
+   "open": [
+    "mansion/mansion_globe_bar_open.png",
+    "mansion/mansion_globe_bar_open_l.png",
+    "mansion/mansion_globe_bar_open_b.png",
+    "mansion/mansion_globe_bar_open_r.png"
+   ]
+  },
+  {
+   "id": "mansion_fireplace",
+   "name": "雕花壁爐",
+   "pack": "mansion",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "mansion/mansion_fireplace.png",
+   "top": 36,
+   "dirs": [
+    "mansion/mansion_fireplace_l.png",
+    "mansion/mansion_fireplace_b.png",
+    "mansion/mansion_fireplace_r.png"
+   ],
+   "open": [
+    "mansion/mansion_fireplace_open.png",
+    "mansion/mansion_fireplace_open_l.png",
+    "mansion/mansion_fireplace_open_b.png",
+    "mansion/mansion_fireplace_open_r.png"
+   ]
+  },
+  {
+   "id": "mansion_painting_tower",
+   "name": "金框山景畫",
+   "pack": "mansion",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_painting_tower.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_painting_tower_l.png",
+    "mansion/mansion_painting_tower_b.png",
+    "mansion/mansion_painting_tower_r.png"
+   ]
+  },
+  {
+   "id": "mansion_painting_rose",
+   "name": "金框玫瑰畫",
+   "pack": "mansion",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_painting_rose.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_painting_rose_l.png",
+    "mansion/mansion_painting_rose_b.png",
+    "mansion/mansion_painting_rose_r.png"
+   ]
+  },
+  {
+   "id": "mansion_painting_still",
+   "name": "金框靜物畫",
+   "pack": "mansion",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_painting_still.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_painting_still_l.png",
+    "mansion/mansion_painting_still_b.png",
+    "mansion/mansion_painting_still_r.png"
+   ]
+  },
+  {
+   "id": "mansion_painting_castle",
+   "name": "金框城堡畫",
+   "pack": "mansion",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_painting_castle.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_painting_castle_l.png",
+    "mansion/mansion_painting_castle_b.png",
+    "mansion/mansion_painting_castle_r.png"
+   ]
+  },
+  {
+   "id": "mansion_portrait_lady",
+   "name": "仕女肖像畫",
+   "pack": "mansion",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_portrait_lady.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_portrait_lady_l.png",
+    "mansion/mansion_portrait_lady_b.png",
+    "mansion/mansion_portrait_lady_r.png"
+   ]
+  },
+  {
+   "id": "mansion_portrait_gentleman",
+   "name": "紳士肖像畫",
+   "pack": "mansion",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "mansion/mansion_portrait_gentleman.png",
+   "small": true,
+   "dirs": [
+    "mansion/mansion_portrait_gentleman_l.png",
+    "mansion/mansion_portrait_gentleman_b.png",
+    "mansion/mansion_portrait_gentleman_r.png"
+   ]
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",
@@ -5809,6 +6152,16 @@
     "midcentury/midcentury_snake_plant_b.png",
     "midcentury/midcentury_snake_plant_r.png"
    ]
+  },
+  {
+   "id": "mansion_red_rug",
+   "name": "紅金宮廷地毯",
+   "pack": "mansion",
+   "w": 3,
+   "h": 4,
+   "solid": false,
+   "rug": true,
+   "sprite": "mansion/mansion_red_rug.png"
   },
   {
    "id": "xmas_round_rug",
