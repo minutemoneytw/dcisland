@@ -4032,7 +4032,14 @@ function drawPerson(p, wi, nameColor) {
   const part = from => ctx.drawImage(im.img, 0, from, im.fw, im.height - from, box.x, box.y + from * sc, box.w, (im.height - from) * sc);
   if (sitOk) {   // 有真的 LPC sit 幀就直接畫
     p.seatDrop = 0;
-    ctx.save(); ctx.translate(dx, dy); drawPersonBase(p, wi, nameColor); ctx.restore();
+    // 臀部對到座面（2026-12-08）：座面離圖底幾列＝im.height − seat.front，越高的椅子人坐得越高（背面也照座面算，腳才不會垂到家具下面）
+    const race = ownRaceOf(p === S.players[0] ? S.me.race : p.look?.race)?.id || 'human2';
+    const hip = SIT_HIP * (S.avatar.races?.find(r => r.id === race)?.scale || 1);
+    const sy = Math.round(hip - (im.height - def.seat.front) * sc - box.lift - sideLift * sc);
+    ctx.save();
+    if (back) { ctx.beginPath(); ctx.rect(p.x - 100, p.y - 320, 200, box.y + box.h - (p.y - 320)); ctx.clip(); }   // 背面：腳不露到家具圖底下
+    const ox = dx, oy = sy + (dir === 0 ? SIT_FRONT_DOWN : 0);
+    ctx.translate(ox, oy); drawPersonBase(p, wi, nameColor); ctx.restore();
     if (back) part(def.seat.back);   // 椅子朝上（背對畫面）：椅背在人前面，把椅背那一截重畫在人身上（不然人整個壓在椅背上，只剩一團頭髮）
     return;
   }
@@ -4045,6 +4052,8 @@ function drawPerson(p, wi, nameColor) {
   ctx.restore();
   part(from);   // 前景：椅面前緣（或椅背）蓋在人身上
 }
+const SIT_HIP = 22;   // 坐姿圖的臀部離腳底錨點幾 px（人類身形；其他種族乘上種族倍率。2026-12-08 逐件拍圖比對出來的）
+const SIT_FRONT_DOWN = 11;   // 正面坐姿整體往下幾 px（2026-12-08 使用者逐次微調；使用者說的 1 格＝2px）
 const SIT_BACK_SHIFT = { human2: 2, elf2: 2, cat2: 2, dwarf2: 4, giant2: 1 };   // 側面坐姿往椅背挪幾格（1 格＝2px）
 function drawPersonBase(p, wi, nameColor) {
   const pose = p.pose === 'sit' || p.pose === 'sleep' ? p.pose : null;
