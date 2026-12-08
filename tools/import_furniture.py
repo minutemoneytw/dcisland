@@ -89,6 +89,7 @@ PACKS = {
         78: (305, 368, 318, 383), 79: (321, 358, 350, 379), 80: (354, 369, 365, 382), 81: (369, 362, 382, 381), 84: (434, 358, 444, 382),
         '6A': (256, 25, 287, 62), '6G': (288, 25, 319, 62), '6B': (352, 25, 383, 62),   # 6 是四張黏在一起：空的、灰靠枕、藍靠枕（不用）、背面
         '11L': (32, 85, 63, 126), '11R': (64, 85, 95, 126),   # 11 是兩張桌子
+        'floor': (419, 333, 434, 348),   # 60 右下的木地板裡裁 16×16
     }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
@@ -562,6 +563,7 @@ def main():
     rb = PACKS['coastal'][1]
     up, side, down = (crop(sheets['coastal'], rb[n]) for n in (39, 40, 41))
     build_bed('coastal', '藍被單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
+    write_floor('floor_coastal.png', crop(sheets['coastal'], rb['floor']))
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:

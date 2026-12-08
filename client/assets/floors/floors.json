@@ -25,6 +25,11 @@
    "id": "rustic",
    "name": "鄉村木地板",
    "sprite": "floor_rustic.png"
+  },
+  {
+   "id": "coastal",
+   "name": "海風木地板",
+   "sprite": "floor_coastal.png"
   }
  ]
 }
