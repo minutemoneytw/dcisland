@@ -17550,7 +17550,7 @@ function onNetBounty(v) {
 }
 // ---- 冒險者酒吧：委託櫃檯（島主討伐委託；2026-12-04，階段 3）----
 // 狀態全在伺服器（籌碼保管、降級、通知都由伺服器做）；這裡只送操作（S.net.ob）與畫面。賞金公式與伺服器一致：降 n 級（從 Lv L）＝250·n·(2L−n+1)，最低降到 Lv5。
-const OB_MIN_LV = 5, obCost = (L, n) => 250 * n * (2 * L - n + 1);
+const OB_MIN_LV = 5, OB_URGENT = 0.5, obCost = (L, n) => 250 * n * (2 * L - n + 1);   // OB_URGENT＝急件加價比例（實際扣款以伺服器為準）
 function openOb() { S.obOpen = true; $('obBox').classList.remove('hidden'); renderOb(); if (netOn()) S.net.ob('list'); }
 function closeOb() { S.obOpen = false; $('obBox').classList.add('hidden'); $('obMsg')?.remove(); }
 // ---- 冒險者酒吧：吧台餐飲（階段 5）----
@@ -17648,6 +17648,10 @@ function renderOb() {
         const delta = obCost(o.lv, b.n) - b.amt;
         if (delta !== 0) act(acts, delta > 0 ? `更新賞金（補 ${delta}）` : `更新賞金（退回 ${-delta}，按出資比例）`, 'update', { terr: o.terr });
       }
+    }
+    if (b.mineBy && !b.taker && !b.urgent && o.lv > OB_MIN_LV) {   // 急件（只有最初的委託人、每份一次）：加價請勇者立刻出動；按兩次確認
+      const fee = Math.floor(b.amt * OB_URGENT), ub = act(acts, `急件（加價 ${fee}）`, 'urgent', null, S.chips < fee);
+      ub.onclick = () => { if (ub.dataset.arm) S.net.ob('urgent', { terr: o.terr, n: fee }); else { ub.dataset.arm = 1; ub.textContent = `再按一次確認（付 ${fee} 籌碼，勇者立刻出動；失敗也不退加價）`; } };
     }
     if (b.mineBy) {   // 撤銷（只有最初的委託人）：按兩次確認（Discord iframe 裡 confirm() 可能被擋）；違約金以他自己出的金額算
       const mine = b.funders[0].amt, cb = act(acts, `撤銷（違約金 ${Math.floor(mine / 2)}）`, 'cancel', { terr: o.terr });

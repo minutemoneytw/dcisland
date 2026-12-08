@@ -283,7 +283,7 @@ export function connectNet(S, opts = {}) {
   net.xpEvent = (k, n) => net.connected && send({ t: 'xpe', k, ...(n != null ? { n: Math.min(25, Math.max(1, Math.round(n))) } : {}) });   // 野怪擊倒事件（n＝這次給的 XP；一般野怪 1 可以不帶，會反擊的野怪帶 2～）
   // 冒險者酒吧的怪物委託（2026-12-04）：bounty(a)＝list／accept／deliver（要在酒吧裡，accept／deliver 要登入）；bountyKill(m)＝擊倒了怪 m（信任事件，伺服器只認已承接的本週委託怪＋夾頻）
   net.bounty = a => net.connected && send({ t: 'bty', a });
-  // 島主討伐委託（酒吧櫃檯）：ob(a, extra)＝list／propose（terr, n）／accept／abandon／deliver（terr, m＝留言）／cancel（terr）／clear（收件匣已讀）；都在酒吧裡、除了 list 要登入，伺服器權威（籌碼保管、降級都在伺服器）
+  // 島主討伐委託（酒吧櫃檯）：ob(a, extra)＝list／propose（terr, n）／urgent（terr, n＝急件加價）／accept／abandon／deliver（terr, m＝留言）／cancel（terr）／clear（收件匣已讀）；都在酒吧裡、除了 list 要登入，伺服器權威（籌碼保管、降級都在伺服器）
   net.buy = id => net.connected && send({ t: 'buy', id });   // 酒吧餐飲（階段 5）：伺服器查價目表、原子扣籌碼，回 buy {id, ok}
   net.ob = (a, extra) => net.connected && send({ t: 'ob', a, ...(extra || {}) });
   net.bountyKill = m => net.connected && send({ t: 'bk', m });

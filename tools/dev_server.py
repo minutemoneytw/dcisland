@@ -371,6 +371,7 @@ def sanitize_state(s, prev):
 BTY_WEEK_MS, BTY_N_FIXED, BTY_N_SCALED, BTY_KILL_CD = 7 * 86400000, 20, 5, 0.15   # 怪物委託（2026-12-04）：一週一份、固定素質的怪 20 隻／隨島主等級的怪 5 隻；擊倒回報每連線最短間隔（秒）
 # 冒險者酒吧：島主討伐委託（2026-12-04，階段 3；與 worker/src/index.js 的 obMsg 等同步）：降 n 級（從 Lv L）的賞金＝250·n·(2L−n+1)；最多降到 Lv5；時限 7 天；撤銷付 5 成違約金
 OB_MS, OB_MIN_LV, OB_PENALTY, OB_MSG_MAX, OB_CD, OB_INBOX_MAX = 7 * 86400000, 5, 0.5, 60, 0.4, 20
+OB_URGENT = 0.5   # 急件（2026-12-08）：委託人加價＝目前賞金總額的 5 成（燒掉、不退），不知名的勇者立刻出動；每份委託限一次
 OB_MAX_MS, OB_HERO_WAIT_MS, OB_HERO_RETRY_MS = 14 * 86400000, 3 * 86400000, 86400000   # 階段 4：總期限上限 14 天、沒人接 3 天後勇者出動、放棄／失敗後 1 天再出動
 HERO_JOBS = ["騎士", "戰士", "白魔法師", "賢者", "忍者", "龍騎士", "吟遊詩人", "黑魔法師"]
 HERO_RACES = ["人類", "妖精", "貓族", "矮人", "巨人"]
@@ -10841,14 +10842,14 @@ class Room:
                         "taker": b["taker"]["name"] if b.get("taker") else None, "killed": bool(b.get("killed")),
                         "mineBy": b["funders"][0]["uid"] == uid, "mineFunder": any(f["uid"] == uid for f in b["funders"]),
                         "mineTaker": bool(b.get("taker")) and b["taker"]["uid"] == uid,
-                        "heroAt": None if b.get("taker") else b["heroAt"], "notes": b["notes"][-3:]}
+                        "heroAt": None if b.get("taker") else b["heroAt"], "notes": b["notes"][-3:], "urgent": bool(b.get("urgent"))}
                 owners.append(o)
         with INBOX_LOCK:
             inbox = list(INBOX.get(uid, [])) if uid else []
         return {"t": "ob", "owners": owners, "inbox": inbox, "login": bool(uid)}
 
     def ob_msg(self, cid, msg):
-        """ob {a: list|propose|stack|update|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入。"""
+        """ob {a: list|propose|stack|update|urgent|accept|abandon|deliver|cancel|clear, terr, n, m}：只能在酒吧裡；除了 list 都要登入。"""
         with self.lock:
             c = self.clients.get(cid)
         if not c or self.terrain_of(cid) != "bar":
@@ -10951,6 +10952,27 @@ class Room:
                                 if sh > 0 and not self.ob_chips(f["uid"], sh, "ob_update_refund", {"terr": terr}):
                                     self.log("err", "ob_refund_lost", {"terr": terr, "uid": f["uid"], "amt": sh})
                             self.log("island", "ob_update", {**client_actor(c), "terr": terr, "id": b["id"], "to": cur_lv, "diff": diff})
+                elif a == "urgent":   # 急件：n＝畫面上顯示的加價（期間賞金變了就擋下，不會多扣）
+                    fee = int(b["amt"] * OB_URGENT)
+                    if b["funders"][0]["uid"] != uid:
+                        err = "只有最初提出委託的人能按急件"
+                    elif b["taker"]:
+                        err = "委託已經有人承接了，不能按急件"
+                    elif b.get("urgent"):
+                        err = "這份委託已經用過急件了"
+                    elif cur_lv <= OB_MIN_LV:
+                        err = f"{self.ob_name(terr)}已經是 Lv{cur_lv}，不能再降了"
+                    elif nn != fee:
+                        err = "賞金剛有變動，請看新的加價再按一次"
+                    elif not self.ob_chips(uid, -fee, "ob_urgent", {"terr": terr}):
+                        err = f"籌碼不足（急件要加價 {fee}）"
+                    else:
+                        b["urgent"], b["heroAt"] = True, ms
+                        self.log("island", "ob_urgent", {**client_actor(c), "terr": terr, "id": b["id"], "fee": fee})
+                        left = self.ob_hero(terr, b)   # 成功的通知由 ob_hero 送給所有出資者
+                        if left:
+                            fail = left["notes"][-1]
+                            self.send_to(cid, {"t": "ob", "note": f"{fail['hero']}：{fail['msg']}"})
                 elif a == "accept":
                     if b["taker"]:
                         err = "已經有人接了這份委託"
