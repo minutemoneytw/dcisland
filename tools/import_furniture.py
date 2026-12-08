@@ -346,6 +346,39 @@ MIDCENTURY = [
     dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, h=1, top=28),
 ]
 
+MIDCENTURY_SMALL = [
+    dict(id='mirror', name='金框鏡', front=31, side=30, right=32, h=0.5, small=True),
+    dict(id='books_tall', name='彩色書堆', front=35, h=0.5, small=True),
+    dict(id='books_red', name='紅皮書', front=44, h=0.5, small=True),
+    dict(id='cushion_mustard', name='芥黃靠墊', front=37, h=0.5, small=True),
+    dict(id='cushion_taupe', name='灰褐靠墊', front=45, h=0.5, small=True),
+    dict(id='cushion_olive', name='橄欖綠靠墊', front=46, h=0.5, small=True),
+    dict(id='cushion_white', name='白色方枕', front=57, h=0.5, small=True),
+    dict(id='cushion_cream', name='米白靠墊', front=58, h=0.5, small=True),
+    dict(id='cushion_dots', name='綠點抱枕', front=60, h=0.5, small=True),
+    dict(id='cushion_stripe', name='橘紋抱枕', front=61, h=0.5, small=True),
+    dict(id='cushion_teal', name='藍綠點抱枕', front=77, h=0.5, small=True),
+    dict(id='cushion_yellow', name='亮黃抱枕', front=78, h=0.5, small=True),
+    dict(id='sun_clock', name='太陽掛鐘', front=47, h=0.5, small=True),
+    dict(id='art_loop', name='橫幅抽象畫', front=48, h=0.5, small=True),
+    dict(id='art_blocks', name='色塊抽象畫', front=55, h=0.5, small=True),
+    dict(id='art_dome', name='藍丘版畫', front=68, h=0.5, small=True),
+    dict(id='art_circles', name='圓點版畫', front=69, h=0.5, small=True),
+    dict(id='art_drops', name='橘黃版畫', front=70, h=0.5, small=True),
+    dict(id='lamp_yellow', name='黃色檯燈', front=65, h=0.5, small=True),
+    dict(id='lamp_teal', name='藍綠檯燈', front=66, h=0.5, small=True),
+    dict(id='lamp_white', name='白色檯燈', front=67, h=0.5, small=True),
+    dict(id='desk_lamp_green', name='綠色工作燈', front=79, h=0.5, small=True),
+    dict(id='desk_lamp_black', name='黑色工作燈', front=80, h=0.5, small=True),
+    dict(id='candlesticks', name='黃銅燭台', front=71, h=0.5, small=True),
+    dict(id='candles', name='白色蠟燭', front=72, h=0.5, small=True),
+    dict(id='vase_orange', name='橘色花器', front=96, h=0.5, small=True),
+    dict(id='vase_blue', name='藍色花器', front=97, h=0.5, small=True),
+    dict(id='vase_pear', name='梨形花器', front=98, h=0.5, small=True),
+    dict(id='vase_round', name='綠色小圓瓶', front=99, h=0.5, small=True),
+    dict(id='cocktail', name='雞尾酒杯', front=91, open=dict(front=92), h=0.5, small=True),
+]
+
 # 聖誕：樹固定占 1×1（只讓樹幹擋路，枝葉伸出格子），其他依圖寬
 XMAS = [
     dict(id='snow_fir', name='帶雪杉木', front=10, w=1, h=1),
@@ -632,7 +665,7 @@ def main():
     up, side, down = (crop(sheets['coastal'], rb[n]) for n in (39, 40, 41))
     build_bed('coastal', '藍被單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     write_floor('floor_coastal.png', crop(sheets['coastal'], rb['floor']))
-    for spec in MIDCENTURY:
+    for spec in MIDCENTURY + MIDCENTURY_SMALL:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)

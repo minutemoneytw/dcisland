@@ -2834,6 +2834,463 @@
    "rotSwap": true
   },
   {
+   "id": "midcentury_mirror",
+   "name": "金框鏡",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_mirror.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_mirror_l.png",
+    "midcentury/midcentury_mirror_b.png",
+    "midcentury/midcentury_mirror_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_books_tall",
+   "name": "彩色書堆",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_books_tall.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_books_tall_l.png",
+    "midcentury/midcentury_books_tall_b.png",
+    "midcentury/midcentury_books_tall_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_books_red",
+   "name": "紅皮書",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_books_red.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_books_red_l.png",
+    "midcentury/midcentury_books_red_b.png",
+    "midcentury/midcentury_books_red_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_mustard",
+   "name": "芥黃靠墊",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_mustard.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_mustard_l.png",
+    "midcentury/midcentury_cushion_mustard_b.png",
+    "midcentury/midcentury_cushion_mustard_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_taupe",
+   "name": "灰褐靠墊",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_taupe.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_taupe_l.png",
+    "midcentury/midcentury_cushion_taupe_b.png",
+    "midcentury/midcentury_cushion_taupe_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_olive",
+   "name": "橄欖綠靠墊",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_olive.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_olive_l.png",
+    "midcentury/midcentury_cushion_olive_b.png",
+    "midcentury/midcentury_cushion_olive_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_white",
+   "name": "白色方枕",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_white.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_white_l.png",
+    "midcentury/midcentury_cushion_white_b.png",
+    "midcentury/midcentury_cushion_white_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_cream",
+   "name": "米白靠墊",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_cream.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_cream_l.png",
+    "midcentury/midcentury_cushion_cream_b.png",
+    "midcentury/midcentury_cushion_cream_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_dots",
+   "name": "綠點抱枕",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_dots.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_dots_l.png",
+    "midcentury/midcentury_cushion_dots_b.png",
+    "midcentury/midcentury_cushion_dots_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_stripe",
+   "name": "橘紋抱枕",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_stripe.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_stripe_l.png",
+    "midcentury/midcentury_cushion_stripe_b.png",
+    "midcentury/midcentury_cushion_stripe_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_teal",
+   "name": "藍綠點抱枕",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_teal.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_teal_l.png",
+    "midcentury/midcentury_cushion_teal_b.png",
+    "midcentury/midcentury_cushion_teal_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cushion_yellow",
+   "name": "亮黃抱枕",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cushion_yellow.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cushion_yellow_l.png",
+    "midcentury/midcentury_cushion_yellow_b.png",
+    "midcentury/midcentury_cushion_yellow_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_sun_clock",
+   "name": "太陽掛鐘",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_sun_clock.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_sun_clock_l.png",
+    "midcentury/midcentury_sun_clock_b.png",
+    "midcentury/midcentury_sun_clock_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_art_loop",
+   "name": "橫幅抽象畫",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_art_loop.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_art_loop_l.png",
+    "midcentury/midcentury_art_loop_b.png",
+    "midcentury/midcentury_art_loop_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_art_blocks",
+   "name": "色塊抽象畫",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_art_blocks.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_art_blocks_l.png",
+    "midcentury/midcentury_art_blocks_b.png",
+    "midcentury/midcentury_art_blocks_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_art_dome",
+   "name": "藍丘版畫",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_art_dome.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_art_dome_l.png",
+    "midcentury/midcentury_art_dome_b.png",
+    "midcentury/midcentury_art_dome_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_art_circles",
+   "name": "圓點版畫",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_art_circles.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_art_circles_l.png",
+    "midcentury/midcentury_art_circles_b.png",
+    "midcentury/midcentury_art_circles_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_art_drops",
+   "name": "橘黃版畫",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_art_drops.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_art_drops_l.png",
+    "midcentury/midcentury_art_drops_b.png",
+    "midcentury/midcentury_art_drops_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_lamp_yellow",
+   "name": "黃色檯燈",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_lamp_yellow.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_lamp_yellow_l.png",
+    "midcentury/midcentury_lamp_yellow_b.png",
+    "midcentury/midcentury_lamp_yellow_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_lamp_teal",
+   "name": "藍綠檯燈",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_lamp_teal.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_lamp_teal_l.png",
+    "midcentury/midcentury_lamp_teal_b.png",
+    "midcentury/midcentury_lamp_teal_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_lamp_white",
+   "name": "白色檯燈",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_lamp_white.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_lamp_white_l.png",
+    "midcentury/midcentury_lamp_white_b.png",
+    "midcentury/midcentury_lamp_white_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_desk_lamp_green",
+   "name": "綠色工作燈",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_desk_lamp_green.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_desk_lamp_green_l.png",
+    "midcentury/midcentury_desk_lamp_green_b.png",
+    "midcentury/midcentury_desk_lamp_green_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_desk_lamp_black",
+   "name": "黑色工作燈",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_desk_lamp_black.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_desk_lamp_black_l.png",
+    "midcentury/midcentury_desk_lamp_black_b.png",
+    "midcentury/midcentury_desk_lamp_black_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_candlesticks",
+   "name": "黃銅燭台",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_candlesticks.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_candlesticks_l.png",
+    "midcentury/midcentury_candlesticks_b.png",
+    "midcentury/midcentury_candlesticks_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_candles",
+   "name": "白色蠟燭",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_candles.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_candles_l.png",
+    "midcentury/midcentury_candles_b.png",
+    "midcentury/midcentury_candles_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_vase_orange",
+   "name": "橘色花器",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_vase_orange.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_vase_orange_l.png",
+    "midcentury/midcentury_vase_orange_b.png",
+    "midcentury/midcentury_vase_orange_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_vase_blue",
+   "name": "藍色花器",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_vase_blue.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_vase_blue_l.png",
+    "midcentury/midcentury_vase_blue_b.png",
+    "midcentury/midcentury_vase_blue_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_vase_pear",
+   "name": "梨形花器",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_vase_pear.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_vase_pear_l.png",
+    "midcentury/midcentury_vase_pear_b.png",
+    "midcentury/midcentury_vase_pear_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_vase_round",
+   "name": "綠色小圓瓶",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_vase_round.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_vase_round_l.png",
+    "midcentury/midcentury_vase_round_b.png",
+    "midcentury/midcentury_vase_round_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_cocktail",
+   "name": "雞尾酒杯",
+   "pack": "midcentury",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "midcentury/midcentury_cocktail.png",
+   "small": true,
+   "dirs": [
+    "midcentury/midcentury_cocktail_l.png",
+    "midcentury/midcentury_cocktail_b.png",
+    "midcentury/midcentury_cocktail_r.png"
+   ],
+   "open": [
+    "midcentury/midcentury_cocktail_open.png",
+    "midcentury/midcentury_cocktail_open_l.png",
+    "midcentury/midcentury_cocktail_open_b.png",
+    "midcentury/midcentury_cocktail_open_r.png"
+   ]
+  },
+  {
    "id": "xmas_snow_fir",
    "name": "帶雪杉木",
    "pack": "xmas",
