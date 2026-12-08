@@ -817,13 +817,27 @@ def furn_defs():
             _FURN_DEFS = {it["id"]: (it["w"], it["h"]) for it in man}
             _FURN_ROT.update(it["id"] for it in man if it.get("rotSwap"))
             _FURN_OPENABLE.update(it["id"] for it in man if it.get("open"))
+            _FURN_SMALL.update(it["id"] for it in man if it.get("small"))
     return _FURN_DEFS
 
+_FURN_SMALL = set()   # 小物品（furniture.json 有 small；2026-12-07）：可以疊在一般家具上，重疊只在同類之間不允許
 _FURN_OPENABLE = set()   # 可開關的家具（衣櫃、櫃子；furniture.json 有 open；2026-12-07）
 _FURN_ROT = set()   # 朝左／右（dir 1／3）時寬高互換的家具（床；2026-11-25；與 Worker 的 furnDim、main.js 的 furnDimsOf 一致）
 def furn_dims(defs, ftype, dr=0):
     w, h = defs.get(ftype, (1, 1))
     return (h, w) if ftype in _FURN_ROT and dr in (1, 3) else (w, h)
+
+def furn_top(items, defs, cell):
+    """該格最上面那件的索引（小物品優先），沒有回 -1；旋轉用（與 Worker 的 furnTopIndex 一致）。"""
+    best = -1
+    for i, it in enumerate(items):
+        w, h = furn_dims(defs, it["type"], it.get("dir", 0))
+        if it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
+            if it["type"] in _FURN_SMALL:
+                return i
+            if best < 0:
+                best = i
+    return best
 
 _SKILL_DEFS = None
 def owner_says(terrain):
@@ -8610,7 +8624,10 @@ class Room:
                     for dx in range(d[0]):
                         if not land[(y + dy) * COLS + x + dx] and floor_at(floor, x + dx, y + dy) is None:
                             return False
+            small = str(msg.get("type")) in _FURN_SMALL
             for it in items:
+                if (it["type"] in _FURN_SMALL) != small:
+                    continue
                 w, h = furn_dims(defs, it["type"], it.get("dir", 0))
                 if x < it["cell"][0] + w and it["cell"][0] < x + d[0] and y < it["cell"][1] + h and it["cell"][1] < y + d[1]:
                     return False
@@ -8623,44 +8640,52 @@ class Room:
             dr = msg.get("dir")
             if not valid or not isinstance(dr, int) or isinstance(dr, bool) or not 0 <= dr <= 3:
                 return False
-            for it in items:
+            top = furn_top(items, defs, cell)
+            if top >= 0:
+                it = items[top]
                 w, h = furn_dims(defs, it["type"], it.get("dir", 0))
-                if it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
-                    if it.get("dir", 0) == dr:
+                if it.get("dir", 0) == dr:
+                    return False
+                nw, nh = furn_dims(defs, it["type"], dr)
+                if (nw, nh) != (w, h):   # 寬高互換（床）：新佔到的格子要在範圍內、水上有地板、沒被別的家具佔住（左上角不動）
+                    x, y = it["cell"]
+                    if x + nw > COLS or y + nh > ROWS:
                         return False
-                    nw, nh = furn_dims(defs, it["type"], dr)
-                    if (nw, nh) != (w, h):   # 寬高互換（床）：新佔到的格子要在範圍內、水上有地板、沒被別的家具佔住（左上角不動）
-                        x, y = it["cell"]
-                        if x + nw > COLS or y + nh > ROWS:
+                    land = self.dragon_maps.get(terrain)
+                    if land:
+                        floor = self.floor_map(terrain)
+                        for dy in range(nh):
+                            for dx in range(nw):
+                                if not land[(y + dy) * COLS + x + dx] and floor_at(floor, x + dx, y + dy) is None:
+                                    return False
+                    for o in items:
+                        if o is it or (o["type"] in _FURN_SMALL) != (it["type"] in _FURN_SMALL):
+                            continue
+                        ow, oh = furn_dims(defs, o["type"], o.get("dir", 0))
+                        if x < o["cell"][0] + ow and o["cell"][0] < x + nw and y < o["cell"][1] + oh and o["cell"][1] < y + nh:
                             return False
-                        land = self.dragon_maps.get(terrain)
-                        if land:
-                            floor = self.floor_map(terrain)
-                            for dy in range(nh):
-                                for dx in range(nw):
-                                    if not land[(y + dy) * COLS + x + dx] and floor_at(floor, x + dx, y + dy) is None:
-                                        return False
-                        for o in items:
-                            if o is it:
-                                continue
-                            ow, oh = furn_dims(defs, o["type"], o.get("dir", 0))
-                            if x < o["cell"][0] + ow and o["cell"][0] < x + nw and y < o["cell"][1] + oh and o["cell"][1] < y + nh:
-                                return False
-                    if dr:
-                        it["dir"] = dr
-                    else:
-                        it.pop("dir", None)
-                    return True
+                if dr:
+                    it["dir"] = dr
+                else:
+                    it.pop("dir", None)
+                return True
             return False
         if t == "remove":
             if not valid:
                 return False
-            for i, it in enumerate(items):
-                w, h = furn_dims(defs, it["type"], it.get("dir", 0))
-                if it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
-                    del items[i]
-                    return True
-            return False
+            # msg["small"]＝只收該格的小物品；否則收該格的家具，連同放在它上面的小物品（該格沒有家具就收小物品）。與 Worker、main.js 一致
+            def covers(o, c):
+                w, h = furn_dims(defs, o["type"], o.get("dir", 0))
+                return o["cell"][0] <= c[0] < o["cell"][0] + w and o["cell"][1] <= c[1] < o["cell"][1] + h
+            host = None if msg.get("small") is True else next((o for o in items if o["type"] not in _FURN_SMALL and covers(o, cell)), None)
+            if host:
+                items[:] = [o for o in items if not (o is host or (o["type"] in _FURN_SMALL and covers(host, o["cell"])))]
+                return True
+            i = next((k for k, o in enumerate(items) if o["type"] in _FURN_SMALL and covers(o, cell)), -1)
+            if i < 0:
+                return False
+            del items[i]
+            return True
         if t == "clear":
             items.clear()
             return True

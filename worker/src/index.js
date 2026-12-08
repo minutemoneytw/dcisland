@@ -223,6 +223,17 @@ function isAdminId(env, id) {
 function furnDim(d, dir) {
   return d && d.rot && (dir === 1 || dir === 3) ? { w: d.h, h: d.w } : d;
 }
+// 小物品（furniture.json 標 small；2026-12-07）：可以疊在一般家具上。重疊只在「同類之間」不允許（一格最多一件家具＋一件小物品）
+const isSmall = (defs, type) => !!defs.get(type)?.small;
+// 該格最上面那件的索引（小物品優先），沒有回 -1；旋轉用。與 main.js 的 furnTopIndex、dev_server.py 的 furn_top 一致
+function furnTopIndex(items, defs, cell) {
+  const covers = it => {
+    const d = furnDim(defs.get(it.type) || { w: 1, h: 1 }, it.dir || 0);
+    return cell[0] >= it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] >= it.cell[1] && cell[1] < it.cell[1] + d.h;
+  };
+  const i = items.findIndex(it => isSmall(defs, it.type) && covers(it));
+  return i >= 0 ? i : items.findIndex(covers);
+}
 // 對一份擺設清單套用單一操作（place / remove / clear），成功回 true。清空的權限在呼叫端檢查。
 // ground(x,y)＝那格能不能放東西（陸地，或水上鋪了地板）；規則與 client/js/main.js 的 canPlaceIn、dev_server.py 的 edit_furn／commit_furn 一致
 function applyFurnOp(items, defs, op, ground) {
@@ -238,7 +249,7 @@ function applyFurnOp(items, defs, op, ground) {
     if (ground) for (let dy = 0; dy < fd.h; dy++) for (let dx = 0; dx < fd.w; dx++) if (!ground(x + dx, y + dy)) return false;   // 水上要有地板
     for (const it of items) {
       const d = furnDim(defs.get(it.type), it.dir || 0);
-      if (!d) continue;
+      if (!d || isSmall(defs, it.type) !== !!def.small) continue;
       if (x < it.cell[0] + d.w && it.cell[0] < x + fd.w && y < it.cell[1] + d.h && it.cell[1] < y + fd.h) return false;
     }
     const it = { type: String(op.type), cell: [x, y] };
@@ -248,10 +259,7 @@ function applyFurnOp(items, defs, op, ground) {
   }
   if (op.t === "rotate") {   // 旋轉已擺好的家具：dir 0～3（0＝正面，存成沒有 dir 欄位）；點到家具任一格都算
     if (!validCell || !Number.isInteger(op.dir) || op.dir < 0 || op.dir > 3) return false;
-    const it = items.find(o => {
-      const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
-      return cell[0] >= o.cell[0] && cell[0] < o.cell[0] + d.w && cell[1] >= o.cell[1] && cell[1] < o.cell[1] + d.h;
-    });
+    const it = items[furnTopIndex(items, defs, cell)];
     if (!it || (it.dir || 0) === op.dir) return false;
     const od = furnDim(defs.get(it.type) || { w: 1, h: 1 }, it.dir || 0), nd = furnDim(defs.get(it.type) || { w: 1, h: 1 }, op.dir);
     if (od.w !== nd.w || od.h !== nd.h) {   // 寬高互換（床）：新佔到的格子要在範圍內、水上有地板、沒被別的家具佔住（左上角不動）
@@ -259,7 +267,7 @@ function applyFurnOp(items, defs, op, ground) {
       if (x + nd.w > COLS || y + nd.h > ROWS) return false;
       if (ground) for (let dy = 0; dy < nd.h; dy++) for (let dx = 0; dx < nd.w; dx++) if (!ground(x + dx, y + dy)) return false;
       for (const o of items) {
-        if (o === it) continue;
+        if (o === it || isSmall(defs, o.type) !== isSmall(defs, it.type)) continue;
         const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
         if (x < o.cell[0] + d.w && o.cell[0] < x + nd.w && y < o.cell[1] + d.h && o.cell[1] < y + nd.h) return false;
       }
@@ -269,10 +277,17 @@ function applyFurnOp(items, defs, op, ground) {
   }
   if (op.t === "remove") {
     if (!validCell) return false;
-    const i = items.findIndex(it => {
-      const d = furnDim(defs.get(it.type) || { w: 1, h: 1 }, it.dir || 0);
-      return cell[0] >= it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] >= it.cell[1] && cell[1] < it.cell[1] + d.h;
-    });
+    // op.small＝只收該格的小物品；否則收該格的家具，連同放在它上面的小物品（該格沒有家具就收小物品）。與 main.js、dev_server.py 一致
+    const covers = (o, c) => {
+      const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
+      return c[0] >= o.cell[0] && c[0] < o.cell[0] + d.w && c[1] >= o.cell[1] && c[1] < o.cell[1] + d.h;
+    };
+    const host = op.small === true ? null : items.find(o => !isSmall(defs, o.type) && covers(o, cell));
+    if (host) {
+      for (let k = items.length - 1; k >= 0; k--) if (items[k] === host || (isSmall(defs, items[k].type) && covers(host, items[k].cell))) items.splice(k, 1);
+      return true;
+    }
+    const i = items.findIndex(o => isSmall(defs, o.type) && covers(o, cell));
     if (i < 0) return false;
     items.splice(i, 1);
     return true;
@@ -5434,7 +5449,7 @@ export class Island {
     try {
       const res = await this.env.ASSETS.fetch(new Request("https://assets.local/assets/furniture/furniture.json"));
       const man = await res.json();
-      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap, open: !!it.open }]));
+      this.furnDefs = new Map(man.items.map(it => [it.id, { w: it.w, h: it.h, text: !!it.text, rot: !!it.rotSwap, open: !!it.open, small: !!it.small }]));
     } catch (e) {
       this.log("err", "asset_error", { asset: "furniture.json", err: String(e) });
       return new Map();          // 載入失敗就不接受擺放，下次再試

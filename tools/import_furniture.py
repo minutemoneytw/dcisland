@@ -42,6 +42,7 @@ PACKS = {
     'xmas': ('Xmas/Xmas/Xmas_Decorations.png', {
         1: (291, 10, 316, 29), 2: (323, 10, 348, 29), 3: (353, 5, 367, 30), 8: (290, 32, 316, 62), 9: (323, 32, 346, 62),
         18: (290, 64, 316, 94), 10: (4, 17, 45, 95), 12: (147, 17, 188, 95), 36: (214, 97, 248, 175), 68: (214, 178, 248, 255),
+        39: (113, 139, 126, 157), 41: (129, 139, 142, 155), 43: (147, 137, 157, 157),
         91: (307, 249, 319, 286), 92: (323, 249, 335, 286), 93: (339, 249, 351, 286), 143: (35, 328, 59, 382),
     }),
 }
@@ -60,6 +61,7 @@ PLANTS = [
 ]
 
 # 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
+# top＝上面放小物品時墊高幾列（離圖底；有 seat 沒給 top 的用座面高度）、small＝小物品（可疊在家具上、不擋路）、
 # 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
@@ -68,22 +70,22 @@ CLASSIC = [
     dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6), side_lift=16, side_out=5),
     dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6), side_lift=16, side_out=5),
     dict(id='wood_chair', name='木椅', front=15, back=16, side=17, h=1, seat=(18, 22, 6)),
-    dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14)),
-    dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1),
-    dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48)),
-    dict(id='wood_table', name='木桌', front=32, h=2),
-    dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=1),
+    dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14), top=48),
+    dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1, top=42),
+    dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48), top=24),
+    dict(id='wood_table', name='木桌', front=32, h=2, top=16),
+    dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=1, top=23),
     dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
-    dict(id='low_table', name='木矮長桌', front=80, side=77, h=1),
-    dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82)),
+    dict(id='low_table', name='木矮長桌', front=80, side=77, h=1, top=13),
+    dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82), top=14),
 ]
 
 MIDCENTURY = [
-    dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, w=2, h=1),
-    dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, w=2, h=1),
-    dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, w=2, h=1),
-    dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, w=2, h=1),
+    dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, w=2, h=1, top=61),
+    dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, w=2, h=1, top=61),
+    dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, w=2, h=1, top=28),
+    dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, w=2, h=1, top=28),
 ]
 
 # 聖誕：都占 1 格（樹只讓樹幹擋路，枝葉伸出格子）
@@ -96,6 +98,7 @@ XMAS = [
     dict(id='white_tree', name='白聖誕樹', front=68, w=1, h=1),
     dict(id='nutcracker', name='胡桃鉗', front=91, back=92, side=93, w=1, h=1),
     dict(id='tree_small', name='小聖誕樹', front=143, w=1, h=1),
+    dict(id='teddy', name='泰迪熊', front=39, back=41, side=43, w=1, h=1, small=True),
 ]
 
 
@@ -177,7 +180,12 @@ def build(pack, spec, src_rows, rects, items):
             files.append(rel)
         out.append(files)
     files = out[0]
-    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(FW), h=spec['h'], solid=True, sprite=files[0])
+    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(FW), h=spec['h'], solid=not spec.get('small'), sprite=files[0])
+    if spec.get('small'):
+        it['small'] = True
+    top = spec.get('top') or (spec['seat'][0] - 2 if spec.get('seat') else 0)
+    if top:
+        it['top'] = top
     if spec.get('seat'):
         f, b, drop = spec['seat']
         it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop, frontLift=FRONT_LIFT))
@@ -208,7 +216,7 @@ def build_bed(pack, src_rows, rects, items):
         si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
         files.append(rel)
     items.append(dict(id=fid, name='單人床', pack=pack, w=2, h=4, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
-                      use='sleep', quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
+                      use='sleep', top=12, quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
 
 
 def build_plant(pack, num, pid, name, src_rows, rects, items):
