@@ -363,6 +363,118 @@
    "rotSwap": true
   },
   {
+   "id": "xmas_snow_fir",
+   "name": "帶雪杉木",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_snow_fir.png",
+   "dirs": [
+    "xmas/xmas_snow_fir_l.png",
+    "xmas/xmas_snow_fir_b.png",
+    "xmas/xmas_snow_fir_r.png"
+   ]
+  },
+  {
+   "id": "xmas_white_fir",
+   "name": "覆雪杉木",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_white_fir.png",
+   "dirs": [
+    "xmas/xmas_white_fir_l.png",
+    "xmas/xmas_white_fir_b.png",
+    "xmas/xmas_white_fir_r.png"
+   ]
+  },
+  {
+   "id": "xmas_snowman",
+   "name": "雪人",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_snowman.png",
+   "dirs": [
+    "xmas/xmas_snowman_l.png",
+    "xmas/xmas_snowman_b.png",
+    "xmas/xmas_snowman_r.png"
+   ]
+  },
+  {
+   "id": "xmas_snowman_small",
+   "name": "小雪人",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_snowman_small.png",
+   "dirs": [
+    "xmas/xmas_snowman_small_l.png",
+    "xmas/xmas_snowman_small_b.png",
+    "xmas/xmas_snowman_small_r.png"
+   ]
+  },
+  {
+   "id": "xmas_tree",
+   "name": "聖誕樹",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_tree.png",
+   "dirs": [
+    "xmas/xmas_tree_l.png",
+    "xmas/xmas_tree_b.png",
+    "xmas/xmas_tree_r.png"
+   ]
+  },
+  {
+   "id": "xmas_white_tree",
+   "name": "白聖誕樹",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_white_tree.png",
+   "dirs": [
+    "xmas/xmas_white_tree_l.png",
+    "xmas/xmas_white_tree_b.png",
+    "xmas/xmas_white_tree_r.png"
+   ]
+  },
+  {
+   "id": "xmas_nutcracker",
+   "name": "胡桃鉗",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_nutcracker.png",
+   "dirs": [
+    "xmas/xmas_nutcracker_l.png",
+    "xmas/xmas_nutcracker_b.png",
+    "xmas/xmas_nutcracker_r.png"
+   ]
+  },
+  {
+   "id": "xmas_tree_small",
+   "name": "小聖誕樹",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "xmas/xmas_tree_small.png",
+   "dirs": [
+    "xmas/xmas_tree_small_l.png",
+    "xmas/xmas_tree_small_b.png",
+    "xmas/xmas_tree_small_r.png"
+   ]
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",

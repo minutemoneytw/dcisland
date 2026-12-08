@@ -12,6 +12,11 @@
    "sprite": "floor_stone.png"
   },
   {
+   "id": "snow",
+   "name": "雪地",
+   "sprite": "floor_snow.png"
+  },
+  {
    "id": "rug",
    "name": "地毯",
    "sprite": "floor_rug.png",

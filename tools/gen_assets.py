@@ -4041,11 +4041,17 @@ def floor_stone():
         cv.set(pt[0], pt[1], shade(base, 0.88))
     return cv
 
+def floor_snow():   # 雪地：聖誕素材包的雪地就是一塊純白磚（2026-12-07）
+    cv = Canvas(16, 16)
+    cv.rect(0, 0, 15, 15, hx("#ffffff"))
+    return cv
+
 FLOOR_MANIFEST = dict(
     tile=16,
     items=[
         dict(id="wood", name="木紋地板", sprite="floor_wood.png"),
         dict(id="stone", name="石製地板", sprite="floor_stone.png"),
+        dict(id="snow", name="雪地", sprite="floor_snow.png"),
         dict(id="rug", name="地毯", sprite="floor_rug.png", w=2, h=2),   # 多格地板：一次鋪 w×h 格（圖 16w×16h），彼此不重疊
     ],
 )
@@ -4806,6 +4812,7 @@ def main():
     print("== 地板 ==")
     save(floor_wood(), "floor_wood.png", "floors")
     save(floor_stone(), "floor_stone.png", "floors")
+    save(floor_snow(), "floor_snow.png", "floors")
     save(rug(), "floor_rug.png", "floors")            # 地毯：2×2 格（32×32），沿用家具地毯的圖
     write_json(os.path.join(ASSETS, "floors", "floors.json"), FLOOR_MANIFEST)
     print("  floors/floors.json")

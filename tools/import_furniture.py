@@ -39,6 +39,11 @@ PACKS = {
         101: (64, 363, 78, 446), 102: (160, 356, 175, 446), 109: (4, 380, 44, 446), 110: (97, 373, 140, 446),
         113: (388, 433, 427, 478), 114: (455, 419, 471, 479), 115: (551, 419, 567, 479), 117: (484, 434, 523, 479),
     }),
+    'xmas': ('Xmas/Xmas/Xmas_Decorations.png', {
+        1: (291, 10, 316, 29), 2: (323, 10, 348, 29), 3: (353, 5, 367, 30), 8: (290, 32, 316, 62), 9: (323, 32, 346, 62),
+        18: (290, 64, 316, 94), 10: (4, 17, 45, 95), 12: (147, 17, 188, 95), 36: (214, 97, 248, 175), 68: (214, 178, 248, 255),
+        91: (307, 249, 319, 286), 92: (323, 249, 335, 286), 93: (339, 249, 351, 286), 143: (35, 328, 59, 382),
+    }),
 }
 
 # 盆栽：(素材包, 編號, id, 中文名)。佔 1 格；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
@@ -79,6 +84,18 @@ MIDCENTURY = [
     dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, w=2, h=1),
     dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, w=2, h=1),
     dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, w=2, h=1),
+]
+
+# 聖誕：都占 1 格（樹只讓樹幹擋路，枝葉伸出格子）
+XMAS = [
+    dict(id='snow_fir', name='帶雪杉木', front=10, w=1, h=1),
+    dict(id='white_fir', name='覆雪杉木', front=12, w=1, h=1),
+    dict(id='snowman', name='雪人', front=18, back=8, side=9, w=1, h=1),
+    dict(id='snowman_small', name='小雪人', front=1, back=2, side=3, w=1, h=1),
+    dict(id='tree', name='聖誕樹', front=36, w=1, h=1),
+    dict(id='white_tree', name='白聖誕樹', front=68, w=1, h=1),
+    dict(id='nutcracker', name='胡桃鉗', front=91, back=92, side=93, w=1, h=1),
+    dict(id='tree_small', name='小聖誕樹', front=143, w=1, h=1),
 ]
 
 
@@ -213,6 +230,8 @@ def main():
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
+    for spec in XMAS:
+        build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     man = dict(scale=1.5, tile=16, items=items)   # 1.5＝素材原尺寸（2 倍）的 75%（2026-12-07 使用者要求）
