@@ -789,12 +789,19 @@ def deco_targets():
             _TARGETS = json.load(f).get("targets", {})
     return _TARGETS
 
+def is_half_cell(c):
+    """家具座標：以格為單位、可以是半格（2026-12-08；與 Worker 的 isHalfCell 一致）。地板仍是整格。"""
+    return isinstance(c, list) and len(c) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and -1000 < v < 1000 and v * 2 == int(v * 2) for v in c)
+
+def tidy_cell(v):
+    return int(v) if v == int(v) else float(v)
+
 def cell_has_furn(items, cell):
-    """該格有沒有家具（家具佔 w×h 格）。"""
+    """該整格有沒有被家具佔到（家具座標與佔地可能是半格）。"""
     defs = furn_defs()
     for it in items:
         w, h = furn_dims(defs, it["type"], it.get("dir", 0))
-        if it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
+        if it["cell"][0] < cell[0] + 1 and cell[0] < it["cell"][0] + w and it["cell"][1] < cell[1] + 1 and cell[1] < it["cell"][1] + h:
             return True
     return False
 
@@ -8606,24 +8613,27 @@ class Room:
         """家具編輯（伺服器為唯一權威）。回傳 True 表示有變動。呼叫時需持有 self.lock。"""
         defs, items, t = furn_defs(), self.furn_list(terrain), msg.get("t")
         cell = msg.get("cell")
-        valid = isinstance(cell, list) and len(cell) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in cell)
+        valid = is_half_cell(cell)
+
+        def grounded(x, y, w, h):   # 佔地碰到的整格都要能放（陸地或水上有地板）
+            land = self.dragon_maps.get(terrain)
+            if not land:
+                return True
+            floor = self.floor_map(terrain)
+            return all(land[gy * COLS + gx] or floor_at(floor, gx, gy) is not None
+                       for gy in range(int(y), math.ceil(y + h)) for gx in range(int(x), math.ceil(x + w)))
         if t == "place":
             d = defs.get(str(msg.get("type")))
             if not d or not valid or len(items) >= MAX_FURN:
                 return False
-            x, y = cell
+            x, y = (tidy_cell(v) for v in cell)
             dr = msg.get("dir")
             pd = dr if isinstance(dr, int) and not isinstance(dr, bool) and 1 <= dr <= 3 else 0
             d = furn_dims(defs, str(msg.get("type")), pd)
             if x < 0 or y < 0 or x + d[0] > COLS or y + d[1] > ROWS:
                 return False
-            land = self.dragon_maps.get(terrain)
-            if land:   # 水上的格子要有地板（與 Worker 的 applyFurnOp、main.js 的 canPlaceIn 一致；還沒收到島形時不檢查）
-                floor = self.floor_map(terrain)
-                for dy in range(d[1]):
-                    for dx in range(d[0]):
-                        if not land[(y + dy) * COLS + x + dx] and floor_at(floor, x + dx, y + dy) is None:
-                            return False
+            if not grounded(x, y, d[0], d[1]):   # 水上的格子要有地板（與 Worker 的 applyFurnOp、main.js 的 canPlaceIn 一致；還沒收到島形時不檢查）
+                return False
             small = str(msg.get("type")) in _FURN_SMALL
             for it in items:
                 if (it["type"] in _FURN_SMALL) != small:
@@ -8651,13 +8661,8 @@ class Room:
                     x, y = it["cell"]
                     if x + nw > COLS or y + nh > ROWS:
                         return False
-                    land = self.dragon_maps.get(terrain)
-                    if land:
-                        floor = self.floor_map(terrain)
-                        for dy in range(nh):
-                            for dx in range(nw):
-                                if not land[(y + dy) * COLS + x + dx] and floor_at(floor, x + dx, y + dy) is None:
-                                    return False
+                    if not grounded(x, y, nw, nh):
+                        return False
                     for o in items:
                         if o is it or (o["type"] in _FURN_SMALL) != (it["type"] in _FURN_SMALL):
                             continue
@@ -8678,8 +8683,11 @@ class Room:
                 w, h = furn_dims(defs, o["type"], o.get("dir", 0))
                 return o["cell"][0] <= c[0] < o["cell"][0] + w and o["cell"][1] <= c[1] < o["cell"][1] + h
             host = None if msg.get("small") is True else next((o for o in items if o["type"] not in _FURN_SMALL and covers(o, cell)), None)
+            def center(o):   # 小物品中心點落在家具佔地上＝放在它上面
+                w, h = furn_dims(defs, o["type"], o.get("dir", 0))
+                return o["cell"][0] + w / 2, o["cell"][1] + h / 2
             if host:
-                items[:] = [o for o in items if not (o is host or (o["type"] in _FURN_SMALL and covers(host, o["cell"])))]
+                items[:] = [o for o in items if not (o is host or (o["type"] in _FURN_SMALL and covers(host, center(o))))]
                 return True
             i = next((k for k, o in enumerate(items) if o["type"] in _FURN_SMALL and covers(o, cell)), -1)
             if i < 0:
@@ -8693,7 +8701,7 @@ class Room:
 
     def edit_sign(self, terrain, cell, text):
         """看板改字：所有人都能改。只接受標了 text 的家具、最多 SIGN_MAX 字。回傳 True 表示有變動。"""
-        if not (isinstance(cell, list) and len(cell) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in cell)):
+        if not is_half_cell(cell):
             return False
         text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(text if text is not None else ""))[:SIGN_MAX].strip()
         defs = furn_defs()
@@ -8710,7 +8718,7 @@ class Room:
 
     def open_furn(self, terrain, cell, want):
         """開關衣櫃／櫃子：所有人都能開關。回傳 True 表示有變動（與 Worker 的 openFurn 一致）。"""
-        if not (isinstance(cell, list) and len(cell) == 2 and all(isinstance(v, int) and not isinstance(v, bool) for v in cell) and isinstance(want, bool)):
+        if not (is_half_cell(cell) and isinstance(want, bool)):
             return False
         defs = furn_defs()
         with self.lock:

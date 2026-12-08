@@ -2756,7 +2756,7 @@ function stepMob(a, dt) {
       const gx = Math.floor(nx / CELL), gy = Math.floor(ny / CELL);
       if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) continue;
       if (S.world.types[gy * COLS + gx] !== 2) continue;
-      if (S.occ.get(key(gx, gy)) !== undefined && furnitureDef(S.furnItems[S.occ.get(key(gx, gy))]?.type)?.solid) continue;
+      if (cellSolid(gx, gy)) continue;
       a.target = { x: gx * CELL + CELL / 2, y: gy * CELL + CELL / 2 };
       break;
     }
@@ -2834,14 +2834,18 @@ function petPlayEnd(a) {   // 散場：把對方也放掉（對方若正在跟�
 
 function rebuildOcc() {
   S.occ.clear();
-  for (const smallPass of [true, false]) S.furnItems.forEach((it, idx) => {   // 小物品先填，同格的一般家具蓋上去（碰撞看的是家具）
+  (S.solid ||= new Set()).clear();
+  for (const smallPass of [true, false]) S.furnItems.forEach((it, idx) => {   // 小物品先填，同格的一般家具蓋上去
     const def = S.furn.items.find(f => f.id === it.type);
     if (!def || !Array.isArray(it.cell) || !!def.small !== smallPass) return;   // manifest 沒有的種類／壞格子：略過（本地舊存檔可能有，別讓 boot 當掉）
-    const fd = furnDimsOf(def, it.dir || 0);
-    for (let dy = 0; dy < fd.h; dy++) for (let dx = 0; dx < fd.w; dx++)
-      S.occ.set(key(it.cell[0] + dx, it.cell[1] + dy), idx);
+    const fd = furnDimsOf(def, it.dir || 0), [x, y] = it.cell;
+    // S.occ＝碰到的整格（生怪／重生避開用）；S.solid＝擋路家具佔的半格（走路碰撞用）
+    for (let gy = Math.floor(y); gy < y + fd.h; gy++) for (let gx = Math.floor(x); gx < x + fd.w; gx++) S.occ.set(key(gx, gy), idx);
+    if (def.solid) for (let hy = y * 2; hy < (y + fd.h) * 2; hy++) for (let hx = x * 2; hx < (x + fd.w) * 2; hx++) S.solid.add(halfKey(hx, hy));
   });
 }
+const halfKey = (hx, hy) => hy * COLS * 2 + hx;   // 半格座標的鍵
+const cellSolid = (gx, gy) => [0, 1].some(dy => [0, 1].some(dx => S.solid?.has(halfKey(gx * 2 + dx, gy * 2 + dy))));   // 這一整格有沒有擋路的家具
 
 function furnitureDef(id) { return S.furn.items.find(f => f.id ===id); }
 // 家具佔的格數：rotSwap 的家具（床，2026-11-25）朝左／右（dir 1／3）時寬高互換（左上角不動）；與兩份伺服器（Worker 的 furnDim、dev_server.py 的 furn_dims）一致
@@ -2859,12 +2863,7 @@ function blocked(px, py, ignoreFurn) { // 像素座標（腳底）；ignoreFurn�
   if (!groundAt(x, y)) return true;   // 水（水上鋪了地板的可以走）
   if (ignoreFurn) return false;
   if (tableAtCell(x, y) || propAtCell(x, y)) return true;   // 和平島的遊戲桌、餐飲區擋路
-  const fi = S.occ.get(key(x, y));
-  if (fi !== undefined) {
-    const def = S.furn.items.find(f => f.id === S.furnItems[fi].type);
-    if (def.solid) return true;
-  }
-  return false;
+  return !!S.solid?.has(halfKey(Math.floor(px * 2 / CELL), Math.floor(py * 2 / CELL)));
 }
 
 // ---------------- 造型合成 ----------------
@@ -3462,8 +3461,7 @@ function stepNPC(p, dt) {
       if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
       if (S.world.types[y * COLS + x] === 2) {
         let ok = true;
-        const fi = S.occ.get(key(x, y));
-        if (fi !== undefined && furnitureDef(S.furnItems[fi].type).solid) ok = false;
+        if (cellSolid(x, y)) ok = false;
         if (ok && p.barDoor && blocked(x * CELL + CELL / 2, y * CELL + CELL / 2)) ok = false;   // 入口 NPC：目標不選物件（大螢幕、遊戲桌）占著的格子
         if (ok) { p.target = { x: x * CELL + CELL / 2, y: y * CELL + CELL / 2 }; break; }
       }
@@ -4003,10 +4001,14 @@ function drawFxFloater(f) {
 function seatItemOf(p) {
   if (p.seat?.cell) return seatItem(p);
   const def = p.seatType && furnitureDef(p.seatType); if (!def) return null;
-  // 別人的座標是平滑追過去的（永遠差一點點）：坐下的 y 剛好落在格線上（椅子 y＋h 格底邊 −2px），floor 會在「差一點」時算到上面那一格、找不到椅子，
-  // 整個人就沒有椅背遮擋／沉進椅子的處理（機率性穿模、跟自己看到的不一樣）→ 改四捨五入到最近的格線
-  const cx = Math.floor(p.x / CELL), by = Math.round((p.y + (p.pose === 'sit' ? 2 : 0)) / CELL);
-  return S.furnItems.find(o => o.type === p.seatType && (furnCovers(o, [cx, by - def.h]) || (def.rotSwap && furnCovers(o, [cx, by - def.w])))) || null;   // 床橫放時 h 是 w（不知道遠端的床朝哪，兩種都試）
+  // 別人坐下／躺下時位置是那件家具的「佔地底邊中點」（坐＝再往上 2px，見 usePose）；座標是平滑追過去的，所以取最近且在半格內的
+  let best = null, bd = CELL / 2;
+  for (const o of S.furnItems) {
+    if (o.type !== p.seatType) continue;
+    const fd = itemDims(o), d = Math.hypot((o.cell[0] + fd.w / 2) * CELL - p.x, (o.cell[1] + fd.h) * CELL - (p.pose === 'sit' ? 2 : 0) - p.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
 }
 // 坐姿（2026-11-15，使用者要求改善）：LPC 素材沒有坐姿幀，所以讓人「陷進椅子」——往下沉 seat.drop px，從椅面前緣（背面時是椅背頂）那一列以下的部分裁掉，
 // 再把家具那一截重畫在人身上，看起來就是坐在椅子裡（腿被椅面擋住）。seat 參數在 furniture.json（gen_assets.py 的 FURN_SEATS 算出來）
@@ -16607,7 +16609,7 @@ function draw() {
     const def = furnitureDef(it.type), img = furnImg(it.type, it.dir, it.open); if (!img) return;
     const fd = furnDimsOf(def, it.dir || 0), box = furnBox(it.cell, def, it.dir, img);
     let sortY = (it.cell[1] + fd.h) * CELL - 1;
-    const host = def.small ? hostUnder(S.furnItems, it.cell) : null;
+    const host = def.small ? hostUnder(S.furnItems, furnCenter(it)) : null;
     if (host) {   // 小物品放在家具上：墊到檯面高度，畫在那件家具之後
       box.y -= hostRaise(host);
       sortY = (host.cell[1] + itemDims(host).h) * CELL - .5;
@@ -16861,7 +16863,7 @@ function draw() {
     ctx.fillRect(mx * CELL, my * CELL, w, h);
     ctx.globalAlpha = .75;
     const gb = furnBox([mx, my], def, S.rot || 0, img);
-    if (def.small) { const host = hostUnder(S.furnItems, [mx, my]); if (host) gb.y -= hostRaise(host); }
+    if (def.small) { const host = hostUnder(S.furnItems, [mx + fd.w / 2, my + fd.h / 2]); if (host) gb.y -= hostRaise(host); }
     drawSpr(img, sprFrame(img), gb.x, gb.y, gb.w, gb.h);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = valid ? 'rgba(120,255,160,.8)' : 'rgba(255,120,120,.8)';
@@ -17005,14 +17007,7 @@ function draw() {
 
 const MAX_FURN = 500;   // 每個地形的擺設上限（與兩份伺服器的 MAX_FURN 一致）
 function canPlace(typeId, x, y, dir = 0) {
-  const def = furnDimsOf(furnitureDef(typeId), dir);
-  for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) {
-    const xx = x + dx, yy = y + dy;
-    if (xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS) return false;
-    if (!groundAt(xx, yy) || secretNoBuild(xx, yy)) return false;   // 水上要先鋪地板；隱藏區只有房間地板能擺（牆、門洞不行）
-    if (S.furnItems.some(it => isSmall(it.type) === isSmall(typeId) && furnCovers(it, [xx, yy]))) return false;   // 同類不能重疊；小物品可以疊在家具上
-  }
-  return true;
+  return canPlaceIn(S.furnItems, typeId, x, y, S.floorMap, dir);
 }
 
 // ---------------- 裝飾資料存取 ----------------
@@ -17101,7 +17096,7 @@ function floorHoldsFurn(m, k, items) {
   const s = floorSize(m.get(k)), ax = k % COLS, ay = Math.floor(k / COLS);
   for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) {
     const cx = ax + dx, cy = ay + dy;
-    if (cx < COLS && cy < ROWS && !S.world.types[cy * COLS + cx] && items.some(it => furnCovers(it, [cx, cy]))) return true;
+    if (cx < COLS && cy < ROWS && !S.world.types[cy * COLS + cx] && items.some(it => furnTouches(it, cx, cy))) return true;
   }
   return false;
 }
@@ -17157,7 +17152,9 @@ const furnCovers = (it, cell) => {
 };
 // 小物品（furniture.json 標 small；2026-12-07）：可以放地板，也可以疊在一般家具上；重疊只在同類之間不允許（與兩份伺服器一致）
 const isSmall = typeId => !!furnitureDef(typeId)?.small;
-const hostUnder = (list, cell) => list.find(o => !isSmall(o.type) && furnCovers(o, cell)) || null;   // 該格的一般家具
+const hostUnder = (list, cell) => list.find(o => !isSmall(o.type) && furnCovers(o, cell)) || null;   // 蓋住這一點的一般家具
+const furnCenter = it => { const d = itemDims(it); return [it.cell[0] + d.w / 2, it.cell[1] + d.h / 2]; };   // 小物品中心點落在家具佔地上＝放在它上面
+const furnTouches = (it, gx, gy) => { const d = itemDims(it); return it.cell[0] < gx + 1 && gx < it.cell[0] + d.w && it.cell[1] < gy + 1 && gy < it.cell[1] + d.h; };
 const hostRaise = host => Math.round((furnitureDef(host.type)?.top || 0) * (S.furn.scale || 2));     // 放上去要墊高幾 px
 function furnTopIndex(list, cell) {   // 該格最上面那件（小物品優先）；旋轉用
   const i = list.findIndex(it => isSmall(it.type) && furnCovers(it, cell));
@@ -17167,9 +17164,9 @@ function furnTopIndex(list, cell) {   // 該格最上面那件（小物品優先
 function canPlaceIn(list, typeId, x, y, floor = S.floorMap, dir = 0) {
   if (!furnitureDef(typeId)) return false;
   const def = furnDimsOf(furnitureDef(typeId), dir);
-  for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) {
-    const xx = x + dx, yy = y + dy;
-    if (xx < 0 || yy < 0 || xx >= COLS || yy >= ROWS || !groundAt(xx, yy, floor) || secretNoBuild(xx, yy) || tableAtCell(xx, yy) || propAtCell(xx, yy)) return false;
+  if (x < 0 || y < 0 || x + def.w > COLS || y + def.h > ROWS) return false;
+  for (let gy = Math.floor(y); gy < y + def.h; gy++) for (let gx = Math.floor(x); gx < x + def.w; gx++) {   // 佔地碰到的整格
+    if (!groundAt(gx, gy, floor) || secretNoBuild(gx, gy) || tableAtCell(gx, gy) || propAtCell(gx, gy)) return false;
   }
   return !list.some(it => { if (isSmall(it.type) !== isSmall(typeId)) return false; const d = itemDims(it);
     return x < it.cell[0] + d.w && it.cell[0] < x + def.w && y < it.cell[1] + d.h && it.cell[1] < y + def.h; });
@@ -17180,7 +17177,7 @@ function applyFurnOpTo(list, op, floor = S.floorMap) {
   else if (op.t === 'remove') {   // op.small＝只收該格的小物品；否則收該格的家具，連同放在它上面的小物品（該格沒有家具就收小物品）
     const host = op.small ? null : hostUnder(list, op.cell);
     if (host) {
-      for (let i = list.length - 1; i >= 0; i--) if (list[i] === host || (isSmall(list[i].type) && furnCovers(host, list[i].cell))) list.splice(i, 1);
+      for (let i = list.length - 1; i >= 0; i--) if (list[i] === host || (isSmall(list[i].type) && furnCovers(host, furnCenter(list[i])))) list.splice(i, 1);
     } else { const i = list.findIndex(it => isSmall(it.type) && furnCovers(it, op.cell)); if (i >= 0) list.splice(i, 1); }
   }
   else if (op.t === 'place' && canPlaceIn(list, op.type, op.cell[0], op.cell[1], floor, op.dir || 0)) {
@@ -17194,10 +17191,22 @@ function applyFurnOpTo(list, op, floor = S.floorMap) {
     }
   }
 }
+function smallAtPointer() {   // 游標指到的小物品（畫在最前面的優先），沒有回 null
+  if (!S.mouseClient) return null;
+  const r = canvas.getBoundingClientRect(), wx = S.mouseClient[0] - r.left + S.cam.x, wy = S.mouseClient[1] - r.top + S.cam.y;
+  let best = null, by = -Infinity;
+  for (const it of S.furnItems) {
+    const def = furnitureDef(it.type), img = def?.small && furnImg(it.type, it.dir);
+    if (!img) continue;
+    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? hostRaise(host) : 0);
+    if (wx >= b.x && wx <= b.x + b.w && wy >= y && wy <= y + b.h && it.cell[1] > by) { by = it.cell[1]; best = it; }
+  }
+  return best || S.furnItems.find(it => isSmall(it.type) && S.mouseCell && furnCovers(it, S.mouseCell)) || null;
+}
 // 裝飾模式按 R：游標指著已擺好的家具就轉那一件（記成草稿，按「完成」才保存）；沒指著就轉「下一件要放的」預覽方向
 function decorRotate() {
   if (S.mode !== 'decor' || S.decorTab === 'floor') return;
-  const it = S.mouseCell && S.furnItems[furnTopIndex(S.furnItems, S.mouseCell)];
+  const it = S.mouseCell && (smallAtPointer() || S.furnItems[furnTopIndex(S.furnItems, S.mouseCell)]);
   if (it) {
     const nd = ((it.dir || 0) + 1) % 4;
     if (S.draft.length >= 300) { toast('未保存的變動太多了，請先按「完成」保存'); return; }
@@ -18119,10 +18128,15 @@ function drawSprintBtn() {   // 每幀重畫（52×52 小畫布，成本可忽�
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; S.mouseHeld = false; S.paint = null; if (S.dg) S.dg.keys = {}; });
 addEventListener('mouseup', e => { if (e.button === 0) S.mouseHeld = false; if (e.button === 0 || e.button === 2) S.paint = null; });
 
+// 世界座標 → 游標指的格子：擺家具／小物品以半格為單位（2026-12-08），鋪地板等其他情況是整格
+function pointCell(wx, wy) {
+  const n = S.mode === 'decor' && S.decorTab !== 'floor' ? 2 : 1;
+  return [Math.floor(wx * n / CELL) / n, Math.floor(wy * n / CELL) / n];
+}
 canvas.addEventListener('mousemove', e => {
   S.mouseClient = [e.clientX, e.clientY];     // 長按左鍵時，鏡頭/角色移動後仍要用最新的游標位置
   const r = canvas.getBoundingClientRect();
-  S.mouseCell = [Math.floor((e.clientX - r.left + S.cam.x) / CELL), Math.floor((e.clientY - r.top + S.cam.y) / CELL)];
+  S.mouseCell = pointCell(e.clientX - r.left + S.cam.x, e.clientY - r.top + S.cam.y);
   paintFloor();   // 長按鋪地板：滑鼠移動時就套用（不只靠每幀），掉幀時掃過的格子也不會漏
 });
 canvas.addEventListener('mouseleave', () => S.mouseCell = null);
@@ -18191,7 +18205,7 @@ canvas.addEventListener('mousedown', e => {
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
     const r = canvas.getBoundingClientRect();
     S.mouseClient = [e.clientX, e.clientY];
-    S.mouseCell = [Math.floor((e.clientX - r.left + S.cam.x) / CELL), Math.floor((e.clientY - r.top + S.cam.y) / CELL)];
+    S.mouseCell = pointCell(e.clientX - r.left + S.cam.x, e.clientY - r.top + S.cam.y);
     S.paint = e.button === 0 ? 'add' : 'del';
     paintFloor();
     return;
@@ -18229,10 +18243,11 @@ canvas.addEventListener('contextmenu', e => {
   }
   if (S.mode !== 'decor' || !S.mouseCell || S.decorTab === 'floor') return;   // 地板模式的拆除由 mousedown 處理
   if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
-  const [x, y] = S.mouseCell;
-  if (S.decorTab === 'small') {   // 小物品分頁：只收小物品，不動底下的家具
-    if (S.furnItems.some(it => isSmall(it.type) && furnCovers(it, [x, y]))) { stageOp({ t: 'remove', cell: [x, y], small: true }); toast('收起小物品'); }
-  } else if (S.occ.get(key(x, y)) !== undefined) { stageOp({ t: 'remove', cell: [x, y] }); toast('收起擺設'); }
+  S.mouseClient = [e.clientX, e.clientY];
+  const host = S.decorTab === 'small' ? null : hostUnder(S.furnItems, S.mouseCell);   // 「擺設」分頁收家具（上面的小物品一起）
+  if (host) { stageOp({ t: 'remove', cell: [host.cell[0], host.cell[1]] }); toast('收起擺設'); return; }
+  const sm = smallAtPointer();   // 「小物品」分頁，或那裡沒有家具：只收小物品
+  if (sm) { stageOp({ t: 'remove', cell: [sm.cell[0], sm.cell[1]], small: true }); toast('收起小物品'); }
 });
 
 $('btnDecor').onclick = () => {
@@ -18571,7 +18586,7 @@ async function boot() {
       stepPets(dt, S.players[0]);   // 跟隨寵物：串火車、過期
       if (S.mouseCell && S.mouseClient) {      // 裝飾模式邊走邊擺：鏡頭在動，滑鼠指的格子要跟著重算
         const r = canvas.getBoundingClientRect();
-        S.mouseCell = [Math.floor((S.mouseClient[0] - r.left + S.cam.x) / CELL), Math.floor((S.mouseClient[1] - r.top + S.cam.y) / CELL)];
+        S.mouseCell = pointCell(S.mouseClient[0] - r.left + S.cam.x, S.mouseClient[1] - r.top + S.cam.y);
       }
       paintFloor();                            // 地板模式長按中：游標掃過的格子持續鋪/拆
       for (const r of S.remotes.values()) { stepRemote(r, dt); syncRemotePets(r); stepRemotePets(r, dt); }

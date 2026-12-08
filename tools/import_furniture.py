@@ -47,7 +47,7 @@ PACKS = {
     }),
 }
 
-# 盆栽：(素材包, 編號, id, 中文名)。佔 1 格；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
+# 盆栽：(素材包, 編號, id, 中文名)。佔地依圖寬、最多 1×1（葉子可伸出去）；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
 PLANTS = [
     ('classic', 67, 'bonsai', '小榕樹盆栽'),
     ('classic', 73, 'branch', '枝葉盆栽'),
@@ -62,7 +62,8 @@ PLANTS = [
 
 # 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
 # top＝上面放小物品時墊高幾列（離圖底；有 seat 沒給 top 的用座面高度）、small＝小物品（可疊在家具上、不擋路）、
-# 格數 w×h（None＝由圖寬算）、seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
+# 佔地以半格為單位（2026-12-08）：w 沒給就由正面圖寬算；有自己側面圖的家具 h 由側面圖寬算（轉向時寬高互換），沒有的用給定的 h；
+# keep_h＝有側面圖也沿用給定的 h。seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
     dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
@@ -73,7 +74,7 @@ CLASSIC = [
     dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14), top=48),
     dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1, top=42),
     dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48), top=24),
-    dict(id='wood_table', name='木桌', front=32, h=2, top=16),
+    dict(id='wood_table', name='木桌', front=32, h=1.5, top=16),
     dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=1, top=23),
     dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
@@ -82,23 +83,23 @@ CLASSIC = [
 ]
 
 MIDCENTURY = [
-    dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, w=2, h=1, top=61),
-    dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, w=2, h=1, top=61),
-    dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, w=2, h=1, top=28),
-    dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, w=2, h=1, top=28),
+    dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, h=1, keep_h=True, top=61),
+    dict(id='display_full', name='木展示櫃（滿）', front=110, side=102, h=1, keep_h=True, top=61),
+    dict(id='shelf_full', name='木置物架（滿）', front=113, side=114, h=1, top=28),
+    dict(id='shelf_empty', name='木置物架（空）', front=117, side=115, h=1, top=28),
 ]
 
-# 聖誕：都占 1 格（樹只讓樹幹擋路，枝葉伸出格子）
+# 聖誕：樹固定占 1×1（只讓樹幹擋路，枝葉伸出格子），其他依圖寬
 XMAS = [
     dict(id='snow_fir', name='帶雪杉木', front=10, w=1, h=1),
     dict(id='white_fir', name='覆雪杉木', front=12, w=1, h=1),
-    dict(id='snowman', name='雪人', front=18, back=8, side=9, w=1, h=1),
-    dict(id='snowman_small', name='小雪人', front=1, back=2, side=3, w=1, h=1),
+    dict(id='snowman', name='雪人', front=18, back=8, side=9, h=1),
+    dict(id='snowman_small', name='小雪人', front=1, back=2, side=3, h=1),
     dict(id='tree', name='聖誕樹', front=36, w=1, h=1),
     dict(id='white_tree', name='白聖誕樹', front=68, w=1, h=1),
-    dict(id='nutcracker', name='胡桃鉗', front=91, back=92, side=93, w=1, h=1),
+    dict(id='nutcracker', name='胡桃鉗', front=91, back=92, side=93, h=1),
     dict(id='tree_small', name='小聖誕樹', front=143, w=1, h=1),
-    dict(id='teddy', name='泰迪熊', front=39, back=41, side=43, w=1, h=1, small=True),
+    dict(id='teddy', name='泰迪熊', front=39, back=41, side=43, h=1, small=True),
 ]
 
 
@@ -140,9 +141,14 @@ def pad_to(img, W, H, left=None):
     return rows
 
 
-def cells(px):   # 像素寬 → 格數：多出 4px 以內不算（16px＝1 格）
-    n, rem = divmod(px, 16)
-    return max(1, n + (1 if rem > 4 else 0))
+SCALE = 1.5   # 畫面上放大幾倍（寫進 manifest；2026-12-07 使用者要求＝原本 2 倍的 75%）
+
+
+def half(img):   # 圖裡實際畫到的寬度 → 佔地格數（半格單位、四捨五入、至少半格；一格 32px）
+    w, h = size(img)
+    xs = [x for x in range(w) if any(row[x * 4 + 3] for row in img)]
+    n = max(1, int((xs[-1] - xs[0] + 1) * SCALE / 16 + 0.5)) / 2
+    return int(n) if n == int(n) else n
 
 
 def build(pack, spec, src_rows, rects, items):
@@ -180,7 +186,9 @@ def build(pack, spec, src_rows, rects, items):
             files.append(rel)
         out.append(files)
     files = out[0]
-    it = dict(id=fid, name=spec['name'], pack=pack, w=spec.get('w') or cells(FW), h=spec['h'], solid=not spec.get('small'), sprite=files[0])
+    w = spec.get('w') or half(closed['front'])
+    h = half(closed['side']) if own_side and not spec.get('keep_h') and not spec.get('w') else spec['h']
+    it = dict(id=fid, name=spec['name'], pack=pack, w=w, h=h, solid=not spec.get('small'), sprite=files[0])
     if spec.get('small'):
         it['small'] = True
     top = spec.get('top') or (spec['seat'][0] - 2 if spec.get('seat') else 0)
@@ -205,7 +213,7 @@ BED_SIDE = os.path.join(ROOT, 'tools', 'hand', 'classic_bed_side.png')
 
 
 def build_bed(pack, src_rows, rects, items):
-    """單人床：直放（dir 0／2）2×4 格、橫放（dir 1／3）4×2 格（rotSwap）。睡覺：quiltRow＝直放圖從第幾列起是被子；quiltSide＝橫放（床頭在左）圖的被子矩形；headCol＝橫放時頭頂貼在第幾欄。"""
+    """單人床：直放（dir 0／2）1.5×3 格、橫放（dir 1／3）3×1.5 格（rotSwap）。睡覺：quiltRow＝直放圖從第幾列起是被子；quiltSide＝橫放（床頭在左）圖的被子矩形；headCol＝橫放時頭頂貼在第幾欄。"""
     head_up, head_down = crop(src_rows, rects['71L']), crop(src_rows, rects['71R'])
     side = si.read_png(BED_SIDE)[2]   # 使用者改過的側面（枕頭加寬、棉被交界移到第 19 欄）
     imgs = [head_up, side, head_down, flip(side)]
@@ -215,7 +223,7 @@ def build_bed(pack, src_rows, rects, items):
         rel = f'{pack}/{fid}{["", "_l", "_b", "_r"][i]}.png'
         si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
         files.append(rel)
-    items.append(dict(id=fid, name='單人床', pack=pack, w=2, h=4, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
+    items.append(dict(id=fid, name='單人床', pack=pack, w=1.5, h=3, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
                       use='sleep', top=12, quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
 
 
@@ -227,7 +235,8 @@ def build_plant(pack, num, pid, name, src_rows, rects, items):
         rel = f'{pack}/{fid}{suffix}.png'
         si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
         files.append(rel)
-    items.append(dict(id=fid, name=name, pack=pack, w=1, h=1, solid=True, sprite=files[0], dirs=files[1:]))
+    n = min(1, half(img))
+    items.append(dict(id=fid, name=name, pack=pack, w=n, h=n, solid=True, sprite=files[0], dirs=files[1:]))
 
 
 def main():
@@ -242,7 +251,7 @@ def main():
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
-    man = dict(scale=1.5, tile=16, items=items)   # 1.5＝素材原尺寸（2 倍）的 75%（2026-12-07 使用者要求）
+    man = dict(scale=SCALE, tile=16, items=items)
     with open(os.path.join(OUT, 'furniture.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(man, f, ensure_ascii=False, indent=1)
         f.write('\n')

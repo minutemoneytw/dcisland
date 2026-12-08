@@ -234,11 +234,18 @@ function furnTopIndex(items, defs, cell) {
   const i = items.findIndex(it => isSmall(defs, it.type) && covers(it));
   return i >= 0 ? i : items.findIndex(covers);
 }
+// 家具座標以「格」為單位、可以是半格（2026-12-08）；佔地 w／h 也可能是 .5。地板仍是整格
+const isHalfCell = c => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0] * 2) && Number.isInteger(c[1] * 2) && typeof c[0] === "number" && typeof c[1] === "number";
 // 對一份擺設清單套用單一操作（place / remove / clear），成功回 true。清空的權限在呼叫端檢查。
 // ground(x,y)＝那格能不能放東西（陸地，或水上鋪了地板）；規則與 client/js/main.js 的 canPlaceIn、dev_server.py 的 edit_furn／commit_furn 一致
 function applyFurnOp(items, defs, op, ground) {
   const cell = op.cell;
-  const validCell = Array.isArray(cell) && cell.length === 2 && Number.isInteger(cell[0]) && Number.isInteger(cell[1]);
+  const validCell = isHalfCell(cell);
+  // 佔地碰到的整格都要能放（陸地或水上有地板）
+  const grounded = (x, y, w, h) => {
+    for (let gy = Math.floor(y); gy < y + h; gy++) for (let gx = Math.floor(x); gx < x + w; gx++) if (!ground(gx, gy)) return false;
+    return true;
+  };
   if (op.t === "place") {
     const def = defs.get(String(op.type));
     if (!def || !validCell || items.length >= MAX_FURN) return false;
@@ -246,7 +253,7 @@ function applyFurnOp(items, defs, op, ground) {
     const pd = Number.isInteger(op.dir) && op.dir >= 1 && op.dir <= 3 ? op.dir : 0;
     const fd = furnDim(def, pd);
     if (x < 0 || y < 0 || x + fd.w > COLS || y + fd.h > ROWS) return false;
-    if (ground) for (let dy = 0; dy < fd.h; dy++) for (let dx = 0; dx < fd.w; dx++) if (!ground(x + dx, y + dy)) return false;   // 水上要有地板
+    if (ground && !grounded(x, y, fd.w, fd.h)) return false;   // 水上要有地板
     for (const it of items) {
       const d = furnDim(defs.get(it.type), it.dir || 0);
       if (!d || isSmall(defs, it.type) !== !!def.small) continue;
@@ -265,7 +272,7 @@ function applyFurnOp(items, defs, op, ground) {
     if (od.w !== nd.w || od.h !== nd.h) {   // 寬高互換（床）：新佔到的格子要在範圍內、水上有地板、沒被別的家具佔住（左上角不動）
       const [x, y] = it.cell;
       if (x + nd.w > COLS || y + nd.h > ROWS) return false;
-      if (ground) for (let dy = 0; dy < nd.h; dy++) for (let dx = 0; dx < nd.w; dx++) if (!ground(x + dx, y + dy)) return false;
+      if (ground && !grounded(x, y, nd.w, nd.h)) return false;
       for (const o of items) {
         if (o === it || isSmall(defs, o.type) !== isSmall(defs, it.type)) continue;
         const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
@@ -283,8 +290,9 @@ function applyFurnOp(items, defs, op, ground) {
       return c[0] >= o.cell[0] && c[0] < o.cell[0] + d.w && c[1] >= o.cell[1] && c[1] < o.cell[1] + d.h;
     };
     const host = op.small === true ? null : items.find(o => !isSmall(defs, o.type) && covers(o, cell));
+    const center = o => { const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0); return [o.cell[0] + d.w / 2, o.cell[1] + d.h / 2]; };   // 小物品中心點落在家具佔地上＝放在它上面
     if (host) {
-      for (let k = items.length - 1; k >= 0; k--) if (items[k] === host || (isSmall(defs, items[k].type) && covers(host, items[k].cell))) items.splice(k, 1);
+      for (let k = items.length - 1; k >= 0; k--) if (items[k] === host || (isSmall(defs, items[k].type) && covers(host, center(items[k])))) items.splice(k, 1);
       return true;
     }
     const i = items.findIndex(o => isSmall(defs, o.type) && covers(o, cell));
@@ -347,11 +355,11 @@ function applyFloorOp(floor, sizes, op, items, defs, land) {   // land＝島形�
 }
 const floorToList = floor => [...floor].map(([k, id]) => [k % COLS, Math.floor(k / COLS), id]);
 
-// 該格有沒有家具（家具佔 w×h 格）
+// 該整格有沒有被家具佔到（家具座標與佔地可能是半格）
 function cellHasFurn(items, defs, cell) {
   return items.some(it => {
     const d = furnDim(defs.get(it.type) || { w: 1, h: 1 }, it.dir || 0);
-    return cell[0] >= it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] >= it.cell[1] && cell[1] < it.cell[1] + d.h;
+    return cell[0] + 1 > it.cell[0] && cell[0] < it.cell[0] + d.w && cell[1] + 1 > it.cell[1] && cell[1] < it.cell[1] + d.h;
   });
 }
 // ---- 玩家 state 封包白名單：伺服器原樣轉發前先過濾（欄位、型別、範圍、長度）----
@@ -8655,7 +8663,7 @@ export class Island {
   // 看板改字：所有人都能改（與一般家具同樣開放）。只接受 manifest 標了 text 的家具、文字最多 SIGN_MAX 字，改完廣播整份擺設
   async editSign(ws, att, msg) {
     const cell = msg.cell;
-    if (!Array.isArray(cell) || cell.length !== 2 || !Number.isInteger(cell[0]) || !Number.isInteger(cell[1])) return;
+    if (!isHalfCell(cell)) return;
     const now = Date.now();
     if (now - (this.lastSign.get(ws) || 0) < SIGN_CD_MS) return;
     this.lastSign.set(ws, now);
@@ -8675,7 +8683,7 @@ export class Island {
   // 開關衣櫃／櫃子：所有人都能開關。只接受 manifest 有 open 的家具，指定要開還是要關（重送不會反轉），有變動才寫入並廣播整份擺設
   async openFurn(ws, att, msg) {
     const cell = msg.cell;
-    if (!Array.isArray(cell) || cell.length !== 2 || !Number.isInteger(cell[0]) || !Number.isInteger(cell[1]) || typeof msg.open !== "boolean") return;
+    if (!isHalfCell(cell) || typeof msg.open !== "boolean") return;
     const now = Date.now();
     if (now - (this.lastFurnOpen.get(ws) || 0) < FURN_OPEN_CD_MS) return;
     this.lastFurnOpen.set(ws, now);
