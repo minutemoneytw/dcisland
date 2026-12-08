@@ -4038,7 +4038,12 @@ function drawPerson(p, wi, nameColor) {
     const sy = Math.round(hip - (im.height - def.seat.front) * sc - box.lift - sideLift * sc);
     ctx.save();
     if (back) { ctx.beginPath(); ctx.rect(p.x - 100, p.y - 320, 200, box.y + box.h - (p.y - 320)); ctx.clip(); }   // 背面：腳不露到家具圖底下
-    const ox = dx, oy = sy + (dir === 0 ? SIT_FRONT_DOWN : 0);
+    let ox = dx, oy = sy + (dir === 0 ? SIT_FRONT_DOWN : 0);
+    const mid = isSide && def.seat.sideSeat;   // 側面指定座位中心的（沙發）：[離圖中線幾欄（朝左那張，負＝偏左）, 離圖底幾列]，臀部直接對到那一點，朝右自動鏡像
+    if (mid) {
+      ox = mid[0] * sc * (dir === 1 ? 1 : -1);
+      oy = Math.round(box.y + box.h - mid[1] * sc + SIT_BUTT * (hip / SIT_HIP) - p.y);
+    }
     ctx.translate(ox, oy); drawPersonBase(p, wi, nameColor); ctx.restore();
     if (back) part(def.seat.back);   // 椅子朝上（背對畫面）：椅背在人前面，把椅背那一截重畫在人身上（不然人整個壓在椅背上，只剩一團頭髮）
     return;
@@ -4054,6 +4059,7 @@ function drawPerson(p, wi, nameColor) {
 }
 const SIT_HIP = 22;   // 坐姿圖的臀部離腳底錨點幾 px（人類身形；其他種族乘上種族倍率。2026-12-08 逐件拍圖比對出來的）
 const SIT_FRONT_DOWN = 11;   // 正面坐姿整體往下幾 px（2026-12-08 使用者逐次微調；使用者說的 1 格＝2px）
+const SIT_BUTT = 12;   // 側面坐姿圖實際看起來的臀部離腳底錨點幾 px（對座位中心用）
 const SIT_BACK_SHIFT = { human2: 2, elf2: 2, cat2: 2, dwarf2: 4, giant2: 1 };   // 側面坐姿往椅背挪幾格（1 格＝2px）
 function drawPersonBase(p, wi, nameColor) {
   const pose = p.pose === 'sit' || p.pose === 'sleep' ? p.pose : null;

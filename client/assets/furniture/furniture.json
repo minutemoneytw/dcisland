@@ -39,7 +39,10 @@
     "back": 18,
     "drop": 6,
     "frontLift": 4,
-    "sideOut": 5
+    "sideSeat": [
+     -4,
+     17
+    ]
    },
    "dirs": [
     "classic/classic_armchair_l.png",
@@ -63,8 +66,10 @@
     "back": 33,
     "drop": 6,
     "frontLift": 4,
-    "sideOut": 5,
-    "sideLift": 16
+    "sideSeat": [
+     -3,
+     23
+    ]
    },
    "dirs": [
     "classic/classic_sofa_l.png",
@@ -88,8 +93,10 @@
     "back": 33,
     "drop": 6,
     "frontLift": 4,
-    "sideOut": 5,
-    "sideLift": 16
+    "sideSeat": [
+     -3,
+     23
+    ]
    },
    "dirs": [
     "classic/classic_sofa_cushion_l.png",
@@ -581,7 +588,11 @@
     "front": 25,
     "back": 19,
     "drop": 6,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideSeat": [
+     -8,
+     25
+    ]
    },
    "dirs": [
     "stylish/stylish_armchair_l.png",
@@ -604,7 +615,11 @@
     "front": 48,
     "back": 42,
     "drop": 6,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideSeat": [
+     -4.5,
+     34
+    ]
    },
    "dirs": [
     "stylish/stylish_sofa_l.png",
