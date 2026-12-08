@@ -4364,7 +4364,7 @@ function furnAtPoint(wx, wy) {   // 世界座標點到哪件家具（依繪製�
   for (let i = S.furnItems.length - 1; i >= 0; i--) {
     const it = S.furnItems[i], def = furnitureDef(it.type), img = def?.small && def.open && furnImg(it.type, it.dir, it.open);
     if (!img) continue;
-    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? hostRaise(host) : 0);
+    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? smallLift(it, host) : 0);
     if (wx >= b.x && wx <= b.x + b.w && wy >= y && wy <= y + b.h) return it;
   }
   for (let i = S.furnItems.length - 1; i >= 0; i--) {
@@ -16626,7 +16626,7 @@ function draw() {
     let sortY = (it.cell[1] + fd.h) * CELL - 1;
     const host = def.small ? hostUnder(S.furnItems, furnCenter(it)) : null;
     if (host) {   // 小物品放在家具上：墊到檯面高度，畫在那件家具之後
-      box.y -= hostRaise(host);
+      box.y -= smallLift(it, host);
       sortY = (host.cell[1] + itemDims(host).h) * CELL - .5;
     }
     if (offView(box.x, box.y + box.h, box.w, box.h, def.text ? 90 : 4)) return;
@@ -16879,8 +16879,8 @@ function draw() {
     for (const o of moves) {
       const img = furnImg(o.type, o.dir, o.open); if (!img) continue;
       const b = furnBox(o.cell, furnitureDef(o.type), o.dir, img);
-      if (o !== head) b.y -= hostRaise(head);
-      else if (isSmall(o.type)) { const host = hostUnder(S.furnItems, furnCenter(o)); if (host) b.y -= hostRaise(host); }
+      if (o !== head) b.y -= smallLift(o, head);
+      else if (isSmall(o.type)) { const host = hostUnder(S.furnItems, furnCenter(o)); if (host) b.y -= smallLift(o, host); }
       drawSpr(img, sprFrame(img), b.x, b.y, b.w, b.h);
     }
     ctx.globalAlpha = 1;
@@ -16896,7 +16896,7 @@ function draw() {
     ctx.fillRect(mx * CELL, my * CELL, w, h);
     ctx.globalAlpha = .75;
     const gb = furnBox([mx, my], def, S.rot || 0, img);
-    if (def.small) { const host = hostUnder(S.furnItems, [mx + fd.w / 2, my + fd.h / 2]); if (host) gb.y -= hostRaise(host); }
+    if (def.small) { const host = hostUnder(S.furnItems, [mx + fd.w / 2, my + fd.h / 2]); if (host) gb.y -= smallLift({ type: S.sel, cell: [mx, my], dir: S.rot || 0 }, host); }
     drawSpr(img, sprFrame(img), gb.x, gb.y, gb.w, gb.h);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = valid ? 'rgba(120,255,160,.8)' : 'rgba(255,120,120,.8)';
@@ -17191,6 +17191,19 @@ const hostUnder = (list, cell) => list.find(o => !isSmall(o.type) && !isRug(o.ty
 const furnCenter = it => { const d = itemDims(it); return [it.cell[0] + d.w / 2, it.cell[1] + d.h / 2]; };   // 小物品中心點落在家具佔地上＝放在它上面
 const furnTouches = (it, gx, gy) => { const d = itemDims(it); return it.cell[0] < gx + 1 && gx < it.cell[0] + d.w && it.cell[1] < gy + 1 && gy < it.cell[1] + d.h; };
 const hostRaise = host => Math.round((furnitureDef(host.type)?.top || 0) * (S.furn.scale || 2));     // 放上去要墊高幾 px
+// 小物品放在家具上實際要往上畫幾 px：一般＝hostRaise。深的家具（轉成側面的長桌等）檯面在畫面上沒有佔地那麼深，
+// 越後面的會浮到家具上方 → 以最前排為準，把前後間距壓進檯面（最後排的底邊不高過家具圖頂端往下 SURFACE_BACK px）
+const SURFACE_BACK = 10;
+function smallLift(small, host) {
+  const raise = hostRaise(host), def = furnitureDef(host.type), img = furnImg(host.type, host.dir);
+  const hd = itemDims(host), sd = itemDims(small), span = (hd.h - sd.h) * CELL;
+  if (!img || span <= 0) return raise;
+  const front = (host.cell[1] + hd.h) * CELL - FURN_FOOT - raise;   // 放在最前排時的底邊
+  const room = Math.max(0, front - (furnBox(host.cell, def, host.dir, img).y + SURFACE_BACK));
+  if (span <= room) return raise;
+  const dist = Math.min(span, Math.max(0, (host.cell[1] + hd.h - small.cell[1] - sd.h) * CELL));   // 離最前排多遠
+  return Math.round(raise - dist * (1 - room / span));
+}
 function furnTopIndex(list, cell) {   // 該格最上面那件（小物品優先）；旋轉用
   const i = list.findIndex(it => isSmall(it.type) && furnCovers(it, cell));
   return i >= 0 ? i : list.findIndex(it => !isRug(it.type) && furnCovers(it, cell));
@@ -17239,7 +17252,7 @@ function smallAtPointer() {   // 游標指到的小物品（畫在最前面的�
   for (const it of S.furnItems) {
     const def = furnitureDef(it.type), img = def?.small && furnImg(it.type, it.dir);
     if (!img) continue;
-    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? hostRaise(host) : 0);
+    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? smallLift(it, host) : 0);
     if (wx >= b.x && wx <= b.x + b.w && wy >= y && wy <= y + b.h && it.cell[1] > by) { by = it.cell[1]; best = it; }
   }
   return best || S.furnItems.find(it => isSmall(it.type) && S.mouseCell && furnCovers(it, S.mouseCell)) || null;
