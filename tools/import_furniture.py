@@ -127,6 +127,7 @@ PLANTS = [
 # 佔地以半格為單位（2026-12-08）：w 沒給就由正面圖寬算；有自己側面圖的家具 h 由側面圖寬算（轉向時寬高互換），沒有的用給定的 h；
 # side_seat＝(座位中心在側面圖第幾欄, 離圖底幾列)：側面坐姿的臀部對到這一點（沙發用）。
 # front_down＝正面坐姿往下幾 px（沒給用 main.js 的 SIT_FRONT_DOWN；沒椅背的凳子給 0，跟背面同高）。
+# side_nudge／back_nudge＝側面／背面坐姿再挪幾格（x, y；1 格＝2px，負＝往左／往上；側面以朝左為準，朝右自動鏡像）。
 # keep_h＝有側面圖也沿用給定的 h。frame2＝第二幀的素材編號（只有正面圖的家具用；每秒切換一次）。seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
@@ -203,9 +204,9 @@ RUSTIC = [
     dict(id='armchair', name='皮革單人沙發', front='9F', back='9B', side=10, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
     dict(id='sofa', name='皮革沙發', front=11, back=16, side=12, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
     dict(id='ottoman', name='皮革腳凳', front=1, side=2, h=1, seat=(11, 11, 5), side_seat=(11, 6), front_down=0),
-    dict(id='chair', name='鄉村木椅', front=13, back=17, side=14, h=1, seat=(18, 22, 6)),
-    dict(id='stool', name='鄉村矮凳', front=49, h=0.5, seat=(11, 11, 5), side_seat=(10, 6), front_down=0),
-    dict(id='stool_tall', name='鄉村高腳凳', front=50, h=0.5, seat=(18, 18, 5), side_seat=(10, 13), front_down=0),
+    dict(id='chair', name='鄉村木椅', front=13, back=17, side=14, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
+    dict(id='stool', name='鄉村矮凳', front=49, h=0.5, seat=(11, 11, 5), side_seat=(10, 6), front_down=0, side_nudge=(-1, -3), back_nudge=(0, -3)),
+    dict(id='stool_tall', name='鄉村高腳凳', front=50, h=0.5, seat=(18, 18, 5), side_seat=(10, 13), front_down=0, side_nudge=(-1, -3), back_nudge=(0, -3)),
     dict(id='side_table', name='鄉村長几', front=4, side=3, h=1, top=14),
     dict(id='table', name='鄉村方桌', front=21, h=1.5, top=24),
     dict(id='table_cloth', name='格紋餐桌', front=22, h=1.5, top=24),
@@ -385,6 +386,9 @@ def build(pack, spec, src_rows, rects, items):
             col, row = spec['side_seat']
             off = col - size(crop(src_rows, rects[spec.get('side', spec['front'])]))[0] / 2
             it['seat']['sideSeat'] = [int(off) if off == int(off) else off, row]
+        for key, out_key in (('side_nudge', 'sideNudge'), ('back_nudge', 'backNudge')):
+            if key in spec:
+                it['seat'][out_key] = [v * 2 for v in spec[key]]   # 格 → px
         if 'front_down' in spec:
             it['seat']['frontDown'] = spec['front_down']
     if blink:

@@ -4044,6 +4044,8 @@ function drawPerson(p, wi, nameColor) {
       ox = mid[0] * sc * (dir === 1 ? 1 : -1);
       oy = Math.round(box.y + box.h - mid[1] * sc + SIT_BUTT * (hip / SIT_HIP) - p.y);
     }
+    const nudge = isSide ? def.seat.sideNudge : back ? def.seat.backNudge : null;   // 單件家具的微調（px）；側面以朝左為準
+    if (nudge) { ox += nudge[0] * (dir === 3 ? -1 : 1); oy += nudge[1]; }
     ctx.translate(ox, oy); drawPersonBase(p, wi, nameColor); ctx.restore();
     if (back) part(def.seat.back);   // 椅子朝上（背對畫面）：椅背在人前面，把椅背那一截重畫在人身上（不然人整個壓在椅背上，只剩一團頭髮）
     return;

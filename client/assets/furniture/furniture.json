@@ -1186,7 +1186,11 @@
     "front": 14,
     "back": 10,
     "drop": 6,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
    },
    "dirs": [
     "rustic/rustic_chair_l.png",
@@ -1212,6 +1216,14 @@
     "sideSeat": [
      3,
      6
+    ],
+    "sideNudge": [
+     -2,
+     -6
+    ],
+    "backNudge": [
+     0,
+     -6
     ],
     "frontDown": 0
    },
@@ -1239,6 +1251,14 @@
     "sideSeat": [
      3,
      13
+    ],
+    "sideNudge": [
+     -2,
+     -6
+    ],
+    "backNudge": [
+     0,
+     -6
     ],
     "frontDown": 0
    },
