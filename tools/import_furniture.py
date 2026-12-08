@@ -44,7 +44,17 @@ PACKS = {
         18: (290, 64, 316, 94), 10: (4, 17, 45, 95), 12: (147, 17, 188, 95), 36: (214, 97, 248, 175), 68: (214, 178, 248, 255),
         39: (113, 139, 126, 157), 41: (129, 139, 142, 155), 43: (147, 137, 157, 157),
         146: (130, 321, 191, 382),
-        91: (307, 249, 319, 286), 92: (323, 249, 335, 286), 93: (339, 249, 351, 286), 143: (35, 328, 59, 382),
+        37: (262, 97, 296, 175), 69: (263, 178, 297, 255),
+        91: (307, 249, 319, 286), 92: (323, 249, 335, 286), 93: (339, 249, 351, 286), 143: (35, 328, 59, 382), 144: (67, 328, 91, 382),
+        26: (7, 102, 24, 120), 30: (7, 134, 24, 152), 27: (33, 97, 45, 126), 31: (33, 129, 45, 158), 28: (50, 101, 62, 118),
+        32: (48, 129, 62, 150), 29: (75, 98, 148, 110), 34: (75, 114, 148, 126), 58: (75, 194, 148, 206), 66: (75, 210, 148, 222),
+        55: (7, 198, 24, 216), 62: (7, 230, 24, 248), 56: (33, 193, 45, 222), 63: (33, 225, 45, 254), 57: (50, 197, 62, 214),
+        64: (48, 225, 62, 246), 71: (113, 235, 126, 253), 73: (129, 235, 142, 251), 75: (147, 233, 157, 253), 74: (130, 256, 157, 271),
+        84: (130, 272, 157, 287), 72: (113, 256, 127, 271), 112: (113, 274, 127, 287), 78: (1, 268, 14, 286), 79: (20, 268, 28, 286),
+        80: (35, 272, 44, 286), 81: (49, 273, 61, 286), 82: (65, 276, 79, 286), 131: (196, 321, 205, 334), 132: (209, 322, 222, 333),
+        133: (225, 321, 238, 334), 134: (243, 322, 254, 333), 135: (259, 321, 269, 334), 136: (274, 321, 285, 334), 147: (193, 337, 206, 350),
+        151: (210, 337, 222, 349), 85: (166, 257, 187, 286), 86: (198, 259, 219, 286), 87: (229, 262, 252, 286), 110: (100, 290, 107, 300),
+        111: (100, 306, 107, 316), 108: (81, 289, 94, 301), 109: (81, 305, 94, 317),
     }),
 }
 
@@ -64,7 +74,7 @@ PLANTS = [
 # 家具表：id（會加上包名前綴）、中文名、front／back／side 的素材編號（沒有 back 就用 front、沒有 side 也用 front）、
 # top＝上面放小物品時墊高幾列（離圖底；有 seat 沒給 top 的用座面高度）、small＝小物品（可疊在家具上、不擋路）、
 # 佔地以半格為單位（2026-12-08）：w 沒給就由正面圖寬算；有自己側面圖的家具 h 由側面圖寬算（轉向時寬高互換），沒有的用給定的 h；
-# keep_h＝有側面圖也沿用給定的 h。seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
+# keep_h＝有側面圖也沿用給定的 h。frame2＝第二幀的素材編號（只有正面圖的家具用；每秒切換一次）。seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
     dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
@@ -96,11 +106,43 @@ XMAS = [
     dict(id='white_fir', name='覆雪杉木', front=12, w=1, h=1),
     dict(id='snowman', name='雪人', front=18, back=8, side=9, h=1),
     dict(id='snowman_small', name='小雪人', front=1, back=2, side=3, h=1),
-    dict(id='tree', name='聖誕樹', front=36, w=1, h=1),
-    dict(id='white_tree', name='白聖誕樹', front=68, w=1, h=1),
+    dict(id='tree', name='聖誕樹', front=36, w=1, h=1, frame2=37),
+    dict(id='white_tree', name='白聖誕樹', front=68, w=1, h=1, frame2=69),
     dict(id='nutcracker', name='胡桃鉗', front=91, back=92, side=93, h=1),
-    dict(id='tree_small', name='小聖誕樹', front=143, w=1, h=1),
+    dict(id='tree_small', name='小聖誕樹', front=143, w=1, h=1, frame2=144),
     dict(id='teddy', name='泰迪熊', front=39, back=41, side=43, h=1, small=True),
+]
+
+
+# 聖誕小物品（2026-12-08 使用者指定編號）：frame2＝每秒切換的第二幀；open＝按 F 切換的另一個樣子（沿用可開關家具的機制）
+XMAS_SMALL = [
+    dict(id='wreath', name='聖誕花圈', front=26, frame2=30, h=0.5, small=True),
+    dict(id='mini_tree', name='迷你聖誕樹', front=27, frame2=31, h=0.5, small=True),
+    dict(id='stocking', name='紅聖誕襪', front=28, open=dict(front=32), h=0.5, small=True),
+    dict(id='garland', name='松葉掛飾', front=29, frame2=34, h=0.5, small=True),
+    dict(id='garland_white', name='雪白掛飾', front=58, frame2=66, h=0.5, small=True),
+    dict(id='wreath_white', name='白色花圈', front=55, frame2=62, h=0.5, small=True),
+    dict(id='mini_tree_white', name='迷你白聖誕樹', front=56, frame2=63, h=0.5, small=True),
+    dict(id='stocking_blue', name='藍聖誕襪', front=57, open=dict(front=64), h=0.5, small=True),
+    dict(id='teddy_white', name='白熊玩偶', front=71, back=73, side=75, h=0.5, small=True),
+    dict(id='baubles', name='吊球掛飾', front=74, frame2=84, h=0.5, small=True),
+    dict(id='candle', name='蠟燭', front=72, open=dict(front=112), h=0.5, small=True),
+    dict(id='gift_blue_gold', name='藍金禮物盒', front=78, h=0.5, small=True),
+    dict(id='gift_blue_tall', name='藍色長禮盒', front=79, h=0.5, small=True),
+    dict(id='gift_white_gold', name='白金禮盒', front=80, h=0.5, small=True),
+    dict(id='gift_blue_ribbon', name='藍緞帶禮盒', front=81, h=0.5, small=True),
+    dict(id='gift_gold', name='金色扁禮盒', front=82, h=0.5, small=True),
+    dict(id='candy_cane', name='拐杖糖', front=131, h=0.5, small=True),
+    dict(id='holly', name='冬青葉', front=132, h=0.5, small=True),
+    dict(id='gingerbread_man', name='薑餅人', front=133, h=0.5, small=True),
+    dict(id='heart_cookie', name='愛心薑餅', front=134, h=0.5, small=True),
+    dict(id='bauble_red', name='紅色吊球', front=135, h=0.5, small=True),
+    dict(id='santa_hat', name='聖誕帽', front=136, h=0.5, small=True),
+    dict(id='bell', name='金鈴鐺', front=147, h=0.5, small=True),
+    dict(id='bow_red', name='紅蝴蝶結', front=151, h=0.5, small=True),
+    dict(id='gingerbread_house', name='薑餅屋', front=85, back=86, side=87, h=0.5, small=True),
+    dict(id='milk', name='牛奶', front=110, open=dict(front=111), h=0.5, small=True),
+    dict(id='cookie_plate', name='餅乾盤', front=108, open=dict(front=109), h=0.5, small=True),
 ]
 
 
@@ -183,6 +225,9 @@ def build(pack, spec, src_rows, rects, items):
         files = []
         for suffix, v in zip(('', '_l', '_b', '_r'), order):
             rel = f'{pack}/{fid}{tag}{suffix}.png'
+            if spec.get('frame2'):   # 兩幀橫排成一張 sheet
+                second = pad_to(crop(src_rows, rects[spec['frame2']]), size(v)[0], H)
+                v = [a + b for a, b in zip(v, second)]
             si.write_png(os.path.join(OUT, rel), size(v)[0], H, v)
             files.append(rel)
         out.append(files)
@@ -202,6 +247,8 @@ def build(pack, spec, src_rows, rects, items):
             it['seat']['sideOut'] = spec['side_out']   # 側面坐姿往面向的方向挪幾欄
         if spec.get('side_lift'):
             it['seat']['sideLift'] = spec['side_lift']   # 側面坐姿往上抬幾列
+    if spec.get('frame2'):
+        it['anim'] = dict(frames=2, fps=1)   # 每秒換一張（各棵依格子錯開，見 main.js 的 cellPhase）
     it['dirs'] = files[1:]
     if own_side and it['w'] != it['h']:
         it['rotSwap'] = True   # 轉成側面時佔格的寬高互換（沒有自己側面圖的家具轉了圖也一樣，就不換）
@@ -263,7 +310,7 @@ def main():
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
-    for spec in XMAS:
+    for spec in XMAS + XMAS_SMALL:
         build('xmas', spec, sheets['xmas'], PACKS['xmas'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)

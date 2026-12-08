@@ -447,6 +447,10 @@
    "h": 1,
    "solid": true,
    "sprite": "xmas/xmas_tree.png",
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
    "dirs": [
     "xmas/xmas_tree_l.png",
     "xmas/xmas_tree_b.png",
@@ -461,6 +465,10 @@
    "h": 1,
    "solid": true,
    "sprite": "xmas/xmas_white_tree.png",
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
    "dirs": [
     "xmas/xmas_white_tree_l.png",
     "xmas/xmas_white_tree_b.png",
@@ -489,6 +497,10 @@
    "h": 1,
    "solid": true,
    "sprite": "xmas/xmas_tree_small.png",
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
    "dirs": [
     "xmas/xmas_tree_small_l.png",
     "xmas/xmas_tree_small_b.png",
@@ -508,6 +520,469 @@
     "xmas/xmas_teddy_l.png",
     "xmas/xmas_teddy_b.png",
     "xmas/xmas_teddy_r.png"
+   ]
+  },
+  {
+   "id": "xmas_wreath",
+   "name": "聖誕花圈",
+   "pack": "xmas",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_wreath.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_wreath_l.png",
+    "xmas/xmas_wreath_b.png",
+    "xmas/xmas_wreath_r.png"
+   ]
+  },
+  {
+   "id": "xmas_mini_tree",
+   "name": "迷你聖誕樹",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_mini_tree.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_mini_tree_l.png",
+    "xmas/xmas_mini_tree_b.png",
+    "xmas/xmas_mini_tree_r.png"
+   ]
+  },
+  {
+   "id": "xmas_stocking",
+   "name": "紅聖誕襪",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_stocking.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_stocking_l.png",
+    "xmas/xmas_stocking_b.png",
+    "xmas/xmas_stocking_r.png"
+   ],
+   "open": [
+    "xmas/xmas_stocking_open.png",
+    "xmas/xmas_stocking_open_l.png",
+    "xmas/xmas_stocking_open_b.png",
+    "xmas/xmas_stocking_open_r.png"
+   ]
+  },
+  {
+   "id": "xmas_garland",
+   "name": "松葉掛飾",
+   "pack": "xmas",
+   "w": 3.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_garland.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_garland_l.png",
+    "xmas/xmas_garland_b.png",
+    "xmas/xmas_garland_r.png"
+   ]
+  },
+  {
+   "id": "xmas_garland_white",
+   "name": "雪白掛飾",
+   "pack": "xmas",
+   "w": 3.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_garland_white.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_garland_white_l.png",
+    "xmas/xmas_garland_white_b.png",
+    "xmas/xmas_garland_white_r.png"
+   ]
+  },
+  {
+   "id": "xmas_wreath_white",
+   "name": "白色花圈",
+   "pack": "xmas",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_wreath_white.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_wreath_white_l.png",
+    "xmas/xmas_wreath_white_b.png",
+    "xmas/xmas_wreath_white_r.png"
+   ]
+  },
+  {
+   "id": "xmas_mini_tree_white",
+   "name": "迷你白聖誕樹",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_mini_tree_white.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_mini_tree_white_l.png",
+    "xmas/xmas_mini_tree_white_b.png",
+    "xmas/xmas_mini_tree_white_r.png"
+   ]
+  },
+  {
+   "id": "xmas_stocking_blue",
+   "name": "藍聖誕襪",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_stocking_blue.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_stocking_blue_l.png",
+    "xmas/xmas_stocking_blue_b.png",
+    "xmas/xmas_stocking_blue_r.png"
+   ],
+   "open": [
+    "xmas/xmas_stocking_blue_open.png",
+    "xmas/xmas_stocking_blue_open_l.png",
+    "xmas/xmas_stocking_blue_open_b.png",
+    "xmas/xmas_stocking_blue_open_r.png"
+   ]
+  },
+  {
+   "id": "xmas_teddy_white",
+   "name": "白熊玩偶",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_teddy_white.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_teddy_white_l.png",
+    "xmas/xmas_teddy_white_b.png",
+    "xmas/xmas_teddy_white_r.png"
+   ]
+  },
+  {
+   "id": "xmas_baubles",
+   "name": "吊球掛飾",
+   "pack": "xmas",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_baubles.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "xmas/xmas_baubles_l.png",
+    "xmas/xmas_baubles_b.png",
+    "xmas/xmas_baubles_r.png"
+   ]
+  },
+  {
+   "id": "xmas_candle",
+   "name": "蠟燭",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_candle.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_candle_l.png",
+    "xmas/xmas_candle_b.png",
+    "xmas/xmas_candle_r.png"
+   ],
+   "open": [
+    "xmas/xmas_candle_open.png",
+    "xmas/xmas_candle_open_l.png",
+    "xmas/xmas_candle_open_b.png",
+    "xmas/xmas_candle_open_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_blue_gold",
+   "name": "藍金禮物盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_blue_gold.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_blue_gold_l.png",
+    "xmas/xmas_gift_blue_gold_b.png",
+    "xmas/xmas_gift_blue_gold_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_blue_tall",
+   "name": "藍色長禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_blue_tall.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_blue_tall_l.png",
+    "xmas/xmas_gift_blue_tall_b.png",
+    "xmas/xmas_gift_blue_tall_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_white_gold",
+   "name": "白金禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_white_gold.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_white_gold_l.png",
+    "xmas/xmas_gift_white_gold_b.png",
+    "xmas/xmas_gift_white_gold_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_blue_ribbon",
+   "name": "藍緞帶禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_blue_ribbon.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_blue_ribbon_l.png",
+    "xmas/xmas_gift_blue_ribbon_b.png",
+    "xmas/xmas_gift_blue_ribbon_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gift_gold",
+   "name": "金色扁禮盒",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gift_gold.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gift_gold_l.png",
+    "xmas/xmas_gift_gold_b.png",
+    "xmas/xmas_gift_gold_r.png"
+   ]
+  },
+  {
+   "id": "xmas_candy_cane",
+   "name": "拐杖糖",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_candy_cane.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_candy_cane_l.png",
+    "xmas/xmas_candy_cane_b.png",
+    "xmas/xmas_candy_cane_r.png"
+   ]
+  },
+  {
+   "id": "xmas_holly",
+   "name": "冬青葉",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_holly.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_holly_l.png",
+    "xmas/xmas_holly_b.png",
+    "xmas/xmas_holly_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gingerbread_man",
+   "name": "薑餅人",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_gingerbread_man.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gingerbread_man_l.png",
+    "xmas/xmas_gingerbread_man_b.png",
+    "xmas/xmas_gingerbread_man_r.png"
+   ]
+  },
+  {
+   "id": "xmas_heart_cookie",
+   "name": "愛心薑餅",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_heart_cookie.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_heart_cookie_l.png",
+    "xmas/xmas_heart_cookie_b.png",
+    "xmas/xmas_heart_cookie_r.png"
+   ]
+  },
+  {
+   "id": "xmas_bauble_red",
+   "name": "紅色吊球",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_bauble_red.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_bauble_red_l.png",
+    "xmas/xmas_bauble_red_b.png",
+    "xmas/xmas_bauble_red_r.png"
+   ]
+  },
+  {
+   "id": "xmas_santa_hat",
+   "name": "聖誕帽",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_santa_hat.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_santa_hat_l.png",
+    "xmas/xmas_santa_hat_b.png",
+    "xmas/xmas_santa_hat_r.png"
+   ]
+  },
+  {
+   "id": "xmas_bell",
+   "name": "金鈴鐺",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_bell.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_bell_l.png",
+    "xmas/xmas_bell_b.png",
+    "xmas/xmas_bell_r.png"
+   ]
+  },
+  {
+   "id": "xmas_bow_red",
+   "name": "紅蝴蝶結",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_bow_red.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_bow_red_l.png",
+    "xmas/xmas_bow_red_b.png",
+    "xmas/xmas_bow_red_r.png"
+   ]
+  },
+  {
+   "id": "xmas_gingerbread_house",
+   "name": "薑餅屋",
+   "pack": "xmas",
+   "w": 1,
+   "h": 1,
+   "solid": false,
+   "sprite": "xmas/xmas_gingerbread_house.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_gingerbread_house_l.png",
+    "xmas/xmas_gingerbread_house_b.png",
+    "xmas/xmas_gingerbread_house_r.png"
+   ]
+  },
+  {
+   "id": "xmas_milk",
+   "name": "牛奶",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_milk.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_milk_l.png",
+    "xmas/xmas_milk_b.png",
+    "xmas/xmas_milk_r.png"
+   ],
+   "open": [
+    "xmas/xmas_milk_open.png",
+    "xmas/xmas_milk_open_l.png",
+    "xmas/xmas_milk_open_b.png",
+    "xmas/xmas_milk_open_r.png"
+   ]
+  },
+  {
+   "id": "xmas_cookie_plate",
+   "name": "餅乾盤",
+   "pack": "xmas",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "xmas/xmas_cookie_plate.png",
+   "small": true,
+   "dirs": [
+    "xmas/xmas_cookie_plate_l.png",
+    "xmas/xmas_cookie_plate_b.png",
+    "xmas/xmas_cookie_plate_r.png"
+   ],
+   "open": [
+    "xmas/xmas_cookie_plate_open.png",
+    "xmas/xmas_cookie_plate_open_l.png",
+    "xmas/xmas_cookie_plate_open_b.png",
+    "xmas/xmas_cookie_plate_open_r.png"
    ]
   },
   {

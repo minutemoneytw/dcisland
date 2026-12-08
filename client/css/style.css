@@ -244,7 +244,7 @@ body {
 
 /* ---------- 裝飾面板：擺設／地板分頁 ---------- */
 .ff-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
-.ff-tabs .ff-btn { flex: 1; }
+.ff-tabs .ff-btn { flex: 1 1 auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
 
 /* ---------- 看板編輯視窗 ---------- */
 #signBox { left: 50%; top: 40%; transform: translate(-50%, -50%); width: 340px; z-index: 31; }
