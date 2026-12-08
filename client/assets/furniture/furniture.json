@@ -3252,6 +3252,26 @@
    "sprite": "xmas/xmas_round_rug.png"
   },
   {
+   "id": "coastal_white_rug",
+   "name": "白條紋地毯",
+   "pack": "coastal",
+   "w": 2.5,
+   "h": 1.5,
+   "solid": false,
+   "rug": true,
+   "sprite": "coastal/coastal_white_rug.png"
+  },
+  {
+   "id": "coastal_blue_rug",
+   "name": "藍條紋地毯",
+   "pack": "coastal",
+   "w": 2.5,
+   "h": 1.5,
+   "solid": false,
+   "rug": true,
+   "sprite": "coastal/coastal_blue_rug.png"
+  },
+  {
    "id": "rustic_fur_rug",
    "name": "米白毛圓毯",
    "pack": "rustic",

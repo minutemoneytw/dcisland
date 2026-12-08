@@ -498,6 +498,8 @@ def widen_pillow(img):
 # 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
 RUGS = [
     ('xmas', 146, 'round_rug', '聖誕圓毯'),
+    ('coastal', 38, 'white_rug', '白條紋地毯'),
+    ('coastal', 50, 'blue_rug', '藍條紋地毯'),
     ('rustic', 55, 'fur_rug', '米白毛圓毯'),
     ('rustic', 57, 'tribal_rug', '民族風地毯'),
     ('rustic', 58, 'stripe_rug', '鄉村條紋地毯'),
