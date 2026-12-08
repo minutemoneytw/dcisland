@@ -1589,6 +1589,7 @@ const fxOn = k => S.t < (S.fx[k] || 0);
 const skillCdLeft = id => Math.max(0, (S.fx.cd[id] || 0) - S.t);
 function myFx() {   // 給 state 的持續型效果清單（id 要符合伺服器的 ID_RE）
   const F = S.fx, out = [];
+  if (ffOn('xmas')) out.push(S.xmasLook);   // 放最前面：清單超過伺服器上限時不會被截掉
   for (const k of ['guard', 'kshield', 'wshield', 'vamp', 'wings', 'cared', 'song', 'save']) if (fxOn(k)) out.push(k);   // cared＝被賢者關心中、song＝唱歌加成中、save＝拯救中
   if (F.seal) out.push('seal');
   if (F.triple && F.triple.n > 0 && S.t < F.triple.until) out.push('triple' + F.triple.n);
@@ -4070,7 +4071,16 @@ function drawPersonBase(p, wi, nameColor) {
   const raceDef = S.avatar.races?.find(r => r.id === race);
   const raceScale = (raceDef?.scale || 1) * foodScaleOf(ffx);   // 種族倍率：拉拉肥 0.5／巨人 1.5（整個模組一起縮）；吃喝的巨大化／縮小再乘上去
   let nameY = p.y - p.z - Math.round((raceDef?.nameH || 52) * raceScale);   // 名牌跟著身高（種族倍率）移；種族可以用 nameH 指定名牌離腳底多高（新人類系列頭頂有耳朵，要再高一點）
-  if (pose === 'sleep') {
+  const treeId = xmasTreeOf(ffx), tree = treeId && S.furnImgs[treeId];
+  if (tree) {   // 變成聖誕樹：整個人換成那棵樹（走路、跳起來照常，名牌在樹頂上）
+    const sc = (S.furn.scale || 2) * foodScaleOf(ffx), w = tree.fw * sc, h = tree.fh * sc, top = Math.round(p.y - p.z + 4 - h);
+    ctx.imageSmoothingEnabled = false;
+    if (ffx.includes('fghost')) ctx.globalAlpha = .35;
+    drawSpr(tree, sprFrame(tree), Math.round(p.x - w / 2), top, w, h);
+    ctx.globalAlpha = 1;
+    nameY = top - 4;
+    drawFoodOverhead(p, ffx, nameY);
+  } else if (pose === 'sleep') {
     drawSleeper(p);
     nameY = p.y - Math.round(46 * raceScale);
   } else {
@@ -4150,7 +4160,7 @@ function drawPersonBase(p, wi, nameColor) {
     if (fish) drawLineAndBobber(p, wi, fish, rodTip);
     if (pose && !(pose === 'sit' && !p.fish && sitReal(p))) nameY = p.y - 46 - (p.seatDrop || 0);   // 坐姿整個人下沉時名牌不跟著下沉；有真的側面坐姿幀（頭沒有下沉）就維持站姿的名牌高度（巨人的頭比較高，不然名字會蓋住臉）
   }
-  if (p.pose === 'sleep') {   // 睡在床上：名牌移到床頭上方（不蓋在人臉上）
+  if (p.pose === 'sleep' && !tree) {   // 睡在床上：名牌移到床頭上方（不蓋在人臉上）
     const sit = seatItemOf(p), sim = sit && furnImg(sit.type, sit.dir);
     if (sim) nameY = furnBox(sit.cell, furnitureDef(sit.type), sit.dir, sim).y - 6;
   }
@@ -15692,6 +15702,7 @@ const FOOD_FX = {
   atk:     { name: '傷害提升', icon: '🍖', dur: 300 },   // 酒吧餐點（階段 5）：dur 與數值都在 BAR_FOOD
   def:     { name: '防禦提升', icon: '🥣', dur: 300 },
   luck:    { name: '幸運', icon: '🍀', dur: 300 },
+  xmas:    { name: '聖誕樹', icon: '🎄', dur: 300 },   // 點聖誕樹擺設的小驚喜（見 xmasClick）
 };
 const FOOD_GROUP = { haste: ['swift', 'weak'], swift: ['haste', 'weak'], weak: ['haste', 'swift'], big: ['tiny'], tiny: ['big'] };   // 互斥：後吃到的蓋掉前一個
 // 抽獎權重（none＝什麼都沒發生）：飲料偏速度／清爽／打嗝，點心偏回復／體型／肚子痛
@@ -15737,6 +15748,18 @@ function foodApply(k) {
   if (k === 'hiccup') S.foodNext.hiccup = S.t + .6;
   buffBarBuild();
 }
+// ---- 聖誕樹小驚喜（2026-12-08，使用者要求）：點聖誕樹擺設，有機率自己變成聖誕樹。刻意沒有任何提示，每次點擊獨立擲骰；
+// 再中一次時間往上加；右鍵點增益圖示可以提前變回來。別人看得到靠 state.fx（xtree／xtreew＝兩種樹的樣子）
+const XMAS_CHANCE = .1;
+const XMAS_TREES = { xmas_tree: 'xtree', xmas_white_tree: 'xtreew' };
+function xmasClick(it) {
+  const look = it && XMAS_TREES[it.type], p = S.players[0];
+  if (!look || p.dead || furnCenterDist(it, p) > OPEN_RANGE || Math.random() >= XMAS_CHANCE) return;
+  S.xmasLook = look;   // 樣子跟著最後一次中獎的那棵樹
+  S.foodFx.xmas = (ffOn('xmas') ? S.foodFx.xmas : S.t) + FOOD_FX.xmas.dur;
+  buffBarBuild();
+}
+const xmasTreeOf = list => list?.includes('xtree') ? 'xmas_tree' : list?.includes('xtreew') ? 'xmas_white_tree' : null;
 function foodFxIds() {   // 給 state.fx：別人也要畫的效果
   const out = [];
   for (const k of ['big', 'tiny', 'ghost', 'stun', 'poison']) if (ffOn(k)) out.push('f' + k);
@@ -15794,8 +15817,9 @@ function buffBarTick(force) {
     const left = (S.foodFx[el.dataset.k] || 0) - S.t; el.querySelector('.bt').textContent = left > 0 ? Math.ceil(left) : '';
   }
 }
-$('buffBar').addEventListener('contextmenu', e => {   // 右鍵寵物圖示＝取消跟隨（寵物消失）
+$('buffBar').addEventListener('contextmenu', e => {   // 右鍵寵物圖示＝取消跟隨（寵物消失）；右鍵聖誕樹圖示＝提前變回來
   e.preventDefault();
+  if (e.target.closest?.('.buff[data-k="xmas"]')) { delete S.foodFx.xmas; buffBarBuild(); return; }
   const el = e.target.closest?.('.buff.pet'); if (!el) return;
   const pt = removePet(+el.dataset.pid);
   if (pt) toast(`${petDef(pt.id)?.name ?? '寵物'}離開了`, 1400);
@@ -18327,6 +18351,7 @@ function clickAttack(wx, wy) {
     if (scrEyeAt(wx, wy)) { S.mouseHeld = false; scrViewToggle(); return; }   // 大螢幕旁的眼睛按鈕：觀看視角（不用走近）。mousedown 已經把 mouseHeld 設成 true，不放掉的話「按住滑鼠面向游標」會把剛轉向螢幕的角色轉去游標方向
     if (scrCloseAt(wx, wy)) { S.mouseHeld = false; scrClose(); return; }   // 螢幕的關閉按鈕
     const f = furnAtPoint(wx, wy);
+    xmasClick(f);   // 不攔點擊：照常往下走（揮擊等），才不會洩漏這棵樹能點
     // 跟家具、餐飲區、遊戲桌、NPC 互動：放掉 mouseHeld，不然滑鼠還沒放開時 autoAttack 下一幀就接著揮武器
     if (f && furnitureDef(f.type)?.use) { S.mouseHeld = false; usePose(f); return; }
     if (f && furnitureDef(f.type)?.open) { S.mouseHeld = false; toggleFurn(f); return; }
@@ -18407,6 +18432,7 @@ canvas.addEventListener('contextmenu', e => {
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
+    xmasClick(f);
     if (scrEyeAt(wx, wy)) scrViewToggle();   // 右鍵點眼睛按鈕也一樣
     else if (scrCloseAt(wx, wy)) scrClose();
     else if (pr) { if (propDist(pr, S.players[0].x, S.players[0].y) < PROP_RANGE) useProp(pr); else toast('走近一點', 1200); }   // 右鍵點餐飲區
