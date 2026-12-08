@@ -30,6 +30,11 @@
    "id": "coastal",
    "name": "海風木地板",
    "sprite": "floor_coastal.png"
+  },
+  {
+   "id": "midcentury",
+   "name": "拼花木地板",
+   "sprite": "floor_midcentury.png"
   }
  ]
 }

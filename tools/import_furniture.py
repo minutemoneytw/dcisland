@@ -116,6 +116,7 @@ PACKS = {
         95: (544, 299, 575, 350), 96: (322, 336, 333, 351), 97: (353, 336, 366, 351), 98: (387, 338, 396, 351), 99: (403, 342, 412, 351),
         103: (192, 370, 239, 407), 104: (256, 384, 303, 415), 105: (327, 361, 351, 413), 106: (384, 370, 431, 407), 107: (448, 384, 495, 415),
         108: (519, 361, 543, 413), 111: (192, 434, 239, 471), 112: (327, 425, 351, 477), 116: (256, 448, 303, 479),
+        'floor': (512, 0, 543, 31),   # 10 左上的拼花地板（編織紋週期 32px，整塊用）
     }),
     'xmas': ('Xmas/Xmas/Xmas_Decorations.png', {
         1: (291, 10, 316, 29), 2: (323, 10, 348, 29), 3: (353, 5, 367, 30), 8: (290, 32, 316, 62), 9: (323, 32, 346, 62),
@@ -670,6 +671,7 @@ def main():
     up, side, down = (crop(sheets['coastal'], rb[n]) for n in (39, 40, 41))
     build_bed('coastal', '藍被單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     write_floor('floor_coastal.png', crop(sheets['coastal'], rb['floor']))
+    write_floor('floor_midcentury.png', crop(sheets['midcentury'], PACKS['midcentury'][1]['floor']))
     for spec in MIDCENTURY + MIDCENTURY_SMALL:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
