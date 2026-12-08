@@ -4283,6 +4283,10 @@
      -0.5,
      17
     ],
+    "backNudge": [
+     0,
+     -6
+    ],
     "frontDown": 0
    },
    "dirs": [
@@ -4409,6 +4413,10 @@
     "sideSeat": [
      -0.5,
      17
+    ],
+    "backNudge": [
+     0,
+     -6
     ],
     "frontDown": 0
    },
@@ -4537,6 +4545,10 @@
      -0.5,
      17
     ],
+    "backNudge": [
+     0,
+     -6
+    ],
     "frontDown": 0
    },
    "dirs": [
@@ -4610,6 +4622,10 @@
     "sideSeat": [
      -0.5,
      17
+    ],
+    "backNudge": [
+     0,
+     -6
     ],
     "frontDown": 0
    },
