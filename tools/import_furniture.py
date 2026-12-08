@@ -145,11 +145,11 @@ CLASSIC_SMALL = [
 
 # 時尚（黑白）素材包（2026-12-08）
 STYLISH = [
-    dict(id='armchair', name='黑色單人沙發', front=1, back=2, side=3, h=1, seat=(16, 22, 6), side_seat=(8, 25)),
+    dict(id='armchair', name='黑色單人沙發', front=1, back=2, side=3, h=1, seat=(16, 22, 6), side_seat=(8, 21)),
     dict(id='sofa', name='黑色沙發', front=4, back=5, side=6, h=1, seat=(16, 22, 6), side_seat=(10, 34)),
     dict(id='black_table', name='黑玻璃長桌', front=8, side=7, h=1, top=18),
     dict(id='glass_table', name='玻璃茶几', front=10, side=9, h=1, top=10),
-    dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5), side_seat=(12.5, 9), front_down=0),
+    dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5), side_seat=(8, 15), front_down=0),
     dict(id='shelf_filled', name='黑框置物架', front=14, side=13, h=1, top=50),
     dict(id='shelf', name='黑框空架', front=18, side=15, h=1, top=50),
     dict(id='chair', name='黑色餐椅', front=20, back=21, side=19, h=1, seat=(18, 20, 6)),

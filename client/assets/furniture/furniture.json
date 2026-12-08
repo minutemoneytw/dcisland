@@ -601,7 +601,7 @@
     "frontLift": 4,
     "sideSeat": [
      -8,
-     25
+     21
     ]
    },
    "dirs": [
@@ -686,8 +686,8 @@
     "drop": 5,
     "frontLift": 4,
     "sideSeat": [
-     3,
-     9
+     -1.5,
+     15
     ],
     "frontDown": 0
    },
