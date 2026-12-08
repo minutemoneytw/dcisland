@@ -1564,6 +1564,418 @@
    "headCol": 2
   },
   {
+   "id": "coastal_sofa",
+   "name": "海風沙發",
+   "pack": "coastal",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_sofa.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 39,
+    "back": 33,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     23
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_sofa_l.png",
+    "coastal/coastal_sofa_b.png",
+    "coastal/coastal_sofa_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_sofa_cushion",
+   "name": "海風靠枕沙發",
+   "pack": "coastal",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_sofa_cushion.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 39,
+    "back": 33,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     23
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_sofa_cushion_l.png",
+    "coastal/coastal_sofa_cushion_b.png",
+    "coastal/coastal_sofa_cushion_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_armchair",
+   "name": "海風單人沙發",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_armchair.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 26,
+    "back": 20,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     17
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_armchair_l.png",
+    "coastal/coastal_armchair_b.png",
+    "coastal/coastal_armchair_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_armchair_cushion",
+   "name": "灰靠枕單人沙發",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_armchair_cushion.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 26,
+    "back": 20,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     17
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_armchair_cushion_l.png",
+    "coastal/coastal_armchair_cushion_b.png",
+    "coastal/coastal_armchair_cushion_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_chair",
+   "name": "白框木椅",
+   "pack": "coastal",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_chair.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 14,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_chair_l.png",
+    "coastal/coastal_chair_b.png",
+    "coastal/coastal_chair_r.png"
+   ]
+  },
+  {
+   "id": "coastal_chair_cushion",
+   "name": "灰墊木椅",
+   "pack": "coastal",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_chair_cushion.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 14,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
+   },
+   "dirs": [
+    "coastal/coastal_chair_cushion_l.png",
+    "coastal/coastal_chair_cushion_b.png",
+    "coastal/coastal_chair_cushion_r.png"
+   ]
+  },
+  {
+   "id": "coastal_long_table",
+   "name": "白腳長几",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_long_table.png",
+   "top": 13,
+   "dirs": [
+    "coastal/coastal_long_table_l.png",
+    "coastal/coastal_long_table_b.png",
+    "coastal/coastal_long_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_low_table",
+   "name": "白腳矮桌",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_low_table.png",
+   "top": 15,
+   "dirs": [
+    "coastal/coastal_low_table_l.png",
+    "coastal/coastal_low_table_b.png",
+    "coastal/coastal_low_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_table",
+   "name": "白腳方桌",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "coastal/coastal_table.png",
+   "top": 24,
+   "dirs": [
+    "coastal/coastal_table_l.png",
+    "coastal/coastal_table_b.png",
+    "coastal/coastal_table_r.png"
+   ]
+  },
+  {
+   "id": "coastal_dresser",
+   "name": "白色抽屜櫃",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_dresser.png",
+   "top": 24,
+   "dirs": [
+    "coastal/coastal_dresser_l.png",
+    "coastal/coastal_dresser_b.png",
+    "coastal/coastal_dresser_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "coastal/coastal_dresser_open.png",
+    "coastal/coastal_dresser_open_l.png",
+    "coastal/coastal_dresser_open_b.png",
+    "coastal/coastal_dresser_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_wardrobe",
+   "name": "白色衣櫃",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_wardrobe.png",
+   "top": 48,
+   "dirs": [
+    "coastal/coastal_wardrobe_l.png",
+    "coastal/coastal_wardrobe_b.png",
+    "coastal/coastal_wardrobe_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "coastal/coastal_wardrobe_open.png",
+    "coastal/coastal_wardrobe_open_l.png",
+    "coastal/coastal_wardrobe_open_b.png",
+    "coastal/coastal_wardrobe_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_wardrobe_empty",
+   "name": "白色空衣櫃",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_wardrobe_empty.png",
+   "top": 48,
+   "dirs": [
+    "coastal/coastal_wardrobe_empty_l.png",
+    "coastal/coastal_wardrobe_empty_b.png",
+    "coastal/coastal_wardrobe_empty_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "coastal/coastal_wardrobe_empty_open.png",
+    "coastal/coastal_wardrobe_empty_open_l.png",
+    "coastal/coastal_wardrobe_empty_open_b.png",
+    "coastal/coastal_wardrobe_empty_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_shoe_rack",
+   "name": "白色鞋櫃",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_shoe_rack.png",
+   "top": 32,
+   "dirs": [
+    "coastal/coastal_shoe_rack_l.png",
+    "coastal/coastal_shoe_rack_b.png",
+    "coastal/coastal_shoe_rack_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_nightstand",
+   "name": "白色床頭櫃",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_nightstand.png",
+   "top": 15,
+   "dirs": [
+    "coastal/coastal_nightstand_l.png",
+    "coastal/coastal_nightstand_b.png",
+    "coastal/coastal_nightstand_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "coastal/coastal_nightstand_open.png",
+    "coastal/coastal_nightstand_open_l.png",
+    "coastal/coastal_nightstand_open_b.png",
+    "coastal/coastal_nightstand_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_shelf",
+   "name": "白框空層架",
+   "pack": "coastal",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_shelf.png",
+   "top": 52,
+   "dirs": [
+    "coastal/coastal_shelf_l.png",
+    "coastal/coastal_shelf_b.png",
+    "coastal/coastal_shelf_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_shelf_full",
+   "name": "白框置物架",
+   "pack": "coastal",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_shelf_full.png",
+   "top": 52,
+   "dirs": [
+    "coastal/coastal_shelf_full_l.png",
+    "coastal/coastal_shelf_full_b.png",
+    "coastal/coastal_shelf_full_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_desk",
+   "name": "原木書桌",
+   "pack": "coastal",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "coastal/coastal_desk.png",
+   "top": 23,
+   "dirs": [
+    "coastal/coastal_desk_l.png",
+    "coastal/coastal_desk_b.png",
+    "coastal/coastal_desk_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "coastal_coat_rack",
+   "name": "衣帽架",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_coat_rack.png",
+   "dirs": [
+    "coastal/coastal_coat_rack_l.png",
+    "coastal/coastal_coat_rack_b.png",
+    "coastal/coastal_coat_rack_r.png"
+   ]
+  },
+  {
+   "id": "coastal_floor_lamp",
+   "name": "藍罩立燈",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_floor_lamp.png",
+   "dirs": [
+    "coastal/coastal_floor_lamp_l.png",
+    "coastal/coastal_floor_lamp_b.png",
+    "coastal/coastal_floor_lamp_r.png"
+   ]
+  },
+  {
+   "id": "coastal_bed",
+   "name": "藍被單人床",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 3,
+   "solid": true,
+   "sprite": "coastal/coastal_bed.png",
+   "rotSwap": true,
+   "dirs": [
+    "coastal/coastal_bed_l.png",
+    "coastal/coastal_bed_b.png",
+    "coastal/coastal_bed_r.png"
+   ],
+   "use": "sleep",
+   "top": 12,
+   "quiltRow": 22,
+   "quiltSide": [
+    19,
+    11,
+    39,
+    30
+   ],
+   "headCol": 2
+  },
+  {
    "id": "midcentury_display_empty",
    "name": "木展示櫃（空）",
    "pack": "midcentury",
@@ -2439,6 +2851,34 @@
     "rustic/rustic_sprout_l.png",
     "rustic/rustic_sprout_b.png",
     "rustic/rustic_sprout_r.png"
+   ]
+  },
+  {
+   "id": "coastal_tall_snake",
+   "name": "高虎尾蘭",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_tall_snake.png",
+   "dirs": [
+    "coastal/coastal_tall_snake_l.png",
+    "coastal/coastal_tall_snake_b.png",
+    "coastal/coastal_tall_snake_r.png"
+   ]
+  },
+  {
+   "id": "coastal_grey_pot",
+   "name": "灰盆綠植",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "coastal/coastal_grey_pot.png",
+   "dirs": [
+    "coastal/coastal_grey_pot_l.png",
+    "coastal/coastal_grey_pot_b.png",
+    "coastal/coastal_grey_pot_r.png"
    ]
   },
   {

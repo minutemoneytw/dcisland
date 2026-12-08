@@ -72,6 +72,24 @@ PACKS = {
         '9F': (128, 27, 159, 62), '9B': (160, 31, 191, 62),   # 9 是黏在一起的單人沙發正面、背面（背面那半上緣避開 5 號小畫）
         'floor': (291, 269, 306, 284),   # 56 右下的木地板裡裁 16×16（兩排木板、接縫錯開）
     }),
+    'coastal': ('Coastal_Furniture/Coastal_Furniture/coastal_furnitureset.png', {
+        1: (5, 24, 58, 62), 2: (69, 24, 122, 62), 3: (133, 32, 186, 62), 4: (196, 8, 221, 62), 5: (228, 8, 253, 62),
+        7: (388, 21, 413, 62), 8: (420, 21, 445, 62), 10: (17, 88, 30, 124), 12: (112, 96, 127, 127), 13: (144, 102, 159, 127),
+        14: (176, 96, 191, 127), 17: (289, 96, 318, 127), 18: (321, 96, 350, 127), 19: (369, 82, 382, 127), 20: (394, 82, 414, 127),
+        21: (417, 96, 446, 127), 22: (67, 140, 92, 190), 23: (99, 140, 124, 190), 24: (131, 140, 156, 190), 25: (163, 140, 188, 190),
+        26: (193, 134, 206, 190), 27: (225, 134, 250, 190), 28: (338, 145, 350, 190), 29: (360, 139, 378, 190), 30: (423, 144, 442, 159),
+        31: (7, 151, 24, 187), 32: (32, 165, 63, 188), 33: (257, 154, 286, 190), 34: (289, 154, 318, 190), 35: (401, 148, 414, 190),
+        38: (390, 214, 441, 249), 39: (0, 219, 31, 287), 40: (33, 240, 94, 287), 41: (96, 224, 127, 287), 42: (134, 234, 153, 254),
+        43: (166, 234, 185, 254), 44: (213, 228, 250, 286), 45: (272, 215, 287, 286), 46: (309, 224, 346, 286), 47: (368, 215, 383, 286),
+        48: (134, 266, 153, 286), 49: (177, 262, 189, 286), 50: (400, 258, 447, 285), 51: (17, 313, 62, 350), 52: (81, 313, 126, 350),
+        53: (135, 298, 158, 350), 54: (167, 298, 190, 350), 55: (199, 320, 216, 351), 56: (272, 320, 287, 351), 61: (231, 327, 248, 351),
+        62: (6, 370, 24, 382), 63: (38, 369, 58, 382), 64: (67, 370, 75, 382), 65: (80, 371, 95, 382), 66: (98, 362, 109, 382),
+        67: (115, 370, 125, 381), 68: (131, 371, 140, 382), 69: (146, 354, 157, 382), 70: (161, 360, 175, 382), 71: (179, 369, 189, 382),
+        72: (210, 371, 222, 381), 73: (226, 371, 238, 381), 74: (240, 371, 255, 382), 75: (257, 370, 270, 382), 77: (289, 369, 302, 382),
+        78: (305, 368, 318, 383), 79: (321, 358, 350, 379), 80: (354, 369, 365, 382), 81: (369, 362, 382, 381), 84: (434, 358, 444, 382),
+        '6A': (256, 25, 287, 62), '6G': (288, 25, 319, 62), '6B': (352, 25, 383, 62),   # 6 是四張黏在一起：空的、灰靠枕、藍靠枕（不用）、背面
+        '11L': (32, 85, 63, 126), '11R': (64, 85, 95, 126),   # 11 是兩張桌子
+    }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
         93: (416, 299, 446, 351), 100: (449, 326, 462, 351),   # 盆栽
@@ -114,6 +132,8 @@ PLANTS = [
     ('rustic', 32, 'snake_plant', '虎尾蘭'),
     ('rustic', 33, 'white_aloe', '白盆蘆薈'),
     ('rustic', 34, 'sprout', '白盆小苗'),
+    ('coastal', 69, 'tall_snake', '高虎尾蘭'),
+    ('coastal', 70, 'grey_pot', '灰盆綠植'),
     ('midcentury', 73, 'succulent', '迷你多肉'),
     ('midcentury', 74, 'aloe', '蘆薈盆栽'),
     ('midcentury', 75, 'succulent_stand', '高腳多肉盆栽'),
@@ -225,6 +245,29 @@ RUSTIC_SMALL = [
     dict(id='skull', name='牛頭骨掛飾', front=15, h=0.5, small=True),
     dict(id='spice_shelf', name='瓶罐小層架', front=38, h=0.5, small=True),
     dict(id='wall_shelf', name='木小層架', front=43, h=0.5, small=True),
+]
+
+# 海濱素材包（2026-12-08）；沙發、椅子的骨架跟經典包一樣，座位數字沿用
+COASTAL = [
+    dict(id='sofa', name='海風沙發', front=1, back=3, side=4, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
+    dict(id='sofa_cushion', name='海風靠枕沙發', front=2, back=3, side=5, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
+    dict(id='armchair', name='海風單人沙發', front='6A', back='6B', side=7, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
+    dict(id='armchair_cushion', name='灰靠枕單人沙發', front='6G', back='6B', side=8, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
+    dict(id='chair', name='白框木椅', front=12, back=13, side=14, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
+    dict(id='chair_cushion', name='灰墊木椅', front=55, back=61, side=56, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
+    dict(id='long_table', name='白腳長几', front='11L', side=10, h=1, top=13),
+    dict(id='low_table', name='白腳矮桌', front=32, side=31, h=1, top=15),
+    dict(id='table', name='白腳方桌', front='11R', h=1.5, top=24),
+    dict(id='dresser', name='白色抽屜櫃', front=18, side=19, back=21, h=1, open=dict(front=17, side=20), top=24),
+    dict(id='wardrobe', name='白色衣櫃', front=22, side=26, back=25, h=1, open=dict(front=24, side=27), top=48),
+    dict(id='wardrobe_empty', name='白色空衣櫃', front=22, side=26, back=25, h=1, open=dict(front=23, side=27), top=48),
+    dict(id='shoe_rack', name='白色鞋櫃', front=33, side=28, back=34, h=1, top=32),
+    dict(id='nightstand', name='白色床頭櫃', front=42, side=49, back=43, h=1, open=dict(front=48), top=15),
+    dict(id='shelf', name='白框空層架', front=44, side=45, h=1, top=52),
+    dict(id='shelf_full', name='白框置物架', front=46, side=47, h=1, top=52),
+    dict(id='desk', name='原木書桌', front=51, back=52, side=53, right=54, h=1, top=23),
+    dict(id='coat_rack', name='衣帽架', front=29, h=0.5),
+    dict(id='floor_lamp', name='藍罩立燈', front=35, h=0.5),
 ]
 
 MIDCENTURY = [
@@ -418,7 +461,7 @@ def build_bed(pack, name, head_up, head_down, side, items, **sleep):
 
 
 def widen_pillow(img):
-    """鄉村床側面照經典床的改法（使用者定）：枕頭加寬 6 欄、棉被交界移到第 19 欄。原本第 13～21 欄（枕頭右邊線、反摺、紅邊）整段右移，空出來的補枕頭。"""
+    """鄉村、海濱床（版面相同）側面照經典床的改法（使用者定）：枕頭加寬 6 欄、棉被交界移到第 19 欄。原本第 13～21 欄（枕頭右邊線、反摺、紅邊）整段右移，空出來的補枕頭。"""
     px = lambda row, x: bytes(row[x * 4:x * 4 + 4])
     out = [bytearray(r) for r in img]
     white, line = px(img[16], 8), px(img[34], 8)
@@ -492,6 +535,11 @@ def main():
     up, down, side = (crop(sheets['rustic'], rr[n]) for n in (39, 40, 44))
     build_bed('rustic', '格紋單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     write_floor('floor_rustic.png', crop(sheets['rustic'], rr['floor']))
+    for spec in COASTAL:
+        build('coastal', spec, sheets['coastal'], PACKS['coastal'][1], items)
+    rb = PACKS['coastal'][1]
+    up, side, down = (crop(sheets['coastal'], rb[n]) for n in (39, 40, 41))
+    build_bed('coastal', '藍被單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
