@@ -623,7 +623,62 @@ def harpbow_side():
     return cv
 
 
-ALL = dict(rod=rod, rod_side=rod_side, rod_firefly=lambda: rod_style('firefly'), rod_copper=lambda: rod_style('copper'), rod_silver=lambda: rod_style('silver'), rod_gold=lambda: rod_style('gold'), sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
+# ---- 採集工具（2026-12-08，使用者要求重畫、精緻度跟武器差不多）----
+# 跟武器同一套畫法與轉軸（握把離圖底 3 格、握柄在圖的左右正中）。
+def _tool_handle(cv, cx, y0):
+    """工具的木柄（37 排高的圖到底）：木紋、皮革纏帶握把、柄尾外擴的木頭疙瘩。"""
+    _shaft(cv, cx, y0, 36, WOOD)
+    for y in (14, 15, 19, 23, 24):                                # 木紋
+        cv.set(cx, y, WOOD[1])
+    for y in range(28, 35):                                       # 皮革纏帶
+        c = LEATHER[2] if y % 2 == 0 else LEATHER[0]
+        cv.rect(cx - 1, y, cx + 1, y, c); cv.set(cx - 1, y, LEATHER[3] if y % 2 == 0 else LEATHER[1])
+    cv.rect(cx - 2, 37, cx + 1, 38, WOOD[1]); cv.set(cx - 2, 37, WOOD[3]); cv.set(cx - 1, 37, WOOD[2]); cv.set(cx + 1, 38, WOOD[0])
+    cv.rect(cx - 1, 36, cx + 1, 36, WOOD[2]); cv.set(cx - 1, 36, WOOD[3])
+
+
+def axe():
+    """伐木斧：17×40，單面斧刃朝右（＝揮向前方時朝外），斧身從斧眼收窄再往刃口展開、左邊是小小的斧背。"""
+    cv = W(17, 40)
+    cx = 8
+    _tool_handle(cv, cx, 2)
+    cv.poly([(10, 6), (12, 5), (14, 2), (16, 5), (16, 12), (14, 17), (12, 12), (10, 11)], STEEL[2])   # 斧身
+    for y in range(2, 18):                                        # 刃口兩格磨亮、斧面上亮下暗
+        xs = [x for x in range(10, 17) if cv.filled(x, y)]
+        for x in xs:
+            cv.set(x, y, STEEL[3] if y < 9 else STEEL[2])
+        if xs and max(xs) >= 13:
+            cv.set(max(xs), y, STEEL[5]); cv.set(max(xs) - 1, y, STEEL[4])
+    cv.rect(10, 10, 11, 10, STEEL[1])
+    cv.rect(5, 7, 5, 9, STEEL[3]); cv.set(5, 9, STEEL[1])         # 斧背
+    cv.rect(cx - 2, 5, cx + 1, 11, STEEL[2])                      # 斧眼（包住木柄的金屬）
+    cv.rect(cx - 2, 5, cx + 1, 5, STEEL[4]); cv.rect(cx - 2, 6, cx - 2, 10, STEEL[3]); cv.rect(cx + 1, 6, cx + 1, 11, STEEL[1]); cv.rect(cx - 2, 11, cx + 1, 11, STEEL[0])
+    cv.set(cx - 1, 7, STEEL[5]); cv.set(cx, 8, STEEL[0])          # 鉚釘
+    cv.outline()
+    return cv
+
+
+def pickaxe():
+    """鎬子：23×40，兩端收尖下彎的鎬頭、中間一圈金屬箍。"""
+    cv = W(23, 40)
+    cx = 11
+    _tool_handle(cv, cx, 3)
+    for x in range(1, 22):
+        d = abs(x - cx) / 10
+        top = 2 + round(6 * d * d)
+        th = 1 if x in (1, 21) else 2 + round(3 * (1 - d))
+        for i in range(th):
+            c = STEEL[4] if i == 0 else STEEL[1] if i == th - 1 else STEEL[3] if x < cx else STEEL[2]
+            cv.set(x, top + i, c)
+    cv.set(1, 8, STEEL[5]); cv.set(2, 7, STEEL[5]); cv.set(21, 8, STEEL[3])   # 尖端反光
+    cv.rect(cx - 2, 1, cx + 2, 8, STEEL[2])                       # 鎬眼的箍
+    cv.rect(cx - 2, 1, cx + 1, 1, STEEL[5]); cv.rect(cx - 2, 2, cx - 2, 7, STEEL[3]); cv.rect(cx + 2, 2, cx + 2, 8, STEEL[1]); cv.rect(cx - 2, 8, cx + 2, 8, STEEL[0])
+    cv.set(cx, 4, STEEL[5]); cv.set(cx + 1, 4, STEEL[0]); cv.set(cx, 5, STEEL[0])   # 鉚釘
+    cv.outline()
+    return cv
+
+
+ALL = dict(axe=axe, pickaxe=pickaxe, rod=rod, rod_side=rod_side, rod_firefly=lambda: rod_style('firefly'), rod_copper=lambda: rod_style('copper'), rod_silver=lambda: rod_style('silver'), rod_gold=lambda: rod_style('gold'), sword_hilt=sword_hilt, sword_hilt_rear=lambda: sword_hilt(True), dagger_hilt=dagger_hilt, dagger_tip=dagger_tip, sword_sheath_side=sword_sheath_side, waraxe_side=waraxe_side, staff_side=staff_side, scepter_side=scepter_side, dagger_side=dagger_side,
            lance_side=lance_side, harpbow_side=harpbow_side,
            sword=sword, sword_sheath=sword_sheath, waraxe=waraxe, staff=staff, scepter=scepter, dagger=dagger, lance=lance, harpbow=harpbow)
 

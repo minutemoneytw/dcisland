@@ -18704,7 +18704,7 @@ async function boot() {
       if (a.tint) an.img = tintSheet(an.img, a.tintBase || sheetMainHex(an.img), a.tint, a.tintMode);   // 調色：一張基準圖 → 各島不同色系
       S.mobAnims[a.id] = an;
     }),
-    ...S.toolsDB.tools.map(async t => { const im = await optImg(`assets/tools/${t.sprite}`); if (im) im.wscale = 2; S.weaponImgs[t.id] = im; }),   // 採集工具仍是舊 24px 規格（畫 2 倍）；換成 64px 模組時改 wscale
+    ...S.toolsDB.tools.map(async t => { const im = await optImg(`assets/tools/${t.sprite}`); if (im) im.wscale = S.avatar.frames.scale || 2; S.weaponImgs[t.id] = im; }),   // 採集工具與人物同倍率（2026-12-08 重畫成 1 倍像素）
     optImg('assets/tombstone.png').then(im => S.tombImg = im),   // 死亡墓碑（島主龍衝打倒後原地出現）
     optImg('assets/external/img2pixel/campfire_sheet.png').then(im => { if (im) S.campfireSpr = makeSpr(im, { frames: 8, fps: 8 }); }),   // 營火 8 幀（使用者提供的外部素材；缺圖就只是不畫）
     optImg('assets/external/img2pixel/fireball_sheet.png').then(im => { if (im) S.fireballSpr = makeSpr(im, { frames: 8, fw: 64, fh: 64, fps: 12 }); }),   // 飛龍火球 8 幀（LPC 系素材；缺圖就只是不畫）
