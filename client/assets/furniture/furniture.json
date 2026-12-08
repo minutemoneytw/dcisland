@@ -4531,6 +4531,56 @@
    "sprite": "xmas/xmas_round_rug.png"
   },
   {
+   "id": "midcentury_ring_rug_grey",
+   "name": "灰色同心圓毯",
+   "pack": "midcentury",
+   "w": 3,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "midcentury/midcentury_ring_rug_grey.png"
+  },
+  {
+   "id": "midcentury_ring_rug_orange",
+   "name": "橘色同心圓毯",
+   "pack": "midcentury",
+   "w": 3,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "midcentury/midcentury_ring_rug_orange.png"
+  },
+  {
+   "id": "midcentury_ring_rug_green",
+   "name": "綠色同心圓毯",
+   "pack": "midcentury",
+   "w": 3,
+   "h": 3,
+   "solid": false,
+   "rug": true,
+   "sprite": "midcentury/midcentury_ring_rug_green.png"
+  },
+  {
+   "id": "midcentury_wave_rug",
+   "name": "藍灰波紋地毯",
+   "pack": "midcentury",
+   "w": 2.5,
+   "h": 2.5,
+   "solid": false,
+   "rug": true,
+   "sprite": "midcentury/midcentury_wave_rug.png"
+  },
+  {
+   "id": "midcentury_dots_rug",
+   "name": "色塊地毯",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 2.5,
+   "solid": false,
+   "rug": true,
+   "sprite": "midcentury/midcentury_dots_rug.png"
+  },
+  {
    "id": "coastal_white_rug",
    "name": "白條紋地毯",
    "pack": "coastal",
