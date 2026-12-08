@@ -16635,6 +16635,7 @@ function draw() {
       draw: () => {
         ctx.save();
         if (idx === S.pickedIdx) ctx.globalAlpha = .5;
+        if (S.held && [S.held.item, ...S.held.smalls].some(m => sameItem(it, m))) ctx.globalAlpha = .3;
         drawSpr(img, sprFrame(img, cellPhase(it.cell[0], it.cell[1])), box.x, box.y, box.w, box.h);
         if (def.text && it.text) {   // 看板的字：走近（約 4 格內）才顯示在上方，只顯示第一行前 16 字，點開看全文
           const me = S.players[0], cx = (it.cell[0] + def.w / 2) * CELL, cy = (it.cell[1] + def.h) * CELL;
@@ -16868,6 +16869,23 @@ function draw() {
     ctx.fillRect(rx * CELL, ry * CELL, rw * CELL, rh * CELL);
     ctx.strokeStyle = !ok ? 'rgba(255,120,120,.8)' : del ? 'rgba(255,190,90,.9)' : 'rgba(120,255,160,.8)';
     ctx.strokeRect(rx * CELL + .5, ry * CELL + .5, rw * CELL - 1, rh * CELL - 1);
+  }
+  // 搬移中的預覽（家具連同上面的小物品）
+  if (S.mode === 'decor' && S.held && S.mouseCell) {
+    const to = heldTarget(), moves = heldMoves(to), head = moves[0], fd = itemDims(head), valid = heldUnchanged(to) || canDrop(to);
+    ctx.fillStyle = valid ? 'rgba(90,220,120,.28)' : 'rgba(220,80,80,.3)';
+    ctx.fillRect(to[0] * CELL, to[1] * CELL, fd.w * CELL, fd.h * CELL);
+    ctx.globalAlpha = .75;
+    for (const o of moves) {
+      const img = furnImg(o.type, o.dir, o.open); if (!img) continue;
+      const b = furnBox(o.cell, furnitureDef(o.type), o.dir, img);
+      if (o !== head) b.y -= hostRaise(head);
+      else if (isSmall(o.type)) { const host = hostUnder(S.furnItems, furnCenter(o)); if (host) b.y -= hostRaise(host); }
+      drawSpr(img, sprFrame(img), b.x, b.y, b.w, b.h);
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = valid ? 'rgba(120,255,160,.8)' : 'rgba(255,120,120,.8)';
+    ctx.strokeRect(to[0] * CELL + .5, to[1] * CELL + .5, fd.w * CELL - 1, fd.h * CELL - 1);
   }
   // 裝飾模式 ghost
   if (S.mode === 'decor' && S.decorTab !== 'floor' && S.mouseCell && S.sel && S.furnImgs[S.sel]) {
@@ -17226,8 +17244,74 @@ function smallAtPointer() {   // 游標指到的小物品（畫在最前面的�
   }
   return best || S.furnItems.find(it => isSmall(it.type) && S.mouseCell && furnCovers(it, S.mouseCell)) || null;
 }
+// ---------------- 裝飾模式：搬移（沒有從面板選東西時，點已擺好的那件拿起來，再點一下放下）----------------
+// 不另開同步操作：放下時記成「撤除＋重新放置」的草稿（家具上的小物品一起撤、依原本的相對位置放回）
+const sameItem = (a, b) => a.type === b.type && a.cell[0] === b.cell[0] && a.cell[1] === b.cell[1];
+function pickTarget() {   // 游標指到可以搬的那件：地毯分頁＝最上面的地毯；小物品分頁＝小物品；擺設分頁＝家具，沒有家具才是小物品
+  if (S.decorTab === 'rug') return [...S.furnItems].reverse().find(it => isRug(it.type) && furnCovers(it, S.mouseCell)) || null;
+  if (S.decorTab === 'small') return smallAtPointer();
+  const r = canvas.getBoundingClientRect(), wx = S.mouseClient[0] - r.left + S.cam.x, wy = S.mouseClient[1] - r.top + S.cam.y;
+  let best = null, by = -Infinity;
+  for (const it of S.furnItems) {   // 依畫出來的圖找（高的家具比佔地高很多）；重疊時取畫在前面的
+    const def = furnitureDef(it.type), img = def && !def.small && !def.rug && furnImg(it.type, it.dir);
+    if (!img) continue;
+    const b = furnBox(it.cell, def, it.dir, img), bottom = it.cell[1] + itemDims(it).h;
+    if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h && bottom > by) { by = bottom; best = it; }
+  }
+  return best || hostUnder(S.furnItems, S.mouseCell) || smallAtPointer();
+}
+function pickUp() {
+  const it = pickTarget();
+  if (!it) return;
+  const on = !isSmall(it.type) && !isRug(it.type) ? S.furnItems.filter(o => isSmall(o.type) && furnCovers(it, furnCenter(o))) : [];
+  S.held = {
+    item: cloneFurn([it])[0], smalls: cloneFurn(on), dir: it.dir || 0,
+    grab: [it.cell[0] - S.mouseCell[0], it.cell[1] - S.mouseCell[1]],   // 抓的位置：放下時游標與家具的相對位置不變
+    rmCell: isRug(it.type) ? [S.mouseCell[0], S.mouseCell[1]] : [it.cell[0], it.cell[1]],
+  };
+  toast('拿起來了：左鍵放下／R 旋轉／右鍵或 Esc 放回原位', 1800);
+}
+const heldTarget = () => S.mouseCell && [S.mouseCell[0] + S.held.grab[0], S.mouseCell[1] + S.held.grab[1]];
+const withDir = (o, dir) => { const n = { ...o }; if (dir) n.dir = dir; else delete n.dir; return n; };
+function heldMoves(to) {   // 搬到 to（並套用搬移中轉的方向）之後每一件的新位置，家具本身在第一個
+  const { item, smalls, dir } = S.held, head = { ...withDir(item, dir), cell: [to[0], to[1]] };
+  const steps = (dir - (item.dir || 0) + 4) % 4, od = itemDims(item), nd = itemDims(head);
+  return [head, ...smalls.map(o => {
+    const d = itemDims(o), c = furnCenter(o);
+    let u = (c[0] - item.cell[0]) / od.w - .5, v = (c[1] - item.cell[1]) / od.h - .5;   // 在家具佔地上的相對位置（中心為 0）
+    for (let i = 0; i < steps; i++) [u, v] = [-v, u];   // 跟著家具轉（朝下→左→上→右是順時針）
+    const n = withDir(o, ((o.dir || 0) + steps) % 4), nsd = itemDims(n);
+    n.cell = [Math.round((to[0] + (u + .5) * nd.w - nsd.w / 2) * 2) / 2, Math.round((to[1] + (v + .5) * nd.h - nsd.h / 2) * 2) / 2];
+    return n;
+  })];
+}
+const heldUnchanged = to => to[0] === S.held.item.cell[0] && to[1] === S.held.item.cell[1] && S.held.dir === (S.held.item.dir || 0);
+function rotateHeld() {
+  if (isRug(S.held.item.type)) return;   // 地毯沒有方向
+  S.held.dir = (S.held.dir + 1) % 4;
+  const d = itemDims(withDir(S.held.item, S.held.dir)), clamp = (g, size) => Math.min(0, Math.max(g, .5 - size));   // 轉完寬高可能互換：讓游標仍在佔地上
+  S.held.grab = [clamp(S.held.grab[0], d.w), clamp(S.held.grab[1], d.h)];
+  toast(`${furnitureDef(S.held.item.type)?.name || '家具'}：${FURN_DIR_NAME[S.held.dir]}`, 900);
+}
+function canDrop(to) {
+  const moving = [S.held.item, ...S.held.smalls];
+  const rest = S.furnItems.filter(o => !moving.some(m => sameItem(o, m)));
+  return heldMoves(to).every(o => canPlaceIn(rest, o.type, o.cell[0], o.cell[1], S.floorMap, o.dir || 0));
+}
+function dropHeld() {
+  const to = heldTarget(), { item, smalls, rmCell } = S.held;
+  if (heldUnchanged(to)) { S.held = null; toast('放回原位', 900); return; }
+  if (!S.furnItems.some(o => sameItem(o, item))) { S.held = null; toast('這件已經被別人移走了', 1600); return; }
+  if (!canDrop(to)) { toast('這裡放不下（水上要先鋪地板／已占用）'); return; }
+  if (S.draft.length + smalls.length + 2 > 300) { toast('未保存的變動太多了，請先按「完成」保存'); return; }
+  const moves = heldMoves(to);
+  stageOp({ t: 'remove', cell: rmCell, ...(isRug(item.type) ? { rug: true } : isSmall(item.type) ? { small: true } : {}) });
+  for (const o of moves) stageOp(o.dir ? { t: 'place', type: o.type, cell: o.cell, dir: o.dir } : { t: 'place', type: o.type, cell: o.cell });
+  S.held = null; toast('移動');
+}
 // 裝飾模式按 R：游標指著已擺好的家具就轉那一件（記成草稿，按「完成」才保存）；沒指著就轉「下一件要放的」預覽方向
 function decorRotate() {
+  if (S.mode === 'decor' && S.held) { rotateHeld(); return; }   // 搬移中：轉手上那件（上面的小物品跟著轉）
   if (S.mode !== 'decor' || S.decorTab === 'floor' || S.decorTab === 'rug') return;   // 地毯沒有方向
   const it = S.mouseCell && (smallAtPointer() || S.furnItems[furnTopIndex(S.furnItems, S.mouseCell)]);
   if (it) {
@@ -17259,10 +17343,10 @@ function enterDecor() {
   if (S.terrain === BAR_ID) { toast('酒吧裡不能裝飾', 1800); return; }
   S.mode = 'decor'; S.rot = 0; S.draft = []; S.baseFurn = cloneFurn(S.furnItems); S.baseFloor = new Map(S.floorMap); S.paint = null;
   $('btnDecor').classList.add('active'); $('furnPanel').classList.remove('hidden');
-  pickDecorSel();
+  S.sel = null; S.held = null;   // 預設不選任何東西：點已擺好的可以搬移
   S.selFloor = S.selFloor || S.floors.items.find(it => S.floorImgs[it.id])?.id || null;
   buildFurnPanel(); updateDecorUI();
-  toast('裝飾模式：左鍵放置／右鍵移除（按「完成」才會保存）', 2600);
+  toast('裝飾模式：點擺好的可搬移／右鍵移除（按「完成」才會保存）', 2600);
 }
 function exitDecor(save) {
   const n = S.draft.length;
@@ -17272,7 +17356,7 @@ function exitDecor(save) {
   } else if (n) {                                  // 不保存：回到進入裝飾模式（或最近一次同步）時的樣子
     S.furnItems = cloneFurn(S.baseFurn); rebuildOcc(); S.floorMap = new Map(S.baseFloor);
   }
-  S.mode = 'walk'; S.draft = []; S.paint = null; closeConfirm();
+  S.mode = 'walk'; S.draft = []; S.paint = null; S.held = null; closeConfirm();
   $('btnDecor').classList.remove('active'); $('furnPanel').classList.add('hidden');
   if (!n) toast('已離開裝飾模式');
   else if (!save) toast('已取消變動');
@@ -17574,25 +17658,17 @@ function leaveBar() {   // 回進來前的那座島（沒記錄＝草島出生�
   else switchTerrain('grass', [Math.floor(COLS / 2 - .5), Math.floor(ROWS / 2 - .5)]);
 }
 
-// 分頁各自記得上次選的東西：切到「小物品」或「擺設」時，S.sel 換成那一類的
-function pickDecorSel() {
-  if (S.decorTab === 'floor') return;
-  const ok = id => { const d = id && furnitureDef(id); return !!d && decorCat(d) === S.decorTab && !d.legacy && !!S.furnImgs[id]; };   // 缺圖／legacy 的種類不列出、也不預選
-  S.selMemo ||= {};
-  if (!ok(S.sel)) S.sel = ok(S.selMemo[S.decorTab]) ? S.selMemo[S.decorTab] : S.furn.items.find(it => ok(it.id))?.id || null;
-}
 function setDecorTab(tab) {
-  if (S.decorTab !== 'floor') (S.selMemo ||= {})[S.decorTab] = S.sel;
-  S.decorTab = tab; S.paint = null; S.rot = 0; pickDecorSel(); buildFurnPanel();
+  S.decorTab = tab; S.paint = null; S.rot = 0; S.sel = null; S.held = null; buildFurnPanel();   // 換分頁＝什麼都不選
   toast(tab === 'floor' ? '地板模式：長按左鍵鋪設／長按右鍵拆除' : tab === 'small' ? '小物品：可以放地板或家具上面' : tab === 'rug' ? '地毯：只能鋪在有地板的地方' : '擺設模式：左鍵放置／右鍵移除', 2200);
 }
 function buildFurnPanel() {
   const floorTab = S.decorTab === 'floor';
   $('tabFurn').classList.toggle('active', S.decorTab === 'furn'); $('tabSmall').classList.toggle('active', S.decorTab === 'small'); $('tabFloor').classList.toggle('active', floorTab); $('tabRug').classList.toggle('active', S.decorTab === 'rug');
   $('furnHint').textContent = floorTab ? '長按左鍵鋪設／長按右鍵拆除 · 按「完成」才會保存 · E／Esc 離開'
-                                       : S.decorTab === 'rug' ? '左鍵放置（要先有地板，可重疊）／右鍵收最上面那塊 · 按「完成」才會保存 · E／Esc 離開'
-                                       : S.decorTab === 'small' ? '左鍵放置／右鍵只收小物品 · R 旋轉（指著已擺的轉那一件）· 按「完成」才會保存 · E／Esc 離開'
-                                       : '左鍵放置／右鍵移除（上面的小物品一起收）· R 旋轉（指著已擺的家具轉那一件）· 按「完成」才會保存 · E／Esc 離開';
+                                       : S.decorTab === 'rug' ? '左鍵放置（要先有地板，可重疊）／右鍵收最上面那塊 · 沒選東西時點地毯可搬移 · 按「完成」才會保存 · E／Esc 離開'
+                                       : S.decorTab === 'small' ? '左鍵放置／右鍵只收小物品 · 沒選東西時點小物品可搬移 · R 旋轉（指著已擺的轉那一件）· 按「完成」才會保存 · E／Esc 離開'
+                                       : '左鍵放置／右鍵移除（上面的小物品一起收）· 沒選東西時點家具可搬移 · R 旋轉（指著已擺的家具轉那一件）· 按「完成」才會保存 · E／Esc 離開';
   $('furnClear').classList.toggle('hidden', floorTab);        // 清空只針對擺設，地板用長按右鍵拆
   const box = $('furnList'); box.innerHTML = '';
   if (floorTab) {
@@ -17624,7 +17700,7 @@ function buildFurnPanel() {
     g.drawImage(img.img, 0, 0, img.fw, img.fh, (44 - w * s2) / 2, 40 - h * s2, w * s2, h * s2);   // 面板縮圖：第 1 幀
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
     div.appendChild(cv); div.appendChild(nm);
-    div.onclick = () => { S.sel = it.id; S.rot = 0; buildFurnPanel(); };   // 每次選取家具都從正面開始（朝向 0）
+    div.onclick = () => { S.sel = S.sel === it.id ? null : it.id; S.rot = 0; S.held = null; buildFurnPanel(); };   // 再點一次取消選擇；每次選取都從正面開始（朝向 0）
     box.appendChild(div);
   }
 }
@@ -18073,7 +18149,7 @@ addEventListener('keydown', e => {
     if (S.mode === 'decor') requestExitDecor();                       // 離開不受死亡影響
     else if (S.mode === 'walk') { if (S.players[0].dead) toast('你在墓碑裡動不了', 1400); else enterDecor(); }
   }
-  if (k === 'escape' && S.mode === 'decor') requestExitDecor();     // Esc 也能離開裝飾模式
+  if (k === 'escape' && S.mode === 'decor') { if (S.held) { S.held = null; toast('放回原位', 900); } else requestExitDecor(); }     // Esc：搬移中＝放回原位，否則離開裝飾模式
   if (k === 'l' && !e.repeat && S.mode === 'walk' && !S.confirmOpen) openList();
   if (k === 'p' && !e.repeat && S.mode === 'walk' && !S.confirmOpen) openSkillInfo();   // P：職業技能說明
   if (k === 'f' && !e.repeat) doAttack(true);
@@ -18240,8 +18316,11 @@ canvas.addEventListener('mousedown', e => {
     clickAttack(e.clientX - r.left + S.cam.x, e.clientY - r.top + S.cam.y);
     return;
   }
-  if (S.mode !== 'decor' || !S.mouseCell || !S.sel) return;
+  if (S.mode !== 'decor' || !S.mouseCell) return;
   if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
+  S.mouseClient = [e.clientX, e.clientY];
+  if (S.held) { dropHeld(); return; }
+  if (!S.sel) { pickUp(); return; }
   const [x, y] = S.mouseCell;
   if (S.draft.length >= 300) { toast('未保存的變動太多了，請先按「完成」保存'); return; }
   if (S.furnItems.length >= MAX_FURN) { toast(`這個地形的擺設已達上限（${MAX_FURN} 件）`); return; }
@@ -18267,6 +18346,7 @@ canvas.addEventListener('contextmenu', e => {
   if (S.mode !== 'decor' || !S.mouseCell || S.decorTab === 'floor') return;   // 地板模式的拆除由 mousedown 處理
   if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
   S.mouseClient = [e.clientX, e.clientY];
+  if (S.held) { S.held = null; toast('放回原位', 900); return; }
   if (S.decorTab === 'rug') {   // 「地毯」分頁：只收地毯
     if (S.furnItems.some(it => isRug(it.type) && furnCovers(it, S.mouseCell))) { stageOp({ t: 'remove', cell: [S.mouseCell[0], S.mouseCell[1]], rug: true }); toast('收起地毯'); }
     return;
