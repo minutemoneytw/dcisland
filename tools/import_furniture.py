@@ -269,6 +269,26 @@ COASTAL = [
     dict(id='coat_rack', name='衣帽架', front=29, h=0.5),
     dict(id='floor_lamp', name='藍罩立燈', front=35, h=0.5),
 ]
+COASTAL_SMALL = [
+    dict(id='cushions', name='雙色抱枕', front=30, h=0.5, small=True),
+    dict(id='book_open', name='打開的書', front=62, h=0.5, small=True),
+    dict(id='book_stack', name='一疊書', front=63, h=0.5, small=True),
+    dict(id='book', name='藍皮書', front=64, h=0.5, small=True),
+    dict(id='books_flat', name='幾本書', front=65, h=0.5, small=True),
+    dict(id='table_lamp', name='圓點檯燈', front=66, h=0.5, small=True),
+    dict(id='clock', name='鬧鐘', front=67, h=0.5, small=True),
+    dict(id='succulent', name='小多肉盆', front=68, h=0.5, small=True),
+    dict(id='sprout', name='小綠盆', front=71, h=0.5, small=True),
+    dict(id='teacup', name='茶杯', front=72, open=dict(front=73), h=0.5, small=True),
+    dict(id='teapot', name='白茶壺', front=74, h=0.5, small=True),
+    dict(id='snack_plate', name='點心盤', front=75, h=0.5, small=True),
+    dict(id='painting_sea', name='海景小畫', front=77, h=0.5, small=True),
+    dict(id='painting_lighthouse', name='燈塔小畫', front=78, h=0.5, small=True),
+    dict(id='painting_boat', name='帆船畫', front=79, h=0.5, small=True),
+    dict(id='painting_hat', name='草帽少女畫', front=80, h=0.5, small=True),
+    dict(id='painting_beach', name='海灘少女畫', front=81, h=0.5, small=True),
+    dict(id='flower_vase', name='白花瓶', front=84, h=0.5, small=True),
+]
 
 MIDCENTURY = [
     dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, h=1, keep_h=True, top=61),
@@ -535,7 +555,7 @@ def main():
     up, down, side = (crop(sheets['rustic'], rr[n]) for n in (39, 40, 44))
     build_bed('rustic', '格紋單人床', up, down, widen_pillow(side), items, quiltRow=22, quiltSide=[19, 11, 39, 30], headCol=2)
     write_floor('floor_rustic.png', crop(sheets['rustic'], rr['floor']))
-    for spec in COASTAL:
+    for spec in COASTAL + COASTAL_SMALL:
         build('coastal', spec, sheets['coastal'], PACKS['coastal'][1], items)
     rb = PACKS['coastal'][1]
     up, side, down = (crop(sheets['coastal'], rb[n]) for n in (39, 40, 41))

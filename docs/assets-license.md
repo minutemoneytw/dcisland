@@ -76,4 +76,4 @@
 - 2026-12-07 聖誕擺設（`client/assets/furniture/xmas/*.png`）：0-mem0ry 的 Xmas Decorations 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件（含泰迪熊等聖誕小物品、地毯「聖誕圓毯」）、朝右為側面鏡像；地板「雪地」是 `gen_assets.py` 畫的純白磚。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 時尚家具（`client/assets/furniture/stylish/*.png`、地板 `client/assets/floors/floor_stylish.png`）：0-mem0ry 的 Stylish Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品、盆栽、地毯，地板取自包內的牆面地板範例。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 鄉村家具（`client/assets/furniture/rustic/*.png`、地板 `client/assets/floors/floor_rustic.png`）：0-mem0ry 的 Rustic Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品、盆栽、地毯與木地板（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
-- 2026-12-08 海濱家具（`client/assets/furniture/coastal/*.png`）：0-mem0ry 的 Coastal Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、盆栽（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
+- 2026-12-08 海濱家具（`client/assets/furniture/coastal/*.png`）：0-mem0ry 的 Coastal Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品、盆栽（牆面沒有用）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。

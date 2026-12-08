@@ -1951,6 +1951,282 @@
    ]
   },
   {
+   "id": "coastal_cushions",
+   "name": "雙色抱枕",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_cushions.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_cushions_l.png",
+    "coastal/coastal_cushions_b.png",
+    "coastal/coastal_cushions_r.png"
+   ]
+  },
+  {
+   "id": "coastal_book_open",
+   "name": "打開的書",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_book_open.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_book_open_l.png",
+    "coastal/coastal_book_open_b.png",
+    "coastal/coastal_book_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_book_stack",
+   "name": "一疊書",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_book_stack.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_book_stack_l.png",
+    "coastal/coastal_book_stack_b.png",
+    "coastal/coastal_book_stack_r.png"
+   ]
+  },
+  {
+   "id": "coastal_book",
+   "name": "藍皮書",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_book.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_book_l.png",
+    "coastal/coastal_book_b.png",
+    "coastal/coastal_book_r.png"
+   ]
+  },
+  {
+   "id": "coastal_books_flat",
+   "name": "幾本書",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_books_flat.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_books_flat_l.png",
+    "coastal/coastal_books_flat_b.png",
+    "coastal/coastal_books_flat_r.png"
+   ]
+  },
+  {
+   "id": "coastal_table_lamp",
+   "name": "圓點檯燈",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_table_lamp.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_table_lamp_l.png",
+    "coastal/coastal_table_lamp_b.png",
+    "coastal/coastal_table_lamp_r.png"
+   ]
+  },
+  {
+   "id": "coastal_clock",
+   "name": "鬧鐘",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_clock.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_clock_l.png",
+    "coastal/coastal_clock_b.png",
+    "coastal/coastal_clock_r.png"
+   ]
+  },
+  {
+   "id": "coastal_succulent",
+   "name": "小多肉盆",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_succulent.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_succulent_l.png",
+    "coastal/coastal_succulent_b.png",
+    "coastal/coastal_succulent_r.png"
+   ]
+  },
+  {
+   "id": "coastal_sprout",
+   "name": "小綠盆",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_sprout.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_sprout_l.png",
+    "coastal/coastal_sprout_b.png",
+    "coastal/coastal_sprout_r.png"
+   ]
+  },
+  {
+   "id": "coastal_teacup",
+   "name": "茶杯",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_teacup.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_teacup_l.png",
+    "coastal/coastal_teacup_b.png",
+    "coastal/coastal_teacup_r.png"
+   ],
+   "open": [
+    "coastal/coastal_teacup_open.png",
+    "coastal/coastal_teacup_open_l.png",
+    "coastal/coastal_teacup_open_b.png",
+    "coastal/coastal_teacup_open_r.png"
+   ]
+  },
+  {
+   "id": "coastal_teapot",
+   "name": "白茶壺",
+   "pack": "coastal",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_teapot.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_teapot_l.png",
+    "coastal/coastal_teapot_b.png",
+    "coastal/coastal_teapot_r.png"
+   ]
+  },
+  {
+   "id": "coastal_snack_plate",
+   "name": "點心盤",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_snack_plate.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_snack_plate_l.png",
+    "coastal/coastal_snack_plate_b.png",
+    "coastal/coastal_snack_plate_r.png"
+   ]
+  },
+  {
+   "id": "coastal_painting_sea",
+   "name": "海景小畫",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_painting_sea.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_painting_sea_l.png",
+    "coastal/coastal_painting_sea_b.png",
+    "coastal/coastal_painting_sea_r.png"
+   ]
+  },
+  {
+   "id": "coastal_painting_lighthouse",
+   "name": "燈塔小畫",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_painting_lighthouse.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_painting_lighthouse_l.png",
+    "coastal/coastal_painting_lighthouse_b.png",
+    "coastal/coastal_painting_lighthouse_r.png"
+   ]
+  },
+  {
+   "id": "coastal_painting_boat",
+   "name": "帆船畫",
+   "pack": "coastal",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_painting_boat.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_painting_boat_l.png",
+    "coastal/coastal_painting_boat_b.png",
+    "coastal/coastal_painting_boat_r.png"
+   ]
+  },
+  {
+   "id": "coastal_painting_hat",
+   "name": "草帽少女畫",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_painting_hat.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_painting_hat_l.png",
+    "coastal/coastal_painting_hat_b.png",
+    "coastal/coastal_painting_hat_r.png"
+   ]
+  },
+  {
+   "id": "coastal_painting_beach",
+   "name": "海灘少女畫",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_painting_beach.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_painting_beach_l.png",
+    "coastal/coastal_painting_beach_b.png",
+    "coastal/coastal_painting_beach_r.png"
+   ]
+  },
+  {
+   "id": "coastal_flower_vase",
+   "name": "白花瓶",
+   "pack": "coastal",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "coastal/coastal_flower_vase.png",
+   "small": true,
+   "dirs": [
+    "coastal/coastal_flower_vase_l.png",
+    "coastal/coastal_flower_vase_b.png",
+    "coastal/coastal_flower_vase_r.png"
+   ]
+  },
+  {
    "id": "coastal_bed",
    "name": "藍被單人床",
    "pack": "coastal",
