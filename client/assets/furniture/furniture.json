@@ -568,6 +568,347 @@
    "headCol": 2
   },
   {
+   "id": "stylish_armchair",
+   "name": "黑色單人沙發",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "stylish/stylish_armchair.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 25,
+    "back": 19,
+    "drop": 6,
+    "frontLift": 4
+   },
+   "dirs": [
+    "stylish/stylish_armchair_l.png",
+    "stylish/stylish_armchair_b.png",
+    "stylish/stylish_armchair_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_sofa",
+   "name": "黑色沙發",
+   "pack": "stylish",
+   "w": 3.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "stylish/stylish_sofa.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 48,
+    "back": 42,
+    "drop": 6,
+    "frontLift": 4
+   },
+   "dirs": [
+    "stylish/stylish_sofa_l.png",
+    "stylish/stylish_sofa_b.png",
+    "stylish/stylish_sofa_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_black_table",
+   "name": "黑玻璃長桌",
+   "pack": "stylish",
+   "w": 2.5,
+   "h": 2,
+   "solid": true,
+   "sprite": "stylish/stylish_black_table.png",
+   "top": 18,
+   "dirs": [
+    "stylish/stylish_black_table_l.png",
+    "stylish/stylish_black_table_b.png",
+    "stylish/stylish_black_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_glass_table",
+   "name": "玻璃茶几",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_glass_table.png",
+   "top": 10,
+   "dirs": [
+    "stylish/stylish_glass_table_l.png",
+    "stylish/stylish_glass_table_b.png",
+    "stylish/stylish_glass_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_pouf",
+   "name": "黑色腳凳",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_pouf.png",
+   "top": 12,
+   "use": "sit",
+   "seat": {
+    "front": 16,
+    "back": 16,
+    "drop": 5,
+    "frontLift": 4
+   },
+   "dirs": [
+    "stylish/stylish_pouf_l.png",
+    "stylish/stylish_pouf_b.png",
+    "stylish/stylish_pouf_r.png"
+   ]
+  },
+  {
+   "id": "stylish_shelf_filled",
+   "name": "黑框置物架",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_shelf_filled.png",
+   "top": 50,
+   "dirs": [
+    "stylish/stylish_shelf_filled_l.png",
+    "stylish/stylish_shelf_filled_b.png",
+    "stylish/stylish_shelf_filled_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_shelf",
+   "name": "黑框空架",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_shelf.png",
+   "top": 50,
+   "dirs": [
+    "stylish/stylish_shelf_l.png",
+    "stylish/stylish_shelf_b.png",
+    "stylish/stylish_shelf_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_chair",
+   "name": "黑色餐椅",
+   "pack": "stylish",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_chair.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 23,
+    "back": 21,
+    "drop": 6,
+    "frontLift": 4
+   },
+   "dirs": [
+    "stylish/stylish_chair_l.png",
+    "stylish/stylish_chair_b.png",
+    "stylish/stylish_chair_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_tv_stand",
+   "name": "黑色電視櫃",
+   "pack": "stylish",
+   "w": 3,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_tv_stand.png",
+   "top": 24,
+   "dirs": [
+    "stylish/stylish_tv_stand_l.png",
+    "stylish/stylish_tv_stand_b.png",
+    "stylish/stylish_tv_stand_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_wardrobe",
+   "name": "黑色衣櫃",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_wardrobe.png",
+   "top": 56,
+   "dirs": [
+    "stylish/stylish_wardrobe_l.png",
+    "stylish/stylish_wardrobe_b.png",
+    "stylish/stylish_wardrobe_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "stylish/stylish_wardrobe_open.png",
+    "stylish/stylish_wardrobe_open_l.png",
+    "stylish/stylish_wardrobe_open_b.png",
+    "stylish/stylish_wardrobe_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_nightstand",
+   "name": "黑色床頭櫃",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_nightstand.png",
+   "top": 19,
+   "dirs": [
+    "stylish/stylish_nightstand_l.png",
+    "stylish/stylish_nightstand_b.png",
+    "stylish/stylish_nightstand_r.png"
+   ],
+   "open": [
+    "stylish/stylish_nightstand_open.png",
+    "stylish/stylish_nightstand_open_l.png",
+    "stylish/stylish_nightstand_open_b.png",
+    "stylish/stylish_nightstand_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_speaker",
+   "name": "小音響",
+   "pack": "stylish",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_speaker.png",
+   "dirs": [
+    "stylish/stylish_speaker_l.png",
+    "stylish/stylish_speaker_b.png",
+    "stylish/stylish_speaker_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "stylish_speaker_tall",
+   "name": "落地音響",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_speaker_tall.png",
+   "dirs": [
+    "stylish/stylish_speaker_tall_l.png",
+    "stylish/stylish_speaker_tall_b.png",
+    "stylish/stylish_speaker_tall_r.png"
+   ]
+  },
+  {
+   "id": "stylish_cabinet",
+   "name": "黑色矮櫃",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_cabinet.png",
+   "top": 24,
+   "dirs": [
+    "stylish/stylish_cabinet_l.png",
+    "stylish/stylish_cabinet_b.png",
+    "stylish/stylish_cabinet_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "stylish/stylish_cabinet_open.png",
+    "stylish/stylish_cabinet_open_l.png",
+    "stylish/stylish_cabinet_open_b.png",
+    "stylish/stylish_cabinet_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_record_cabinet",
+   "name": "黑色唱片櫃",
+   "pack": "stylish",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_record_cabinet.png",
+   "top": 24,
+   "dirs": [
+    "stylish/stylish_record_cabinet_l.png",
+    "stylish/stylish_record_cabinet_b.png",
+    "stylish/stylish_record_cabinet_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "stylish/stylish_record_cabinet_open.png",
+    "stylish/stylish_record_cabinet_open_l.png",
+    "stylish/stylish_record_cabinet_open_b.png",
+    "stylish/stylish_record_cabinet_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_turntable_lid",
+   "name": "掀蓋唱盤機",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_turntable_lid.png",
+   "dirs": [
+    "stylish/stylish_turntable_lid_l.png",
+    "stylish/stylish_turntable_lid_b.png",
+    "stylish/stylish_turntable_lid_r.png"
+   ],
+   "open": [
+    "stylish/stylish_turntable_lid_open.png",
+    "stylish/stylish_turntable_lid_open_l.png",
+    "stylish/stylish_turntable_lid_open_b.png",
+    "stylish/stylish_turntable_lid_open_r.png"
+   ]
+  },
+  {
+   "id": "stylish_turntable",
+   "name": "唱盤機",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_turntable.png",
+   "dirs": [
+    "stylish/stylish_turntable_l.png",
+    "stylish/stylish_turntable_b.png",
+    "stylish/stylish_turntable_r.png"
+   ]
+  },
+  {
+   "id": "stylish_floor_lamp",
+   "name": "立燈",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_floor_lamp.png",
+   "dirs": [
+    "stylish/stylish_floor_lamp_l.png",
+    "stylish/stylish_floor_lamp_b.png",
+    "stylish/stylish_floor_lamp_r.png"
+   ],
+   "open": [
+    "stylish/stylish_floor_lamp_open.png",
+    "stylish/stylish_floor_lamp_open_l.png",
+    "stylish/stylish_floor_lamp_open_b.png",
+    "stylish/stylish_floor_lamp_open_r.png"
+   ]
+  },
+  {
    "id": "midcentury_display_empty",
    "name": "木展示櫃（空）",
    "pack": "midcentury",
@@ -1275,6 +1616,90 @@
     "classic/classic_broadleaf_l.png",
     "classic/classic_broadleaf_b.png",
     "classic/classic_broadleaf_r.png"
+   ]
+  },
+  {
+   "id": "stylish_orchid_pink",
+   "name": "粉蝴蝶蘭",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_orchid_pink.png",
+   "dirs": [
+    "stylish/stylish_orchid_pink_l.png",
+    "stylish/stylish_orchid_pink_b.png",
+    "stylish/stylish_orchid_pink_r.png"
+   ]
+  },
+  {
+   "id": "stylish_orchid_white",
+   "name": "白蝴蝶蘭",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_orchid_white.png",
+   "dirs": [
+    "stylish/stylish_orchid_white_l.png",
+    "stylish/stylish_orchid_white_b.png",
+    "stylish/stylish_orchid_white_r.png"
+   ]
+  },
+  {
+   "id": "stylish_grass_pot",
+   "name": "線葉盆栽",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_grass_pot.png",
+   "dirs": [
+    "stylish/stylish_grass_pot_l.png",
+    "stylish/stylish_grass_pot_b.png",
+    "stylish/stylish_grass_pot_r.png"
+   ]
+  },
+  {
+   "id": "stylish_bamboo",
+   "name": "富貴竹",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_bamboo.png",
+   "dirs": [
+    "stylish/stylish_bamboo_l.png",
+    "stylish/stylish_bamboo_b.png",
+    "stylish/stylish_bamboo_r.png"
+   ]
+  },
+  {
+   "id": "stylish_mini_green",
+   "name": "迷你綠植",
+   "pack": "stylish",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "stylish/stylish_mini_green.png",
+   "dirs": [
+    "stylish/stylish_mini_green_l.png",
+    "stylish/stylish_mini_green_b.png",
+    "stylish/stylish_mini_green_r.png"
+   ]
+  },
+  {
+   "id": "stylish_tall_leaf",
+   "name": "高長葉盆栽",
+   "pack": "stylish",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "stylish/stylish_tall_leaf.png",
+   "dirs": [
+    "stylish/stylish_tall_leaf_l.png",
+    "stylish/stylish_tall_leaf_b.png",
+    "stylish/stylish_tall_leaf_r.png"
    ]
   },
   {

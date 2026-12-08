@@ -74,3 +74,4 @@
 - 2026-12-07 經典家具（`client/assets/furniture/classic/*.png`）：0-mem0ry 的 Classic Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），用 `tools/import_furniture.py` 裁成單件、朝右的圖由側面左右鏡像；除了床的側面（`tools/hand/classic_bed_side.png`，使用者改過枕頭與棉被交界）之外沒有改畫。包內 `Info.txt` 沒有寫授權條款，**授權範圍以 itch.io 該素材包頁面為準（待確認）**；repo 為私人、原始素材包不進 repo。
 - 2026-12-07 中世紀現代盆栽與櫃架（`client/assets/furniture/midcentury/*.png`）：0-mem0ry 的 midcentury modern 家具素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件、另一朝向為左右鏡像。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-07 聖誕擺設（`client/assets/furniture/xmas/*.png`）：0-mem0ry 的 Xmas Decorations 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件（含泰迪熊等聖誕小物品、地毯「聖誕圓毯」）、朝右為側面鏡像；地板「雪地」是 `gen_assets.py` 畫的純白磚。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
+- 2026-12-08 時尚家具（`client/assets/furniture/stylish/*.png`）：0-mem0ry 的 Stylish Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、盆栽。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。

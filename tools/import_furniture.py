@@ -38,6 +38,25 @@ PACKS = {
         44: (289, 203, 302, 219), 45: (305, 200, 318, 216), 54: (272, 225, 283, 239), 55: (294, 225, 311, 238), 62: (261, 242, 270, 251),
         68: (258, 262, 268, 286),   # 小物品
     }),
+    'stylish': ('Stylish_Furniture/Stylish_Furniture/stylish_furnitureset.png', {
+        16: (386, 66, 398, 94), 17: (401, 66, 413, 94), 22: (368, 105, 383, 126), 23: (387, 102, 395, 126), 24: (403, 112, 412, 126),
+        25: (416, 82, 431, 126), 36: (18, 202, 61, 238), 37: (66, 202, 109, 238), 38: (114, 202, 157, 238), 45: (32, 251, 47, 302),
+        46: (55, 251, 79, 302), 47: (87, 251, 111, 302), 48: (115, 266, 158, 302), 77: (117, 344, 138, 382), 78: (146, 349, 168, 382),
+        79: (181, 361, 202, 382), 87: (117, 390, 138, 414), 88: (151, 386, 168, 414), 89: (181, 390, 202, 414), 97: (117, 425, 138, 446),
+        98: (151, 421, 168, 446), 99: (181, 425, 202, 446), 70: (369, 336, 382, 382), 71: (385, 336, 398, 382), 55: (117, 304, 136, 319),
+        56: (150, 304, 169, 319), 42: (340, 226, 348, 253), 43: (402, 213, 429, 249), 44: (357, 228, 394, 253), 59: (339, 295, 348, 317),
+        60: (356, 299, 362, 316), 61: (372, 299, 378, 316), 52: (370, 263, 381, 285), 53: (386, 261, 397, 285), 72: (402, 325, 413, 350),
+        73: (418, 325, 429, 350),
+        1: (5, 5, 42, 45), 2: (53, 5, 90, 45), 3: (96, 6, 127, 45), 4: (149, 5, 218, 45), 5: (229, 5, 298, 45),
+        6: (306, 0, 334, 63), 7: (339, 0, 378, 70), 8: (388, 10, 443, 61), 9: (53, 48, 74, 89), 10: (5, 64, 42, 90),
+        11: (83, 71, 108, 94), 12: (118, 65, 136, 94), 13: (144, 48, 159, 126), 14: (162, 65, 205, 126), 15: (208, 48, 223, 126),
+        18: (226, 70, 269, 126), 19: (281, 90, 295, 127), 20: (312, 87, 327, 127), 21: (344, 96, 359, 127), 31: (209, 154, 270, 189),
+        32: (273, 154, 334, 189), 33: (347, 144, 366, 206), 39: (180, 192, 219, 254), 57: (192, 261, 207, 334), 49: (276, 256, 315, 318),
+        41: (276, 192, 315, 254), 58: (227, 261, 255, 334), 67: (275, 326, 300, 350), 82: (288, 356, 303, 382), 69: (339, 326, 364, 350),
+        68: (307, 326, 332, 350), 83: (315, 356, 335, 382), 80: (208, 352, 223, 383),
+        '81L': (226, 352, 240, 383), '81B': (240, 352, 255, 383), '81F': (256, 352, 271, 383),   # 81 是黏在一起的三個面：左側、背面、正面
+        '91R': (208, 403, 223, 444), '91L': (224, 403, 239, 444), '91B': (240, 403, 255, 444), '91F': (256, 403, 271, 444),   # 91 一格裡四個面
+    }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
         93: (416, 299, 446, 351), 100: (449, 326, 462, 351),   # 盆栽
@@ -68,6 +87,12 @@ PLANTS = [
     ('classic', 67, 'bonsai', '小榕樹盆栽'),
     ('classic', 73, 'branch', '枝葉盆栽'),
     ('classic', 74, 'broadleaf', '大葉盆栽'),
+    ('stylish', 16, 'orchid_pink', '粉蝴蝶蘭'),
+    ('stylish', 17, 'orchid_white', '白蝴蝶蘭'),
+    ('stylish', 22, 'grass_pot', '線葉盆栽'),
+    ('stylish', 23, 'bamboo', '富貴竹'),
+    ('stylish', 24, 'mini_green', '迷你綠植'),
+    ('stylish', 25, 'tall_leaf', '高長葉盆栽'),
     ('midcentury', 73, 'succulent', '迷你多肉'),
     ('midcentury', 74, 'aloe', '蘆薈盆栽'),
     ('midcentury', 75, 'succulent_stand', '高腳多肉盆栽'),
@@ -114,6 +139,29 @@ CLASSIC_SMALL = [
     dict(id='frame_cert', name='橫式證書', front=55, h=0.5, small=True),
     dict(id='painting_tiny', name='迷你掛畫', front=62, h=0.5, small=True),
     dict(id='rose_vase', name='玫瑰花瓶', front=68, h=0.5, small=True),
+]
+
+# 時尚（黑白）素材包（2026-12-08）
+STYLISH = [
+    dict(id='armchair', name='黑色單人沙發', front=1, back=2, side=3, h=1, seat=(16, 22, 6)),
+    dict(id='sofa', name='黑色沙發', front=4, back=5, side=6, h=1, seat=(16, 22, 6)),
+    dict(id='black_table', name='黑玻璃長桌', front=8, side=7, h=1, top=18),
+    dict(id='glass_table', name='玻璃茶几', front=10, side=9, h=1, top=10),
+    dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5)),
+    dict(id='shelf_filled', name='黑框置物架', front=14, side=13, h=1, top=50),
+    dict(id='shelf', name='黑框空架', front=18, side=15, h=1, top=50),
+    dict(id='chair', name='黑色餐椅', front=20, back=21, side=19, h=1, seat=(18, 20, 6)),
+    dict(id='tv_stand', name='黑色電視櫃', front=31, back=32, side=33, h=1, top=24),
+    dict(id='wardrobe', name='黑色衣櫃', front=39, side=57, back=49, h=1, open=dict(front=41, side=58), top=56),
+    dict(id='nightstand', name='黑色床頭櫃', front=67, side=82, back=69, h=1, open=dict(front=68, side=83), top=19),
+    # 音響：四個朝向各有自己的圖（right＝朝右那張，沒給的家具用側面鏡像）
+    dict(id='speaker', name='小音響', front='81F', side='81L', back='81B', right=80, h=1),
+    dict(id='speaker_tall', name='落地音響', front='91F', side='91L', back='91B', right='91R', h=1),
+    dict(id='cabinet', name='黑色矮櫃', front=36, side=45, back=48, h=0.5, open=dict(front=37, side=46), top=24),
+    dict(id='record_cabinet', name='黑色唱片櫃', front=36, side=45, back=48, h=0.5, open=dict(front=38, side=47), top=24),
+    dict(id='turntable_lid', name='掀蓋唱盤機', front=77, side=78, back=79, h=1, open=dict(front=87, side=88, back=89)),
+    dict(id='turntable', name='唱盤機', front=97, side=98, back=99, h=1),
+    dict(id='floor_lamp', name='立燈', front=70, h=0.5, open=dict(front=71)),
 ]
 
 MIDCENTURY = [
@@ -219,33 +267,36 @@ def half(img):   # 圖裡實際畫到的寬度 → 佔地格數（半格單位�
 
 def build(pack, spec, src_rows, rects, items):
     def load(src):
-        views = {k: crop(src_rows, rects[src[k]]) for k in ('front', 'back', 'side') if src.get(k) is not None}
+        views = {k: crop(src_rows, rects[src[k]]) for k in ('front', 'back', 'side', 'right') if src.get(k) is not None}
         views.setdefault('back', views['front'])
         views.setdefault('side', views['front'])
         return views
     closed = load(spec)
     states = [('', closed)]
     if spec.get('open'):
-        states.append(('_open', load({**{k: spec.get(k) for k in ('front', 'back', 'side')}, **spec['open']})))
+        states.append(('_open', load({**{k: spec.get(k) for k in ('front', 'back', 'side', 'right')}, **spec['open']})))
     every = [v for _, views in states for v in views.values()]
     H = max(size(v)[1] for v in every)
     # 畫布高度全部一樣（seat 的列數才一致），寬度各朝向分開（畫的時候各自在佔格裡置中）；開／關兩張要同寬、櫃身不跳
     FW = max(size(views[k])[0] for _, views in states for k in ('front', 'back'))
     own_side = spec.get('side') is not None
-    SW = max(size(views['side'])[0] for _, views in states)
-    if spec.get('open') and own_side:   # 打開的側面門／抽屜往左多出去：畫布加寬到「關著的櫃身」仍在正中間
-        body = size(closed['side'])[0]
+    SW = max(size(views[k])[0] for _, views in states for k in ('side', 'right') if k in views)
+    body = size(closed['side'])[0]
+    wider = bool(spec.get('open')) and own_side and size(states[1][1]['side'])[0] >= body
+    if wider:   # 打開的側面門／抽屜往左多出去：畫布加寬到「關著的櫃身」仍在正中間
         SW = 2 * size(states[1][1]['side'])[0] - body
     blink = spec.get('frame2') or (spec.get('open') or {}).get('frame2')
     fid = f'{pack}_{spec["id"]}'
     out = []
     for tag, views in states:
-        if spec.get('open') and own_side:
-            side = pad_to(views['side'], SW, H, left=(SW + size(closed['side'])[0]) // 2 - size(views['side'])[0])
+        if wider:
+            side = pad_to(views['side'], SW, H, left=(SW + body) // 2 - size(views['side'])[0])
+        elif spec.get('open') and own_side:   # 切換後反而比較窄（唱盤機蓋上蓋子）：機身靠右對齊
+            side = pad_to(views['side'], SW, H, left=SW - size(views['side'])[0])
         else:
             side = pad_to(views['side'], SW if own_side else FW, H)
         # 朝向 → 圖：0 前、1 朝左（側面）、2 後、3 朝右（側面鏡像）
-        order = [pad_to(views['front'], FW, H), side, pad_to(views['back'], FW, H), flip(side)]
+        order = [pad_to(views['front'], FW, H), side, pad_to(views['back'], FW, H), pad_to(views['right'], SW, H) if 'right' in views else flip(side)]
         files = []
         for suffix, v in zip(('', '_l', '_b', '_r'), order):
             rel = f'{pack}/{fid}{tag}{suffix}.png'
@@ -333,6 +384,8 @@ def main():
     for spec in CLASSIC + CLASSIC_SMALL:
         build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
+    for spec in STYLISH:
+        build('stylish', spec, sheets['stylish'], PACKS['stylish'][1], items)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
