@@ -215,6 +215,15 @@ RUSTIC = [
     dict(id='hutch', name='鄉村櫥櫃（空）', front=51, side=53, back=59, h=1, top=44),
     dict(id='hutch_full', name='鄉村櫥櫃（滿）', front=52, side=54, back=60, h=1, top=44),
 ]
+RUSTIC_SMALL = [
+    dict(id='painting_tall', name='直幅草原小畫', front=5, h=0.5, small=True),
+    dict(id='painting_mini', name='迷你草原畫', front=6, h=0.5, small=True),
+    dict(id='painting_cow', name='乳牛畫', front=7, h=0.5, small=True),
+    dict(id='painting_mountain', name='山景畫', front=8, h=0.5, small=True),
+    dict(id='skull', name='牛頭骨掛飾', front=15, h=0.5, small=True),
+    dict(id='spice_shelf', name='瓶罐小層架', front=38, h=0.5, small=True),
+    dict(id='wall_shelf', name='木小層架', front=43, h=0.5, small=True),
+]
 
 MIDCENTURY = [
     dict(id='display_empty', name='木展示櫃（空）', front=109, side=101, h=1, keep_h=True, top=61),
@@ -450,7 +459,7 @@ def main():
     for spec in STYLISH + STYLISH_SMALL:
         build('stylish', spec, sheets['stylish'], PACKS['stylish'][1], items)
     build_floor(sheets['stylish'], PACKS['stylish'][1])
-    for spec in RUSTIC:
+    for spec in RUSTIC + RUSTIC_SMALL:
         build('rustic', spec, sheets['rustic'], PACKS['rustic'][1], items)
     rr = PACKS['rustic'][1]
     build_bed('rustic', '格紋單人床', *(crop(sheets['rustic'], rr[n]) for n in (39, 40, 44)), items, quiltRow=22, quiltSide=[19, 12, 39, 29], headCol=3)

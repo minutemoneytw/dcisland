@@ -1414,6 +1414,111 @@
    "rotSwap": true
   },
   {
+   "id": "rustic_painting_tall",
+   "name": "直幅草原小畫",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_painting_tall.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_painting_tall_l.png",
+    "rustic/rustic_painting_tall_b.png",
+    "rustic/rustic_painting_tall_r.png"
+   ]
+  },
+  {
+   "id": "rustic_painting_mini",
+   "name": "迷你草原畫",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_painting_mini.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_painting_mini_l.png",
+    "rustic/rustic_painting_mini_b.png",
+    "rustic/rustic_painting_mini_r.png"
+   ]
+  },
+  {
+   "id": "rustic_painting_cow",
+   "name": "乳牛畫",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_painting_cow.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_painting_cow_l.png",
+    "rustic/rustic_painting_cow_b.png",
+    "rustic/rustic_painting_cow_r.png"
+   ]
+  },
+  {
+   "id": "rustic_painting_mountain",
+   "name": "山景畫",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_painting_mountain.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_painting_mountain_l.png",
+    "rustic/rustic_painting_mountain_b.png",
+    "rustic/rustic_painting_mountain_r.png"
+   ]
+  },
+  {
+   "id": "rustic_skull",
+   "name": "牛頭骨掛飾",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_skull.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_skull_l.png",
+    "rustic/rustic_skull_b.png",
+    "rustic/rustic_skull_r.png"
+   ]
+  },
+  {
+   "id": "rustic_spice_shelf",
+   "name": "瓶罐小層架",
+   "pack": "rustic",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_spice_shelf.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_spice_shelf_l.png",
+    "rustic/rustic_spice_shelf_b.png",
+    "rustic/rustic_spice_shelf_r.png"
+   ]
+  },
+  {
+   "id": "rustic_wall_shelf",
+   "name": "木小層架",
+   "pack": "rustic",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "rustic/rustic_wall_shelf.png",
+   "small": true,
+   "dirs": [
+    "rustic/rustic_wall_shelf_l.png",
+    "rustic/rustic_wall_shelf_b.png",
+    "rustic/rustic_wall_shelf_r.png"
+   ]
+  },
+  {
    "id": "rustic_bed",
    "name": "格紋單人床",
    "pack": "rustic",
