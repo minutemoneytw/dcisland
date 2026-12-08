@@ -260,7 +260,7 @@ export function connectNet(S, opts = {}) {
   // 看板改字：送意圖，結果以伺服器廣播的 furn 清單為準
   net.editSign = (cell, text) => net.connected && send({ t: 'sign', cell, text });
   // 開關衣櫃／櫃子：送意圖（要開還是要關），結果以伺服器廣播的 furn 清單為準
-  net.openFurn = (cell, open) => net.connected && send({ t: 'furnopen', cell, open });
+  net.openFurn = (cell, open, small) => net.connected && send(small ? { t: 'furnopen', cell, open, small: true } : { t: 'furnopen', cell, open });
   // 打可破壞物件：只送意圖（物件編號、圖檔名、所在格），血量由伺服器扣
   net.hitDeco = (i, sprite, cell) => net.connected && send({ t: 'hit', i, sprite, cell });
   // 島主：上傳陸地位圖（進草島時）／打到島主時送意圖（座標＋傷害＋我們看到的龍位置），流程由伺服器權威

@@ -4338,13 +4338,17 @@ function openableNear(p) {   // F 鍵：身邊最近的可開關家具
     const d = furnCenterDist(it, p);
     if (d < bd) { bd = d; best = it; }
   }
+  if (best && !isSmall(best.type)) {   // 櫃子上放著可切換的小物品：F 先切小物品（櫃子改用點的開）
+    const on = S.furnItems.filter(it => isSmall(it.type) && furnitureDef(it.type).open && hostUnder(S.furnItems, furnCenter(it)) === best);
+    if (on.length) best = on.reduce((a, b) => furnCenterDist(a, p) <= furnCenterDist(b, p) ? a : b);
+  }
   return best;
 }
 function toggleFurn(it) {
   const p = S.players[0];
   if (p.dead) return;
   if (furnCenterDist(it, p) > OPEN_RANGE) { toast('走近一點', 1200); return; }
-  if (netOn()) S.net.openFurn(it.cell, !it.open);   // 結果以伺服器廣播的擺設為準
+  if (netOn()) S.net.openFurn(it.cell, !it.open, isSmall(it.type));   // 結果以伺服器廣播的擺設為準
   else { if (it.open) delete it.open; else it.open = true; saveLayout(); }
 }
 // 家具畫在哪（2026-12-07）：圖用 furniture.json 的 scale 畫（1.5＝素材原尺寸的 75%），在佔的格子裡左右置中；
@@ -4356,9 +4360,16 @@ function furnBox(cell, def, dir, img) {
   return { x: Math.round(cell[0] * CELL + (fd.w * CELL - w) / 2), y: Math.round((cell[1] + fd.h) * CELL - lift - h), w, h, sc, lift };
 }
 function furnAtPoint(wx, wy) {   // 世界座標點到哪件家具（依繪製範圍，後放的在上面）
+  // 可切換樣子的小物品（蠟燭、聖誕襪…）畫在最上層，先判定；放在家具上的要算墊高
+  for (let i = S.furnItems.length - 1; i >= 0; i--) {
+    const it = S.furnItems[i], def = furnitureDef(it.type), img = def?.small && def.open && furnImg(it.type, it.dir, it.open);
+    if (!img) continue;
+    const b = furnBox(it.cell, def, it.dir, img), host = hostUnder(S.furnItems, furnCenter(it)), y = b.y - (host ? hostRaise(host) : 0);
+    if (wx >= b.x && wx <= b.x + b.w && wy >= y && wy <= y + b.h) return it;
+  }
   for (let i = S.furnItems.length - 1; i >= 0; i--) {
     const it = S.furnItems[i], def = furnitureDef(it.type), img = furnImg(it.type, it.dir);
-    if (!def || !img || def.small || def.rug) continue;   // 小物品、地毯沒有互動，不能擋住點底下的椅子／櫃子
+    if (!def || !img || def.small || def.rug) continue;   // 其他小物品、地毯沒有互動，不能擋住點底下的椅子／櫃子
     const b = furnBox(it.cell, def, it.dir, img);
     if (wx >= b.x && wx <= b.x + b.w && wy >= b.y && wy <= b.y + b.h) return it;
   }

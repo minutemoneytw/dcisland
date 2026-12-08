@@ -8703,10 +8703,12 @@ export class Island {
     if (now - (this.lastFurnOpen.get(ws) || 0) < FURN_OPEN_CD_MS) return;
     this.lastFurnOpen.set(ws, now);
     const defs = await this.getFurnDefs(), items = await this.getFurn(att.terrain);
-    const it = items.find(o => {
+    const hits = items.filter(o => {
       const d = furnDim(defs.get(o.type), o.dir || 0);
       return d && d.open && cell[0] >= o.cell[0] && cell[0] < o.cell[0] + d.w && cell[1] >= o.cell[1] && cell[1] < o.cell[1] + d.h;
     });
+    // msg.small＝要切換的是小物品（疊在櫃子上時才分得出來）；沒帶的先找家具、沒有家具才是小物品
+    const it = msg.small === true ? hits.find(o => isSmall(defs, o.type)) : hits.find(o => !isSmall(defs, o.type)) || hits[0];
     if (!it || !!it.open === msg.open) return;
     if (msg.open) it.open = true; else delete it.open;
     await this.state.storage.put("furn:" + att.terrain, items);

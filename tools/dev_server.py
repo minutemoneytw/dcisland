@@ -8733,23 +8733,29 @@ class Room:
                     return True
         return False
 
-    def open_furn(self, terrain, cell, want):
+    def open_furn(self, terrain, cell, want, small=False):
         """開關衣櫃／櫃子：所有人都能開關。回傳 True 表示有變動（與 Worker 的 openFurn 一致）。"""
         if not (is_half_cell(cell) and isinstance(want, bool)):
             return False
         defs = furn_defs()
         with self.lock:
-            for it in self.furn_list(terrain):
-                w, h = furn_dims(defs, it["type"], it.get("dir", 0))
-                if it["type"] in _FURN_OPENABLE and it["cell"][0] <= cell[0] < it["cell"][0] + w and it["cell"][1] <= cell[1] < it["cell"][1] + h:
-                    if bool(it.get("open")) == want:
-                        return False
-                    if want:
-                        it["open"] = True
-                    else:
-                        it.pop("open", None)
-                    return True
-        return False
+            hits = []
+            for o in self.furn_list(terrain):
+                w, h = furn_dims(defs, o["type"], o.get("dir", 0))
+                if o["type"] in _FURN_OPENABLE and o["cell"][0] <= cell[0] < o["cell"][0] + w and o["cell"][1] <= cell[1] < o["cell"][1] + h:
+                    hits.append(o)
+            # small＝要切換的是小物品（疊在櫃子上時才分得出來）；沒帶的先找家具、沒有家具才是小物品（與 Worker 一致）
+            if small:
+                it = next((o for o in hits if o["type"] in _FURN_SMALL), None)
+            else:
+                it = next((o for o in hits if o["type"] not in _FURN_SMALL), hits[0] if hits else None)
+            if it is None or bool(it.get("open")) == want:
+                return False
+            if want:
+                it["open"] = True
+            else:
+                it.pop("open", None)
+            return True
 
     def commit_furn(self, terrain, ops, admin, actor=None):
         """一批擺設操作：每個各自驗證（不合法的跳過），「清空」只有管理員能做。回傳 (applied, rejected, denied, furn_changed, floor_changed)。"""
@@ -11528,7 +11534,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     if not cur or now - last_furn_open < FURN_OPEN_CD:
                         continue
                     last_furn_open = now
-                    if room.open_furn(cur, msg.get("cell"), msg.get("open")):
+                    if room.open_furn(cur, msg.get("cell"), msg.get("open"), msg.get("small") is True):
                         room.broadcast({"t": "furn", "items": list(room.furn_list(cur))}, terrain=cur)
                 elif t == "sign":   # 看板改字（所有人都能改）
                     cur = room.terrain_of(cid)
