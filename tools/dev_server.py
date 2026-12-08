@@ -887,6 +887,23 @@ def quote_def(terrain):
     return None
 
 _FLOOR_DEFS = None
+_WALLS = {}
+
+def wall_box(terrain):
+    """室內地形的北牆正面 (x0, y0, x1, y1)（含邊界的格），沒有牆回 None（與 main.js 的 wallCell、Worker 的 getWall 一致）。"""
+    if terrain not in _WALLS:
+        box = None
+        if re.fullmatch(r"[a-z0-9_-]{1,24}", str(terrain)):
+            try:
+                with open(os.path.join(CLIENT, "assets", "terrain", terrain, "terrain.json"), encoding="utf-8") as f:
+                    td = json.load(f)
+                b = td.get("roomBox")
+                if td.get("layout") == "room" and td.get("walls") and b:
+                    box = (b[0], b[1] - td["walls"].get("h", 2), b[2], b[1] - 1)
+            except OSError:
+                return None
+        _WALLS[terrain] = box
+    return _WALLS[terrain]
 def floor_defs():
     """地板 id -> (w, h)，取自前端 floors.json（沒標的是 1×1），用來驗證地板操作。"""
     global _FLOOR_DEFS
@@ -8621,12 +8638,13 @@ class Room:
         cell = msg.get("cell")
         valid = is_half_cell(cell)
 
-        def grounded(x, y, w, h):   # 佔地碰到的整格都要能放（陸地或水上有地板）
+        def grounded(x, y, w, h, small):   # 佔地碰到的整格都要能放（陸地或水上有地板；小物品另外可以放在牆上）
             land = self.dragon_maps.get(terrain)
             if not land:
                 return True
             floor = self.floor_map(terrain)
-            return all(land[gy * COLS + gx] or floor_at(floor, gx, gy) is not None
+            wb = wall_box(terrain) if small else None
+            return all(land[gy * COLS + gx] or floor_at(floor, gx, gy) is not None or (wb and wb[0] <= gx <= wb[2] and wb[1] <= gy <= wb[3])
                        for gy in range(int(y), math.ceil(y + h)) for gx in range(int(x), math.ceil(x + w)))
         if t == "place":
             d = defs.get(str(msg.get("type")))
@@ -8638,7 +8656,7 @@ class Room:
             d = furn_dims(defs, str(msg.get("type")), pd)
             if x < 0 or y < 0 or x + d[0] > COLS or y + d[1] > ROWS:
                 return False
-            if not grounded(x, y, d[0], d[1]):   # 水上的格子要有地板（與 Worker 的 applyFurnOp、main.js 的 canPlaceIn 一致；還沒收到島形時不檢查）
+            if not grounded(x, y, d[0], d[1], str(msg.get("type")) in _FURN_SMALL):   # 水上的格子要有地板（與 Worker 的 applyFurnOp、main.js 的 canPlaceIn 一致；還沒收到島形時不檢查）
                 return False
             small = str(msg.get("type")) in _FURN_SMALL
             rug = str(msg.get("type")) in _FURN_RUG
@@ -8672,7 +8690,7 @@ class Room:
                     x, y = it["cell"]
                     if x + nw > COLS or y + nh > ROWS:
                         return False
-                    if not grounded(x, y, nw, nh):
+                    if not grounded(x, y, nw, nh, it["type"] in _FURN_SMALL):
                         return False
                     for o in items:
                         if o is it or o["type"] in _FURN_RUG or (o["type"] in _FURN_SMALL) != (it["type"] in _FURN_SMALL):

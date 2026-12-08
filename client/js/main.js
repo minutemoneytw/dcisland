@@ -158,6 +158,11 @@ function inRoom(x, y, id = S.terrain) {
   const td = S.terrains[id], b = td?.layout === 'room' && td.roomBox;
   return !b || (x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]);
 }
+// 室內房間的北牆正面（walls.h 格高、貼在 roomBox 上緣外）：只有小物品能擺上去（2026-12-08，使用者要求；兩份伺服器的規則一致）
+function wallCell(x, y, id = S.terrain) {
+  const td = S.terrains[id], b = td?.layout === 'room' && td.walls && td.roomBox;
+  return !!b && x >= b[0] && x <= b[2] && y < b[1] && y >= b[1] - (td.walls.h || 2);
+}
 // ---- 和平島的隱藏區（2026-11-24，協作者要求：賭博機台不要太明顯）----
 // terrain.json 的 secret＝{box 隱藏房間地板範圍、door 北牆的門洞、curtain 門簾圖、rug 地毯圖}（格座標、含邊界）。房間在北牆後面，
 // 平常不畫、裡面的東西（機台、別人）也不畫；自己走進門洞（門簾後面）才打開（S.secretOpen），退回牆外就關。小地圖不畫、不能擺家具／鋪地板。
@@ -4332,7 +4337,12 @@ const furnImg = (type, dir, open) => (open && S.furnImgs[`${type}#open@${dir || 
 // ---------------- 可開關的家具（manifest 有 open：衣櫃、櫃子；2026-12-07）----------------
 // 點它（左鍵／右鍵）或在旁邊按 F 開關。狀態記在擺設項目的 open 欄位，由伺服器同步（沒連線時存本機）
 const OPEN_RANGE = 90;
-const furnCenterDist = (it, p) => { const fd = itemDims(it); return Math.hypot((it.cell[0] + fd.w / 2) * CELL - p.x, (it.cell[1] + fd.h / 2) * CELL - p.y); };
+const furnCenterDist = (it, p) => {
+  const fd = itemDims(it);
+  let cy = (it.cell[1] + fd.h / 2) * CELL;
+  if (wallCell(Math.floor(it.cell[0]), Math.floor(it.cell[1]))) cy = Math.max(cy, S.terrains[S.terrain].roomBox[1] * CELL);   // 牆上的東西：人走不上去，距離量到它正下方的牆腳
+  return Math.hypot((it.cell[0] + fd.w / 2) * CELL - p.x, cy - p.y);
+};
 function openableNear(p) {   // F 鍵：身邊最近的可開關家具
   let best = null, bd = 56;
   for (const it of S.furnItems) {
@@ -17218,7 +17228,7 @@ function canPlaceIn(list, typeId, x, y, floor = S.floorMap, dir = 0) {
   const def = furnDimsOf(furnitureDef(typeId), dir);
   if (x < 0 || y < 0 || x + def.w > COLS || y + def.h > ROWS) return false;
   for (let gy = Math.floor(y); gy < y + def.h; gy++) for (let gx = Math.floor(x); gx < x + def.w; gx++) {   // 佔地碰到的整格
-    if (!groundAt(gx, gy, floor) || secretNoBuild(gx, gy) || tableAtCell(gx, gy) || propAtCell(gx, gy)) return false;
+    if (!(groundAt(gx, gy, floor) || (isSmall(typeId) && wallCell(gx, gy))) || secretNoBuild(gx, gy) || tableAtCell(gx, gy) || propAtCell(gx, gy)) return false;
     if (isRug(typeId) && !(floor && floorAt(floor, gx, gy) >= 0)) return false;   // 地毯只能放在有地板的地方
   }
   if (isRug(typeId)) return true;

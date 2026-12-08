@@ -240,12 +240,12 @@ function furnTopIndex(items, defs, cell) {
 const isHalfCell = c => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0] * 2) && Number.isInteger(c[1] * 2) && typeof c[0] === "number" && typeof c[1] === "number";
 // 對一份擺設清單套用單一操作（place / remove / clear），成功回 true。清空的權限在呼叫端檢查。
 // ground(x,y)＝那格能不能放東西（陸地，或水上鋪了地板）；規則與 client/js/main.js 的 canPlaceIn、dev_server.py 的 edit_furn／commit_furn 一致
-function applyFurnOp(items, defs, op, ground, floored) {   // floored(x,y)＝那格有沒有鋪地板（地毯用）
+function applyFurnOp(items, defs, op, ground, floored, wall) {   // floored(x,y)＝那格有沒有鋪地板（地毯用）；wall(x,y)＝室內北牆正面（只有小物品能擺）
   const cell = op.cell;
   const validCell = isHalfCell(cell);
-  // 佔地碰到的整格都要能放（陸地或水上有地板）
-  const grounded = (x, y, w, h) => {
-    for (let gy = Math.floor(y); gy < y + h; gy++) for (let gx = Math.floor(x); gx < x + w; gx++) if (!ground(gx, gy)) return false;
+  // 佔地碰到的整格都要能放（陸地或水上有地板；小物品另外可以放在牆上）
+  const grounded = (x, y, w, h, small) => {
+    for (let gy = Math.floor(y); gy < y + h; gy++) for (let gx = Math.floor(x); gx < x + w; gx++) if (!ground(gx, gy) && !(small && wall && wall(gx, gy))) return false;
     return true;
   };
   if (op.t === "place") {
@@ -255,7 +255,7 @@ function applyFurnOp(items, defs, op, ground, floored) {   // floored(x,y)＝那
     const pd = Number.isInteger(op.dir) && op.dir >= 1 && op.dir <= 3 ? op.dir : 0;
     const fd = furnDim(def, pd);
     if (x < 0 || y < 0 || x + fd.w > COLS || y + fd.h > ROWS) return false;
-    if (ground && !grounded(x, y, fd.w, fd.h)) return false;   // 水上要有地板
+    if (ground && !grounded(x, y, fd.w, fd.h, !!def.small)) return false;   // 水上要有地板
     if (def.rug) {   // 地毯：整片都要有地板
       for (let gy = Math.floor(y); gy < y + fd.h; gy++) for (let gx = Math.floor(x); gx < x + fd.w; gx++) if (!floored || !floored(gx, gy)) return false;
     }
@@ -277,7 +277,7 @@ function applyFurnOp(items, defs, op, ground, floored) {   // floored(x,y)＝那
     if (od.w !== nd.w || od.h !== nd.h) {   // 寬高互換（床）：新佔到的格子要在範圍內、水上有地板、沒被別的家具佔住（左上角不動）
       const [x, y] = it.cell;
       if (x + nd.w > COLS || y + nd.h > ROWS) return false;
-      if (ground && !grounded(x, y, nd.w, nd.h)) return false;
+      if (ground && !grounded(x, y, nd.w, nd.h, isSmall(defs, it.type))) return false;
       for (const o of items) {
         if (o === it || isRug(defs, o.type) || isSmall(defs, o.type) !== isSmall(defs, it.type)) continue;
         const d = furnDim(defs.get(o.type) || { w: 1, h: 1 }, o.dir || 0);
@@ -5466,6 +5466,22 @@ export class Island {
   }
 
   // 家具尺寸取自前端 manifest，伺服器據此驗證擺放
+  // 室內地形的北牆正面（terrain.json 的 walls／roomBox；與 main.js 的 wallCell 一致）。沒有牆回 null；讀不到就當沒有牆，下次再試
+  async getWall(terrain) {
+    this.walls ||= new Map();
+    if (this.walls.has(terrain)) return this.walls.get(terrain);
+    try {
+      const res = await this.env.ASSETS.fetch(new Request(`https://assets.local/assets/terrain/${terrain}/terrain.json`));
+      const td = await res.json(), b = td.layout === "room" && td.walls && td.roomBox;
+      const wall = b ? (x, y) => x >= b[0] && x <= b[2] && y < b[1] && y >= b[1] - (td.walls.h || 2) : null;
+      this.walls.set(terrain, wall);
+      return wall;
+    } catch (e) {
+      this.log("err", "asset_error", { asset: `terrain/${terrain}`, err: String(e) });
+      return null;
+    }
+  }
+
   async getFurnDefs() {
     if (this.furnDefs) return this.furnDefs;
     try {
@@ -8644,6 +8660,7 @@ export class Island {
     const floor = await this.getFloor(terrain), floorDefs = await this.getFloorDefs(), land = await this.getDragonMap(terrain);
     const ground = land ? (x, y) => !!land[y * COLS + x] || floorAt(floor, floorDefs, x, y) >= 0 : null;
     const floored = (x, y) => { const k = floorAt(floor, floorDefs, x, y); return k >= 0 && floorDefs.has(floor.get(k)); };   // 清單裡已移除的舊地板不算
+    const wall = await this.getWall(terrain);
     let furnApplied = 0, floorApplied = 0;
     let placed = 0, removed = 0, cleared = 0;
     let applied = 0, rejected = 0, denied = false;
@@ -8654,7 +8671,7 @@ export class Island {
         continue;
       }
       if (op.t === "clear" && !att.admin) { denied = true; continue; }
-      if (applyFurnOp(items, defs, op, ground, floored)) {
+      if (applyFurnOp(items, defs, op, ground, floored, wall)) {
         applied++; furnApplied++;
         if (op.t === "place") placed++;
         else if (op.t === "remove") removed++;
