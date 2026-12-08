@@ -1092,6 +1092,353 @@
    ]
   },
   {
+   "id": "rustic_armchair",
+   "name": "皮革單人沙發",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_armchair.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 22,
+    "back": 16,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -4,
+     17
+    ]
+   },
+   "dirs": [
+    "rustic/rustic_armchair_l.png",
+    "rustic/rustic_armchair_b.png",
+    "rustic/rustic_armchair_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "rustic_sofa",
+   "name": "皮革沙發",
+   "pack": "rustic",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_sofa.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 38,
+    "back": 32,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     23
+    ]
+   },
+   "dirs": [
+    "rustic/rustic_sofa_l.png",
+    "rustic/rustic_sofa_b.png",
+    "rustic/rustic_sofa_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "rustic_ottoman",
+   "name": "皮革腳凳",
+   "pack": "rustic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_ottoman.png",
+   "top": 9,
+   "use": "sit",
+   "seat": {
+    "front": 11,
+    "back": 11,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     6
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "rustic/rustic_ottoman_l.png",
+    "rustic/rustic_ottoman_b.png",
+    "rustic/rustic_ottoman_r.png"
+   ]
+  },
+  {
+   "id": "rustic_chair",
+   "name": "鄉村木椅",
+   "pack": "rustic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_chair.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 14,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4
+   },
+   "dirs": [
+    "rustic/rustic_chair_l.png",
+    "rustic/rustic_chair_b.png",
+    "rustic/rustic_chair_r.png"
+   ]
+  },
+  {
+   "id": "rustic_stool",
+   "name": "鄉村矮凳",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_stool.png",
+   "top": 9,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     6
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "rustic/rustic_stool_l.png",
+    "rustic/rustic_stool_b.png",
+    "rustic/rustic_stool_r.png"
+   ]
+  },
+  {
+   "id": "rustic_stool_tall",
+   "name": "鄉村高腳凳",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_stool_tall.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     13
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "rustic/rustic_stool_tall_l.png",
+    "rustic/rustic_stool_tall_b.png",
+    "rustic/rustic_stool_tall_r.png"
+   ]
+  },
+  {
+   "id": "rustic_side_table",
+   "name": "鄉村長几",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_side_table.png",
+   "top": 14,
+   "dirs": [
+    "rustic/rustic_side_table_l.png",
+    "rustic/rustic_side_table_b.png",
+    "rustic/rustic_side_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "rustic_table",
+   "name": "鄉村方桌",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "rustic/rustic_table.png",
+   "top": 24,
+   "dirs": [
+    "rustic/rustic_table_l.png",
+    "rustic/rustic_table_b.png",
+    "rustic/rustic_table_r.png"
+   ]
+  },
+  {
+   "id": "rustic_table_cloth",
+   "name": "格紋餐桌",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "rustic/rustic_table_cloth.png",
+   "top": 24,
+   "dirs": [
+    "rustic/rustic_table_cloth_l.png",
+    "rustic/rustic_table_cloth_b.png",
+    "rustic/rustic_table_cloth_r.png"
+   ]
+  },
+  {
+   "id": "rustic_wardrobe",
+   "name": "鄉村衣櫃",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_wardrobe.png",
+   "top": 50,
+   "dirs": [
+    "rustic/rustic_wardrobe_l.png",
+    "rustic/rustic_wardrobe_b.png",
+    "rustic/rustic_wardrobe_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "rustic/rustic_wardrobe_open.png",
+    "rustic/rustic_wardrobe_open_l.png",
+    "rustic/rustic_wardrobe_open_b.png",
+    "rustic/rustic_wardrobe_open_r.png"
+   ]
+  },
+  {
+   "id": "rustic_wardrobe_empty",
+   "name": "鄉村空衣櫃",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_wardrobe_empty.png",
+   "top": 50,
+   "dirs": [
+    "rustic/rustic_wardrobe_empty_l.png",
+    "rustic/rustic_wardrobe_empty_b.png",
+    "rustic/rustic_wardrobe_empty_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "rustic/rustic_wardrobe_empty_open.png",
+    "rustic/rustic_wardrobe_empty_open_l.png",
+    "rustic/rustic_wardrobe_empty_open_b.png",
+    "rustic/rustic_wardrobe_empty_open_r.png"
+   ]
+  },
+  {
+   "id": "rustic_dresser",
+   "name": "鄉村抽屜櫃",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_dresser.png",
+   "top": 23,
+   "dirs": [
+    "rustic/rustic_dresser_l.png",
+    "rustic/rustic_dresser_b.png",
+    "rustic/rustic_dresser_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "rustic/rustic_dresser_open.png",
+    "rustic/rustic_dresser_open_l.png",
+    "rustic/rustic_dresser_open_b.png",
+    "rustic/rustic_dresser_open_r.png"
+   ]
+  },
+  {
+   "id": "rustic_nightstand",
+   "name": "鄉村床頭櫃",
+   "pack": "rustic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_nightstand.png",
+   "top": 17,
+   "dirs": [
+    "rustic/rustic_nightstand_l.png",
+    "rustic/rustic_nightstand_b.png",
+    "rustic/rustic_nightstand_r.png"
+   ],
+   "open": [
+    "rustic/rustic_nightstand_open.png",
+    "rustic/rustic_nightstand_open_l.png",
+    "rustic/rustic_nightstand_open_b.png",
+    "rustic/rustic_nightstand_open_r.png"
+   ]
+  },
+  {
+   "id": "rustic_hutch",
+   "name": "鄉村櫥櫃（空）",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_hutch.png",
+   "top": 44,
+   "dirs": [
+    "rustic/rustic_hutch_l.png",
+    "rustic/rustic_hutch_b.png",
+    "rustic/rustic_hutch_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "rustic_hutch_full",
+   "name": "鄉村櫥櫃（滿）",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_hutch_full.png",
+   "top": 44,
+   "dirs": [
+    "rustic/rustic_hutch_full_l.png",
+    "rustic/rustic_hutch_full_b.png",
+    "rustic/rustic_hutch_full_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "rustic_bed",
+   "name": "格紋單人床",
+   "pack": "rustic",
+   "w": 1.5,
+   "h": 3,
+   "solid": true,
+   "sprite": "rustic/rustic_bed.png",
+   "rotSwap": true,
+   "dirs": [
+    "rustic/rustic_bed_l.png",
+    "rustic/rustic_bed_b.png",
+    "rustic/rustic_bed_r.png"
+   ],
+   "use": "sleep",
+   "top": 12,
+   "quiltRow": 22,
+   "quiltSide": [
+    19,
+    12,
+    39,
+    29
+   ],
+   "headCol": 3
+  },
+  {
    "id": "midcentury_display_empty",
    "name": "木展示櫃（空）",
    "pack": "midcentury",
@@ -1883,6 +2230,90 @@
     "stylish/stylish_tall_leaf_l.png",
     "stylish/stylish_tall_leaf_b.png",
     "stylish/stylish_tall_leaf_r.png"
+   ]
+  },
+  {
+   "id": "rustic_cactus_arm",
+   "name": "分枝仙人掌",
+   "pack": "rustic",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "rustic/rustic_cactus_arm.png",
+   "dirs": [
+    "rustic/rustic_cactus_arm_l.png",
+    "rustic/rustic_cactus_arm_b.png",
+    "rustic/rustic_cactus_arm_r.png"
+   ]
+  },
+  {
+   "id": "rustic_cactus_tall",
+   "name": "直柱仙人掌",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_cactus_tall.png",
+   "dirs": [
+    "rustic/rustic_cactus_tall_l.png",
+    "rustic/rustic_cactus_tall_b.png",
+    "rustic/rustic_cactus_tall_r.png"
+   ]
+  },
+  {
+   "id": "rustic_cactus_ball",
+   "name": "小仙人球",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_cactus_ball.png",
+   "dirs": [
+    "rustic/rustic_cactus_ball_l.png",
+    "rustic/rustic_cactus_ball_b.png",
+    "rustic/rustic_cactus_ball_r.png"
+   ]
+  },
+  {
+   "id": "rustic_snake_plant",
+   "name": "虎尾蘭",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_snake_plant.png",
+   "dirs": [
+    "rustic/rustic_snake_plant_l.png",
+    "rustic/rustic_snake_plant_b.png",
+    "rustic/rustic_snake_plant_r.png"
+   ]
+  },
+  {
+   "id": "rustic_white_aloe",
+   "name": "白盆蘆薈",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_white_aloe.png",
+   "dirs": [
+    "rustic/rustic_white_aloe_l.png",
+    "rustic/rustic_white_aloe_b.png",
+    "rustic/rustic_white_aloe_r.png"
+   ]
+  },
+  {
+   "id": "rustic_sprout",
+   "name": "白盆小苗",
+   "pack": "rustic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "rustic/rustic_sprout.png",
+   "dirs": [
+    "rustic/rustic_sprout_l.png",
+    "rustic/rustic_sprout_b.png",
+    "rustic/rustic_sprout_r.png"
    ]
   },
   {

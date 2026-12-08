@@ -57,6 +57,20 @@ PACKS = {
         '81L': (226, 352, 240, 383), '81B': (240, 352, 255, 383), '81F': (256, 352, 271, 383),   # 81 是黏在一起的三個面：左側、背面、正面
         '91R': (208, 403, 223, 444), '91L': (224, 403, 239, 444), '91B': (240, 403, 255, 444), '91F': (256, 403, 271, 444),   # 91 一格裡四個面
     }),
+    'rustic': ('Rustic_Furniture/Rustic_Furniture/rustic_furnitureset.png', {
+        1: (6, 14, 25, 30), 2: (48, 8, 63, 29), 3: (71, 0, 88, 31), 4: (96, 6, 127, 28), 5: (165, 17, 174, 30),
+        6: (177, 4, 186, 14), 7: (289, 5, 318, 26), 8: (321, 3, 350, 28), 10: (197, 25, 222, 62), 11: (230, 27, 281, 62),
+        12: (357, 9, 382, 62), 13: (14, 53, 33, 84), 14: (80, 54, 95, 85), 15: (97, 38, 126, 60), 16: (295, 34, 346, 62),
+        17: (46, 60, 65, 85), 21: (104, 85, 135, 126), 22: (152, 85, 183, 126), 23: (193, 70, 222, 126), 24: (225, 70, 254, 126),
+        25: (257, 70, 286, 126), 26: (289, 88, 318, 126), 27: (321, 88, 350, 126), 28: (353, 89, 382, 126), 29: (64, 131, 79, 158),
+        30: (83, 133, 92, 158), 31: (99, 145, 107, 158), 32: (129, 130, 143, 158), 33: (146, 140, 157, 158), 34: (163, 145, 172, 158),
+        35: (201, 128, 223, 191), 36: (241, 128, 255, 191), 37: (257, 133, 286, 190), 38: (357, 134, 378, 158), 39: (8, 155, 39, 223),
+        40: (72, 160, 103, 223), 41: (298, 145, 319, 191), 42: (337, 145, 351, 191), 43: (357, 166, 378, 190), 44: (129, 176, 190, 223),
+        45: (197, 196, 218, 222), 46: (229, 196, 250, 221), 47: (261, 198, 282, 221), 48: (304, 195, 319, 223), 49: (337, 204, 350, 221),
+        50: (369, 198, 382, 222), 51: (1, 240, 30, 287), 52: (33, 240, 62, 287), 53: (144, 231, 159, 287), 54: (176, 231, 191, 287),
+        55: (193, 225, 254, 286), 57: (322, 240, 349, 287), 58: (354, 240, 381, 287), 59: (65, 243, 94, 287), 60: (97, 242, 126, 287),
+        '9F': (128, 27, 159, 62), '9B': (160, 31, 191, 62),   # 9 是黏在一起的單人沙發正面、背面（背面那半上緣避開 5 號小畫）
+    }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
         93: (416, 299, 446, 351), 100: (449, 326, 462, 351),   # 盆栽
@@ -93,6 +107,12 @@ PLANTS = [
     ('stylish', 23, 'bamboo', '富貴竹'),
     ('stylish', 24, 'mini_green', '迷你綠植'),
     ('stylish', 25, 'tall_leaf', '高長葉盆栽'),
+    ('rustic', 29, 'cactus_arm', '分枝仙人掌'),
+    ('rustic', 30, 'cactus_tall', '直柱仙人掌'),
+    ('rustic', 31, 'cactus_ball', '小仙人球'),
+    ('rustic', 32, 'snake_plant', '虎尾蘭'),
+    ('rustic', 33, 'white_aloe', '白盆蘆薈'),
+    ('rustic', 34, 'sprout', '白盆小苗'),
     ('midcentury', 73, 'succulent', '迷你多肉'),
     ('midcentury', 74, 'aloe', '蘆薈盆栽'),
     ('midcentury', 75, 'succulent_stand', '高腳多肉盆栽'),
@@ -175,6 +195,25 @@ STYLISH_SMALL = [
     dict(id='flute', name='香檳杯', front=60, open=dict(front=61), h=0.5, small=True),
     dict(id='candlesticks', name='雙燭台', front=52, open=dict(front=53), h=0.5, small=True),
     dict(id='table_lamp', name='圓罩檯燈', front=72, open=dict(front=73), h=0.5, small=True),
+]
+
+# 鄉村素材包（2026-12-08）；沙發、腳凳、椅子的骨架跟經典包一樣，座位數字沿用
+RUSTIC = [
+    dict(id='armchair', name='皮革單人沙發', front='9F', back='9B', side=10, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
+    dict(id='sofa', name='皮革沙發', front=11, back=16, side=12, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
+    dict(id='ottoman', name='皮革腳凳', front=1, side=2, h=1, seat=(11, 11, 5), side_seat=(11, 6), front_down=0),
+    dict(id='chair', name='鄉村木椅', front=13, back=17, side=14, h=1, seat=(18, 22, 6)),
+    dict(id='stool', name='鄉村矮凳', front=49, h=0.5, seat=(11, 11, 5), side_seat=(10, 6), front_down=0),
+    dict(id='stool_tall', name='鄉村高腳凳', front=50, h=0.5, seat=(18, 18, 5), side_seat=(10, 13), front_down=0),
+    dict(id='side_table', name='鄉村長几', front=4, side=3, h=1, top=14),
+    dict(id='table', name='鄉村方桌', front=21, h=1.5, top=24),
+    dict(id='table_cloth', name='格紋餐桌', front=22, h=1.5, top=24),
+    dict(id='wardrobe', name='鄉村衣櫃', front=25, side=36, back=37, h=1, open=dict(front=23, side=35), top=50),
+    dict(id='wardrobe_empty', name='鄉村空衣櫃', front=25, side=36, back=37, h=1, open=dict(front=24, side=35), top=50),
+    dict(id='dresser', name='鄉村抽屜櫃', front=27, side=42, back=28, h=1, open=dict(front=26, side=41), top=23),
+    dict(id='nightstand', name='鄉村床頭櫃', front=46, side=48, back=47, h=1, open=dict(front=45), top=17),
+    dict(id='hutch', name='鄉村櫥櫃（空）', front=51, side=53, back=59, h=1, top=44),
+    dict(id='hutch_full', name='鄉村櫥櫃（滿）', front=52, side=54, back=60, h=1, top=44),
 ]
 
 MIDCENTURY = [
@@ -351,10 +390,8 @@ def build(pack, spec, src_rows, rects, items):
 BED_SIDE = os.path.join(ROOT, 'tools', 'hand', 'classic_bed_side.png')
 
 
-def build_bed(pack, src_rows, rects, items):
+def build_bed(pack, name, head_up, head_down, side, items, **sleep):
     """單人床：直放（dir 0／2）1.5×3 格、橫放（dir 1／3）3×1.5 格（rotSwap）。睡覺：quiltRow＝直放圖從第幾列起是被子；quiltSide＝橫放（床頭在左）圖的被子矩形；headCol＝橫放時頭頂貼在第幾欄。"""
-    head_up, head_down = crop(src_rows, rects['71L']), crop(src_rows, rects['71R'])
-    side = si.read_png(BED_SIDE)[2]   # 使用者改過的側面（枕頭加寬、棉被交界移到第 19 欄）
     imgs = [head_up, side, head_down, flip(side)]
     fid = f'{pack}_bed'
     files = []
@@ -362,8 +399,8 @@ def build_bed(pack, src_rows, rects, items):
         rel = f'{pack}/{fid}{["", "_l", "_b", "_r"][i]}.png'
         si.write_png(os.path.join(OUT, rel), size(v)[0], size(v)[1], v)
         files.append(rel)
-    items.append(dict(id=fid, name='單人床', pack=pack, w=1.5, h=3, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
-                      use='sleep', top=12, quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2))
+    items.append(dict(id=fid, name=name, pack=pack, w=1.5, h=3, solid=True, sprite=files[0], rotSwap=True, dirs=files[1:],
+                      use='sleep', top=12, **sleep))
 
 
 # 地毯：(素材包, 編號, id, 中文名)。只能放在有地板的地方、不擋路、可以互相重疊（manifest 標 rug）
@@ -406,10 +443,17 @@ def main():
     sheets = {pack: si.read_png(os.path.join(si.INC, rel))[2] for pack, (rel, _) in PACKS.items()}
     for spec in CLASSIC + CLASSIC_SMALL:
         build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
-    build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
+    rc = PACKS['classic'][1]
+    build_bed('classic', '單人床', crop(sheets['classic'], rc['71L']), crop(sheets['classic'], rc['71R']),
+              si.read_png(BED_SIDE)[2],   # 使用者改過的側面（枕頭加寬、棉被交界移到第 19 欄）
+              items, quiltRow=21, quiltSide=[19, 11, 38, 29], headCol=2)
     for spec in STYLISH + STYLISH_SMALL:
         build('stylish', spec, sheets['stylish'], PACKS['stylish'][1], items)
     build_floor(sheets['stylish'], PACKS['stylish'][1])
+    for spec in RUSTIC:
+        build('rustic', spec, sheets['rustic'], PACKS['rustic'][1], items)
+    rr = PACKS['rustic'][1]
+    build_bed('rustic', '格紋單人床', *(crop(sheets['rustic'], rr[n]) for n in (39, 40, 44)), items, quiltRow=22, quiltSide=[19, 12, 39, 29], headCol=3)
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
