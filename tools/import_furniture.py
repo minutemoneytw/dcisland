@@ -169,6 +169,12 @@ PACKS = {
         56: (228, 256, 267, 319), 57: (304, 251, 319, 319), 59: (164, 259, 203, 319), 60: (323, 288, 375, 319), 61: (387, 266, 412, 318), 62: (6, 327, 25, 382),
         63: (67, 331, 92, 382), 69: (387, 335, 412, 382), 70: (35, 347, 60, 382), 74: (195, 343, 236, 382), 75: (259, 343, 300, 382), 79: (289, 391, 350, 472),
     }),
+    'graveyard': ('Graveyard/Graveyard/Graveyard_Set.png', {
+        40: (66, 225, 141, 303), 50: (16, 225, 63, 303),   # 50 的框原本連到下面的大提燈，只裁天使像
+        57: (67, 313, 76, 335), '58a': (83, 313, 92, 335), '58b': (83, 336, 92, 350),   # 58 是提燈和蠟燭黏在一起
+        59: (99, 313, 108, 335), 66: (68, 338, 74, 350), 67: (98, 338, 109, 351), 68: (114, 336, 125, 351),
+        82: (67, 356, 76, 366), 83: (83, 354, 92, 366), '84a': (96, 353, 111, 367), '84b': (112, 353, 127, 367),
+    }),
 }
 
 # 盆栽：(素材包, 編號, id, 中文名)。佔地依圖寬、最多 1×1（葉子可伸出去）；朝向只有兩種圖（使用者定）：下／左＝原圖、上／右＝左右鏡像
@@ -585,6 +591,20 @@ MANSION_SMALL = [
 ]
 
 
+# 墓園（2026-12-08，使用者圈選的部分）：天使像（點一下開合翅膀）的佔地只算底座（翅膀往兩邊伸出去）；提燈、蠟燭預設點著，點一下熄掉
+GRAVEYARD = [
+    dict(id='angel', name='天使像', front=50, open=dict(front=40), w=1.5, h=1),   # 平常收翅膀，點一下張開
+]
+
+GRAVEYARD_SMALL = [
+    dict(id='lantern', name='墓園提燈', front=57, frame2='58a', open=dict(front=59), h=0.5, small=True),
+    dict(id='candle', name='白蠟燭', front='58b', open=dict(front=66), h=0.5, small=True),
+    dict(id='candle_pair', name='雙蠟燭', front=68, open=dict(front=67), h=0.5, small=True),
+    dict(id='candle_stub', name='短蠟燭', front=83, open=dict(front=82), h=0.5, small=True),
+    dict(id='candle_cluster', name='蠟燭叢', front='84b', open=dict(front='84a'), h=0.5, small=True),
+]
+
+
 def crop(rows, r):
     x0, y0, x1, y1 = r
     out = [bytearray(row[x0 * 4:(x1 + 1) * 4]) for row in rows[y0:y1 + 1]]
@@ -861,6 +881,8 @@ def main():
     build_dining(sheets['diner'], PACKS['diner'][1])
     for spec in MANSION + MANSION_SMALL:
         build('mansion', spec, sheets['mansion'], PACKS['mansion'][1], items)
+    for spec in GRAVEYARD + GRAVEYARD_SMALL:
+        build('graveyard', spec, sheets['graveyard'], PACKS['graveyard'][1], items)
     for pack, num, pid, name in PLANTS:
         build_plant(pack, num, pid, name, sheets[pack], PACKS[pack][1], items)
     for pack, num, rid, name in RUGS:

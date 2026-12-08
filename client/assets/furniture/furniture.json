@@ -5832,6 +5832,135 @@
    ]
   },
   {
+   "id": "graveyard_angel",
+   "name": "天使像",
+   "pack": "graveyard",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "graveyard/graveyard_angel.png",
+   "dirs": [
+    "graveyard/graveyard_angel_l.png",
+    "graveyard/graveyard_angel_b.png",
+    "graveyard/graveyard_angel_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_angel_open.png",
+    "graveyard/graveyard_angel_open_l.png",
+    "graveyard/graveyard_angel_open_b.png",
+    "graveyard/graveyard_angel_open_r.png"
+   ]
+  },
+  {
+   "id": "graveyard_lantern",
+   "name": "墓園提燈",
+   "pack": "graveyard",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "graveyard/graveyard_lantern.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "graveyard/graveyard_lantern_l.png",
+    "graveyard/graveyard_lantern_b.png",
+    "graveyard/graveyard_lantern_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_lantern_open.png",
+    "graveyard/graveyard_lantern_open_l.png",
+    "graveyard/graveyard_lantern_open_b.png",
+    "graveyard/graveyard_lantern_open_r.png"
+   ]
+  },
+  {
+   "id": "graveyard_candle",
+   "name": "白蠟燭",
+   "pack": "graveyard",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "graveyard/graveyard_candle.png",
+   "small": true,
+   "dirs": [
+    "graveyard/graveyard_candle_l.png",
+    "graveyard/graveyard_candle_b.png",
+    "graveyard/graveyard_candle_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_candle_open.png",
+    "graveyard/graveyard_candle_open_l.png",
+    "graveyard/graveyard_candle_open_b.png",
+    "graveyard/graveyard_candle_open_r.png"
+   ]
+  },
+  {
+   "id": "graveyard_candle_pair",
+   "name": "雙蠟燭",
+   "pack": "graveyard",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "graveyard/graveyard_candle_pair.png",
+   "small": true,
+   "dirs": [
+    "graveyard/graveyard_candle_pair_l.png",
+    "graveyard/graveyard_candle_pair_b.png",
+    "graveyard/graveyard_candle_pair_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_candle_pair_open.png",
+    "graveyard/graveyard_candle_pair_open_l.png",
+    "graveyard/graveyard_candle_pair_open_b.png",
+    "graveyard/graveyard_candle_pair_open_r.png"
+   ]
+  },
+  {
+   "id": "graveyard_candle_stub",
+   "name": "短蠟燭",
+   "pack": "graveyard",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "graveyard/graveyard_candle_stub.png",
+   "small": true,
+   "dirs": [
+    "graveyard/graveyard_candle_stub_l.png",
+    "graveyard/graveyard_candle_stub_b.png",
+    "graveyard/graveyard_candle_stub_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_candle_stub_open.png",
+    "graveyard/graveyard_candle_stub_open_l.png",
+    "graveyard/graveyard_candle_stub_open_b.png",
+    "graveyard/graveyard_candle_stub_open_r.png"
+   ]
+  },
+  {
+   "id": "graveyard_candle_cluster",
+   "name": "蠟燭叢",
+   "pack": "graveyard",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "graveyard/graveyard_candle_cluster.png",
+   "small": true,
+   "dirs": [
+    "graveyard/graveyard_candle_cluster_l.png",
+    "graveyard/graveyard_candle_cluster_b.png",
+    "graveyard/graveyard_candle_cluster_r.png"
+   ],
+   "open": [
+    "graveyard/graveyard_candle_cluster_open.png",
+    "graveyard/graveyard_candle_cluster_open_l.png",
+    "graveyard/graveyard_candle_cluster_open_b.png",
+    "graveyard/graveyard_candle_cluster_open_r.png"
+   ]
+  },
+  {
    "id": "classic_bonsai",
    "name": "小榕樹盆栽",
    "pack": "classic",
