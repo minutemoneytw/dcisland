@@ -32,6 +32,11 @@ PACKS = {
         '71L': (64, 263, 95, 330), '71R': (96, 263, 127, 330),   # 71 是兩張床疊在一起：左＝床頭朝上（看到床尾）、右＝床頭朝下
         72: (129, 272, 190, 319), 77: (198, 314, 217, 350), 80: (224, 327, 255, 350), 81: (261, 326, 282, 347), 82: (293, 326, 314, 347),
         67: (198, 261, 216, 286), 73: (228, 267, 247, 318), 74: (260, 289, 282, 319),   # 盆栽
+        28: (289, 147, 301, 157), 29: (305, 147, 317, 157), 30: (321, 145, 334, 157), 31: (337, 145, 350, 157), 37: (324, 178, 331, 189),
+        39: (340, 178, 347, 189), 46: (324, 193, 331, 207), 56: (322, 209, 333, 223), 58: (339, 209, 348, 223), 41: (225, 195, 238, 206),
+        42: (242, 194, 251, 206), 53: (230, 210, 249, 222), 52: (226, 224, 237, 238), 61: (229, 240, 251, 254), 43: (257, 200, 286, 221),
+        44: (289, 203, 302, 219), 45: (305, 200, 318, 216), 54: (272, 225, 283, 239), 55: (294, 225, 311, 238), 62: (261, 242, 270, 251),
+        68: (258, 262, 268, 286),   # 小物品
     }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
@@ -91,6 +96,24 @@ CLASSIC = [
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
     dict(id='low_table', name='木矮長桌', front=80, side=77, h=1, top=13),
     dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82), top=14),
+]
+
+# 小物品（2026-12-08）：open＝按左鍵／F 切換成的樣子；open 裡的 frame2＝只有切換後那一面會兩幀閃動（點亮的小夜燈）
+CLASSIC_SMALL = [
+    dict(id='coffee_cup', name='咖啡杯', front=28, open=dict(front=29), h=0.5, small=True),
+    dict(id='cookie_plate', name='餅乾盤', front=30, open=dict(front=31), h=0.5, small=True),
+    dict(id='goblet', name='高腳杯', front=37, open=dict(front=39), h=0.5, small=True),
+    dict(id='night_lamp', name='小夜燈', front=46, open=dict(front=56, frame2=58), h=0.5, small=True),
+    dict(id='desk_lamp', name='綠檯燈', front=41, h=0.5, small=True),
+    dict(id='book', name='書本', front=42, open=dict(front=53), h=0.5, small=True),
+    dict(id='papers', name='文件', front=52, open=dict(front=61), h=0.5, small=True),
+    dict(id='painting_deer', name='麋鹿風景畫', front=43, h=0.5, small=True),
+    dict(id='frame_letter', name='裱框信函', front=44, h=0.5, small=True),
+    dict(id='frame_award', name='裱框獎狀', front=45, h=0.5, small=True),
+    dict(id='painting_small', name='小風景畫', front=54, h=0.5, small=True),
+    dict(id='frame_cert', name='橫式證書', front=55, h=0.5, small=True),
+    dict(id='painting_tiny', name='迷你掛畫', front=62, h=0.5, small=True),
+    dict(id='rose_vase', name='玫瑰花瓶', front=68, h=0.5, small=True),
 ]
 
 MIDCENTURY = [
@@ -213,6 +236,7 @@ def build(pack, spec, src_rows, rects, items):
     if spec.get('open') and own_side:   # 打開的側面門／抽屜往左多出去：畫布加寬到「關著的櫃身」仍在正中間
         body = size(closed['side'])[0]
         SW = 2 * size(states[1][1]['side'])[0] - body
+    blink = spec.get('frame2') or (spec.get('open') or {}).get('frame2')
     fid = f'{pack}_{spec["id"]}'
     out = []
     for tag, views in states:
@@ -225,8 +249,9 @@ def build(pack, spec, src_rows, rects, items):
         files = []
         for suffix, v in zip(('', '_l', '_b', '_r'), order):
             rel = f'{pack}/{fid}{tag}{suffix}.png'
-            if spec.get('frame2'):   # 兩幀橫排成一張 sheet
-                second = pad_to(crop(src_rows, rects[spec['frame2']]), size(v)[0], H)
+            if blink:   # 兩幀橫排成一張 sheet；這個狀態沒有第二幀就重複同一張（anim 是整件家具共用的）
+                f2 = (spec['open'] if tag else spec).get('frame2')
+                second = pad_to(crop(src_rows, rects[f2]), size(v)[0], H) if f2 else v
                 v = [a + b for a, b in zip(v, second)]
             si.write_png(os.path.join(OUT, rel), size(v)[0], H, v)
             files.append(rel)
@@ -247,7 +272,7 @@ def build(pack, spec, src_rows, rects, items):
             it['seat']['sideOut'] = spec['side_out']   # 側面坐姿往面向的方向挪幾欄
         if spec.get('side_lift'):
             it['seat']['sideLift'] = spec['side_lift']   # 側面坐姿往上抬幾列
-    if spec.get('frame2'):
+    if blink:
         it['anim'] = dict(frames=2, fps=1)   # 每秒換一張（各棵依格子錯開，見 main.js 的 cellPhase）
     it['dirs'] = files[1:]
     if own_side and it['w'] != it['h']:
@@ -305,7 +330,7 @@ def build_plant(pack, num, pid, name, src_rows, rects, items):
 def main():
     items = []
     sheets = {pack: si.read_png(os.path.join(si.INC, rel))[2] for pack, (rel, _) in PACKS.items()}
-    for spec in CLASSIC:
+    for spec in CLASSIC + CLASSIC_SMALL:
         build('classic', spec, sheets['classic'], PACKS['classic'][1], items)
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
     for spec in MIDCENTURY:

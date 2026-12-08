@@ -293,6 +293,256 @@
    ]
   },
   {
+   "id": "classic_coffee_cup",
+   "name": "咖啡杯",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_coffee_cup.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_coffee_cup_l.png",
+    "classic/classic_coffee_cup_b.png",
+    "classic/classic_coffee_cup_r.png"
+   ],
+   "open": [
+    "classic/classic_coffee_cup_open.png",
+    "classic/classic_coffee_cup_open_l.png",
+    "classic/classic_coffee_cup_open_b.png",
+    "classic/classic_coffee_cup_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_cookie_plate",
+   "name": "餅乾盤",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_cookie_plate.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_cookie_plate_l.png",
+    "classic/classic_cookie_plate_b.png",
+    "classic/classic_cookie_plate_r.png"
+   ],
+   "open": [
+    "classic/classic_cookie_plate_open.png",
+    "classic/classic_cookie_plate_open_l.png",
+    "classic/classic_cookie_plate_open_b.png",
+    "classic/classic_cookie_plate_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_goblet",
+   "name": "高腳杯",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_goblet.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_goblet_l.png",
+    "classic/classic_goblet_b.png",
+    "classic/classic_goblet_r.png"
+   ],
+   "open": [
+    "classic/classic_goblet_open.png",
+    "classic/classic_goblet_open_l.png",
+    "classic/classic_goblet_open_b.png",
+    "classic/classic_goblet_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_night_lamp",
+   "name": "小夜燈",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_night_lamp.png",
+   "small": true,
+   "anim": {
+    "frames": 2,
+    "fps": 1
+   },
+   "dirs": [
+    "classic/classic_night_lamp_l.png",
+    "classic/classic_night_lamp_b.png",
+    "classic/classic_night_lamp_r.png"
+   ],
+   "open": [
+    "classic/classic_night_lamp_open.png",
+    "classic/classic_night_lamp_open_l.png",
+    "classic/classic_night_lamp_open_b.png",
+    "classic/classic_night_lamp_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_desk_lamp",
+   "name": "綠檯燈",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_desk_lamp.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_desk_lamp_l.png",
+    "classic/classic_desk_lamp_b.png",
+    "classic/classic_desk_lamp_r.png"
+   ]
+  },
+  {
+   "id": "classic_book",
+   "name": "書本",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_book.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_book_l.png",
+    "classic/classic_book_b.png",
+    "classic/classic_book_r.png"
+   ],
+   "open": [
+    "classic/classic_book_open.png",
+    "classic/classic_book_open_l.png",
+    "classic/classic_book_open_b.png",
+    "classic/classic_book_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_papers",
+   "name": "文件",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_papers.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_papers_l.png",
+    "classic/classic_papers_b.png",
+    "classic/classic_papers_r.png"
+   ],
+   "open": [
+    "classic/classic_papers_open.png",
+    "classic/classic_papers_open_l.png",
+    "classic/classic_papers_open_b.png",
+    "classic/classic_papers_open_r.png"
+   ]
+  },
+  {
+   "id": "classic_painting_deer",
+   "name": "麋鹿風景畫",
+   "pack": "classic",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_painting_deer.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_painting_deer_l.png",
+    "classic/classic_painting_deer_b.png",
+    "classic/classic_painting_deer_r.png"
+   ]
+  },
+  {
+   "id": "classic_frame_letter",
+   "name": "裱框信函",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_frame_letter.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_frame_letter_l.png",
+    "classic/classic_frame_letter_b.png",
+    "classic/classic_frame_letter_r.png"
+   ]
+  },
+  {
+   "id": "classic_frame_award",
+   "name": "裱框獎狀",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_frame_award.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_frame_award_l.png",
+    "classic/classic_frame_award_b.png",
+    "classic/classic_frame_award_r.png"
+   ]
+  },
+  {
+   "id": "classic_painting_small",
+   "name": "小風景畫",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_painting_small.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_painting_small_l.png",
+    "classic/classic_painting_small_b.png",
+    "classic/classic_painting_small_r.png"
+   ]
+  },
+  {
+   "id": "classic_frame_cert",
+   "name": "橫式證書",
+   "pack": "classic",
+   "w": 1,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_frame_cert.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_frame_cert_l.png",
+    "classic/classic_frame_cert_b.png",
+    "classic/classic_frame_cert_r.png"
+   ]
+  },
+  {
+   "id": "classic_painting_tiny",
+   "name": "迷你掛畫",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_painting_tiny.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_painting_tiny_l.png",
+    "classic/classic_painting_tiny_b.png",
+    "classic/classic_painting_tiny_r.png"
+   ]
+  },
+  {
+   "id": "classic_rose_vase",
+   "name": "玫瑰花瓶",
+   "pack": "classic",
+   "w": 0.5,
+   "h": 0.5,
+   "solid": false,
+   "sprite": "classic/classic_rose_vase.png",
+   "small": true,
+   "dirs": [
+    "classic/classic_rose_vase_l.png",
+    "classic/classic_rose_vase_b.png",
+    "classic/classic_rose_vase_r.png"
+   ]
+  },
+  {
    "id": "classic_bed",
    "name": "單人床",
    "pack": "classic",
