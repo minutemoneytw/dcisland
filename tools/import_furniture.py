@@ -215,11 +215,11 @@ CLASSIC = [
     dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82), top=14),
 ]
 
-# 小物品（2026-12-08）：open＝按左鍵／F 切換成的樣子；open 裡的 frame2＝只有切換後那一面會兩幀閃動（點亮的小夜燈）
+# 小物品（2026-12-08）：open＝按左鍵／F 切換成的樣子（有滿／空之分的，front 一律放滿的）；open 裡的 frame2＝只有切換後那一面會兩幀閃動（點亮的小夜燈）
 CLASSIC_SMALL = [
-    dict(id='coffee_cup', name='咖啡杯', front=28, open=dict(front=29), h=0.5, small=True),
+    dict(id='coffee_cup', name='咖啡杯', front=29, open=dict(front=28), h=0.5, small=True),
     dict(id='cookie_plate', name='餅乾盤', front=30, open=dict(front=31), h=0.5, small=True),
-    dict(id='goblet', name='高腳杯', front=37, open=dict(front=39), h=0.5, small=True),
+    dict(id='goblet', name='高腳杯', front=39, open=dict(front=37), h=0.5, small=True),
     dict(id='night_lamp', name='小夜燈', front=46, open=dict(front=56, frame2=58), h=0.5, small=True),
     dict(id='desk_lamp', name='綠檯燈', front=41, h=0.5, small=True),
     dict(id='book', name='書本', front=42, open=dict(front=53), h=0.5, small=True),
@@ -262,7 +262,7 @@ STYLISH_SMALL = [
     dict(id='painting_heart', name='愛心迷宮畫', front=43, h=0.5, small=True),
     dict(id='painting_stripe', name='紅黑抽象畫', front=44, h=0.5, small=True),
     dict(id='champagne', name='香檳', front=59, h=0.5, small=True),
-    dict(id='flute', name='香檳杯', front=60, open=dict(front=61), h=0.5, small=True),
+    dict(id='flute', name='香檳杯', front=61, open=dict(front=60), h=0.5, small=True),
     dict(id='candlesticks', name='雙燭台', front=52, open=dict(front=53), h=0.5, small=True),
     dict(id='table_lamp', name='圓罩檯燈', front=72, open=dict(front=73), h=0.5, small=True),
 ]
@@ -398,7 +398,7 @@ MIDCENTURY_SMALL = [
     dict(id='vase_blue', name='藍色花器', front=97, h=0.5, small=True),
     dict(id='vase_pear', name='梨形花器', front=98, h=0.5, small=True),
     dict(id='vase_round', name='綠色小圓瓶', front=99, h=0.5, small=True),
-    dict(id='cocktail', name='雞尾酒杯', front=91, open=dict(front=92), h=0.5, small=True),
+    dict(id='cocktail', name='雞尾酒杯', front=92, open=dict(front=91), h=0.5, small=True),
 ]
 
 # 聖誕：樹固定占 1×1（只讓樹幹擋路，枝葉伸出格子），其他依圖寬
@@ -419,12 +419,12 @@ XMAS = [
 XMAS_SMALL = [
     dict(id='wreath', name='聖誕花圈', front=26, frame2=30, h=0.5, small=True),
     dict(id='mini_tree', name='迷你聖誕樹', front=27, frame2=31, h=0.5, small=True),
-    dict(id='stocking', name='紅聖誕襪', front=28, open=dict(front=32), h=0.5, small=True),
+    dict(id='stocking', name='紅聖誕襪', front=32, open=dict(front=28), h=0.5, small=True),
     dict(id='garland', name='松葉掛飾', front=29, frame2=34, h=0.5, small=True),
     dict(id='garland_white', name='雪白掛飾', front=58, frame2=66, h=0.5, small=True),
     dict(id='wreath_white', name='白色花圈', front=55, frame2=62, h=0.5, small=True),
     dict(id='mini_tree_white', name='迷你白聖誕樹', front=56, frame2=63, h=0.5, small=True),
-    dict(id='stocking_blue', name='藍聖誕襪', front=57, open=dict(front=64), h=0.5, small=True),
+    dict(id='stocking_blue', name='藍聖誕襪', front=64, open=dict(front=57), h=0.5, small=True),
     dict(id='teddy_white', name='白熊玩偶', front=71, back=73, side=75, h=0.5, small=True),
     dict(id='baubles', name='吊球掛飾', front=74, frame2=84, h=0.5, small=True),
     dict(id='candle', name='蠟燭', front=72, open=dict(front=112), h=0.5, small=True),
@@ -516,7 +516,7 @@ DINER_SMALL = [
     dict(id='strawberry_cake', name='草莓鬆餅盤', front=140, h=0.5, small=True),
     dict(id='cola', name='可樂', front=105, h=0.5, small=True),
     dict(id='sugar', name='糖罐', front=106, h=0.5, small=True),
-    dict(id='mug', name='馬克杯', front=135, open=dict(front=136), h=0.5, small=True),
+    dict(id='mug', name='馬克杯', front=136, open=dict(front=135), h=0.5, small=True),
     dict(id='sundae', name='聖代', front=108, h=0.5, small=True),
     dict(id='shake_strawberry', name='草莓奶昔', front=129, h=0.5, small=True),
     dict(id='shake_choco', name='巧克力奶昔', front=130, h=0.5, small=True),
