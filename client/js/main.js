@@ -17160,7 +17160,7 @@ function floorHoldsFurn(m, k, items) {
   const s = floorSize(m.get(k)), ax = k % COLS, ay = Math.floor(k / COLS);
   for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) {
     const cx = ax + dx, cy = ay + dy;
-    if (cx < COLS && cy < ROWS && items.some(it => furnTouches(it, cx, cy) && (isRug(it.type) || !S.world.types[cy * COLS + cx]))) return true;
+    if (cx < COLS && cy < ROWS && items.some(it => furnTouches(it, cx, cy) && !S.world.types[cy * COLS + cx])) return true;
   }
   return false;
 }
@@ -17184,7 +17184,7 @@ function paintFloor() {
   const op = { t: 'floor', cell: [x, y], type };
   if (S.draft.length >= 1200) { toast('未保存的變動太多了，請先按「完成」保存'); S.paint = null; return; }
   if (!applyFloorOp(S.floorMap, op)) {
-    if (!type) { const k = floorAt(S.floorMap, x, y); if (k >= 0 && floorHoldsFurn(S.floorMap, k, S.furnItems)) toast('地板上有地毯（或在水上放著家具），先收掉才能拆', 1800); }
+    if (!type) { const k = floorAt(S.floorMap, x, y); if (k >= 0 && floorHoldsFurn(S.floorMap, k, S.furnItems)) toast('水上這塊地板放著東西，先收掉才能拆', 1800); }
     return;
   }
   S.draft.push(op);
@@ -17216,7 +17216,7 @@ const furnCovers = (it, cell) => {
 };
 // 小物品（furniture.json 標 small；2026-12-07）：可以放地板，也可以疊在一般家具上；重疊只在同類之間不允許（與兩份伺服器一致）
 const isSmall = typeId => !!furnitureDef(typeId)?.small;
-const isRug = typeId => !!furnitureDef(typeId)?.rug;   // 地毯（2026-12-08）：整片要鋪地板、不佔位置（可重疊）、不擋路、不能旋轉
+const isRug = typeId => !!furnitureDef(typeId)?.rug;   // 地毯（2026-12-08）：陸地或鋪了地板的水面都能放、不佔位置（可重疊）、不擋路、不能旋轉
 const decorCat = def => def?.rug ? 'rug' : def?.small ? 'small' : 'furn';   // 屬於哪個裝飾分頁
 const hostUnder = (list, cell) => list.find(o => !isSmall(o.type) && !isRug(o.type) && furnCovers(o, cell)) || null;   // 蓋住這一點的一般家具
 const furnCenter = it => { const d = itemDims(it); return [it.cell[0] + d.w / 2, it.cell[1] + d.h / 2]; };   // 小物品中心點落在家具佔地上＝放在它上面
@@ -17246,7 +17246,6 @@ function canPlaceIn(list, typeId, x, y, floor = S.floorMap, dir = 0) {
   if (x < 0 || y < 0 || x + def.w > COLS || y + def.h > ROWS) return false;
   for (let gy = Math.floor(y); gy < y + def.h; gy++) for (let gx = Math.floor(x); gx < x + def.w; gx++) {   // 佔地碰到的整格
     if (!(groundAt(gx, gy, floor) || (isSmall(typeId) && wallCell(gx, gy))) || secretNoBuild(gx, gy) || tableAtCell(gx, gy) || propAtCell(gx, gy)) return false;
-    if (isRug(typeId) && !(floor && floorAt(floor, gx, gy) >= 0)) return false;   // 地毯只能放在有地板的地方
   }
   if (isRug(typeId)) return true;
   return !list.some(it => { if (isRug(it.type) || isSmall(it.type) !== isSmall(typeId)) return false; const d = itemDims(it);
@@ -17704,13 +17703,13 @@ function leaveBar() {   // 回進來前的那座島（沒記錄＝草島出生�
 
 function setDecorTab(tab) {
   S.decorTab = tab; S.paint = null; S.rot = 0; S.sel = null; S.held = null; buildFurnPanel();   // 換分頁＝什麼都不選
-  toast(tab === 'floor' ? '地板模式：長按左鍵鋪設／長按右鍵拆除' : tab === 'small' ? '小物品：可以放地板或家具上面' : tab === 'rug' ? '地毯：只能鋪在有地板的地方' : '擺設模式：左鍵放置／右鍵移除', 2200);
+  toast(tab === 'floor' ? '地板模式：長按左鍵鋪設／長按右鍵拆除' : tab === 'small' ? '小物品：可以放地板或家具上面' : tab === 'rug' ? '地毯：陸地或水上的地板都能鋪' : '擺設模式：左鍵放置／右鍵移除', 2200);
 }
 function buildFurnPanel() {
   const floorTab = S.decorTab === 'floor';
   $('tabFurn').classList.toggle('active', S.decorTab === 'furn'); $('tabSmall').classList.toggle('active', S.decorTab === 'small'); $('tabFloor').classList.toggle('active', floorTab); $('tabRug').classList.toggle('active', S.decorTab === 'rug');
   $('furnHint').textContent = floorTab ? '長按左鍵鋪設／長按右鍵拆除 · 按「完成」才會保存 · E／Esc 離開'
-                                       : S.decorTab === 'rug' ? '左鍵放置（要先有地板，可重疊）／右鍵收最上面那塊 · 沒選東西時點地毯可搬移 · 按「完成」才會保存 · E／Esc 離開'
+                                       : S.decorTab === 'rug' ? '左鍵放置（水面要先鋪地板，可重疊）／右鍵收最上面那塊 · 沒選東西時點地毯可搬移 · 按「完成」才會保存 · E／Esc 離開'
                                        : S.decorTab === 'small' ? '左鍵放置／右鍵只收小物品 · 沒選東西時點小物品可搬移 · R 旋轉（沒選東西時轉指著的那一件）· 按「完成」才會保存 · E／Esc 離開'
                                        : '左鍵放置／右鍵移除（上面的小物品一起收）· 沒選東西時點家具可搬移 · R 旋轉（沒選東西時轉指著的那一件）· 按「完成」才會保存 · E／Esc 離開';
   $('furnClear').classList.toggle('hidden', floorTab);        // 清空只針對擺設，地板用長按右鍵拆

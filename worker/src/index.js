@@ -225,7 +225,7 @@ function furnDim(d, dir) {
 }
 // 小物品（furniture.json 標 small；2026-12-07）：可以疊在一般家具上。重疊只在「同類之間」不允許（一格最多一件家具＋一件小物品）
 const isSmall = (defs, type) => !!defs.get(type)?.small;
-// 地毯（furniture.json 標 rug；2026-12-08）：佔地的每一整格都要鋪了地板；不佔位置（彼此、與家具都可重疊）、不能旋轉，撤除要帶 rug:true
+// 地毯（furniture.json 標 rug；2026-12-08）：放置條件同家具（陸地或水上有地板）；不佔位置（彼此、與家具都可重疊）、不能旋轉，撤除要帶 rug:true
 const isRug = (defs, type) => !!defs.get(type)?.rug;
 // 該格最上面那件的索引（小物品優先），沒有回 -1；旋轉用。與 main.js 的 furnTopIndex、dev_server.py 的 furn_top 一致
 function furnTopIndex(items, defs, cell) {
@@ -240,7 +240,7 @@ function furnTopIndex(items, defs, cell) {
 const isHalfCell = c => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0] * 2) && Number.isInteger(c[1] * 2) && typeof c[0] === "number" && typeof c[1] === "number";
 // 對一份擺設清單套用單一操作（place / remove / clear），成功回 true。清空的權限在呼叫端檢查。
 // ground(x,y)＝那格能不能放東西（陸地，或水上鋪了地板）；規則與 client/js/main.js 的 canPlaceIn、dev_server.py 的 edit_furn／commit_furn 一致
-function applyFurnOp(items, defs, op, ground, floored, wall) {   // floored(x,y)＝那格有沒有鋪地板（地毯用）；wall(x,y)＝室內北牆正面（只有小物品能擺）
+function applyFurnOp(items, defs, op, ground, wall) {   // wall(x,y)＝室內北牆正面（只有小物品能擺）
   const cell = op.cell;
   const validCell = isHalfCell(cell);
   // 佔地碰到的整格都要能放（陸地或水上有地板；小物品另外可以放在牆上）
@@ -256,9 +256,6 @@ function applyFurnOp(items, defs, op, ground, floored, wall) {   // floored(x,y)
     const fd = furnDim(def, pd);
     if (x < 0 || y < 0 || x + fd.w > COLS || y + fd.h > ROWS) return false;
     if (ground && !grounded(x, y, fd.w, fd.h, !!def.small)) return false;   // 水上要有地板
-    if (def.rug) {   // 地毯：整片都要有地板
-      for (let gy = Math.floor(y); gy < y + fd.h; gy++) for (let gx = Math.floor(x); gx < x + fd.w; gx++) if (!floored || !floored(gx, gy)) return false;
-    }
     for (const it of def.rug ? [] : items) {
       const d = furnDim(defs.get(it.type), it.dir || 0);
       if (!d || isRug(defs, it.type) || isSmall(defs, it.type) !== !!def.small) continue;
@@ -338,11 +335,6 @@ function applyFloorOp(floor, sizes, op, items, defs, land) {   // land＝島形�
   if (op.type === null) {
     const k = floorAt(floor, sizes, x, y);
     if (k < 0) return false;
-    if (items) {   // 上面有地毯就不能拆（要先收地毯）
-      const ax = k % COLS, ay = Math.floor(k / COLS), s = sizes.get(floor.get(k)) || { w: 1, h: 1 };
-      const rugs = items.filter(it => isRug(defs, it.type));
-      for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) if (cellHasFurn(rugs, defs, [ax + dx, ay + dy])) return false;
-    }
     if (land && items) {   // 拆掉後水上那格會沒有地板：上面有家具就不能拆
       const ax = k % COLS, ay = Math.floor(k / COLS), s = sizes.get(floor.get(k)) || { w: 1, h: 1 };
       for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) {
@@ -8659,7 +8651,6 @@ export class Island {
     // 水邊：家具在水上的格子要有地板；水上有家具的地板不能拆。還沒收到島形時不檢查（退回只靠客戶端擋）
     const floor = await this.getFloor(terrain), floorDefs = await this.getFloorDefs(), land = await this.getDragonMap(terrain);
     const ground = land ? (x, y) => !!land[y * COLS + x] || floorAt(floor, floorDefs, x, y) >= 0 : null;
-    const floored = (x, y) => { const k = floorAt(floor, floorDefs, x, y); return k >= 0 && floorDefs.has(floor.get(k)); };   // 清單裡已移除的舊地板不算
     const wall = await this.getWall(terrain);
     let furnApplied = 0, floorApplied = 0;
     let placed = 0, removed = 0, cleared = 0;
@@ -8671,7 +8662,7 @@ export class Island {
         continue;
       }
       if (op.t === "clear" && !att.admin) { denied = true; continue; }
-      if (applyFurnOp(items, defs, op, ground, floored, wall)) {
+      if (applyFurnOp(items, defs, op, ground, wall)) {
         applied++; furnApplied++;
         if (op.t === "place") placed++;
         else if (op.t === "remove") removed++;
