@@ -105,10 +105,11 @@ PLANTS = [
 # top＝上面放小物品時墊高幾列（離圖底；有 seat 沒給 top 的用座面高度）、small＝小物品（可疊在家具上、不擋路）、
 # 佔地以半格為單位（2026-12-08）：w 沒給就由正面圖寬算；有自己側面圖的家具 h 由側面圖寬算（轉向時寬高互換），沒有的用給定的 h；
 # side_seat＝(座位中心在側面圖第幾欄, 離圖底幾列)：側面坐姿的臀部對到這一點（沙發用）。
+# front_down＝正面坐姿往下幾 px（沒給用 main.js 的 SIT_FRONT_DOWN；沒椅背的凳子給 0，跟背面同高）。
 # keep_h＝有側面圖也沿用給定的 h。frame2＝第二幀的素材編號（只有正面圖的家具用；每秒切換一次）。seat＝(front 離圖底幾列, back 離圖底幾列, drop)、
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
-    dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5)),
+    dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5), side_seat=(11, 6), front_down=0),
     dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
     dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
     dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
@@ -118,7 +119,7 @@ CLASSIC = [
     dict(id='file_cabinet', name='木文件櫃', front=59, back=40, side=47, h=1, open=dict(front=60, side=48), top=24),
     dict(id='wood_table', name='木桌', front=32, h=1.5, top=16),
     dict(id='desk', name='辦公木桌', front=33, back=34, side=27, h=1, top=23),
-    dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5)),
+    dict(id='wood_stool', name='木凳', front=35, h=1, seat=(14, 14, 5), side_seat=(12, 9), front_down=0),
     dict(id='office_chair', name='辦公木椅', front=49, back=50, side=51, h=1, seat=(19, 22, 6)),
     dict(id='low_table', name='木矮長桌', front=80, side=77, h=1, top=13),
     dict(id='low_cabinet', name='木矮櫃', front=81, h=1, open=dict(front=82), top=14),
@@ -148,7 +149,7 @@ STYLISH = [
     dict(id='sofa', name='黑色沙發', front=4, back=5, side=6, h=1, seat=(16, 22, 6), side_seat=(10, 34)),
     dict(id='black_table', name='黑玻璃長桌', front=8, side=7, h=1, top=18),
     dict(id='glass_table', name='玻璃茶几', front=10, side=9, h=1, top=10),
-    dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5)),
+    dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5), side_seat=(12.5, 9), front_down=0),
     dict(id='shelf_filled', name='黑框置物架', front=14, side=13, h=1, top=50),
     dict(id='shelf', name='黑框空架', front=18, side=15, h=1, top=50),
     dict(id='chair', name='黑色餐椅', front=20, back=21, side=19, h=1, seat=(18, 20, 6)),
@@ -333,8 +334,10 @@ def build(pack, spec, src_rows, rects, items):
         it.update(use='sit', seat=dict(front=H - f, back=H - b, drop=drop, frontLift=FRONT_LIFT))
         if spec.get('side_seat'):   # (座位中心在側面圖第幾欄, 離圖底幾列) → 存成離圖中線的欄數
             col, row = spec['side_seat']
-            off = col - size(crop(src_rows, rects[spec['side']]))[0] / 2
+            off = col - size(crop(src_rows, rects[spec.get('side', spec['front'])]))[0] / 2
             it['seat']['sideSeat'] = [int(off) if off == int(off) else off, row]
+        if 'front_down' in spec:
+            it['seat']['frontDown'] = spec['front_down']
     if blink:
         it['anim'] = dict(frames=2, fps=1)   # 每秒換一張（各棵依格子錯開，見 main.js 的 cellPhase）
     it['dirs'] = files[1:]

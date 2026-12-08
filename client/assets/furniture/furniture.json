@@ -16,7 +16,12 @@
     "front": 10,
     "back": 10,
     "drop": 5,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     6
+    ],
+    "frontDown": 0
    },
    "dirs": [
     "classic/classic_sofa_stool_l.png",
@@ -232,7 +237,12 @@
     "front": 8,
     "back": 8,
     "drop": 5,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     9
+    ],
+    "frontDown": 0
    },
    "dirs": [
     "classic/classic_wood_stool_l.png",
@@ -674,7 +684,12 @@
     "front": 16,
     "back": 16,
     "drop": 5,
-    "frontLift": 4
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     9
+    ],
+    "frontDown": 0
    },
    "dirs": [
     "stylish/stylish_pouf_l.png",

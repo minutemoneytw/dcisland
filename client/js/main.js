@@ -4038,7 +4038,7 @@ function drawPerson(p, wi, nameColor) {
     const sy = Math.round(hip - (im.height - def.seat.front) * sc - box.lift - sideLift * sc);
     ctx.save();
     if (back) { ctx.beginPath(); ctx.rect(p.x - 100, p.y - 320, 200, box.y + box.h - (p.y - 320)); ctx.clip(); }   // 背面：腳不露到家具圖底下
-    let ox = dx, oy = sy + (dir === 0 ? SIT_FRONT_DOWN : 0);
+    let ox = dx, oy = sy + (dir === 0 ? def.seat.frontDown ?? SIT_FRONT_DOWN : 0);
     const mid = isSide && def.seat.sideSeat;   // 側面指定座位中心的（沙發）：[離圖中線幾欄（朝左那張，負＝偏左）, 離圖底幾列]，臀部直接對到那一點，朝右自動鏡像
     if (mid) {
       ox = mid[0] * sc * (dir === 1 ? 1 : -1);
