@@ -20,6 +20,11 @@
    "id": "stylish",
    "name": "深灰地板",
    "sprite": "floor_stylish.png"
+  },
+  {
+   "id": "rustic",
+   "name": "鄉村木地板",
+   "sprite": "floor_rustic.png"
   }
  ]
 }

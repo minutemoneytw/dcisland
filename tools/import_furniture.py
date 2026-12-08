@@ -70,6 +70,7 @@ PACKS = {
         50: (369, 198, 382, 222), 51: (1, 240, 30, 287), 52: (33, 240, 62, 287), 53: (144, 231, 159, 287), 54: (176, 231, 191, 287),
         55: (193, 225, 254, 286), 57: (322, 240, 349, 287), 58: (354, 240, 381, 287), 59: (65, 243, 94, 287), 60: (97, 242, 126, 287),
         '9F': (128, 27, 159, 62), '9B': (160, 31, 191, 62),   # 9 是黏在一起的單人沙發正面、背面（背面那半上緣避開 5 號小畫）
+        'floor': (291, 269, 306, 284),   # 56 右下的木地板裡裁 16×16（兩排木板、接縫錯開）
     }),
     'midcentury': ('midcentury_modern_furnitureset.png', {
         59: (416, 229, 447, 287), 73: (320, 275, 335, 287), 74: (352, 267, 371, 287), 75: (384, 259, 399, 287),
@@ -432,10 +433,14 @@ def build_rug(pack, num, rid, name, src_rows, rects, items):
     items.append(dict(id=fid, name=name, pack=pack, w=half(img), h=half(tall), solid=False, rug=True, sprite=rel))
 
 
+def write_floor(name, img):
+    si.write_png(os.path.join(ROOT, 'client', 'assets', 'floors', name), *size(img), img)
+
+
 def build_floor(src_rows, rects):
     """時尚包 90 號是「牆＋地板」範例：牆腳線下面那塊深灰地面裁一塊 16×16 當地板（地板清單在 gen_assets.py 的 FLOOR_MANIFEST）。"""
     x0, y0 = rects[90][0], rects[90][1] + 64   # 前 60 列是牆、60～63 是牆腳線
-    si.write_png(os.path.join(ROOT, 'client', 'assets', 'floors', 'floor_stylish.png'), 16, 16, crop(src_rows, (x0 + 8, y0 + 8, x0 + 23, y0 + 23)))  # crop 的右下角是含邊界的
+    write_floor('floor_stylish.png', crop(src_rows, (x0 + 8, y0 + 8, x0 + 23, y0 + 23)))  # crop 的右下角是含邊界的
 
 
 def build_plant(pack, num, pid, name, src_rows, rects, items):
@@ -466,6 +471,7 @@ def main():
         build('rustic', spec, sheets['rustic'], PACKS['rustic'][1], items)
     rr = PACKS['rustic'][1]
     build_bed('rustic', '格紋單人床', *(crop(sheets['rustic'], rr[n]) for n in (39, 40, 44)), items, quiltRow=22, quiltSide=[19, 12, 39, 29], headCol=3)
+    write_floor('floor_rustic.png', crop(sheets['rustic'], rr['floor']))
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:
