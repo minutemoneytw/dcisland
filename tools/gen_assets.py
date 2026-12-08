@@ -4037,6 +4037,7 @@ FLOOR_MANIFEST = dict(
         dict(id="wood", name="木紋地板", sprite="floor_wood.png"),
         dict(id="stone", name="石製地板", sprite="floor_stone.png"),
         dict(id="snow", name="雪地", sprite="floor_snow.png"),
+        dict(id="stylish", name="深灰地板", sprite="floor_stylish.png"),   # 圖由 import_furniture.py 從外部素材裁（這裡不畫）
     ],
 )
 

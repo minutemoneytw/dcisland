@@ -46,7 +46,7 @@ PACKS = {
         98: (151, 421, 168, 446), 99: (181, 425, 202, 446), 70: (369, 336, 382, 382), 71: (385, 336, 398, 382), 55: (117, 304, 136, 319),
         56: (150, 304, 169, 319), 42: (340, 226, 348, 253), 43: (402, 213, 429, 249), 44: (357, 228, 394, 253), 59: (339, 295, 348, 317),
         60: (356, 299, 362, 316), 61: (372, 299, 378, 316), 52: (370, 263, 381, 285), 53: (386, 261, 397, 285), 72: (402, 325, 413, 350),
-        73: (418, 325, 429, 350), 92: (273, 385, 334, 446), 93: (337, 385, 382, 446),
+        73: (418, 325, 429, 350), 92: (273, 385, 334, 446), 93: (337, 385, 382, 446), 90: (400, 352, 431, 447),
         1: (5, 5, 42, 45), 2: (53, 5, 90, 45), 3: (96, 6, 127, 45), 4: (149, 5, 218, 45), 5: (229, 5, 298, 45),
         6: (306, 0, 334, 63), 7: (339, 0, 378, 70), 8: (388, 10, 443, 61), 9: (53, 48, 74, 89), 10: (5, 64, 42, 90),
         11: (83, 71, 108, 94), 12: (118, 65, 136, 94), 13: (144, 48, 159, 126), 14: (162, 65, 205, 126), 15: (208, 48, 223, 126),
@@ -379,6 +379,12 @@ def build_rug(pack, num, rid, name, src_rows, rects, items):
     items.append(dict(id=fid, name=name, pack=pack, w=half(img), h=half(tall), solid=False, rug=True, sprite=rel))
 
 
+def build_floor(src_rows, rects):
+    """時尚包 90 號是「牆＋地板」範例：牆腳線下面那塊深灰地面裁一塊 16×16 當地板（地板清單在 gen_assets.py 的 FLOOR_MANIFEST）。"""
+    x0, y0 = rects[90][0], rects[90][1] + 64   # 前 60 列是牆、60～63 是牆腳線
+    si.write_png(os.path.join(ROOT, 'client', 'assets', 'floors', 'floor_stylish.png'), 16, 16, crop(src_rows, (x0 + 8, y0 + 8, x0 + 23, y0 + 23)))  # crop 的右下角是含邊界的
+
+
 def build_plant(pack, num, pid, name, src_rows, rects, items):
     img = crop(src_rows, rects[num])
     fid = f'{pack}_{pid}'
@@ -399,6 +405,7 @@ def main():
     build_bed('classic', sheets['classic'], PACKS['classic'][1], items)
     for spec in STYLISH + STYLISH_SMALL:
         build('stylish', spec, sheets['stylish'], PACKS['stylish'][1], items)
+    build_floor(sheets['stylish'], PACKS['stylish'][1])
     for spec in MIDCENTURY:
         build('midcentury', spec, sheets['midcentury'], PACKS['midcentury'][1], items)
     for spec in XMAS + XMAS_SMALL:

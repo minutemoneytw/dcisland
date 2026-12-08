@@ -15,6 +15,11 @@
    "id": "snow",
    "name": "雪地",
    "sprite": "floor_snow.png"
+  },
+  {
+   "id": "stylish",
+   "name": "深灰地板",
+   "sprite": "floor_stylish.png"
   }
  ]
 }
