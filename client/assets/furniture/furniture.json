@@ -41,7 +41,7 @@
    "use": "sit",
    "seat": {
     "front": 24,
-    "back": 18,
+    "back": 14,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -68,7 +68,7 @@
    "use": "sit",
    "seat": {
     "front": 39,
-    "back": 33,
+    "back": 29,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -95,7 +95,7 @@
    "use": "sit",
    "seat": {
     "front": 39,
-    "back": 33,
+    "back": 29,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -596,7 +596,7 @@
    "use": "sit",
    "seat": {
     "front": 25,
-    "back": 19,
+    "back": 15,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -623,7 +623,7 @@
    "use": "sit",
    "seat": {
     "front": 48,
-    "back": 42,
+    "back": 38,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1103,7 +1103,7 @@
    "use": "sit",
    "seat": {
     "front": 22,
-    "back": 16,
+    "back": 12,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1130,7 +1130,7 @@
    "use": "sit",
    "seat": {
     "front": 38,
-    "back": 32,
+    "back": 28,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1575,7 +1575,7 @@
    "use": "sit",
    "seat": {
     "front": 39,
-    "back": 33,
+    "back": 29,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1602,7 +1602,7 @@
    "use": "sit",
    "seat": {
     "front": 39,
-    "back": 33,
+    "back": 29,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1629,7 +1629,7 @@
    "use": "sit",
    "seat": {
     "front": 26,
-    "back": 20,
+    "back": 16,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [
@@ -1656,7 +1656,7 @@
    "use": "sit",
    "seat": {
     "front": 26,
-    "back": 20,
+    "back": 16,
     "drop": 6,
     "frontLift": 4,
     "sideSeat": [

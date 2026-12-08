@@ -158,9 +158,9 @@ PLANTS = [
 # open＝可開關家具打開時換用的素材編號（沒給的朝向沿用關著的圖）
 CLASSIC = [
     dict(id='sofa_stool', name='沙發凳', front=1, side=2, h=1, seat=(11, 11, 5), side_seat=(11, 6), front_down=0),
-    dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
-    dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
-    dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
+    dict(id='armchair', name='單人沙發', front=3, back=4, side=5, h=1, seat=(16, 26, 6), side_seat=(9, 17)),
+    dict(id='sofa', name='沙發', front=6, back=8, side=9, h=1, seat=(16, 26, 6), side_seat=(10, 23)),
+    dict(id='sofa_cushion', name='靠枕沙發', front=7, back=8, side=10, h=1, seat=(16, 26, 6), side_seat=(10, 23)),
     dict(id='wood_chair', name='木椅', front=15, back=16, side=17, h=1, seat=(18, 22, 6)),
     dict(id='wardrobe', name='木衣櫃', front=19, back=21, side=13, h=1, open=dict(front=20, side=14), top=48),
     dict(id='bookcase', name='書櫃', front=24, back=25, side=26, h=1, top=42),
@@ -193,8 +193,8 @@ CLASSIC_SMALL = [
 
 # 時尚（黑白）素材包（2026-12-08）
 STYLISH = [
-    dict(id='armchair', name='黑色單人沙發', front=1, back=2, side=3, h=1, seat=(16, 22, 6), side_seat=(8, 21)),
-    dict(id='sofa', name='黑色沙發', front=4, back=5, side=6, h=1, seat=(16, 22, 6), side_seat=(10, 34)),
+    dict(id='armchair', name='黑色單人沙發', front=1, back=2, side=3, h=1, seat=(16, 26, 6), side_seat=(8, 21)),
+    dict(id='sofa', name='黑色沙發', front=4, back=5, side=6, h=1, seat=(16, 26, 6), side_seat=(10, 34)),
     dict(id='black_table', name='黑玻璃長桌', front=8, side=7, h=1, top=18),
     dict(id='glass_table', name='玻璃茶几', front=10, side=9, h=1, top=10),
     dict(id='pouf', name='黑色腳凳', front=11, side=12, h=1, seat=(14, 14, 5), side_seat=(8, 15), front_down=0),
@@ -227,8 +227,8 @@ STYLISH_SMALL = [
 
 # 鄉村素材包（2026-12-08）；沙發、腳凳、椅子的骨架跟經典包一樣，座位數字沿用
 RUSTIC = [
-    dict(id='armchair', name='皮革單人沙發', front='9F', back='9B', side=10, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
-    dict(id='sofa', name='皮革沙發', front=11, back=16, side=12, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
+    dict(id='armchair', name='皮革單人沙發', front='9F', back='9B', side=10, h=1, seat=(16, 26, 6), side_seat=(9, 17)),
+    dict(id='sofa', name='皮革沙發', front=11, back=16, side=12, h=1, seat=(16, 26, 6), side_seat=(10, 23)),
     dict(id='ottoman', name='皮革腳凳', front=1, side=2, h=1, seat=(11, 11, 5), side_seat=(11, 6), front_down=0),
     dict(id='chair', name='鄉村木椅', front=13, back=17, side=14, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
     dict(id='stool', name='鄉村矮凳', front=49, h=0.5, seat=(11, 11, 5), side_seat=(10, 6), front_down=0, side_nudge=(-1, -3), back_nudge=(0, -3)),
@@ -255,10 +255,10 @@ RUSTIC_SMALL = [
 
 # 海濱素材包（2026-12-08）；沙發、椅子的骨架跟經典包一樣，座位數字沿用
 COASTAL = [
-    dict(id='sofa', name='海風沙發', front=1, back=3, side=4, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
-    dict(id='sofa_cushion', name='海風靠枕沙發', front=2, back=3, side=5, h=1, seat=(16, 22, 6), side_seat=(10, 23)),
-    dict(id='armchair', name='海風單人沙發', front='6A', back='6B', side=7, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
-    dict(id='armchair_cushion', name='灰靠枕單人沙發', front='6G', back='6B', side=8, h=1, seat=(16, 22, 6), side_seat=(9, 17)),
+    dict(id='sofa', name='海風沙發', front=1, back=3, side=4, h=1, seat=(16, 26, 6), side_seat=(10, 23)),
+    dict(id='sofa_cushion', name='海風靠枕沙發', front=2, back=3, side=5, h=1, seat=(16, 26, 6), side_seat=(10, 23)),
+    dict(id='armchair', name='海風單人沙發', front='6A', back='6B', side=7, h=1, seat=(16, 26, 6), side_seat=(9, 17)),
+    dict(id='armchair_cushion', name='灰靠枕單人沙發', front='6G', back='6B', side=8, h=1, seat=(16, 26, 6), side_seat=(9, 17)),
     dict(id='chair', name='白框木椅', front=12, back=13, side=14, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
     dict(id='chair_cushion', name='灰墊木椅', front=55, back=61, side=56, h=1, seat=(18, 22, 6), side_nudge=(-1, 1)),
     dict(id='long_table', name='白腳長几', front='11L', side=10, h=1, top=13),
