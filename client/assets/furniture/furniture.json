@@ -2252,6 +2252,524 @@
    "headCol": 2
   },
   {
+   "id": "midcentury_lounge_green",
+   "name": "綠色休閒椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_lounge_green.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 22,
+    "back": 14,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     17
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_lounge_green_l.png",
+    "midcentury/midcentury_lounge_green_b.png",
+    "midcentury/midcentury_lounge_green_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_lounge_brown",
+   "name": "棕色休閒椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_lounge_brown.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 22,
+    "back": 14,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     17
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_lounge_brown_l.png",
+    "midcentury/midcentury_lounge_brown_b.png",
+    "midcentury/midcentury_lounge_brown_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_lounge_white",
+   "name": "白色休閒椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_lounge_white.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 22,
+    "back": 14,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -3,
+     17
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_lounge_white_l.png",
+    "midcentury/midcentury_lounge_white_b.png",
+    "midcentury/midcentury_lounge_white_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_sofa_grey",
+   "name": "灰色拉扣沙發",
+   "pack": "midcentury",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_sofa_grey.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 37,
+    "back": 27,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2.5,
+     23
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_sofa_grey_l.png",
+    "midcentury/midcentury_sofa_grey_b.png",
+    "midcentury/midcentury_sofa_grey_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_sofa_teal",
+   "name": "藍色拉扣沙發",
+   "pack": "midcentury",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_sofa_teal.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 37,
+    "back": 27,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2.5,
+     23
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_sofa_teal_l.png",
+    "midcentury/midcentury_sofa_teal_b.png",
+    "midcentury/midcentury_sofa_teal_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_sofa_white",
+   "name": "白色拉扣沙發",
+   "pack": "midcentury",
+   "w": 2.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_sofa_white.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 37,
+    "back": 27,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2.5,
+     23
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_sofa_white_l.png",
+    "midcentury/midcentury_sofa_white_b.png",
+    "midcentury/midcentury_sofa_white_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_chair_grey",
+   "name": "灰墊餐椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_chair_grey.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 16,
+    "back": 12,
+    "drop": 6,
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_chair_grey_l.png",
+    "midcentury/midcentury_chair_grey_b.png",
+    "midcentury/midcentury_chair_grey_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_chair_green",
+   "name": "綠墊餐椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_chair_green.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 16,
+    "back": 12,
+    "drop": 6,
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_chair_green_l.png",
+    "midcentury/midcentury_chair_green_b.png",
+    "midcentury/midcentury_chair_green_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_chair_brown",
+   "name": "棕墊餐椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_chair_brown.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 16,
+    "back": 12,
+    "drop": 6,
+    "frontLift": 4,
+    "sideNudge": [
+     -2,
+     2
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_chair_brown_l.png",
+    "midcentury/midcentury_chair_brown_b.png",
+    "midcentury/midcentury_chair_brown_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_wood_armchair",
+   "name": "圓弧扶手椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_wood_armchair.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 16,
+    "back": 10,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -1,
+     15
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_wood_armchair_l.png",
+    "midcentury/midcentury_wood_armchair_b.png",
+    "midcentury/midcentury_wood_armchair_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_eames",
+   "name": "皮革躺椅",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_eames.png",
+   "top": 16,
+   "use": "sit",
+   "seat": {
+    "front": 33,
+    "back": 23,
+    "drop": 6,
+    "frontLift": 4,
+    "sideSeat": [
+     -2.5,
+     19
+    ]
+   },
+   "dirs": [
+    "midcentury/midcentury_eames_l.png",
+    "midcentury/midcentury_eames_b.png",
+    "midcentury/midcentury_eames_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_eames_ottoman",
+   "name": "皮革腳椅",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_eames_ottoman.png",
+   "top": 14,
+   "use": "sit",
+   "seat": {
+    "front": 13,
+    "back": 13,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     11
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "midcentury/midcentury_eames_ottoman_l.png",
+    "midcentury/midcentury_eames_ottoman_b.png",
+    "midcentury/midcentury_eames_ottoman_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_stool",
+   "name": "高腳圓凳",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_stool.png",
+   "top": 17,
+   "use": "sit",
+   "seat": {
+    "front": 7,
+    "back": 7,
+    "drop": 5,
+    "frontLift": 4,
+    "sideSeat": [
+     3,
+     14
+    ],
+    "sideNudge": [
+     -2,
+     -6
+    ],
+    "backNudge": [
+     0,
+     -6
+    ],
+    "frontDown": 0
+   },
+   "dirs": [
+    "midcentury/midcentury_stool_l.png",
+    "midcentury/midcentury_stool_b.png",
+    "midcentury/midcentury_stool_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_coffee_table",
+   "name": "橢圓茶几",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_coffee_table.png",
+   "top": 15,
+   "dirs": [
+    "midcentury/midcentury_coffee_table_l.png",
+    "midcentury/midcentury_coffee_table_b.png",
+    "midcentury/midcentury_coffee_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_side_table",
+   "name": "斜腳邊桌",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_side_table.png",
+   "top": 22,
+   "dirs": [
+    "midcentury/midcentury_side_table_l.png",
+    "midcentury/midcentury_side_table_b.png",
+    "midcentury/midcentury_side_table_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_orange_table",
+   "name": "橘色方桌",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 1.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_orange_table.png",
+   "top": 24,
+   "dirs": [
+    "midcentury/midcentury_orange_table_l.png",
+    "midcentury/midcentury_orange_table_b.png",
+    "midcentury/midcentury_orange_table_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_desk",
+   "name": "胡桃木書桌",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_desk.png",
+   "top": 23,
+   "dirs": [
+    "midcentury/midcentury_desk_l.png",
+    "midcentury/midcentury_desk_b.png",
+    "midcentury/midcentury_desk_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_sideboard",
+   "name": "紅木餐邊櫃",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_sideboard.png",
+   "top": 26,
+   "dirs": [
+    "midcentury/midcentury_sideboard_l.png",
+    "midcentury/midcentury_sideboard_b.png",
+    "midcentury/midcentury_sideboard_r.png"
+   ],
+   "rotSwap": true
+  },
+  {
+   "id": "midcentury_nightstand",
+   "name": "黃色床頭櫃",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_nightstand.png",
+   "top": 24,
+   "dirs": [
+    "midcentury/midcentury_nightstand_l.png",
+    "midcentury/midcentury_nightstand_b.png",
+    "midcentury/midcentury_nightstand_r.png"
+   ],
+   "open": [
+    "midcentury/midcentury_nightstand_open.png",
+    "midcentury/midcentury_nightstand_open_l.png",
+    "midcentury/midcentury_nightstand_open_b.png",
+    "midcentury/midcentury_nightstand_open_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_dresser",
+   "name": "圓角抽屜櫃",
+   "pack": "midcentury",
+   "w": 2,
+   "h": 1,
+   "solid": true,
+   "sprite": "midcentury/midcentury_dresser.png",
+   "top": 28,
+   "dirs": [
+    "midcentury/midcentury_dresser_l.png",
+    "midcentury/midcentury_dresser_b.png",
+    "midcentury/midcentury_dresser_r.png"
+   ],
+   "rotSwap": true,
+   "open": [
+    "midcentury/midcentury_dresser_open.png",
+    "midcentury/midcentury_dresser_open_l.png",
+    "midcentury/midcentury_dresser_open_b.png",
+    "midcentury/midcentury_dresser_open_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_sculpture",
+   "name": "抽象雕塑",
+   "pack": "midcentury",
+   "w": 1,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_sculpture.png",
+   "dirs": [
+    "midcentury/midcentury_sculpture_l.png",
+    "midcentury/midcentury_sculpture_b.png",
+    "midcentury/midcentury_sculpture_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_arc_lamp_orange",
+   "name": "橘色弧形立燈",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_arc_lamp_orange.png",
+   "dirs": [
+    "midcentury/midcentury_arc_lamp_orange_l.png",
+    "midcentury/midcentury_arc_lamp_orange_b.png",
+    "midcentury/midcentury_arc_lamp_orange_r.png"
+   ]
+  },
+  {
+   "id": "midcentury_arc_lamp_white",
+   "name": "白色弧形立燈",
+   "pack": "midcentury",
+   "w": 1.5,
+   "h": 0.5,
+   "solid": true,
+   "sprite": "midcentury/midcentury_arc_lamp_white.png",
+   "dirs": [
+    "midcentury/midcentury_arc_lamp_white_l.png",
+    "midcentury/midcentury_arc_lamp_white_b.png",
+    "midcentury/midcentury_arc_lamp_white_r.png"
+   ]
+  },
+  {
    "id": "midcentury_display_empty",
    "name": "木展示櫃（空）",
    "pack": "midcentury",
