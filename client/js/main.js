@@ -59,8 +59,8 @@ function lsSet(key, val) {
 const lsObj = (key, def) => { const v = lsGet(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : def; };
 
 // ---------------- 全域狀態 ----------------
-const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace', 'bar'];   // 'bar'＝冒險者酒吧（2026-12-04）：每房間一間的獨立室內空間，不在島清單（buildTerrainChips 略過），只能跟入口 NPC 對話進去（enterBar／leaveBar）
-const BAR_ID = 'bar', isIndoor = id => id === 'peace' || id === BAR_ID;
+const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace', 'bar', 'ph1', 'ph2', 'ph3'];   // 'bar'＝冒險者酒吧（2026-12-04）：每房間一間的獨立室內空間，不在島清單（buildTerrainChips 略過），只能跟入口 NPC 對話進去（enterBar／leaveBar）
+const BAR_ID = 'bar', PH_ARENAS = ['ph1', 'ph2', 'ph3'], isArena = id => PH_ARENAS.includes(id), isIndoor = id => id === 'peace' || id === BAR_ID || isArena(id), PH = { v: null, run: null };   // ph1～ph3＝躲貓貓競技場（2026-12-09）：不在島清單，只有開了一局躲貓貓才進得去（見「躲貓貓」段落）
 const S = {
   terrain: (t => TERRAIN_IDS.includes(t) ? t : 'grass')(lsRaw('dcisland.m0.terrain')),   // 舊資料是純字串（非 JSON）
   terrains: {},                 // id -> manifest
@@ -654,6 +654,7 @@ function doAttack(auto, wx, wy) {   // wx,wy：滑鼠點的世界座標（F 鍵�
   if (S.mode !== 'walk') return;
   if (p.dead) return;
   if (S.t < (p.petUntil ?? 0)) { if (!quiet) say('被石化了，動彈不得', 1200); return; }   // 石化：不能揮擊／採集／互動（長按時不重複提示）
+  if (PH.run && S.terrain === PH.run.arena) { phSwing(auto, wx, wy); return; }   // 躲貓貓：搜尋者揮擊找人、躲藏者不能攻擊
   if (p.fish) { if (!quiet) fishAction(); S._hits = 1; return; }   // 釣魚中：F／點擊＝收竿或拉竿，不做別的事
   if (p.pose) {   // 坐著/睡著不能揮擊；按 F（不是長按的自動重複）就起身
     if (auto && !quiet) { standUp(p); S.holdSkipF = true; return; }
@@ -3242,7 +3243,7 @@ function spawnNPCs() {
   }
   // 冒險者酒吧的入口 NPC：每座非酒吧地形（含和平島）各一位，在整座島上隨機走動，小地圖有標點（docs/todo-bounty.md）
   const bd = S.npcDB?.barDoor;
-  if (bd && S.terrain !== BAR_ID) {
+  if (bd && S.terrain !== BAR_ID && !isArena(S.terrain)) {
     for (let t = 0; t < 200; t++) {
       const gx = Math.floor(Math.random() * COLS), gy = Math.floor(Math.random() * ROWS);
       if (S.world.types[gy * COLS + gx] !== 2 || S.occ.has(key(gx, gy)) || secretCell(gx, gy)) continue;
@@ -3394,7 +3395,7 @@ function stepPlayer(p, dt) {
   let dx = 0, dy = 0;
   // 走路與裝飾模式都能移動（裝飾模式要邊走邊擺）；被石化時不能移動（揮擊也不行，在 doAttack／clickAttack 擋）
   const me = p === S.players[0];
-  const pet = S.t < (p.petUntil ?? 0) || (me && ffOn('stun'));   // 吃喝的暈眩：跟石化一樣原地不能動
+  const pet = S.t < (p.petUntil ?? 0) || (me && (ffOn('stun') || phLocked()));   // 吃喝的暈眩：跟石化一樣原地不能動
   const reeling = p.fish?.ph === 'reel';   // 拉竿的 1 秒拉扯中站定（不能走、不能跳，結果揭曉後才能動）
   if (!pet && !reeling) {
     if (keys['a'] || keys['arrowleft']) dx -= 1;
@@ -4164,6 +4165,7 @@ function drawPersonBase(p, wi, nameColor) {
     const sit = seatItemOf(p), sim = sit && furnImg(sit.type, sit.dir);
     if (sim) nameY = furnBox(sit.cell, furnitureDef(sit.type), sit.dir, sim).y - 6;
   }
+  if (phHideTags(p)) return;   // 躲貓貓進行中：別人的名牌、等級、血條全不畫
   // 名牌（FFXIV 感：白字黑邊）
   ctx.font = '10px "Microsoft JhengHei"';
   ctx.textAlign = 'center';
@@ -15636,7 +15638,7 @@ function arOppEl(v, cab, mk, cs) {
 const PROP_RANGE = 48;   // 離物件邊多近才能互動（px）
 const propsHere = () => S.terrains[S.terrain]?.props || [];
 // ---- 酒吧的節慶布置（assets/terrain/bar/decor.json 的 on 是開關；純畫面，用擺設的圖，不是玩家擺的家具）----
-const decorHere = () => (S.terrain === BAR_ID && S.barDecor) || [];
+const decorHere = () => (S.terrain === BAR_ID ? S.barDecor : isArena(S.terrain) ? S.phDecor?.[S.terrain]?.items : null) || [];   // 競技場的擺設：assets/terrain/ph*/decor.json（tools/gen_ph_decor.py 產生）
 const decorBlocks = (x, y) => decorHere().some(d => d.block && x >= d.block[0] && x < d.block[0] + d.block[2] && y >= d.block[1] && y < d.block[1] + d.block[3]);
 function decorBox(d) {   // x＝中心格、y＝底邊格
   const spr = S.furnImgs[d.item]; if (!spr) return null;
@@ -15650,7 +15652,7 @@ function decorDraw(d) {
 }
 function decorDrawEntries(list) { for (const d of decorHere()) if (!d.rug) list.push({ y: (d.z ?? d.y) * CELL, draw: () => decorDraw(d) }); }
 const propRect = pr => ({ x: pr.cell[0] * CELL, y: pr.cell[1] * CELL, w: pr.w * CELL, h: pr.h * CELL });
-const propUse = pr => pr.kind === 'seat' || pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
+const propUse = pr => pr.kind === 'seat' || pr.kind === 'drink' || pr.kind === 'food' || pr.kind === 'screen' || pr.kind === 'gacha' || pr.kind === 'claw' || pr.kind === 'ph' || pr.kind === 'bounty' || pr.kind === 'counter' || pr.kind === 'menu';   // 能互動（吃喝）的物件；deco（隔板）只擋路、rug（地毯）畫在地板層
 // ---- 扭蛋機（2026-11-19，使用者要求；畫面與動畫在 client/js/gacha.js，資料在 assets/gacha/gacha.json）----
 // 目前只有框架：抽的條件（貨幣）與獎品內容還沒決定。**之後要補的地方就是下面兩個函式**：
 //   gachaCanPull(M, n)  → { ok, reason }  能不能抽 n 顆（扣錢／次數限制寫這裡）
@@ -15743,6 +15745,7 @@ function useProp(pr) {
   if (pr.kind === 'seat') { sitProp(pr); return; }   // 酒吧的桌椅：坐下
   if (pr.kind === 'menu') { openBarMenu(); return; }   // 酒吧吧台：餐飲菜單
   if (pr.kind === 'counter') { openOb(); return; }   // 委託櫃檯：島主討伐委託
+  if (pr.kind === 'ph') { openPh(); return; }   // 躲貓貓告示牌：開入座／開始面板
   if (pr.kind === 'bounty') { openBounty(); return; }   // 委託布告欄：開本週怪物委託面板
   if (S.t < S.foodCdUntil) { toast(pr.kind === 'food' ? '還在吃…' : '還在喝…', 900); return; }
   S.foodCdUntil = S.t + FOOD_CD;
@@ -15795,6 +15798,7 @@ function morphAt(wx, wy) {   // 點到哪件擺設：小物品 → 家具 → �
   return null;
 }
 function morphClick(it) {   // 回 true＝這一下剛好變身（呼叫端就不要再做原本的坐下／開關）
+  if (PH.run && S.terrain === PH.run.arena) return phMorph(it);   // 躲貓貓：躲藏者點一下就變，搜尋者不能變
   const p = S.players[0];
   if (!it || p.dead || furnCenterDist(it, p) > OPEN_RANGE) { morphRun.n = 0; return false; }
   const key = `${S.terrain}:${it.type}@${it.cell}`;
@@ -15808,6 +15812,203 @@ function morphClick(it) {   // 回 true＝這一下剛好變身（呼叫端就�
   buffBarBuild();
   return true;
 }
+// ---- 躲貓貓 Prop Hunt（2026-12-09，使用者要求；規則見 docs/prophunt.md、docs/notes.md「躲貓貓」）----
+// 房間層級的玩法（不是遊戲桌）：和平島的告示牌（kind＝ph）按 F 開面板入座／開始；開局後伺服器把所有人送進同一張競技場（ph1～ph3 隨機），
+// 搜尋者（seeker）先被關 hideMs 讓躲藏者（hider）找位置；之後搜尋者揮擊找人。躲藏者「點一下場上的擺設」就變成它（沿用變身彩蛋的 as-… 外觀）；
+// 搜尋者揮到真擺設會扣血（隨時間恢復，歸零暈眩），打到躲藏者就淘汰他。躲藏者移動時對搜尋者發波紋（只畫在搜尋者的視野外）。
+// 判定與 XP 都在伺服器（worker 的 PropHunt／dev_server 的 PropHunt）；客戶端只負責畫面與回報揮擊點。
+const PH_BOARD_AT = [70, 19];   // 回和平島時落在告示牌前面（格）
+const PH_TIP = 52;              // 揮擊點離自己多遠（px）；伺服器放寬到 90
+const PH_REGEN = 4, PH_PING_LIFE = 1.8;   // 與伺服器 PH_REGEN 一致
+const phNowMs = () => performance.now();
+const phHideTags = p => !!PH.run && S.terrain === PH.run.arena && p !== S.players[0];
+const phLocked = () => !!PH.run && S.terrain === PH.run.arena && ((PH.run.role === 'seeker' && PH.run.phase === 'hide') || (PH.run.stunUntil || 0) > phNowMs());   // 搜尋者躲藏期間與暈眩時不能動
+function phHp() {
+  const r = PH.run; if (!r) return 0;
+  const n = phNowMs();
+  if (n < (r.stunUntil || 0)) return 0;
+  return Math.min(r.hpMax, r.hp + Math.max(0, n - r.hpAt) / 1000 * PH_REGEN);
+}
+function openPh() {
+  S.phOpen = true; $('phBox').classList.remove('hidden'); renderPh();
+  if (netOn()) S.net.ph('info');
+}
+function closePh() { S.phOpen = false; $('phBox').classList.add('hidden'); }
+function renderPh() {
+  if (!S.phOpen) return;
+  const body = $('phBody'), v = PH.v, me = S.net?.id;
+  body.innerHTML = '';
+  const line = (cls, txt) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; body.appendChild(d); return d; };
+  const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'ff-btn small'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; return b; };
+  if (!netOn()) { line('ob-note', '要連上多人伺服器才能玩躲貓貓（開兩個分頁、同一個房間）。'); return; }
+  if (!v) { line('ob-note', '讀取中…'); return; }
+  line('ob-note', '開局後隨機 1～2 人當搜尋者、其餘變成擺設躲起來（點一下場上的擺設就能變成它）。搜尋者找出所有躲藏者就贏；時間到還有人沒被找到，躲藏者贏。打完一局固定獲得 4 點經驗。');
+  const mine = v.players.find(p => p.id === me);
+  if (v.phase === 'play') {
+    line('ob-name', `一局進行中：躲藏者剩 ${v.hiders} 人、搜尋者 ${v.seekers} 人`);
+    line('ob-note', '請等這一局結束後再入座。');
+  } else {
+    line('ob-name', v.players.length ? `已入座 ${v.players.length}／${v.max} 人（至少 ${v.min} 人才能開始）` : '目前沒有人入座');
+  }
+  for (const p of v.players) line('', `${p.id === v.host ? '★ ' : '・'}${p.name}${p.id === me ? '（你）' : ''}${p.out ? '〔已出局〕' : ''}`);
+  const row = document.createElement('div'); row.style.marginTop = '8px';
+  if (v.phase !== 'play') {
+    if (!mine) row.appendChild(btn('入座', () => S.net.ph('join'), v.players.length >= v.max));
+    else {
+      row.appendChild(btn('離座', () => S.net.ph('leave')));
+      if (v.host === me) row.appendChild(btn('開始', () => S.net.ph('start'), v.players.length < v.min));
+      else line('ob-note', '等桌主按開始…');
+    }
+  }
+  body.appendChild(row);
+}
+function onNetPh(m) {
+  if (m.v) { PH.v = m.v; renderPh(); }
+  if (!m.ev) return;
+  const run = PH.run;
+  if (m.ev === 'start') phStart(m);
+  else if (!run && m.ev !== 'end') return;
+  else if (m.ev === 'seek') { run.phase = 'seek'; run.seekAt = phNowMs(); toast(run.role === 'seeker' ? '開始找人！揮擊（點擊／F）找出躲起來的擺設' : '搜尋者出動了！躲好，別亂動', 3000); phHudTick(); }
+  else if (m.ev === 'ping') { if (run.role === 'seeker') run.pings.push({ x: m.x, y: m.y, t: S.t }); }
+  else if (m.ev === 'hp') {
+    const n = phNowMs();
+    if (m.stun > 0) { run.stunUntil = n + m.stun; run.hp = m.wake ?? 40; run.hpAt = n + m.stun; toast('揮錯太多次，暈眩了！', 1800); }
+    else { run.hp = m.hp; run.hpAt = n; }
+    phHudTick();
+  }
+  else if (m.ev === 'found') {
+    toast(`${m.name} 被 ${m.by} 找到了（躲藏者剩 ${m.left} 人）`, 3000);
+    if (m.id === S.net?.id) phOut();
+  }
+  else if (m.ev === 'log') toast(m.text, 2500);
+  else if (m.ev === 'end') phEnd(m);
+}
+function phStart(m) {
+  if (PH.run) return;
+  closePh();
+  const now = phNowMs(), run = PH.run = { arena: m.arena, role: m.role, t0: now, hideMs: m.hideMs, seekMs: m.seekMs, phase: 'hide', hp: m.hp, hpMax: m.hpMax || m.hp, hpAt: now, stunUntil: 0, pings: [], out: false };
+  const dec = S.phDecor?.[m.arena], me = S.players[0];
+  const sp = m.role === 'seeker' ? dec?.spawnSeeker : dec?.spawnHider?.[Math.floor(Math.random() * dec.spawnHider.length)];
+  if (me.pose) standUp(me);
+  if (S.tableOpen) closeTable?.();
+  toast(m.role === 'seeker' ? '你是搜尋者！先等躲藏者找位置' : '你是躲藏者！點一下場上的擺設變成它，躲好', 3500);
+  switchTerrain(m.arena, sp || undefined).then(() => {
+    if (PH.run !== run) return;
+    if (S.terrain !== m.arena) { PH.run = null; phHudHide(); S.net?.ph('leave'); toast('進不去競技場（倒地或戰鬥中），退出了這一局', 3500); return; }
+    run.t0 = phNowMs();   // 進場後才開始算本地的倒數（伺服器的計時已經在跑，載圖那段時間會略多一點，之後以伺服器的 seek 事件為準）
+    phHudTick();
+  });
+  phHudTick();
+}
+function phMorph(it) {   // 躲藏者變身：點一下就變（沿用 morphClick 的外觀格式；躲貓貓中不設 5 分鐘限制）
+  const r = PH.run, p = S.players[0];
+  if (r.role !== 'hider' || r.out || !it || p.dead || furnCenterDist(it, p) > OPEN_RANGE) return false;
+  S.morph = { fx: `as-${morphHash(it.type)}-${it.dir || 0}${it.open ? 'o' : ''}`, name: furnitureDef(it.type).name };
+  S.foodFx.morph = S.t + 3600;
+  standUp(p); buffBarBuild();
+  say(`變成${S.morph.name}`, 900);
+  return true;
+}
+// 揮擊：搜尋者的點擊／F。先看點的地方或揮擊尖端有沒有（同島的）躲藏者的畫面框，有就以他的腳下為目標；否則以尖端為目標，
+// 尖端落在真擺設上要回報 prop（伺服器扣血）。伺服器用躲藏者最後回報的位置判定，客戶端只負責選目標。
+function phBodyBox(r) {
+  const thing = morphSprOf(r.fx);
+  if (thing) { const sc = (S.furn.scale || 2) * foodScaleOf(r.fx), w = thing.fw * sc, h = thing.fh * sc; return { x: r.x - w / 2, y: r.y - r.z + 4 - h, w, h }; }
+  return { x: r.x - 14, y: r.y - r.z - 46, w: 28, h: 48 };
+}
+function phSwing(auto, wx, wy) {
+  const run = PH.run, p = S.players[0];
+  if (run.role !== 'seeker' || run.out) return;
+  if (run.phase === 'hide') { if (!quiet) say('還沒開始，等躲藏者找位置', 1000); return; }
+  if (phNowMs() < run.stunUntil) return;
+  if (S.t - p.lastAtk < Math.max(ATK_CD, .45)) return;
+  if (wx != null) aimAt(p, wx, wy); else { p.adir = face4(p); p.d8 = p.adir; }
+  const [vx, vy] = DIR4_VEC[face4(p)], tx = p.x + vx * PH_TIP, ty = p.y + vy * PH_TIP;
+  p.lastAtk = S.t; p.swing = ATK_T; p.tool = null; p.atkT0 = S.t; S._hits = 1;
+  S.net?.notifyAttack?.();
+  const inBox = (b, x, y) => x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4;
+  let tgt = null, bd = Infinity;
+  for (const r of S.remotes.values()) {
+    if (r.dead || r.npc || Math.hypot(r.x - p.x, r.y - p.y) > 84) continue;
+    const b = phBodyBox(r);
+    if ((wx != null && inBox(b, wx, wy)) || inBox(b, tx, ty)) { const d = Math.hypot(r.x - tx, r.y - ty); if (d < bd) { bd = d; tgt = r; } }
+  }
+  if (tgt) { S.net?.ph('swing', { x: Math.round(tgt.x), y: Math.round(tgt.y) }); return; }
+  const prop = !!(morphAt(tx, ty - 8) || morphAt(tx, ty - 24));   // 尖端（腳高與腰高）落在擺設的圖上
+  S.net?.ph('swing', { x: Math.round(tx), y: Math.round(ty), prop });
+  if (prop) S.floaters.push({ x: tx, y: ty - 10, v: `-20`, life: .8 });
+}
+function phOut() {   // 我被找到了：回和平島（這一局我已出局）
+  const r = PH.run; if (!r || r.out) return;
+  r.out = true;
+  delete S.foodFx.morph; S.morph = null; buffBarBuild();
+  toast('你被找到了！回到和平島，等這一局結束', 3500);
+  phHudHide();
+  setTimeout(() => { if (S.terrain === r.arena) switchTerrain('peace', PH_BOARD_AT); }, 900);
+}
+function phClear(note) {   // 這一局跟我無關了（自己離開／結束）：清畫面
+  if (!PH.run) return;
+  PH.run = null; phHudHide();
+  if (S.foodFx.morph) { delete S.foodFx.morph; S.morph = null; buffBarBuild(); }
+  if (note) toast(note, 3000);
+}
+function phEnd(m) {
+  const r = PH.run, role = m.role === 'seeker' ? '搜尋者' : '躲藏者';
+  phClear();
+  toast(`${m.text}（你是${role}${m.xp ? `，獲得 ${m.xp} 點經驗` : ''}）`, 5000);
+  if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT);
+}
+function phHudHide() { $('phHud').classList.add('hidden'); $('phBlind').classList.add('hidden'); }
+function phHudTick() {
+  const r = PH.run, hud = $('phHud'), blind = $('phBlind');
+  if (!r || r.out) { phHudHide(); return; }
+  const n = phNowMs();
+  if (r.phase === 'hide' && n >= r.t0 + r.hideMs) { r.phase = 'seek'; r.seekAt = n; }
+  hud.classList.remove('hidden');
+  const left = r.phase === 'hide' ? r.t0 + r.hideMs - n : r.t0 + r.hideMs + r.seekMs - n, sec = Math.max(0, Math.ceil(left / 1000));
+  const v = PH.v, alive = v && v.phase === 'play' ? `躲藏者剩 ${v.hiders} 人` : '';
+  let txt = r.role === 'seeker' ? '搜尋者' : '躲藏者';
+  txt += r.phase === 'hide' ? `　躲藏準備 ${sec} 秒` : `　剩餘 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  if (alive) txt += `　${alive}`;
+  $('phHudTxt').textContent = txt;
+  $('phHudHint').textContent = r.role === 'seeker'
+    ? (r.phase === 'hide' ? '躲藏者正在找位置…' : '點擊／F 揮擊找人。揮到真擺設會扣血（會慢慢恢復），歸零暈眩')
+    : (S.morph ? `你是「${S.morph.name}」。站著不動最安全；移動會向搜尋者發出波紋` : '點一下場上的擺設變成它，再找個地方躲好');
+  const bar = $('phHpWrap');
+  bar.classList.toggle('hidden', r.role !== 'seeker');
+  if (r.role === 'seeker') $('phHpFill').style.width = `${Math.round(phHp() / r.hpMax * 100)}%`;
+  blind.classList.toggle('hidden', !(r.role === 'seeker' && r.phase === 'hide'));
+  if (r.role === 'seeker' && r.phase === 'hide') $('phBlindTxt').textContent = `躲藏者正在找位置… ${sec}`;
+}
+setInterval(() => {
+  if (PH.run) phHudTick();
+  else if (isArena(S.terrain) && !PH.leaving) { PH.leaving = true; Promise.resolve(switchTerrain('peace', PH_BOARD_AT)).finally(() => { PH.leaving = false; }); }   // 保險：不在一局裡卻還在競技場（訊息漏接、舊分頁）→ 送回和平島
+}, 250);
+// 波紋：只畫在搜尋者視野外。波源在畫面外時，在畫面邊緣朝波源方向畫幾圈往外擴散的弧線
+function drawPhPings() {
+  const run = PH.run;
+  if (!run || run.role !== 'seeker' || run.out || !run.pings.length) return;
+  const W = canvas.width, H = canvas.height;
+  run.pings = run.pings.filter(g => S.t - g.t < PH_PING_LIFE);
+  ctx.save();
+  for (const g of run.pings) {
+    const age = S.t - g.t, sx = g.x - S.cam.x, sy = g.y - S.cam.y;
+    if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) continue;   // 在視野內：看得到本人，不用提示
+    const dx = sx - W / 2, dy = sy - H / 2, k = Math.min((W / 2 - 30) / Math.max(1e-6, Math.abs(dx)), (H / 2 - 30) / Math.max(1e-6, Math.abs(dy)));
+    const ex = W / 2 + dx * k, ey = H / 2 + dy * k, ang = Math.atan2(dy, dx), fade = 1 - age / PH_PING_LIFE;
+    ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const f = (age * 1.4 + i / 3) % 1;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1 - f) * 1.3 * (.35 + .65 * fade)));
+      ctx.strokeStyle = '#9fe0ff';
+      ctx.beginPath(); ctx.arc(ex, ey, 8 + f * 36, ang - .9, ang + .9); ctx.stroke();
+    }
+    ctx.globalAlpha = Math.min(1, .5 + fade); ctx.fillStyle = '#e8f8ff';
+    ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function foodFxIds() {   // 給 state.fx：別人也要畫的效果
   const out = [];
   for (const k of ['big', 'tiny', 'ghost', 'stun', 'poison']) if (ffOn(k)) out.push('f' + k);
@@ -15862,7 +16063,7 @@ function buffBarTick(force) {
       el.querySelector('.bt').textContent = ms > 60000 ? `${Math.ceil(ms / 60000)}m` : Math.ceil(ms / 1000);
       continue;
     }
-    const left = (S.foodFx[el.dataset.k] || 0) - S.t; el.querySelector('.bt').textContent = left > 0 ? Math.ceil(left) : '';
+    const left = (S.foodFx[el.dataset.k] || 0) - S.t; el.querySelector('.bt').textContent = left > 0 && !(el.dataset.k === 'morph' && PH.run) ? Math.ceil(left) : '';   // 躲貓貓中的變身沒有時限，不顯示秒數
   }
 }
 $('buffBar').addEventListener('contextmenu', e => {   // 右鍵寵物圖示＝取消跟隨（寵物消失）；右鍵變身圖示＝提前變回來
@@ -15959,7 +16160,7 @@ function propDrawEntries(list) {
         ctx.font = 'bold 12px "Microsoft JhengHei"'; ctx.fillStyle = '#ffe08a';
         ctx.strokeText(pr.name || '', cx, r.y - 6); ctx.fillText(pr.name || '', cx, r.y - 6);
         if (!S.tableOpen && propNear(p) === pr) {
-          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'counter' ? '按 F 找櫃檯' : pr.kind === 'menu' ? '按 F 點餐' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
+          const t = pr.kind === 'screen' ? '按 F 選擇轉播的遊戲' : pr.kind === 'gacha' ? '按 F 轉扭蛋' : pr.kind === 'claw' ? '按 F 夾娃娃' : pr.kind === 'ph' ? '按 F 玩躲貓貓' : pr.kind === 'bounty' ? '按 F 看委託' : pr.kind === 'counter' ? '按 F 找櫃檯' : pr.kind === 'menu' ? '按 F 點餐' : pr.kind === 'food' ? '按 F 吃點心' : '按 F 喝飲料';
           ctx.font = '11px "Microsoft JhengHei"'; ctx.fillStyle = '#fff6e0'; ctx.strokeText(t, cx, r.y - 20); ctx.fillText(t, cx, r.y - 20);
         }
         ctx.restore();
@@ -16560,7 +16761,7 @@ function drawMiniWeatherIcon(c, kind, x, y) {   // 資訊條左端的極簡向�
   c.restore();
 }
 function drawMinimap() {   // 掛點：draw() 的 drawWeather() 之後（螢幕空間；島主倒數條之下）
-  if (!S.world) return;
+  if (!S.world || isArena(S.terrain)) return;   // 躲貓貓競技場沒有小地圖（會洩漏位置）
   if (mmBaseFor !== S.terrain) buildMinimapBase();
   // 整體縮放（2026-11-13 使用者定：縮到 60%）：以畫布右上角為基準等比縮放——座標、字級、線寬、
   // 鉚釘、資訊條一起縮，貼齊右上角的位置與構圖不變（函式最後那個 ctx.restore() 就是收這一層）
@@ -16720,7 +16921,7 @@ function draw() {
   tableDrawEntries(list);   // 和平島遊戲桌
   propDrawEntries(list);    // 和平島餐飲區
   decorDrawEntries(list);   // 酒吧的節慶布置
-  petEntries(list, ctx);    // 跟隨寵物
+  if (!isArena(S.terrain)) petEntries(list, ctx);    // 跟隨寵物（躲貓貓競技場不畫：會洩漏躲藏者的位置）
   // 掉落物
   for (const dr of S.drops) {
     const def = S.toolsDB.items[dr.item];
@@ -16949,7 +17150,7 @@ function draw() {
   // M2：同島的其他玩家
   for (const r of S.remotes.values()) {
     if (r.dead) { list.push(tombEntry(r.x, r.y, r.name, DEAD_SECONDS - (performance.now() - (r.deadAt || performance.now())) / 1000)); continue; }
-    remotePetEntries(list, ctx, r);   // 對方的跟隨寵物（各自模擬）
+    if (!isArena(S.terrain)) remotePetEntries(list, ctx, r);   // 對方的跟隨寵物（各自模擬；躲貓貓競技場不畫）
     list.push({
       y: r.y + (r.pose ? (S.terrain === BAR_ID ? 6 : 2) : 0),
       draw: () => {   // 同島的人用暖金色名牌區分；賢具同樣不畫腰間武器圖
@@ -17153,6 +17354,7 @@ function draw() {
   drawWeather();   // 天氣色罩與粒子（螢幕空間，蓋在世界與名牌上、島主倒數條之下）
   drawFoodScreen();   // 吃喝的效果：致盲的黑幕、神清氣爽的星點（螢幕空間）
   drawMinimap();   // 小地圖（螢幕空間右上角；圖鑑／角色等 DOM 面板天然蓋在畫布上層）
+  drawPhPings();   // 躲貓貓：躲藏者移動的波紋（只有搜尋者、只畫在視野外）
   if (ownerBar) drawOwnerCastBar(ownerBar.frac, ownerBar.name);   // 島主讀條固定在視窗上方置中（世界座標還原後畫，永遠在最上層）
   drawOwnerLineBanner();   // 島主台詞：除了頭上的泡泡，也固定顯示在視窗上方（離島主太遠、泡泡在畫面外也看得到）
 }
@@ -17484,6 +17686,7 @@ function updateDecorUI() {
 }
 function enterDecor() {
   if (S.terrain === BAR_ID) { toast('酒吧裡不能裝飾', 1800); return; }
+  if (isArena(S.terrain)) { toast('競技場裡不能裝飾', 1800); return; }
   S.mode = 'decor'; S.rot = 0; S.draft = []; S.baseFurn = cloneFurn(S.furnItems); S.baseFloor = new Map(S.floorMap); S.paint = null;
   $('btnDecor').classList.add('active'); $('furnPanel').classList.remove('hidden');
   S.sel = null; S.held = null;   // 預設不選任何東西：點已擺好的可以搬移
@@ -17528,7 +17731,7 @@ function onCommitResult(m) {
 function buildTerrainChips() {
   const box = $('terrainChips'); box.innerHTML = '';
   for (const id of TERRAIN_IDS) {
-    if (id === BAR_ID) continue;   // 酒吧不能用工具列跳過去
+    if (id === BAR_ID || isArena(id)) continue;   // 酒吧、躲貓貓競技場不能用工具列跳過去
     const b = document.createElement('div');
     b.className = 'chip' + (id === S.terrain ? ' active' : '');
     b.textContent = S.terrains[id].name;
@@ -17559,7 +17762,8 @@ async function switchTerrain(id, at) {   // at＝[格x, 格y]：指定落點（�
   try {
     if (S.mode === 'decor') exitDecor(false);
     await ensureTerrain(id);      // 先載好圖，再切地形
-    S.terrain = id; try { if (id !== BAR_ID) localStorage.setItem('dcisland.m0.terrain', id); } catch { /* 存不了不影響換地形 */ }
+    if (PH.run && id !== PH.run.arena) phClear('離開了競技場，這一局你退出了');   // 躲貓貓：自己走出競技場＝退出（伺服器在 enter 時視同淘汰離場）
+    S.terrain = id; try { if (id !== BAR_ID && !isArena(id)) localStorage.setItem('dcisland.m0.terrain', id); } catch { /* 存不了不影響換地形 */ }
     S.remotes.clear();                          // 換了地形，原地形的人都看不到了
     S.scr = null; S.scrList = null; S.scrWatching = false; vidStop(); closeScrPick(); scrRender();   // 大螢幕只在和平島；走近螢幕時才會送 scr_watch 收畫面
     if (S.listOpen) { S.listSig = null; buildPlayerList(); }   // 線上列表開著：馬上清掉舊島的人，新島的人到了由計時器補上
@@ -18192,7 +18396,7 @@ function cycleWeapon(step) {
   setWeapon(ws[(i + step + ws.length) % ws.length].id);
 }
 let wheelAcc = 0, wheelAt = 0;
-const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
+const wheelBlocked = () => S.gachaOpen || S.clawOpen || S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.phOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.colorOpen || S.glamOpen || S.signOpen || S.confirmOpen;
 document.addEventListener('wheel', e => {
   const t = e.target;
   if (t !== canvas && !t.closest?.('#weaponBar')) return;   // 只有在遊戲畫面或武器列上滾才切換（面板、視窗要照常捲動）
@@ -18288,6 +18492,7 @@ addEventListener('keydown', e => {
   if (S.skillOpen) { if (k === 'escape' || k === 'p') closeSkillInfo(); return; }                // 職業技能說明開著：Esc / P 關閉（仍可走路）
   if (S.barOpen) { if (k === 'escape') closeBarMenu(); return; }
   if (S.obOpen) { if (k === 'escape') closeOb(); return; }   // 委託櫃檯開著：Esc 關閉，其他鍵不處理
+  if (S.phOpen) { if (k === 'escape') closePh(); return; }   // 躲貓貓面板開著：Esc 關閉，其他鍵不處理
   if (S.btyOpen) { if (k === 'escape') closeBounty(); return; }   // 委託面板開著：Esc 關閉，其他鍵不處理
   if (S.helpOpen) { if (k === 'escape' || k === 'enter') closeHelp(); return; }       // 操作說明開著：Esc / Enter 關閉，其他鍵不處理
   if (S.confirmOpen) { if (k === 'escape') closeConfirm(); return; }   // 「要保存嗎？」開著時：Esc＝繼續編輯，其他鍵不處理
@@ -18437,7 +18642,7 @@ function clickAttack(wx, wy) {
 }
 // 長按 F 或左鍵：冷卻一到就自動再揮（每幀呼叫；第一下由按下事件負責，之後這裡接手）
 function autoAttack() {
-  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
+  if (S.mode !== 'walk' || S.helpOpen || S.btyOpen || S.phOpen || S.obOpen || S.barOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.signOpen || S.dexOpen || S.titleOpen || S.players[0].pose || S.t - S.players[0].lastAtk < ATK_CD) return;
   if (isRod() || S.players[0].fish) return;   // 釣竿不連擊：長按不會一直拋竿／收竿
   quiet = true;
   try {
@@ -18448,7 +18653,7 @@ function autoAttack() {
   } finally { quiet = false; }
 }
 canvas.addEventListener('mousedown', e => {
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.phOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'decor' && S.decorTab === 'floor' && (e.button === 0 || e.button === 2)) {   // 地板模式：長按左鍵鋪、長按右鍵拆
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
     const r = canvas.getBoundingClientRect();
@@ -18478,7 +18683,7 @@ canvas.addEventListener('mousedown', e => {
 });
 canvas.addEventListener('contextmenu', e => {
   e.preventDefault();
-  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.tableOpen) return;
+  if (S.confirmOpen || S.helpOpen || S.btyOpen || S.phOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'walk') {   // 右鍵和左鍵一樣：點椅子/沙發/床就坐下/躺下，再點一次起身；點遊戲桌就入座／觀戰（2026-11-12 使用者要求）
     const r = canvas.getBoundingClientRect(), wx = e.clientX - r.left + S.cam.x, wy = e.clientY - r.top + S.cam.y;
     const f = furnAtPoint(wx, wy), tb = tableAtPoint(wx, wy), pr = propAtPoint(wx, wy);
@@ -18523,6 +18728,7 @@ $('cfDiscard').onclick = () => exitDecor(false);
 $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
 $('btyClose').onclick = closeBounty;
+$('phClose').onclick = closePh;
 $('obClose').onclick = closeOb;
 $('barClose').onclick = closeBarMenu;
 $('skillClose').onclick = closeSkillInfo;
@@ -18728,7 +18934,7 @@ let welcomeUntil = 0;
 async function boot() {
   $('btnDecor').disabled = false;
   // manifest：互不相依，一次全部並行抓（以前是一個接一個，首次進島要等一長串往返）
-  const [tjson, furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB, gamesDB, petsDB, barDecor] = await Promise.all([
+  const [tjson, furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB, gamesDB, petsDB, barDecor, phDecors] = await Promise.all([
     Promise.all(TERRAIN_IDS.map(id => loadJSON(`assets/terrain/${id}/terrain.json`))),
     loadJSON('assets/furniture/furniture.json'),
     loadJSON('assets/floors/floors.json'),
@@ -18743,8 +18949,10 @@ async function boot() {
     loadJSON('assets/games/games.json').catch(() => null),   // 和平島遊戲桌的遊戲定義；讀不到就沒有遊戲桌
     loadJSON('assets/pets/pets.json').catch(() => null),     // 扭蛋寵物（種類／品種／上限）；讀不到就沒有寵物
     loadJSON('assets/terrain/bar/decor.json').catch(() => null),   // 酒吧的節慶布置（開關在檔案裡）；讀不到就不布置
+    Promise.all(PH_ARENAS.map(id => loadJSON(`assets/terrain/${id}/decor.json`).catch(() => null))),   // 躲貓貓競技場的擺設；讀不到那張就不會被抽到（開局時客戶端找不到擺設照樣進場，只是空的）
   ]);
   S.barDecor = barDecor?.sets?.[barDecor.on] || [];
+  S.phDecor = Object.fromEntries(PH_ARENAS.map((id, i) => [id, phDecors[i]]));
   TERRAIN_IDS.forEach((id, i) => S.terrains[id] = tjson[i]);
   Object.assign(S, { furn, floors, mobsDB, npcDB, toolsDB, avatar, fishDB, skillsDB, titlesDB, jobsDB });
   S.sealImg = await optImg('assets/skills/seal_glyphs.png');   // 忍術結印的梵文字（3 格 18×18）；缺圖就畫文字
@@ -18905,6 +19113,7 @@ async function boot() {
     onMe: onNetMe,           // 登入結果：決定 XP 記帳走伺服器；伺服器沒紀錄時一次性上繳本機存檔
     onXp: onNetXp,           // 伺服器的 XP 記帳結果（更新本機映像＋飄字／升級演出）
     onBuy: onNetBuy,         // 酒吧餐飲購買結果（登入者）
+    onPh: onNetPh,           // 躲貓貓：房間狀態（面板）與局內事件
     onOb: onNetOb,           // 酒吧島主討伐委託的狀態／提示（只回給自己）
     onBounty: onNetBounty,   // 冒險者酒吧怪物委託的狀態（只回給自己）
     onChips: onNetChips,     // 伺服器的籌碼記帳結果（init／XP 加碼同步；登入者以伺服器為準）

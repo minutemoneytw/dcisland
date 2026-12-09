@@ -2046,6 +2046,20 @@ TERRAINS = [
          water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
          deco=[], ui="#b08a5a",
          layout="room", campfire=False),
+    # 躲貓貓競技場（2026-12-09，使用者要求：好幾張，才不會讓玩家背地圖）：只有開了一局躲貓貓才進得去，不在島清單；沒有怪物、營火、島主。
+    # 地板與牆沿用和平島的室內款、各用不同底色；擺設由 tools/gen_ph_decor.py 寫進 terrain/<id>/decor.json
+    dict(id="ph1", name="躲貓貓・客廳",
+         ground=("#cdb48a", "#bda278"), edge=("#ecdfb4", "#dfd09e"),
+         water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
+         deco=[], ui="#cdb48a", layout="room", campfire=False),
+    dict(id="ph2", name="躲貓貓・餐廳",
+         ground=("#c9d6d2", "#b7c6c1"), edge=("#ecdfb4", "#dfd09e"),
+         water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
+         deco=[], ui="#9fc2bb", layout="room", campfire=False),
+    dict(id="ph3", name="躲貓貓・書房",
+         ground=("#8f7a68", "#7f6b5a"), edge=("#ecdfb4", "#dfd09e"),
+         water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
+         deco=[], ui="#8f7a68", layout="room", campfire=False),
 ]
 
 # 室內釣魚池（像室內的地形才用）：地形 → [池]。cell＝水面左上角格、w／h＝水面幾格；外圍一圈是池邊（岸，可以走）
@@ -2060,7 +2074,8 @@ POOLS_BY_TERRAIN = {
 # 室內地形的方形房間範圍 [x0,y0,x1,y1]（含邊界，格）：2026-11-09 使用者要求和平島縮小到「剛好包含中央到釣魚池再多一點」，且仍是室內（方形、沒有水）。
 # 釣魚池左緣離島心 (53.5,35.5) 27.5 格 → 橫向半寬 31（x 23～84）；縱向取 20（y 16～55，62×40，比例同舊地圖 88×56）。
 ROOM_BOX = {"peace": [23, 16, 84, 55],
-            "bar": [51, 28, 64, 45]}   # 冒險者酒吧（2026-12-04 使用者要求縮到「布告欄到吧台」的寬度：14×18；出口 NPC 在南側正中間 x＝57）
+            "bar": [51, 28, 64, 45],
+            "ph1": [40, 22, 68, 42], "ph2": [40, 22, 68, 42], "ph3": [40, 22, 68, 42]}   # 躲貓貓競技場（29×21；tools/gen_ph_decor.py 的 ARENAS 範圍要一致）   # 冒險者酒吧（2026-12-04 使用者要求縮到「布告欄到吧台」的寬度：14×18；出口 NPC 在南側正中間 x＝57）
 # 和平島的隱藏區（2026-11-24，協作者要求：賭博機台不要太明顯，大螢幕旁的牆上弄門簾，走過門簾才看得到後面）：
 # box＝隱藏房間的地板範圍（含邊界的格，在北牆後面）、door＝穿過北牆的門洞（牆正面 WALL_H 格高，x 範圍＝門簾寬）。
 # 客戶端 secretOf()：走進門洞（在門簾後面）才畫隱藏區與裡面的東西；小地圖不畫；不能擺家具／鋪地板
@@ -2150,6 +2165,8 @@ PROPS_BY_TERRAIN = {
               # 扭蛋機（2026-11-19）已開放：kind＝gacha，走近按 F 開抽獎畫面（client/js/gacha.js，資料 assets/gacha/gacha.json，id 要對得上）；夾娃娃機（kind＝claw，client/js/claw.js，資料 assets/claw/claw.json）同理
               dict(id="claw", kind="claw", name="夾娃娃機", img="claw_machine.png", cell=[61, 14], w=3, h=3.5),
               dict(id="gacha", kind="gacha", name="扭蛋機", img="gacha_machine.png", cell=[65, 14.5], w=2, h=3),
+              # 躲貓貓告示牌（2026-12-09，使用者要求）：扭蛋機右邊、靠北牆；kind＝ph，走近按 F 開面板（入座／開始；房間層級的玩法，見 docs/prophunt.md）
+              dict(id="ph", kind="ph", name="躲貓貓", img="ph_board.png", cell=[69, 14.5], w=2, h=3),
               # 圍觀休息區（2026-11-14，使用者要求）：房間左上角。大螢幕＝水池水面（8×6）的 2 倍寬、1.5 倍高＝16×9 格（512×288 px，16:9），畫面由客戶端即時畫（kind＝screen，沒有圖）；
               # 前面鋪一塊休息區地毯。沒有在玩的人可以走到螢幕旁按 F 選轉播哪一桌（所有人共用），也能去餐飲區喝飲料
               dict(id="screen", kind="screen", name="大螢幕", cell=[27, 14], w=16, h=9),   # y＝14：原本上緣貼齊北牆上緣（y＝13），使用者要求再往下 1 格
@@ -2179,6 +2196,34 @@ def _rivets(cv, pts, c=None):
     c = c or hx("#9aa0a8")
     for x, y in pts:
         cv.set(x, y, c); cv.set(x + 1, y + 1, hx("#2a2c30"))
+
+def ph_board():
+    """躲貓貓告示牌（32×48，畫 scale 2＝2×3 格；和平島用，kind＝ph）：木框板子上，一隻貓從紙箱後面探出頭（沒有字，名稱由 terrain.json 的 name 顯示）。"""
+    cv = Canvas(32, 48)
+    wood, wood_d, wood_h = hx("#7a5233"), hx("#4a2e1a"), hx("#a07448")
+    for x0 in (4, 24):   # 兩根立柱
+        cv.rect(x0, 30, x0 + 3, 46, wood); cv.vline(x0, 30, 46, wood_h); cv.vline(x0 + 3, 30, 46, wood_d)
+    cv.rect(1, 3, 30, 34, wood_d)                     # 外框
+    cv.rect(2, 4, 29, 33, wood); cv.hline(2, 29, 4, wood_h)
+    cv.rect(4, 6, 27, 31, hx("#7fc4c0")); cv.rect(4, 6, 27, 12, hx("#98d4d0"))   # 板面（上半亮一點）
+    cv.hline(4, 27, 31, hx("#5aa4a0"))
+    fur, fur_d, fur_h = hx("#e0a060"), hx("#b87a3c"), hx("#f0c088")
+    cv.ellipse(15.5, 19, 7.5, 6.5, fur)               # 貓頭
+    cv.rect(8, 11, 11, 13, fur); cv.set(8, 11, fur_d); cv.set(9, 10, fur); cv.rect(9, 9, 10, 10, fur)   # 左耳
+    cv.rect(20, 11, 23, 13, fur); cv.set(23, 11, fur_d); cv.set(22, 10, fur); cv.rect(21, 9, 22, 10, fur)   # 右耳
+    cv.set(10, 12, hx("#f0a0a8")); cv.set(21, 12, hx("#f0a0a8"))
+    cv.rect(11, 15, 13, 18, hx("#2a2230")); cv.rect(18, 15, 20, 18, hx("#2a2230"))   # 眼睛
+    cv.set(11, 15, hx("#ffffff")); cv.set(18, 15, hx("#ffffff"))
+    for x in (7, 8, 23, 24): cv.set(x, 19, fur_d)    # 鬍鬚根
+    cv.rect(15, 19, 16, 19, hx("#e87890"))            # 鼻子
+    cv.rect(2 + 5, 23, 24, 31, hx("#b88a54"))         # 紙箱（擋住下半張臉）
+    cv.hline(7, 24, 23, hx("#d8aa70")); cv.hline(7, 24, 31, hx("#7a5a34"))
+    cv.vline(7, 23, 31, hx("#9a7040")); cv.vline(24, 23, 31, hx("#8a6034"))
+    cv.rect(14, 23, 17, 26, hx("#d8c8a0"))            # 封箱膠帶
+    cv.rect(9, 21, 11, 23, fur); cv.rect(20, 21, 22, 23, fur)   # 兩隻前爪搭在箱緣
+    cv.set(9, 23, fur_h); cv.set(20, 23, fur_h)
+    cv.outline((24, 16, 12, 255))
+    return cv
 
 def bounty_board():
     """委託布告欄（48×40，畫 scale 2＝3×2.5 格；冒險者酒吧用，暫代圖）：厚橡木框、鐵角片，深色木板底上釘著泛黃的羊皮紙委託（毛邊、蠟封、一把匕首釘住一張），上緣掛一塊鐵盾徽的木招牌，兩根木柱當腳。"""
@@ -4631,7 +4676,7 @@ def main():
         if t["id"] in PROPS_BY_TERRAIN:   # 固定小物件（餐飲區等）：圖放在地形資料夾
             td["props"] = PROPS_BY_TERRAIN[t["id"]]
             if t["id"] == "peace":
-                save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
+                save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub); save(ph_board(), "ph_board.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
             if t["id"] == "bar":
                 save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub); save(bar_counter(), "bar_counter.png", sub); save(bar_table(), "bar_table.png", sub); save(bar_stool(), "bar_stool.png", sub); save(bar_chair("l"), "bar_chair_l.png", sub); save(bar_chair("r"), "bar_chair_r.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）

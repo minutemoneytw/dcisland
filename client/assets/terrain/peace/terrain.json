@@ -504,6 +504,18 @@
    "h": 3
   },
   {
+   "id": "ph",
+   "kind": "ph",
+   "name": "躲貓貓",
+   "img": "ph_board.png",
+   "cell": [
+    69,
+    14.5
+   ],
+   "w": 2,
+   "h": 3
+  },
+  {
    "id": "screen",
    "kind": "screen",
    "name": "大螢幕",

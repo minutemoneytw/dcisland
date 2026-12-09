@@ -1,0 +1,27 @@
+{
+ "id": "ph3",
+ "name": "躲貓貓・書房",
+ "scale": 2,
+ "tile": 16,
+ "ground": "ground.png",
+ "edge": "edge.png",
+ "water": "water.png",
+ "deco": [],
+ "mobs": [],
+ "uiColor": "#8f7a68",
+ "layout": "room",
+ "groundRepeat": 3,
+ "roomBox": [
+  40,
+  22,
+  68,
+  42
+ ],
+ "walls": {
+  "n": "wall.png",
+  "w": "wall_w.png",
+  "e": "wall_e.png",
+  "h": 3
+ },
+ "campfire": false
+}

@@ -145,6 +145,7 @@ export function connectNet(S, opts = {}) {
       case 'tblinfo': if (opts.onTblInfo) opts.onTblInfo(msg.info); break;   // 和平島各桌的人數／狀態
       case 'bty': if (opts.onBounty) opts.onBounty(msg); break;   // 冒險者酒吧的怪物委託狀態 {b, mine, login, kill?}（只回給自己、不廣播；2026-12-04）
       case 'buy': if (opts.onBuy) opts.onBuy(msg); break;   // 酒吧餐飲購買結果 {id, ok}（登入者；ok 才給效果）
+      case 'ph': if (opts.onPh) opts.onPh(msg); break;   // 躲貓貓：{v: 房間狀態}（面板用）或 {ev: start|seek|ping|hp|found|log|end, …}（局內事件，只回給參加者）
       case 'ob': if (opts.onOb) opts.onOb(msg); break;   // 冒險者酒吧的島主討伐委託：{owners, inbox, login, err?}（狀態）、{note, inboxN?}（即時提示）；只回給自己（2026-12-04）
       case 'kills': if (opts.onKills) opts.onKills(msg.kills); break;         // 擊倒島主紀錄（登入後、擊倒島主時由伺服器送來；{地形: 時間}）
       case 'gstats': if (opts.onGstats) opts.onGstats(msg.gstats); break;          // 遊戲戰績（登入後、每局結算後由伺服器送來；{遊戲: {鍵: 數字}}，稱號用）
@@ -286,6 +287,8 @@ export function connectNet(S, opts = {}) {
   // 島主討伐委託（酒吧櫃檯）：ob(a, extra)＝list／propose（terr, n）／urgent（terr, n＝急件加價）／accept／abandon／deliver（terr, m＝留言）／cancel（terr）／clear（收件匣已讀）；都在酒吧裡、除了 list 要登入，伺服器權威（籌碼保管、降級都在伺服器）
   net.buy = id => net.connected && send({ t: 'buy', id });   // 酒吧餐飲（階段 5）：伺服器查價目表、原子扣籌碼，回 buy {id, ok}
   net.ob = (a, extra) => net.connected && send({ t: 'ob', a, ...(extra || {}) });
+  // 躲貓貓（2026-12-09）：ph(a, extra)＝info／join／leave／start／swing（x, y＝揮擊點，prop＝打到的是真擺設）
+  net.ph = (a, extra) => net.connected && send({ t: 'ph', a, ...(extra || {}) });
   net.bountyKill = m => net.connected && send({ t: 'bk', m });
   net.xpPetKill = () => net.connected && send({ t: 'xpe', k: 'petkill' });   // 和平島殺寵懲罰：不帶量，伺服器照現值自己算「掉一等」的扣量（worker／dev_server 限定 peace 地形＋夾頻）
   const rk = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
