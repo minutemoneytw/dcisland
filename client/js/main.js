@@ -4102,8 +4102,9 @@ function drawPersonBase(p, wi, nameColor) {
     }
     const pet = S.t < (p.petUntil ?? 0);   // 石化：身體灰階（自己的石化即時同步；遠端玩家的石化由光束事件就地推斷，純演出）
     if (pet) { ctx.save(); ctx.filter = 'grayscale(1) brightness(.92)'; }
-    const ghost = ffx?.includes('fghost');   // 吃喝的透明化：整個人半透明
-    if (ghost) ctx.globalAlpha = .35;
+    const phGhost = p === S.players[0] && !!PH.run?.out && S.terrain === PH.run.arena;   // 躲貓貓：出局的人／觀戰者（別人看不到我）自己看自己是半透明
+    const ghost = ffx?.includes('fghost') || phGhost;   // 吃喝的透明化：整個人半透明
+    if (ghost) ctx.globalAlpha = phGhost ? .5 : .35;
     p.rodJit = p.fish?.ph === 'reel' && !p.npc ? Math.round(Math.sin(S.t * 30)) : 0;   // 拉竿：竿子往後拉住、整個人左右抖 1px（原本拉竿時竿尖抖動的感覺）
     // 側面坐姿（sit_left／sit_right）：整個人往椅背方向挪（使用者微調 2026-11-25，單位＝2px 一格）：人類／妖精／貓族 2 格、矮人 4 格、巨人 1；朝左的人往左、朝右的人往右（往面向的方向挪；使用者說第一版往椅背挪「反了」）
     const sitD8 = d8Of(p), sitDx = pose === 'sit' && !p.fish && (sitD8 === 'left' || sitD8 === 'right') && sitReal(p) ? (SIT_BACK_SHIFT[race] ?? 2) * 2 * (sitD8 === 'left' ? -1 : 1) : 0;   // 只有側面（朝左／朝右）；正面、背面不挪（原本也被套到，偏了 4px）
@@ -10284,8 +10285,8 @@ function maryAutoSchedule(ms = 550) {   // AUTO 自動重複開轉：有獎金�
   M.autoTimer = setTimeout(() => {
     const v = S.tableView, ma = v?.ma, M2 = S.mary;
     if (!M2 || !M2.auto || !v || v.game !== 'mary' || v.phase !== 'playing' || v.role !== 'seat' || !ma) return;
-    if (M2.spin || M2.showPlay || M2.showPending || (M2.dbl && !M2.dbl.done) || M2.winFx?.sticky || ma.lights > 0 || M2.betLock) return;
     if (!!S.netAuth !== !!M2.autoAuth) { M2.auto = false; toast('身分變了（可能斷線變成訪客），已停止 AUTO', 2600); maryPaint(); return; }   // 斷線重連變成訪客時籌碼會換成本機那份，別用錯的餘額繼續下注
+    if (M2.spin || M2.showPlay || M2.showPending || (M2.dbl && !M2.dbl.done) || M2.winFx?.sticky || ma.lights > 0 || M2.betLock) return;
     if (ma.pot > 0) { maryDoCollect(); return; }
     const bets = S.maryBets;
     if (!bets || !bets.some(x => x > 0)) { M2.auto = false; toast('未押注，已停止 AUTO', 1600); maryPaint(); return; }
@@ -15820,7 +15821,8 @@ function morphClick(it) {   // 回 true＝這一下剛好變身（呼叫端就�
 // 判定與 XP 都在伺服器（worker 的 PropHunt／dev_server 的 PropHunt）；客戶端只負責畫面與回報揮擊點。
 const PH_BOARD_AT = [62.5, 25.3];   // 回和平島時落在告示牌前面（格）
 const PH_TIP = 52;              // 揮擊點離自己多遠（px）；伺服器放寬到 90
-const PH_REGEN = 4, PH_PING_LIFE = 1.8;   // 與伺服器 PH_REGEN 一致
+const PH_WARN_S = 3;   // 自動波紋前幾秒開始提醒躲藏者
+const PH_REGEN = 4, PH_PING_LIFE = 1.8, PH_MISS_DMG = 10;   // 與伺服器 PH_REGEN、PH_MISS_DMG 一致
 const phNowMs = () => performance.now();
 const phHideTags = p => !!PH.run && S.terrain === PH.run.arena && p !== S.players[0];
 const phLocked = () => !!PH.run && S.terrain === PH.run.arena && ((PH.run.role === 'seeker' && PH.run.phase === 'hide') || (PH.run.stunUntil || 0) > phNowMs());   // 搜尋者躲藏期間與暈眩時不能動
@@ -15834,13 +15836,14 @@ function openPh() {
   S.phOpen = true; $('phBox').classList.remove('hidden'); renderPh();
   if (netOn()) S.net.ph('info');
 }
-function closePh() { S.phOpen = false; $('phBox').classList.add('hidden'); }
+function closePh() { S.phOpen = false; PH.result = null; $('phBox').classList.add('hidden'); }
 function renderPh() {
   if (!S.phOpen) return;
   const body = $('phBody'), v = PH.v, me = S.net?.id;
   body.innerHTML = '';
   const line = (cls, txt) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; body.appendChild(d); return d; };
   const btn = (txt, fn, dis) => { const b = document.createElement('button'); b.className = 'ff-btn small'; b.textContent = txt; b.disabled = !!dis; b.onclick = fn; return b; };
+  if (PH.result) { renderPhResult(body, line); return; }   // 剛結束的一局：先看結算
   if (!netOn()) { line('ob-note', '要連上多人伺服器才能玩躲貓貓（開兩個分頁、同一個房間）。'); return; }
   if (!v) { line('ob-note', '讀取中…'); return; }
   line('ob-note', '開局後隨機 1～2 人當搜尋者、其餘變成擺設躲起來（點一下場上的擺設就能變成它）。搜尋者找出所有躲藏者就贏；時間到還有人沒被找到，躲藏者贏。打完一局固定獲得 4 點經驗。');
@@ -15848,11 +15851,13 @@ function renderPh() {
   if (v.phase === 'play') {
     line('ob-name', `一局進行中：躲藏者剩 ${v.hiders} 人、搜尋者 ${v.seekers} 人`);
     line('ob-note', '請等這一局結束後再入座。');
+    if (!mine) line('ob-note', `也可以進競技場觀戰（別人看不到你；目前觀戰 ${v.watchers || 0} 人）。`);
   } else {
     line('ob-name', v.players.length ? `已入座 ${v.players.length}／${v.max} 人（至少 ${v.min} 人才能開始）` : '目前沒有人入座');
   }
   for (const p of v.players) line('', `${p.id === v.host ? '★ ' : '・'}${p.name}${p.id === me ? '（你）' : ''}${p.out ? '〔已出局〕' : ''}`);
   const row = document.createElement('div'); row.style.marginTop = '8px';
+  if (v.phase === 'play' && !mine) row.appendChild(btn('觀戰', () => S.net.ph('watch')));
   if (v.phase !== 'play') {
     if (!mine) row.appendChild(btn('入座', () => S.net.ph('join'), v.players.length >= v.max));
     else {
@@ -15863,13 +15868,31 @@ function renderPh() {
   }
   body.appendChild(row);
 }
+const PH_ROLE_NAME = { seeker: '搜尋者', hider: '躲藏者' };
+function renderPhResult(body, line) {   // 結算畫面：誰贏、這一局每個人的角色與成績
+  const R = PH.result, res = R.res;
+  line('ob-name', R.winner === 'seekers' ? '🔍 搜尋者獲勝！' : '🫥 躲藏者獲勝！');
+  line('ob-note', `${R.role ? `你是${PH_ROLE_NAME[R.role]}` : '你在觀戰'}　用時 ${Math.floor(res.sec / 60)}:${String(res.sec % 60).padStart(2, '0')}${R.xp ? `　獲得 ${R.xp} 點經驗` : ''}`);
+  const tb = document.createElement('table'); tb.className = 'ph-res';
+  tb.innerHTML = '<tr><th>玩家</th><th>角色</th><th>成績</th></tr>';
+  for (const p of res.players) {
+    const tr = document.createElement('tr'), win = (R.winner === 'seekers') === (p.role === 'seeker');
+    const score = p.role === 'seeker' ? `找出 ${p.found} 人` : p.left ? '中途離開' : p.out ? '被找到' : '躲到最後';
+    for (const t of [p.name, PH_ROLE_NAME[p.role] || '-', score]) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); }
+    if (win && !p.left) tr.className = 'win';
+    tb.appendChild(tr);
+  }
+  body.appendChild(tb);
+}
 function onNetPh(m) {
-  if (m.v) { PH.v = m.v; renderPh(); }
+  if (m.v) { PH.v = m.v; renderPh(); phHudList(); }
   if (!m.ev) return;
   const run = PH.run;
   if (m.ev === 'start') phStart(m);
+  else if (m.ev === 'watch') phWatch(m);
   else if (!run && m.ev !== 'end') return;
   else if (m.ev === 'seek') { run.phase = 'seek'; run.seekAt = phNowMs(); toast(run.role === 'seeker' ? '開始找人！揮擊（點擊／F）找出躲起來的擺設' : '搜尋者出動了！躲好，別亂動', 3000); phHudTick(); }
+  else if (m.ev === 'pingt') { if (run.role === 'hider') run.autoAt = phNowMs() + m.ms; }   // 離下一次自動波紋還有多久
   else if (m.ev === 'ping') { if (run.role === 'seeker') run.pings.push({ x: m.x, y: m.y, t: S.t }); }
   else if (m.ev === 'hp') {
     const n = phNowMs();
@@ -15888,6 +15911,7 @@ function phStart(m) {
   if (PH.run) return;
   closePh();
   const now = phNowMs(), run = PH.run = { arena: m.arena, role: m.role, t0: now, hideMs: m.hideMs, seekMs: m.seekMs, phase: 'hide', hp: m.hp, hpMax: m.hpMax || m.hp, hpAt: now, stunUntil: 0, pings: [], out: false };
+  phHudList();
   const dec = S.phDecor?.[m.arena], me = S.players[0];
   const sp = m.role === 'seeker' ? dec?.spawnSeeker : dec?.spawnHider?.[Math.floor(Math.random() * dec.spawnHider.length)];
   if (me.pose) standUp(me);
@@ -15900,6 +15924,37 @@ function phStart(m) {
     phHudTick();
   });
   phHudTick();
+}
+function phWatch(m) {   // 沒參加的人按了觀戰：進競技場看（別人看不到我；沒有角色，不能揮擊／變身）
+  if (PH.run) return;
+  closePh();
+  const now = phNowMs(), run = PH.run = { arena: m.arena, role: 'watcher', watcher: true, out: true, t0: now - (m.el || 0), hideMs: m.hideMs, seekMs: m.seekMs, phase: (m.el || 0) >= m.hideMs ? 'seek' : 'hide', hp: 0, hpMax: 1, hpAt: now, stunUntil: 0, pings: [] };
+  phHudList();
+  const me = S.players[0];
+  if (me.pose) standUp(me);
+  if (S.tableOpen) closeTable?.();
+  toast('進入觀戰：可以在場上自由走動看大家（別人看不到你）', 3500);
+  switchTerrain(m.arena, S.phDecor?.[m.arena]?.spawnSeeker).then(() => {
+    if (PH.run !== run) return;
+    if (S.terrain !== m.arena) { PH.run = null; phHudHide(); S.net?.ph('leave'); toast('進不去競技場（倒地或戰鬥中）', 3000); return; }
+    run.t0 = phNowMs() - (m.el || 0);   // 進場後重算：伺服器給的是已經過了多久
+    phHudTick();
+  });
+  phHudTick();
+}
+function phHudList() {   // 局內的玩家名單（不顯示角色，只標出局／自己）
+  const box = $('phHudList'), v = PH.v;
+  if (!box) return;
+  box.innerHTML = '';
+  if (!PH.run || !v || v.phase !== 'play') return;
+  const me = S.net?.id;
+  for (const p of v.players) {
+    const sp = document.createElement('span');
+    sp.className = (p.out ? 'out ' : '') + (p.id === me ? 'me' : '');
+    sp.textContent = p.name + (p.id === me ? '（你）' : '');
+    box.appendChild(sp); box.appendChild(document.createTextNode('　'));
+  }
+  if (v.watchers) box.appendChild(document.createTextNode(`👁 觀戰 ${v.watchers} 人`));
 }
 function phMorph(it) {   // 躲藏者變身：點一下就變（沿用 morphClick 的外觀格式；躲貓貓中不設 5 分鐘限制）
   const r = PH.run, p = S.players[0];
@@ -15937,7 +15992,7 @@ function phSwing(auto, wx, wy) {
   if (tgt) { S.net?.ph('swing', { x: Math.round(tgt.x), y: Math.round(tgt.y) }); return; }
   const prop = !!(morphAt(tx, ty - 8) || morphAt(tx, ty - 24));   // 尖端（腳高與腰高）落在擺設的圖上
   S.net?.ph('swing', { x: Math.round(tx), y: Math.round(ty), prop });
-  if (prop) S.floaters.push({ x: tx, y: ty - 10, v: `-20`, life: .8 });
+  if (prop) S.floaters.push({ x: tx, y: ty - 10, v: `-${PH_MISS_DMG}`, life: .8 });
 }
 function phOut() {   // 我被找到了：進入觀戰（這一局我已出局）
   const r = PH.run; if (!r || r.out) return;
@@ -15955,7 +16010,8 @@ function phClear(note) {   // 這一局跟我無關了（自己離開／結束�
 function phEnd(m) {
   const r = PH.run, role = m.role === 'seeker' ? '搜尋者' : '躲藏者';
   phClear();
-  toast(`${m.text}（你是${role}${m.xp ? `，獲得 ${m.xp} 點經驗` : ''}）`, 5000);
+  if (m.res) { closePh(); PH.result = { winner: m.winner, role: m.role, xp: m.xp, res: m.res }; S.phOpen = true; $('phBox').classList.remove('hidden'); renderPh(); }   // 結算畫面（用躲貓貓面板顯示，按關閉才收）
+  toast(m.role ? `${m.text}（你是${role}${m.xp ? `，獲得 ${m.xp} 點經驗` : ''}）` : m.text, 5000);
   if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT);
 }
 function phHudHide() { $('phHud').classList.add('hidden'); $('phBlind').classList.add('hidden'); }
@@ -15968,16 +16024,20 @@ function phHudTick() {
   hud.classList.remove('hidden');
   const left = r.phase === 'hide' ? r.t0 + r.hideMs - n : r.t0 + r.hideMs + r.seekMs - n, sec = Math.max(0, Math.ceil(left / 1000));
   const v = PH.v, alive = v && v.phase === 'play' ? `躲藏者剩 ${v.hiders} 人` : '';
-  let txt = r.role === 'seeker' ? '搜尋者' : '躲藏者';
+  let txt = r.watcher ? '觀戰中' : r.role === 'seeker' ? '搜尋者' : '躲藏者';
   txt += r.phase === 'hide' ? `　躲藏準備 ${sec} 秒` : `　剩餘 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   if (alive) txt += `　${alive}`;
-  if (r.out) txt = '觀戰中' + txt.replace(/^躲藏者/, '');
+  if (r.out && !r.watcher) txt = '觀戰中' + txt.replace(/^躲藏者/, '');
   $('phHudTxt').textContent = txt;
   $('phHudLeave').classList.toggle('hidden', !r.out);
-  if (r.out) { $('phHudHint').textContent = '你已出局，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島'; $('phHpWrap').classList.add('hidden'); $('phBlind').classList.add('hidden'); return; }
+  if (r.out) { hud.classList.remove('warn'); $('phHudHint').textContent = r.watcher ? '你在觀戰，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島' : '你已出局，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島'; $('phHpWrap').classList.add('hidden'); $('phBlind').classList.add('hidden'); return; }
   $('phHudHint').textContent = r.role === 'seeker'
     ? (r.phase === 'hide' ? '躲藏者正在找位置…' : '點擊／F 揮擊找人。揮到真擺設會扣血（會慢慢恢復），歸零暈眩')
-    : (S.morph ? `你是「${S.morph.name}」。站著不動最安全；移動會向搜尋者發出波紋` : '點一下場上的擺設變成它，再找個地方躲好');
+    : (S.morph ? `你是「${S.morph.name}」。移動時、站著不動每 10 秒也會向搜尋者發出波紋（只是方向）` : '點一下場上的擺設變成它，再找個地方躲好');
+  const warnLeft = r.role === 'hider' && r.phase === 'seek' && r.autoAt ? Math.ceil((r.autoAt - n) / 1000) : 99;   // 站著不動：快到自動發波紋的時間了（移動時伺服器會重設，所以只有一直不動才會看到）
+  const warn = warnLeft >= 1 && warnLeft <= PH_WARN_S;
+  hud.classList.toggle('warn', warn);
+  if (warn) $('phHudHint').textContent = `⚠ ${warnLeft} 秒後會向搜尋者發出你的位置訊號`;
   const bar = $('phHpWrap');
   bar.classList.toggle('hidden', r.role !== 'seeker');
   if (r.role === 'seeker') $('phHpFill').style.width = `${Math.round(phHp() / r.hpMax * 100)}%`;
@@ -18733,7 +18793,7 @@ $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
 $('btyClose').onclick = closeBounty;
 $('phClose').onclick = closePh;
-$('phHudLeave').onclick = () => { phClear('離開了觀戰'); if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT); };
+$('phHudLeave').onclick = () => { if (PH.run?.watcher) S.net?.ph('leave'); phClear('離開了觀戰'); if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT); };
 $('obClose').onclick = closeOb;
 $('barClose').onclick = closeBarMenu;
 $('skillClose').onclick = closeSkillInfo;

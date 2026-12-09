@@ -8431,12 +8431,12 @@ PH_ARENAS = ("ph1", "ph2", "ph3")
 PH_LOBBY = "peace"
 PH_MIN, PH_MAX = 2, 8
 PH_HIDE_MS, PH_SEEK_MS = 25000, 180000
-PH_HP, PH_MISS_DMG, PH_REGEN = 100, 5, 4.0        # 搜尋者血量、揮到真擺設扣多少、每秒恢復多少
+PH_HP, PH_MISS_DMG, PH_REGEN = 100, 10, 4.0        # 搜尋者血量、揮到真擺設扣多少、每秒恢復多少
 PH_STUN_MS, PH_STUN_HP = 4000, 40                  # 血量歸零：暈眩幾毫秒、醒來時有多少血
 PH_SWING_CD = 450                                  # 搜尋者兩次揮擊的最短間隔（ms）
 PH_REACH, PH_HIT_R = 90, 34                        # 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
 PH_PING_CD, PH_PING_MOVE = 1500, 24                # 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
-PH_AUTO_PING_MS = 6000                             # 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
+PH_AUTO_PING_MS = 10000                            # 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
 PH_XP = 4                                          # 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
 
 class PropHunt:
@@ -8450,6 +8450,7 @@ class PropHunt:
     def reset(self):
         self.phase = "idle"      # idle 沒人／lobby 等人入座／play 進行中
         self.pl = {}             # cid -> 玩家（lobby 時只有 name；play 時有角色與血量）
+        self.watch = set()       # 沒參加但進競技場觀戰的人（cid）
         self.host = None
         self.arena = None
         self.t0 = 0
@@ -8474,7 +8475,7 @@ class PropHunt:
 
     def view(self):
         v = {"phase": self.phase, "max": PH_MAX, "min": PH_MIN, "host": self.host,
-             "players": [{"id": k, "name": p["name"], "out": bool(p.get("out"))} for k, p in self.pl.items() if not p.get("left")]}
+             "players": [{"id": k, "name": p["name"], "out": bool(p.get("out"))} for k, p in self.pl.items() if not p.get("left")], "watchers": len(self.watch)}
         if self.phase == "play":
             v.update(arena=self.arena, t0=self.t0, hideMs=PH_HIDE_MS, seekMs=PH_SEEK_MS, hiders=len(self._alive_hiders()), seekers=len(self._alive_seekers()))
         return v
@@ -8485,7 +8486,7 @@ class PropHunt:
             self.room.send_to(to, msg)
             return
         with self.room.lock:
-            ids = [k for k, c in self.room.clients.items() if c["terrain"] == PH_LOBBY or k in self.pl]
+            ids = [k for k, c in self.room.clients.items() if c["terrain"] == PH_LOBBY or k in self.pl or k in self.watch]
         for k in ids:
             self.room.send_to(k, msg)
 
@@ -8494,6 +8495,9 @@ class PropHunt:
             if p["left"] or (role and p.get("role") != role):
                 continue
             self.room.send_to(k, msg)
+        if not role:   # 觀戰者也收得到公開事件（開始搜尋、被找到…）
+            for k in list(self.watch):
+                self.room.send_to(k, msg)
 
     def _hp(self, p, now):
         if now < p["stun_until"]:
@@ -8505,19 +8509,24 @@ class PropHunt:
         """這一局裡已出局、還沒離開的人（留在競技場觀戰，不轉送位置）。"""
         with self.lock:
             p = self.pl.get(cid)
-            return self.phase == "play" and bool(p) and p["out"] and not p["left"]
+            return self.phase == "play" and (cid in self.watch or (bool(p) and p["out"] and not p["left"]))   # 出局的人與觀戰者都不轉送位置
 
     def can_enter(self, cid, v):
         """競技場地形只有「正在進行的這一局、沒出局的參加者」進得去。"""
         if v not in PH_ARENAS:
             return True
         with self.lock:
+            if self.phase == "play" and v == self.arena and cid in self.watch:
+                return True
             p = self.pl.get(cid)
             return self.phase == "play" and v == self.arena and bool(p) and not p["out"] and not p["left"]
 
     def on_enter(self, cid, v):
         """玩家換地形（換完之前呼叫）：入座中離開和平島＝離座；進行中的人離開競技場＝視同淘汰離場。"""
         with self.lock:
+            if cid in self.watch and v not in PH_ARENAS:   # 觀戰的人離開競技場
+                self.watch.discard(cid)
+                self.send_view()
             p = self.pl.get(cid)
             if not p:
                 return
@@ -8529,6 +8538,9 @@ class PropHunt:
     def drop(self, cid):
         """斷線。"""
         with self.lock:
+            if cid in self.watch:
+                self.watch.discard(cid)
+                self.send_view()
             p = self.pl.get(cid)
             if not p:
                 return
@@ -8572,7 +8584,18 @@ class PropHunt:
                 if self.host is None:
                     self.host = cid
                 self.send_view()
+            elif a == "watch":   # 沒參加的人在和平島按「觀戰」：進行中的這一局才行；之後就能進競技場（位置不轉送）
+                if terr != PH_LOBBY or self.phase != "play" or cid in self.pl or cid in self.watch:
+                    self.send_view(cid)
+                    return
+                self.watch.add(cid)
+                self.room.send_to(cid, {"t": "ph", "ev": "watch", "arena": self.arena, "el": now - self.t0, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS})
+                self.send_view()
             elif a == "leave":
+                if cid in self.watch:
+                    self.watch.discard(cid)
+                    self.send_view()
+                    return
                 p = self.pl.get(cid)
                 if not p:
                     return
@@ -8638,6 +8661,8 @@ class PropHunt:
         self.gen += 1   # 作廢排著的計時器
         seek_ran = now >= self.t0 + PH_HIDE_MS
         stay = [k for k, p in self.pl.items() if not p["left"]]
+        watchers = list(self.watch)
+        res = {"sec": round((now - self.t0) / 1000.0), "seekRan": seek_ran, "players": [{"name": p["name"], "role": p.get("role"), "found": p.get("found", 0), "out": bool(p["out"]), "left": bool(p["left"])} for p in self.pl.values()]}   # 結算畫面用：這一局的名單（角色在結束後才公開）
         xp = PH_XP if seek_ran else 0
         names = {"seekers": "搜尋者", "hiders": "躲藏者"}
         self.room.log("game", "settle", {"game": "prophunt", "arena": self.arena, "winner": winner, "n": len(self.pl), "xp": xp,
@@ -8653,7 +8678,9 @@ class PropHunt:
                 won = (winner == "seekers") == (p.get("role") == "seeker")
                 add = {"w": 1, **({"ws": 1} if p.get("role") == "seeker" else {"wh": 1})} if won else {}
                 self.room.send_to(k, {"t": "gstats", "gstats": gstats_apply(c2["user"]["id"], "ph", gs_mk({**add, "found": p.get("found", 0)}))})
-            self.room.send_to(k, {"t": "ph", "ev": "end", "winner": winner, "role": p.get("role"), "xp": xp, "text": f"{names[winner]}獲勝！"})
+            self.room.send_to(k, {"t": "ph", "ev": "end", "winner": winner, "role": p.get("role"), "xp": xp, "text": f"{names[winner]}獲勝！", "res": res})
+        for k in watchers:   # 觀戰者：只收結果，沒有經驗
+            self.room.send_to(k, {"t": "ph", "ev": "end", "winner": winner, "role": None, "xp": 0, "text": f"{names[winner]}獲勝！", "res": res})
         self.reset()
         self.send_view()
 
@@ -8711,11 +8738,13 @@ class PropHunt:
             x, y = st.get("x"), st.get("y")
             if p["ping_x"] is None:
                 p["ping_x"], p["ping_y"], p["ping_t"] = x, y, now
+                self.room.send_to(cid, {"t": "ph", "ev": "pingt", "ms": PH_AUTO_PING_MS})
                 return
             auto = now - p["ping_t"] >= PH_AUTO_PING_MS   # 站著不動也每 PH_AUTO_PING_MS 發一次（靠客戶端 1 秒一次的心跳封包推動）
             if not auto and (not st.get("moving") or now - p["ping_t"] < PH_PING_CD or (x - p["ping_x"]) ** 2 + (y - p["ping_y"]) ** 2 < PH_PING_MOVE ** 2):
                 return
             p["ping_t"], p["ping_x"], p["ping_y"] = now, x, y
+            self.room.send_to(cid, {"t": "ph", "ev": "pingt", "ms": PH_AUTO_PING_MS})   # 告訴躲藏者：離下一次自動波紋還有多久（客戶端據此在快發出時提醒）
             self._to_players({"t": "ph", "ev": "ping", "x": round(x), "y": round(y)}, "seeker")
 
 class Room:
@@ -11800,6 +11829,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         continue
                     room.table_op(room.table_drop, cid)   # 換地形：離開牌桌
                     old, players, furn, floor, decos, dragon, lurker = res
+                    players = {k: s for k, s in players.items() if not room.ph.is_ghost(k)}   # 躲貓貓：出局的人／觀戰者不在名單裡（看不到他們）
                     if old:   # leave 帶 to＝去了哪個地形（讓留下的人顯示「XXX 移動到了OO區域」）；斷線的 leave 不帶
                         room.broadcast({"t": "leave", "id": cid, "to": v}, skip=cid, terrain=old)
                     with room.clients[cid]["send"]:
