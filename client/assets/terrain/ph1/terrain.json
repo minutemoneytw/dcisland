@@ -12,10 +12,10 @@
  "layout": "room",
  "groundRepeat": 3,
  "roomBox": [
-  40,
-  22,
-  68,
-  42
+  25,
+  11,
+  82,
+  52
  ],
  "walls": {
   "n": "wall.png",

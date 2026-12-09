@@ -16,8 +16,8 @@
 - **XP**：打完一局固定 4 點（`PH_XP`），沒中途離開的人都給（含被淘汰的）；沒進到搜尋階段就結束（例如躲藏期有人離開害得一方沒人）不給。XP 照其他桌一樣走 `grantXp`，登入者才有（訪客不給）。
 
 ## 競技場
-- 地形 `ph1`～`ph3`：`layout: "room"`，範圍 `[40,22,68,42]`（29×21 格），`gen_assets.py` 的 `TERRAINS`／`ROOM_BOX` 登記，不在島清單、不能用工具列跳過去、不能裝飾、不存地形。
-- 擺設是**客戶端畫面**（同酒吧的 `decor.json` 做法）：`tools/gen_ph_decor.py` 用 `furniture.json` 現成的擺設、固定種子隨機擺滿，寫出 `client/assets/terrain/ph*/decor.json`（含擋路的 `block`、搜尋者出生格 `spawnSeeker`、躲藏者候選出生格 `spawnHider`）。**要改擺設就改那支產生器重跑，不要手改 json。** 同一款東西擺很多件，躲藏者才有混在裡面的藏法。
+- 地形 `ph1`～`ph3`：`layout: "room"`，範圍 `[25,11,82,52]`（58×42 格；2026-12-09 使用者要求放大兩倍，原本 29×21），`gen_assets.py` 的 `TERRAINS`／`ROOM_BOX` 登記，不在島清單、不能用工具列跳過去、不能裝飾、不存地形。
+- 擺設是**客戶端畫面**（同酒吧的 `decor.json` 做法）：`tools/gen_ph_decor.py` 用 `furniture.json` 現成的擺設、固定種子隨機擺滿，寫出 `client/assets/terrain/ph*/decor.json`（含擋路的 `block`、搜尋者出生格 `spawnSeeker`、躲藏者候選出生格 `spawnHider`）。**要改擺設就改那支產生器重跑，不要手改 json。** 同一款東西擺很多件，躲藏者才有混在裡面的藏法。**擺設不擋路**（2026-12-09 使用者要求，沒有 `block`，人可以穿過去）；件數 = `ARENAS` 每款數量 × `MULT`（12＝面積 4 倍 × 密度 3 倍，每張約 500 件），先試不重疊的位置、擠不下才疊在一起。
 - 競技場裡**沒有小地圖、不畫跟隨寵物、不畫別人的名牌**（都會洩漏位置）。
 - 新增一張競技場：`gen_assets.py` 加一筆 `TERRAINS`＋`ROOM_BOX`，`gen_ph_decor.py` 的 `ARENAS` 加一筆，`main.js` 的 `PH_ARENAS`／`TERRAIN_IDS`，兩份伺服器的 `PH_ARENAS`／`PH_ARENAS`，再跑那兩支產生器。
 

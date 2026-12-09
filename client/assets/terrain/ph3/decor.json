@@ -1,645 +1,2752 @@
 {
- "_comment": "躲貓貓競技場「書房」的擺設（tools/gen_ph_decor.py 產生，固定種子；不要手改，要改去改產生器）。item＝furniture.json 的擺設 id；x＝中心在第幾格、y＝底邊在第幾格；block＝[格x, 格y, 寬, 高] 這些格子不能走。spawnSeeker＝搜尋者出生格；spawnHider＝躲藏者可能的出生格。",
+ "_comment": "躲貓貓競技場「書房」的擺設（tools/gen_ph_decor.py 產生，固定種子；不要手改，要改去改產生器）。item＝furniture.json 的擺設 id；x＝中心在第幾格、y＝底邊在第幾格；擺設不擋路（沒有 block）。spawnSeeker＝搜尋者出生格；spawnHider＝躲藏者可能的出生格。",
  "name": "書房",
  "spawnSeeker": [
-  54,
-  41
+  53,
+  51
  ],
  "spawnHider": [
   [
-   64,
-   36
-  ],
-  [
-   47,
-   31
-  ],
-  [
-   66,
-   28
-  ],
-  [
-   65,
-   31
-  ],
-  [
-   45,
-   31
-  ],
-  [
-   46,
-   35
-  ],
-  [
-   50,
-   27
-  ],
-  [
-   67,
-   25
+   32,
+   22
   ],
   [
    60,
-   37
+   42
   ],
   [
-   54,
-   37
-  ],
-  [
-   57,
-   30
-  ],
-  [
-   43,
-   35
-  ],
-  [
-   64,
-   26
-  ],
-  [
-   45,
-   32
-  ],
-  [
-   59,
-   36
-  ],
-  [
-   57,
-   26
-  ],
-  [
-   51,
-   31
-  ],
-  [
-   50,
-   23
-  ],
-  [
-   52,
+   27,
    25
   ],
   [
-   59,
-   28
-  ],
-  [
-   53,
+   79,
    37
-  ],
-  [
-   43,
-   29
-  ],
-  [
-   46,
-   27
-  ],
-  [
-   59,
-   34
-  ],
-  [
-   47,
-   36
-  ],
-  [
-   42,
-   35
   ],
   [
    44,
-   34
-  ],
-  [
-   49,
-   23
-  ],
-  [
-   52,
-   29
-  ],
-  [
-   55,
-   27
-  ],
-  [
-   51,
-   37
-  ],
-  [
-   45,
-   27
-  ],
-  [
-   49,
-   34
-  ],
-  [
-   53,
-   29
-  ],
-  [
-   62,
-   37
-  ],
-  [
-   65,
-   23
-  ],
-  [
-   64,
    25
   ],
   [
-   57,
+   47,
+   29
+  ],
+  [
+   69,
+   24
+  ],
+  [
+   59,
+   46
+  ],
+  [
+   32,
    32
   ],
   [
-   51,
+   62,
+   17
+  ],
+  [
+   35,
+   34
+  ],
+  [
+   33,
+   23
+  ],
+  [
+   81,
+   37
+  ],
+  [
+   47,
+   21
+  ],
+  [
+   47,
+   17
+  ],
+  [
+   29,
+   40
+  ],
+  [
+   57,
+   17
+  ],
+  [
+   71,
+   30
+  ],
+  [
+   50,
+   21
+  ],
+  [
+   36,
+   28
+  ],
+  [
+   68,
+   13
+  ],
+  [
+   46,
+   22
+  ],
+  [
+   78,
+   20
+  ],
+  [
+   81,
+   19
+  ],
+  [
+   74,
    26
   ],
   [
-   65,
-   26
+   35,
+   46
+  ],
+  [
+   29,
+   32
+  ],
+  [
+   26,
+   24
+  ],
+  [
+   32,
+   18
+  ],
+  [
+   67,
+   28
+  ],
+  [
+   40,
+   38
+  ],
+  [
+   73,
+   19
+  ],
+  [
+   28,
+   19
+  ],
+  [
+   79,
+   47
+  ],
+  [
+   48,
+   17
+  ],
+  [
+   28,
+   28
+  ],
+  [
+   39,
+   25
+  ],
+  [
+   73,
+   34
+  ],
+  [
+   69,
+   47
+  ],
+  [
+   30,
+   35
   ]
  ],
  "items": [
   {
-   "item": "mansion_chair",
-   "x": 43.5,
-   "y": 24.0,
-   "block": [
-    43,
-    23,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_bookcase",
-   "x": 52.0,
-   "y": 24.0,
-   "block": [
-    51,
-    23,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "mansion_chair",
-   "x": 60.5,
-   "y": 24.0,
-   "block": [
-    60,
-    23,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_palm",
-   "x": 41.5,
-   "y": 25.0,
-   "block": [
-    41,
-    24,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_globe_bar",
-   "x": 48.5,
-   "y": 25.0,
-   "block": [
-    48,
-    24,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_cabinet_bookcase",
-   "x": 66.0,
-   "y": 25.0,
-   "block": [
-    65,
-    24,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "graveyard_angel",
-   "x": 47.0,
-   "y": 27.0,
-   "block": [
-    46,
-    26,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_palm",
-   "x": 49.5,
-   "y": 27.0,
-   "block": [
-    49,
-    26,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_eames",
-   "x": 54.0,
-   "y": 27.0,
-   "block": [
-    53,
-    25,
-    2,
-    2
-   ]
-  },
-  {
-   "item": "midcentury_lounge_green",
-   "x": 60.5,
-   "y": 27.0,
-   "block": [
-    60,
-    25,
-    1,
-    2
-   ]
-  },
-  {
-   "item": "mansion_swivel_chair",
-   "x": 62.5,
-   "y": 27.0,
-   "block": [
-    62,
-    26,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_grandfather_clock",
-   "x": 43.5,
-   "y": 28.0,
-   "block": [
-    43,
-    27,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_grandfather_clock",
-   "x": 57.5,
-   "y": 28.0,
-   "block": [
-    57,
-    27,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_chair",
-   "x": 67.5,
-   "y": 29.0,
-   "block": [
-    67,
-    28,
-    1,
-    1
-   ]
-  },
-  {
    "item": "midcentury_sculpture",
-   "x": 47.5,
-   "y": 30.0,
-   "block": [
-    47,
-    29,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_low_table",
-   "x": 50.0,
-   "y": 30.0,
-   "block": [
-    49,
-    29,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_sculpture",
-   "x": 42.5,
-   "y": 31.0,
-   "block": [
-    42,
-    30,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "stylish_orchid_pink",
-   "x": 44.5,
-   "y": 31.0,
-   "block": [
-    44,
-    30,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_armchair",
-   "x": 62.0,
-   "y": 31.0,
-   "block": [
-    61,
-    29,
-    2,
-    2
-   ]
-  },
-  {
-   "item": "mansion_fireplace",
-   "x": 56.0,
-   "y": 32.0,
-   "block": [
-    55,
-    31,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_palm",
-   "x": 64.5,
-   "y": 32.0,
-   "block": [
-    64,
-    31,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "midcentury_lounge_green",
-   "x": 66.5,
-   "y": 32.0,
-   "block": [
-    66,
-    30,
-    1,
-    2
-   ]
-  },
-  {
-   "item": "mansion_side_table",
-   "x": 52.5,
-   "y": 33.0,
-   "block": [
-    52,
-    32,
-    1,
-    1
-   ]
+   "x": 26.5,
+   "y": 13.0
   },
   {
    "item": "mansion_sofa",
-   "x": 61.5,
-   "y": 33.0,
-   "block": [
-    60,
-    32,
-    3,
-    1
-   ]
+   "x": 37.5,
+   "y": 13.0
   },
   {
-   "item": "midcentury_monstera",
-   "x": 45.5,
-   "y": 34.0,
-   "block": [
-    45,
-    33,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "mansion_side_table",
-   "x": 64.5,
-   "y": 34.0,
-   "block": [
-    64,
-    33,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "stylish_orchid_pink",
-   "x": 66.5,
-   "y": 34.0,
-   "block": [
-    66,
-    33,
-    1,
-    1
-   ]
-  },
-  {
-   "item": "graveyard_angel",
-   "x": 43.0,
-   "y": 35.0,
-   "block": [
-    42,
-    34,
-    2,
-    1
-   ]
-  },
-  {
-   "item": "mansion_armchair",
-   "x": 48.0,
-   "y": 35.0,
-   "block": [
-    47,
-    33,
-    2,
-    2
-   ]
-  },
-  {
-   "item": "mansion_bookcase",
-   "x": 54.0,
-   "y": 35.0,
-   "block": [
-    53,
-    34,
-    2,
-    1
-   ]
+   "item": "mansion_chair",
+   "x": 39.5,
+   "y": 13.0
   },
   {
    "item": "mansion_low_table",
-   "x": 62.0,
-   "y": 35.0,
-   "block": [
-    61,
-    34,
-    2,
-    1
-   ]
+   "x": 43.0,
+   "y": 13.0
   },
   {
-   "item": "mansion_grandfather_clock",
-   "x": 50.5,
-   "y": 36.0,
-   "block": [
-    50,
-    35,
-    1,
-    1
-   ]
+   "item": "mansion_bookcase",
+   "x": 48.0,
+   "y": 13.0
   },
   {
-   "item": "mansion_swivel_chair",
-   "x": 56.5,
-   "y": 36.0,
-   "block": [
-    56,
-    35,
-    1,
-    1
-   ]
+   "item": "midcentury_monstera",
+   "x": 49.5,
+   "y": 13.0
   },
   {
    "item": "mansion_low_table",
    "x": 59.0,
-   "y": 36.0,
-   "block": [
-    58,
-    35,
-    2,
-    1
-   ]
+   "y": 13.0
   },
   {
    "item": "mansion_globe_bar",
    "x": 65.5,
-   "y": 36.0,
-   "block": [
-    65,
-    35,
-    1,
-    1
-   ]
+   "y": 13.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 71.5,
+   "y": 13.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 74.0,
+   "y": 13.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 76.0,
+   "y": 13.0
   },
   {
    "item": "mansion_chair",
+   "x": 78.5,
+   "y": 13.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 26.5,
+   "y": 14.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 27.5,
+   "y": 14.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 28.5,
+   "y": 14.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 30.5,
+   "y": 14.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 42.0,
+   "y": 14.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 56.5,
+   "y": 14.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 65.0,
+   "y": 14.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 67.0,
+   "y": 14.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 70.0,
+   "y": 14.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 72.0,
+   "y": 14.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 78.0,
+   "y": 14.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 80.5,
+   "y": 14.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 32.0,
+   "y": 15.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 36.0,
+   "y": 15.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 38.0,
+   "y": 15.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 50.5,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 54.0,
+   "y": 15.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 56.5,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 58.0,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 59.5,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 68.0,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 74.0,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 76.5,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 80.5,
+   "y": 15.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 38.5,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 40.0,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 52.5,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 60.0,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 72.0,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 74.0,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 78.5,
+   "y": 16.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 26.5,
+   "y": 17.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 27.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 31.0,
+   "y": 17.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 39.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 42.0,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 45.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 47.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 58.0,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 60.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 64.0,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 65.5,
+   "y": 17.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 67.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 70.0,
+   "y": 17.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 72.0,
+   "y": 17.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 73.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 77.0,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 80.5,
+   "y": 17.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 30.0,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 33.5,
+   "y": 18.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 41.0,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 43.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 46.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 47.5,
+   "y": 18.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 49.0,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 50.5,
+   "y": 18.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
    "x": 54.5,
-   "y": 37.0,
-   "block": [
-    54,
-    36,
-    1,
-    1
-   ]
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 57.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 63.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 70.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 75.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 80.5,
+   "y": 18.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 27.0,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 32.0,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 35.5,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 45.5,
+   "y": 19.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 54.5,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 56.5,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 57.5,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 63.0,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 66.5,
+   "y": 19.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 68.5,
+   "y": 19.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 69.5,
+   "y": 19.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 70.5,
+   "y": 19.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 72.5,
+   "y": 19.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 76.5,
+   "y": 19.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 79.0,
+   "y": 19.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 29.0,
+   "y": 20.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 32.5,
+   "y": 20.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 34.5,
+   "y": 20.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 37.0,
+   "y": 20.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 39.5,
+   "y": 20.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 46.5,
+   "y": 20.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 61.5,
+   "y": 20.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 64.5,
+   "y": 20.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 66.5,
+   "y": 20.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 68.0,
+   "y": 20.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 81.0,
+   "y": 20.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 29.5,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 37.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 39.0,
+   "y": 21.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 41.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 44.5,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 45.5,
+   "y": 21.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 48.5,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 50.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 57.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 59.0,
+   "y": 21.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 61.5,
+   "y": 21.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 63.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 66.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 70.5,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 72.5,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 77.0,
+   "y": 21.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 28.0,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 30.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 33.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 36.0,
+   "y": 22.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 42.5,
+   "y": 22.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 46.5,
+   "y": 22.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 48.0,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 53.0,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 59.5,
+   "y": 22.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 62.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 63.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 69.5,
+   "y": 22.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 72.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 74.5,
+   "y": 22.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 28.5,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 29.5,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 35.5,
+   "y": 23.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 45.5,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 48.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 52.5,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 54.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 56.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 61.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 75.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 77.0,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 79.0,
+   "y": 23.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 81.5,
+   "y": 23.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 27.0,
+   "y": 24.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 32.5,
+   "y": 24.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 33.5,
+   "y": 24.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 36.0,
+   "y": 24.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 39.5,
+   "y": 24.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 49.5,
+   "y": 24.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 58.0,
+   "y": 24.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 70.0,
+   "y": 24.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 72.5,
+   "y": 24.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 73.5,
+   "y": 24.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 26.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 28.0,
+   "y": 25.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 30.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 31.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 35.0,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 36.5,
+   "y": 25.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 38.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 40.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 43.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 44.5,
+   "y": 25.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 46.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 49.5,
+   "y": 25.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 51.5,
+   "y": 25.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 54.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 55.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 61.0,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 65.5,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 75.0,
+   "y": 25.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 81.0,
+   "y": 25.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 27.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 30.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 31.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 35.0,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 37.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 40.0,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 42.0,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 49.5,
+   "y": 26.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 57.0,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 61.5,
+   "y": 26.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 70.0,
+   "y": 26.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 71.5,
+   "y": 26.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 73.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 79.5,
+   "y": 26.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 32.0,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 36.0,
+   "y": 27.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 39.5,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 40.5,
+   "y": 27.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 51.5,
+   "y": 27.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 54.0,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 69.5,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 75.0,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 79.5,
+   "y": 27.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 81.5,
+   "y": 27.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 28.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 31.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 34.0,
+   "y": 28.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 38.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 40.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 42.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 44.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 55.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 57.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 60.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 61.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 63.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 64.5,
+   "y": 28.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 66.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 68.0,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 69.5,
+   "y": 28.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 75.5,
+   "y": 28.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 79.5,
+   "y": 28.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 28.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 32.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 34.0,
+   "y": 29.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 36.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 39.0,
+   "y": 29.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 40.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 48.0,
+   "y": 29.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 49.5,
+   "y": 29.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 51.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 61.5,
+   "y": 29.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 62.5,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 69.0,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 77.0,
+   "y": 29.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 31.5,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 36.0,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 46.5,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 51.5,
+   "y": 30.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 56.0,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 57.5,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 60.5,
+   "y": 30.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 68.5,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 71.5,
+   "y": 30.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 73.5,
+   "y": 30.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 28.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 37.0,
+   "y": 31.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 40.0,
+   "y": 31.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 43.0,
+   "y": 31.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 44.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 49.0,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 50.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 51.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 58.0,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 60.5,
+   "y": 31.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 62.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 68.5,
+   "y": 31.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 71.0,
+   "y": 31.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 74.5,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 77.0,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 79.0,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 81.0,
+   "y": 31.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 27.5,
+   "y": 32.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 34.5,
+   "y": 32.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 48.0,
+   "y": 32.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 53.0,
+   "y": 32.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 58.5,
+   "y": 32.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 59.5,
+   "y": 32.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 63.5,
+   "y": 32.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 64.5,
+   "y": 32.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 67.0,
+   "y": 32.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 27.0,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 33.5,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 36.0,
+   "y": 33.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 37.5,
+   "y": 33.0
   },
   {
    "item": "mansion_cabinet_bookcase",
    "x": 42.0,
-   "y": 38.0,
-   "block": [
-    41,
-    37,
-    2,
-    1
-   ]
+   "y": 33.0
   },
   {
-   "item": "midcentury_monstera",
-   "x": 58.5,
-   "y": 38.0,
-   "block": [
-    58,
-    37,
-    1,
-    1
-   ]
+   "item": "midcentury_lounge_green",
+   "x": 44.5,
+   "y": 33.0
   },
   {
-   "item": "mansion_armchair",
-   "x": 47.0,
-   "y": 39.0,
-   "block": [
-    46,
-    37,
-    2,
-    2
-   ]
+   "item": "mansion_chair",
+   "x": 45.5,
+   "y": 33.0
   },
   {
-   "item": "mansion_sofa",
-   "x": 51.5,
-   "y": 39.0,
-   "block": [
-    50,
-    38,
-    3,
-    1
-   ]
+   "item": "midcentury_lounge_green",
+   "x": 46.5,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 54.5,
+   "y": 33.0
   },
   {
    "item": "mansion_bookcase",
    "x": 56.0,
-   "y": 39.0,
-   "block": [
-    55,
-    38,
-    2,
-    1
-   ]
+   "y": 33.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 65.0,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 67.0,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 70.0,
+   "y": 33.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 71.5,
+   "y": 33.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 77.0,
+   "y": 33.0
   },
   {
    "item": "mansion_side_table",
+   "x": 80.5,
+   "y": 33.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 33.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 36.5,
+   "y": 34.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 38.0,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 42.0,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 47.5,
+   "y": 34.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 52.5,
+   "y": 34.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 53.5,
+   "y": 34.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 54.5,
+   "y": 34.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 57.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 61.0,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 62.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 63.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 65.0,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 67.5,
+   "y": 34.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 69.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 70.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 73.5,
+   "y": 34.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 30.0,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 36.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 38.5,
+   "y": 35.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 42.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 44.0,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 51.0,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 58.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_chair",
    "x": 60.5,
-   "y": 39.0,
-   "block": [
-    60,
-    38,
-    1,
-    1
-   ]
+   "y": 35.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 64.0,
+   "y": 35.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 66.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 68.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 73.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 76.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 78.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 79.5,
+   "y": 35.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 30.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 32.0,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 33.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 36.0,
+   "y": 36.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 37.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 42.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 44.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 49.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 52.5,
+   "y": 36.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 53.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 55.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 57.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 61.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 68.0,
+   "y": 36.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 71.0,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 75.0,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 78.5,
+   "y": 36.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 27.0,
+   "y": 37.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 30.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 33.0,
+   "y": 37.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 34.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 39.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 43.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 46.0,
+   "y": 37.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 50.0,
+   "y": 37.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 51.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 54.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 57.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 62.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 64.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 67.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 70.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 72.0,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 74.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 75.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 77.0,
+   "y": 37.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 80.5,
+   "y": 37.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 29.5,
+   "y": 38.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 33.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 36.5,
+   "y": 38.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 38.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 39.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 46.0,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 48.0,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 51.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 59.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 61.0,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 65.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 71.0,
+   "y": 38.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 78.5,
+   "y": 38.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 81.5,
+   "y": 38.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 28.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 32.5,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 39.0,
+   "y": 39.0
   },
   {
    "item": "midcentury_eames",
+   "x": 42.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 54.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 60.5,
+   "y": 39.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 62.5,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 63.5,
+   "y": 39.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 66.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 68.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 69.5,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 74.0,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 81.5,
+   "y": 39.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 27.5,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 32.5,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 36.0,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 50.5,
+   "y": 40.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 53.5,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 55.0,
+   "y": 40.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 63.5,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 66.0,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 68.0,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 71.0,
+   "y": 40.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 73.5,
+   "y": 40.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 78.0,
+   "y": 40.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 26.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 27.5,
+   "y": 41.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 30.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 32.0,
+   "y": 41.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 33.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 34.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 42.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 44.5,
+   "y": 41.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 47.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 51.5,
+   "y": 41.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 53.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 67.5,
+   "y": 41.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 69.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 74.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 77.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 80.5,
+   "y": 41.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 27.0,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 28.5,
+   "y": 42.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 32.5,
+   "y": 42.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 35.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 37.0,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 38.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 39.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 41.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 49.0,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 51.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 53.0,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 56.5,
+   "y": 42.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 58.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 63.5,
+   "y": 42.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 66.5,
+   "y": 42.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 75.0,
+   "y": 42.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 78.5,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 81.0,
+   "y": 42.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 31.0,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 36.5,
+   "y": 43.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 43.0,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 45.0,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 49.5,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 60.0,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 61.5,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 62.5,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 65.0,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 67.5,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 69.5,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 71.0,
+   "y": 43.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 75.5,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 77.5,
+   "y": 43.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 28.0,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 29.5,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 31.5,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 34.5,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 36.5,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 43.5,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 49.0,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 51.0,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 53.5,
+   "y": 44.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 58.0,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 62.0,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 66.5,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 67.5,
+   "y": 44.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 68.5,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 76.5,
+   "y": 44.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 26.5,
+   "y": 45.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 28.0,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 41.5,
+   "y": 45.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 43.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 45.0,
+   "y": 45.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 50.0,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 52.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 54.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 60.0,
+   "y": 45.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 61.5,
+   "y": 45.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 72.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 76.0,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 79.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 81.5,
+   "y": 45.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 27.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 29.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 33.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 35.0,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 36.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 37.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 41.0,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 44.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_lounge_green",
+   "x": 46.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 47.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 60.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 62.5,
+   "y": 46.0
+  },
+  {
+   "item": "mansion_armchair",
    "x": 67.0,
-   "y": 39.0,
-   "block": [
-    66,
-    37,
-    2,
-    2
-   ]
+   "y": 46.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 68.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 77.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 80.5,
+   "y": 46.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 26.5,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_bookcase",
+   "x": 56.0,
+   "y": 47.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 58.0,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 66.5,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 68.5,
+   "y": 47.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 71.0,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_swivel_chair",
+   "x": 76.5,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 78.0,
+   "y": 47.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 26.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 27.5,
+   "y": 48.0
+  },
+  {
+   "item": "midcentury_palm",
+   "x": 29.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 33.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_fireplace",
+   "x": 36.0,
+   "y": 48.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 40.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_armchair",
+   "x": 42.0,
+   "y": 48.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 50.5,
+   "y": 48.0
+  },
+  {
+   "item": "midcentury_eames",
+   "x": 61.0,
+   "y": 48.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 64.0,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 67.5,
+   "y": 48.0
+  },
+  {
+   "item": "midcentury_sculpture",
+   "x": 68.5,
+   "y": 48.0
+  },
+  {
+   "item": "midcentury_monstera",
+   "x": 73.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 77.5,
+   "y": 48.0
+  },
+  {
+   "item": "stylish_orchid_pink",
+   "x": 78.5,
+   "y": 48.0
+  },
+  {
+   "item": "mansion_grandfather_clock",
+   "x": 29.5,
+   "y": 49.0
+  },
+  {
+   "item": "graveyard_angel",
+   "x": 40.0,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 42.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 46.0,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_globe_bar",
+   "x": 48.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 51.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 54.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_cabinet_bookcase",
+   "x": 61.0,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_low_table",
+   "x": 64.0,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_sofa",
+   "x": 72.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 74.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_side_table",
+   "x": 75.5,
+   "y": 49.0
+  },
+  {
+   "item": "mansion_chair",
+   "x": 78.5,
+   "y": 49.0
   }
  ]
 }
