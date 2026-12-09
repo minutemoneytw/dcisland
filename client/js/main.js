@@ -15817,7 +15817,7 @@ function morphClick(it) {   // 回 true＝這一下剛好變身（呼叫端就�
 // 搜尋者（seeker）先被關 hideMs 讓躲藏者（hider）找位置；之後搜尋者揮擊找人。躲藏者「點一下場上的擺設」就變成它（沿用變身彩蛋的 as-… 外觀）；
 // 搜尋者揮到真擺設會扣血（隨時間恢復，歸零暈眩），打到躲藏者就淘汰他。躲藏者移動時對搜尋者發波紋（只畫在搜尋者的視野外）。
 // 判定與 XP 都在伺服器（worker 的 PropHunt／dev_server 的 PropHunt）；客戶端只負責畫面與回報揮擊點。
-const PH_BOARD_AT = [70.3, 45.6];   // 回和平島時落在告示牌前面（格）
+const PH_BOARD_AT = [62.5, 25.3];   // 回和平島時落在告示牌前面（格）
 const PH_TIP = 52;              // 揮擊點離自己多遠（px）；伺服器放寬到 90
 const PH_REGEN = 4, PH_PING_LIFE = 1.8;   // 與伺服器 PH_REGEN 一致
 const phNowMs = () => performance.now();
