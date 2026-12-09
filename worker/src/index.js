@@ -6261,6 +6261,7 @@ export class Island {
     }
   }
   phHp(p, now) { return now < p.stunUntil ? 0 : Math.min(PH_HP, p.hp + (now - p.hpT) / 1000 * PH_REGEN); }
+  phIsGhost(id) { const p = this.ph.pl.get(id); return this.ph.phase === "play" && !!p && p.out && !p.left; }
   phCanEnter(id, v) {   // 競技場地形只有「正在進行的這一局、沒出局的參加者」進得去
     if (!PH_ARENAS.includes(v)) return true;
     const p = this.ph.pl.get(id);
@@ -7883,7 +7884,7 @@ export class Island {
         const ch = outfitChanges(prevState, s);
         if (ch) this.log("island", "outfit", { cid: att.id, ...attActor(att), terrain: att.terrain || null, changes: ch });
       }
-      if (att.terrain) this.broadcast({ t: "p", id: att.id, s }, ws, att.terrain);
+      if (att.terrain && !this.phIsGhost(att.id)) this.broadcast({ t: "p", id: att.id, s }, ws, att.terrain);   // 躲貓貓：已出局的人留在競技場觀戰，位置不轉送
       if (this.ph.phase === "play") this.phOnState(att.id, s);   // 躲貓貓：躲藏者移動時對搜尋者發波紋
       if (att.user && att.xpKnown && !wasDead && s.dead) {   // 0→1 的那一格才判
         const loss = xpDeathLoss(att.xp ?? 0);

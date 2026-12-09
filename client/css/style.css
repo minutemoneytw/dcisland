@@ -153,11 +153,12 @@ body {
 #btyBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; display: flex; flex-direction: column; z-index: 31; }
 #btyBox.hidden { display: none !important; }
 #phBox { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; max-height: 80%; z-index: 31; }
-#phBox.hidden, #phHud.hidden, #phBlind.hidden, #phHpWrap.hidden { display: none !important; }
+#phBox.hidden, #phHud.hidden, #phBlind.hidden, #phHpWrap.hidden, #phHudLeave.hidden { display: none !important; }
 #phBody .ob-name { font-size: 14px; color: var(--gold); letter-spacing: 1px; margin: 6px 0 2px; }
 #phBody .ob-note { font-size: 11px; color: var(--gold-dim); margin: 2px 0 6px; }
 #phHud { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); z-index: 24; min-width: 260px; max-width: 80vw; padding: 6px 14px; text-align: center; color: #fff; background: rgba(12,16,24,.78); border: 1px solid var(--gold-dim); border-radius: 6px; pointer-events: none; }
 #phHudTxt { font-size: 14px; letter-spacing: 1px; }
+#phHudLeave { pointer-events: auto; margin-top: 4px; }
 #phHudHint { font-size: 11px; color: #cfd8e8; margin-top: 3px; }
 #phHpWrap { height: 7px; margin: 4px 0 2px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.25); }
 #phHpFill { height: 100%; width: 100%; background: #e07a68; }

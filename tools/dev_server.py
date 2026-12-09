@@ -8486,6 +8486,12 @@ class PropHunt:
         return min(PH_HP, p["hp"] + (now - p["hp_t"]) / 1000.0 * PH_REGEN)
 
     # ---- 進出與開局 ----
+    def is_ghost(self, cid):
+        """這一局裡已出局、還沒離開的人（留在競技場觀戰，不轉送位置）。"""
+        with self.lock:
+            p = self.pl.get(cid)
+            return self.phase == "play" and bool(p) and p["out"] and not p["left"]
+
     def can_enter(self, cid, v):
         """競技場地形只有「正在進行的這一局、沒出局的參加者」進得去。"""
         if v not in PH_ARENAS:
@@ -11601,7 +11607,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         o_diff = outfit_changes(prev_state, st)
                         if o_diff:
                             room.log("island", "outfit", {**client_actor(c), "terrain": cur, "changes": o_diff})
-                    if cur:
+                    if cur and not room.ph.is_ghost(cid):   # 躲貓貓：已出局的人留在競技場觀戰，位置不轉送
                         room.broadcast({"t": "p", "id": cid, "s": st}, skip=cid, terrain=cur)
                     room.ph.on_state(cid, st)   # 躲貓貓：躲藏者移動時對搜尋者發波紋
                     # 倒地扣 XP（2026-11-07）：死因都是客戶端自判（state.dead），伺服器只看「本連線首次 dead」抽 10%

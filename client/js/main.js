@@ -15878,7 +15878,7 @@ function onNetPh(m) {
   }
   else if (m.ev === 'found') {
     toast(`${m.name} 被 ${m.by} 找到了（躲藏者剩 ${m.left} 人）`, 3000);
-    if (m.id === S.net?.id) phOut();
+    if (m.id === S.net?.id) phOut(); else S.remotes.delete(m.id);   // 被找到的人不再轉送位置，把他最後的樣子從畫面上拿掉
   }
   else if (m.ev === 'log') toast(m.text, 2500);
   else if (m.ev === 'end') phEnd(m);
@@ -15938,13 +15938,12 @@ function phSwing(auto, wx, wy) {
   S.net?.ph('swing', { x: Math.round(tx), y: Math.round(ty), prop });
   if (prop) S.floaters.push({ x: tx, y: ty - 10, v: `-20`, life: .8 });
 }
-function phOut() {   // 我被找到了：回和平島（這一局我已出局）
+function phOut() {   // 我被找到了：進入觀戰（這一局我已出局）
   const r = PH.run; if (!r || r.out) return;
-  r.out = true;
+  r.out = true;   // 留在競技場觀戰：伺服器不再轉送我的位置，別人看不到我；按「離開觀戰」或這一局結束才回和平島
   delete S.foodFx.morph; S.morph = null; buffBarBuild();
-  toast('你被找到了！回到和平島，等這一局結束', 3500);
-  phHudHide();
-  setTimeout(() => { if (S.terrain === r.arena) switchTerrain('peace', PH_BOARD_AT); }, 900);
+  toast('你被找到了！可以在場上自由走動觀戰（別人看不到你）', 3500);
+  phHudTick();
 }
 function phClear(note) {   // 這一局跟我無關了（自己離開／結束）：清畫面
   if (!PH.run) return;
@@ -15961,7 +15960,7 @@ function phEnd(m) {
 function phHudHide() { $('phHud').classList.add('hidden'); $('phBlind').classList.add('hidden'); }
 function phHudTick() {
   const r = PH.run, hud = $('phHud'), blind = $('phBlind');
-  if (!r || r.out) { phHudHide(); return; }
+  if (!r) { phHudHide(); return; }
   const n = phNowMs();
   if (r.phase === 'hide' && n >= r.t0 + r.hideMs) { r.phase = 'seek'; r.seekAt = n; }
   if (n > r.t0 + r.hideMs + r.seekMs + 8000) { phClear('這一局已經結束（沒收到結算）'); if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT); return; }   // 保險：伺服器重啟等原因沒收到 end，超過時間 8 秒就自己回和平島
@@ -15971,7 +15970,10 @@ function phHudTick() {
   let txt = r.role === 'seeker' ? '搜尋者' : '躲藏者';
   txt += r.phase === 'hide' ? `　躲藏準備 ${sec} 秒` : `　剩餘 ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   if (alive) txt += `　${alive}`;
+  if (r.out) txt = '觀戰中' + txt.replace(/^躲藏者/, '');
   $('phHudTxt').textContent = txt;
+  $('phHudLeave').classList.toggle('hidden', !r.out);
+  if (r.out) { $('phHudHint').textContent = '你已出局，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島'; $('phHpWrap').classList.add('hidden'); $('phBlind').classList.add('hidden'); return; }
   $('phHudHint').textContent = r.role === 'seeker'
     ? (r.phase === 'hide' ? '躲藏者正在找位置…' : '點擊／F 揮擊找人。揮到真擺設會扣血（會慢慢恢復），歸零暈眩')
     : (S.morph ? `你是「${S.morph.name}」。站著不動最安全；移動會向搜尋者發出波紋` : '點一下場上的擺設變成它，再找個地方躲好');
@@ -18730,6 +18732,7 @@ $('cfKeep').onclick = closeConfirm;
 $('helpClose').onclick = closeHelp;
 $('btyClose').onclick = closeBounty;
 $('phClose').onclick = closePh;
+$('phHudLeave').onclick = () => { phClear('離開了觀戰'); if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT); };
 $('obClose').onclick = closeOb;
 $('barClose').onclick = closeBarMenu;
 $('skillClose').onclick = closeSkillInfo;
