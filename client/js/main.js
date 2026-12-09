@@ -10285,6 +10285,7 @@ function maryAutoSchedule(ms = 550) {   // AUTO 自動重複開轉：有獎金�
     const v = S.tableView, ma = v?.ma, M2 = S.mary;
     if (!M2 || !M2.auto || !v || v.game !== 'mary' || v.phase !== 'playing' || v.role !== 'seat' || !ma) return;
     if (M2.spin || M2.showPlay || M2.showPending || (M2.dbl && !M2.dbl.done) || M2.winFx?.sticky || ma.lights > 0 || M2.betLock) return;
+    if (!!S.netAuth !== !!M2.autoAuth) { M2.auto = false; toast('身分變了（可能斷線變成訪客），已停止 AUTO', 2600); maryPaint(); return; }   // 斷線重連變成訪客時籌碼會換成本機那份，別用錯的餘額繼續下注
     if (ma.pot > 0) { maryDoCollect(); return; }
     const bets = S.maryBets;
     if (!bets || !bets.some(x => x > 0)) { M2.auto = false; toast('未押注，已停止 AUTO', 1600); maryPaint(); return; }
@@ -10301,7 +10302,7 @@ function maryToggleAuto() {
   }
   const bets = S.maryBets;
   if (!bets || !bets.some(x => x > 0)) { toast('先押注再開啟 AUTO', 1600); return; }
-  M.auto = true; sfxWake(); sfxTones([[660, 0, .05], [880, .05, .08]]);
+  M.auto = true; M.autoAuth = !!S.netAuth; sfxWake(); sfxTones([[660, 0, .05], [880, .05, .08]]);
   toast('已開啟 AUTO（自動重複開轉與領出）', 1800);
   maryPaint(); maryAutoSchedule(200);
 }
