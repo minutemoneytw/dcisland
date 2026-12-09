@@ -8436,6 +8436,7 @@ PH_STUN_MS, PH_STUN_HP = 4000, 40                  # 血量歸零：暈眩幾毫
 PH_SWING_CD = 450                                  # 搜尋者兩次揮擊的最短間隔（ms）
 PH_REACH, PH_HIT_R = 90, 34                        # 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
 PH_PING_CD, PH_PING_MOVE = 1500, 24                # 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
+PH_AUTO_PING_MS = 6000                             # 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
 PH_XP = 4                                          # 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
 
 class PropHunt:
@@ -8709,9 +8710,10 @@ class PropHunt:
                 return
             x, y = st.get("x"), st.get("y")
             if p["ping_x"] is None:
-                p["ping_x"], p["ping_y"] = x, y
+                p["ping_x"], p["ping_y"], p["ping_t"] = x, y, now
                 return
-            if not st.get("moving") or now - p["ping_t"] < PH_PING_CD or (x - p["ping_x"]) ** 2 + (y - p["ping_y"]) ** 2 < PH_PING_MOVE ** 2:
+            auto = now - p["ping_t"] >= PH_AUTO_PING_MS   # 站著不動也每 PH_AUTO_PING_MS 發一次（靠客戶端 1 秒一次的心跳封包推動）
+            if not auto and (not st.get("moving") or now - p["ping_t"] < PH_PING_CD or (x - p["ping_x"]) ** 2 + (y - p["ping_y"]) ** 2 < PH_PING_MOVE ** 2):
                 return
             p["ping_t"], p["ping_x"], p["ping_y"] = now, x, y
             self._to_players({"t": "ph", "ev": "ping", "x": round(x), "y": round(y)}, "seeker")

@@ -5314,6 +5314,7 @@ const PH_STUN_MS = 4000, PH_STUN_HP = 40;              // 血量歸零：暈眩�
 const PH_SWING_CD = 450;                               // 搜尋者兩次揮擊的最短間隔（ms）
 const PH_REACH = 90, PH_HIT_R = 34;                    // 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
 const PH_PING_CD = 1500, PH_PING_MOVE = 24;            // 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
+const PH_AUTO_PING_MS = 6000;                          // 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
 const GAMBLE_GS = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack"]);   // 賭博類戰績（稱號用）的遊戲
 const PH_XP = 4;                                       // 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
 const phNew = () => ({ phase: "idle", pl: new Map(), host: null, arena: null, t0: 0, seekSent: false });   // pl：連線編號 → 玩家
@@ -6409,8 +6410,9 @@ export class Island {
     const g = this.ph, p = g.pl.get(id), now = Date.now();
     if (g.phase !== "play" || !p || p.role !== "hider" || p.out || p.left || now < g.t0 + PH_HIDE_MS) return;
     const x = st.x, y = st.y;
-    if (p.pingX === null) { p.pingX = x; p.pingY = y; return; }
-    if (!st.moving || now - p.pingT < PH_PING_CD || (x - p.pingX) ** 2 + (y - p.pingY) ** 2 < PH_PING_MOVE ** 2) return;
+    if (p.pingX === null) { p.pingX = x; p.pingY = y; p.pingT = now; return; }
+    const auto = now - p.pingT >= PH_AUTO_PING_MS;   // 站著不動也每 PH_AUTO_PING_MS 發一次（靠客戶端 1 秒一次的心跳封包推動）
+    if (!auto && (!st.moving || now - p.pingT < PH_PING_CD || (x - p.pingX) ** 2 + (y - p.pingY) ** 2 < PH_PING_MOVE ** 2)) return;
     p.pingT = now; p.pingX = x; p.pingY = y;
     this.phToPlayers({ t: "ph", ev: "ping", x: Math.round(x), y: Math.round(y) }, "seeker");
   }
