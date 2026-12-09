@@ -711,7 +711,7 @@ const GM_XP_MIN_MOVES = 10;
 // 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號存在 Registry 的 gstats:<uid> = {遊戲 id: {鍵: 數字}}；各遊戲結算時在 result.gs
 // （依「結算後留下的座位」順序，與 result.xp 同；null＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器（tableStats）照著寫進 Registry，
 // 再把整份 gstats 送給本人；result.gs 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）；其餘鍵見 docs/notes.md「小遊戲戰績與稱號」。與 tools/dev_server.py 的 gs_mk 同一套
-const GS_GAMES = new Set(["oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
+const GS_GAMES = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
 const gsMk = (add, mx, mn) => ({ add: { p: 1, ...(add || {}) }, max: mx || {}, min: mn || {} });
 const OM_SYM = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const omRank = c => (c === "JK" ? null : Number(c.slice(1)));
@@ -5314,6 +5314,7 @@ const PH_STUN_MS = 4000, PH_STUN_HP = 40;              // 血量歸零：暈眩�
 const PH_SWING_CD = 450;                               // 搜尋者兩次揮擊的最短間隔（ms）
 const PH_REACH = 90, PH_HIT_R = 34;                    // 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
 const PH_PING_CD = 1500, PH_PING_MOVE = 24;            // 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
+const GAMBLE_GS = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack"]);   // 賭博類戰績（稱號用）的遊戲
 const PH_XP = 4;                                       // 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
 const phNew = () => ({ phase: "idle", pl: new Map(), host: null, arena: null, t0: 0, seekSent: false });   // pl：連線編號 → 玩家
 
@@ -6323,7 +6324,7 @@ export class Island {
     const choices = PH_ARENAS.filter(x => x !== this.phLastArena);
     g.arena = this.phLastArena = choices[Math.floor(Math.random() * choices.length)];
     g.t0 = now; g.seekSent = false; g.phase = "play";
-    ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null }));
+    ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", found: 0, out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null }));
     this.log("game", "start", { game: "prophunt", arena: g.arena, n: ids.length, seekers: ns });
     for (const k of ids) this.phSend(k, { t: "ph", ev: "start", arena: g.arena, role: g.pl.get(k).role, t0: now, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hp: PH_HP, hpMax: PH_HP });
     this.phSendView();
@@ -6354,7 +6355,14 @@ export class Island {
     for (const [k, p] of stay) {
       const ws = this.phSock(k);
       if (!ws) continue;
-      if (xp) await this.grantXp(ws, xp, "ph");
+      if (xp) {
+        await this.grantXp(ws, xp, "ph");
+        const u = (ws.deserializeAttachment() || {}).user;   // 戰績（稱號用）：w 獲勝、ws／wh 以搜尋者／躲藏者獲勝、found 累計找出的躲藏者
+        if (u) {
+          const won = (winner === "seekers") === (p.role === "seeker");
+          await this.gstatPush(u.id, "ph", { add: { p: 1, found: p.found || 0, ...(won ? { w: 1, [p.role === "seeker" ? "ws" : "wh"]: 1 } : {}) } });
+        }
+      }
       try { ws.send(JSON.stringify({ t: "ph", ev: "end", winner, role: p.role, xp, text })); } catch { /* 對方已斷線 */ }
     }
     this.phSendView();
@@ -6377,7 +6385,7 @@ export class Island {
     }
     if (best !== null) {
       const h = g.pl.get(best);
-      h.out = true;
+      h.out = true; p.found = (p.found || 0) + 1;
       const left = this.phAliveHiders().length;
       this.log("game", "ph_found", { game: "prophunt", seeker: p.name, hider: h.name, left });
       this.phToPlayers({ t: "ph", ev: "found", id: best, name: h.name, by: p.name, left });
@@ -6446,6 +6454,21 @@ export class Island {
     this.gbAttach(t);
     if (held) { await this.saveTable(t); await this.holdArm(tid, nowH); }
     return t;
+  }
+  // 賭博類（吃角子老虎機系列／輪盤／骰寶／21 點）沒有「一局」的結算結果，改在籌碼進出的地方記：每次下注 p＋1、每次入帳（只認 *_win）w＋1、best＝單次入帳最大值。
+  // 只記登入者；小瑪莉（自己的一套）、麻將（mjFlush）另記。與 tools/dev_server.py 的 gamble_stat 同一套。
+  async gambleStat(tid, uid, kind, amt) {
+    const game = this.tableGame(tid);
+    if (!uid || !GAMBLE_GS.has(game)) return;
+    await this.gstatPush(uid, game, kind === "bet" ? { add: { p: 1 } } : { add: { w: 1 }, max: { best: Math.trunc(amt) } });
+  }
+  async gstatPush(uid, game, body) {   // 把戰績增量記進帳號，並把整份送給這個帳號所有在線的連線
+    const res = await this.registryCall("/gstats", { uid, game, ...body });
+    if (!res) return;
+    for (const w of this.state.getWebSockets()) {
+      const a = w.deserializeAttachment() || {};
+      if (a.user && a.user.id === uid) try { w.send(JSON.stringify({ t: "gstats", gstats: res.gstats || {} })); } catch { /* 對方已斷線 */ }
+    }
   }
   async gbReady() {
     await this.gbDogReady;
@@ -6771,6 +6794,7 @@ export class Island {
     s.spent = (s.spent || 0) + n;
     this.logChips(seatActor(s), before, after - before, after, reason, tableId ? { table: tableId } : {});
     if (tableId) await this.gbApply(tableId, seatActor(s), after - before);   // 花掉的籌碼（淨額減少）
+    if (tableId && s.uid) await this.gambleStat(tableId, s.uid, "bet", n);   // 稱號用的戰績：下注一次 p＋1
     return true;
   }
   async gbLeavePot(t, cr, seat, att) {   // 離座時實際回到玩家身上的籌碼：登入者看 Registry 的 delta，訪客看 pot（客戶端入袋）
@@ -6815,6 +6839,7 @@ export class Island {
         if (r && r.delta) {
           this.logChips({ uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.before, r.delta, r.chips, rsn, { table: t.id });
           await this.gbApply(t.id, { uid: c.uid, name: c.name || (seat ? seat.name : null) }, r.delta);   // 入帳（淨額增加）
+          if (rsn.endsWith("_win")) await this.gambleStat(t.id, c.uid, "win", r.delta);   // 稱號用的戰績（只認結算入帳）
         }
       }
     }
@@ -7317,6 +7342,7 @@ export class Island {
       if (!r || typeof r.chips !== "number") continue;
       const before = typeof r.before === "number" ? r.before : (r.chips - (r.delta || 0));
       this.logChips({ uid, name: c.name || null }, before, r.chips - before, r.chips, "mahjong", { table: t.id });
+      if (r.chips !== before) await this.gstatPush(uid, "mahjong", { add: { p: 1, ...(r.chips > before ? { w: 1 } : {}) }, max: { best: Math.max(0, r.chips - before) } });   // 稱號用的戰績：每個有輸贏的一手 p＋1、贏錢的一手 w＋1、best＝單手贏最多
       const si = c.seat;
       if (Number.isInteger(si) && t.seats[si] && t.seats[si].uid === uid) t.seats[si].chips = r.chips;
       if (mSt && Array.isArray(mSt.seats) && Number.isInteger(si) && mSt.seats[si] && mSt.seats[si].uid === uid) {

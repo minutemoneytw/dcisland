@@ -224,12 +224,23 @@ NAME_MAX = 24
 # 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號（Worker 存 Registry 的 gstats:<uid>，這裡只存記憶體 GSTATS）。各遊戲結算時在 result["gs"]
 # （依「結算後留下的座位」順序，與 result["xp"] 同；None＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器照著記進 GSTATS 並把整份送給本人；
 # result["gs"] 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）。與 worker 的 gsMk／tableStats 同一套
-GS_GAMES = {"oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"}
+GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"}
 GS_CAP, GS_KEYS_MAX = 1000000, 24
 GSTATS = {}
 
 def gs_mk(add=None, mx=None, mn=None):
     return {"add": {"p": 1, **(add or {})}, "max": mx or {}, "min": mn or {}}
+
+# 賭博類（吃角子老虎機系列／輪盤／骰寶／21 點）沒有「一局」的結算結果，改在籌碼進出的地方記：每次下注 p＋1、每次入帳（只認 *_win）w＋1、best＝單次入帳最大值。
+# 只記登入者（訪客不上傳）；寫進 room._gs_pending，由 table_op 鎖外記帳。小瑪莉自己有一套（見 ma_spin）、麻將在 mj_flush。
+GAMBLE_GS = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack"}
+
+def gamble_stat(room, tid, s, kind, amt):
+    t = room.tables.get(tid) if room is not None and tid else None
+    if t is None or t.get("game") not in GAMBLE_GS or not s.get("uid") or s.get("cid") is None:
+        return
+    gs = {"add": {"p": 1}, "max": {}, "min": {}} if kind == "bet" else {"add": {"w": 1}, "max": {"best": int(amt)}, "min": {}}
+    room._gs_pending.append((s["cid"], t["game"], gs))
 
 def gstats_apply(uid, game, gs):
     """把一局的戰績增量併進帳號的戰績；回整份（深拷貝）。"""
@@ -6107,6 +6118,8 @@ def bj_credit(s, pay, room=None, reason="win", tid=None):
     if room is not None and after != before:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
         gb_apply(room, tid, seat_actor(s), after - before)   # 入帳（淨額增加）
+        if reason.endswith("_win"):
+            gamble_stat(room, tid, s, "win", after - before)   # 稱號用的戰績（只認結算入帳，不含退注）
 
 
 def bj_spend(s, n, room=None, reason="bet", tid=None):
@@ -6129,6 +6142,7 @@ def bj_spend(s, n, room=None, reason="bet", tid=None):
     if room is not None:
         room.log_chips(seat_actor(s), before, after - before, after, reason, {"table": tid} if tid else None)
         gb_apply(room, tid, seat_actor(s), after - before)   # 花掉的籌碼（淨額減少）
+        gamble_stat(room, tid, s, "bet", n)   # 稱號用的戰績：下注一次 p＋1
     return True
 
 
@@ -8581,7 +8595,7 @@ class PropHunt:
         self.t0, self.seek_sent, self.phase = now, False, "play"
         for i, k in enumerate(ids):
             p = self.pl[k]
-            p.update(role="seeker" if i < ns else "hider", out=False, left=False, hp=PH_HP, hp_t=now, stun_until=0, last_swing=0, ping_t=0, ping_x=None, ping_y=None)
+            p.update(role="seeker" if i < ns else "hider", found=0, out=False, left=False, hp=PH_HP, hp_t=now, stun_until=0, last_swing=0, ping_t=0, ping_x=None, ping_y=None)
         self.room.log("game", "start", {"game": "prophunt", "arena": self.arena, "n": len(ids), "seekers": ns})
         for k in ids:
             p = self.pl[k]
@@ -8633,6 +8647,11 @@ class PropHunt:
                 c = self.room.clients.get(k)
                 if c:
                     xp_grant(c, xp, "ph", room=self.room)
+            c2 = self.room.clients.get(k)
+            if xp and c2 and c2.get("user"):   # 戰績（稱號用）：w 獲勝、ws／wh 以搜尋者／躲藏者獲勝、found 累計找出的躲藏者
+                won = (winner == "seekers") == (p.get("role") == "seeker")
+                add = {"w": 1, **({"ws": 1} if p.get("role") == "seeker" else {"wh": 1})} if won else {}
+                self.room.send_to(k, {"t": "gstats", "gstats": gstats_apply(c2["user"]["id"], "ph", gs_mk({**add, "found": p.get("found", 0)}))})
             self.room.send_to(k, {"t": "ph", "ev": "end", "winner": winner, "role": p.get("role"), "xp": xp, "text": f"{names[winner]}獲勝！"})
         self.reset()
         self.send_view()
@@ -8662,6 +8681,7 @@ class PropHunt:
         if best is not None:
             h = self.pl[best]
             h["out"] = True
+            p["found"] = p.get("found", 0) + 1
             left = len(self._alive_hiders())
             self.room.log("game", "ph_found", {"game": "prophunt", "seeker": p["name"], "hider": h["name"], "left": left})
             self._to_players({"t": "ph", "ev": "found", "id": best, "name": h["name"], "by": p["name"], "left": left})
@@ -10271,6 +10291,7 @@ class Room:
             delta = int(c.get("delta") or 0)
             if not uid or delta == 0:
                 continue
+            cid_c = c.get("cid")
             before = chips_get(uid)
             if delta > 0:
                 after = chips_change(uid, add=delta)
@@ -10280,6 +10301,8 @@ class Room:
                 if after is None:
                     after = chips_get(uid)
             self.log_chips({"uid": uid, "name": c.get("name")}, before, after - before, after, "mahjong", {"table": t["id"]})
+            if cid_c is not None and after != before:   # 稱號用的戰績：每個有輸贏的一手 p＋1、贏錢的一手 w＋1、best＝單手贏最多
+                self._gs_pending.append((cid_c, "mahjong", {"add": {"p": 1, **({"w": 1} if after > before else {})}, "max": {"best": max(0, after - before)}, "min": {}}))
             si = c.get("seat")
             if isinstance(si, int) and 0 <= si < len(t["seats"]) and t["seats"][si].get("uid") == uid:
                 t["seats"][si]["chips"] = after

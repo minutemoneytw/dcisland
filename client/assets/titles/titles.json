@@ -1075,6 +1075,593 @@
     "n": 10
    },
    "cat": "game"
+  },
+  {
+   "id": "bt_first",
+   "name": "出牌有道",
+   "desc": "大老二獲勝 1 場",
+   "cond": {
+    "type": "stat",
+    "game": "bigtwo",
+    "key": "w",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bt_ten",
+   "name": "牌桌老大",
+   "desc": "大老二獲勝 10 場",
+   "cond": {
+    "type": "stat",
+    "game": "bigtwo",
+    "key": "w",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "pb_new",
+   "name": "彈珠新手",
+   "desc": "彈珠台單局分數達 5,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "pinball",
+    "key": "best",
+    "n": 5000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "pb_pro",
+   "name": "彈珠達人",
+   "desc": "彈珠台單局分數達 30,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "pinball",
+    "key": "best",
+    "n": 30000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "pb_king",
+   "name": "彈珠之王",
+   "desc": "彈珠台單局分數達 100,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "pinball",
+    "key": "best",
+    "n": 100000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_new",
+   "name": "打磚新手",
+   "desc": "打磚塊單局分數達 2,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "breakout",
+    "key": "best",
+    "n": 2000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_lv5",
+   "name": "碎磚者",
+   "desc": "打磚塊抵達第 5 關",
+   "cond": {
+    "type": "stat",
+    "game": "breakout",
+    "key": "lv",
+    "n": 5
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_lv15",
+   "name": "銅牆鐵壁",
+   "desc": "打磚塊抵達第 15 關",
+   "cond": {
+    "type": "stat",
+    "game": "breakout",
+    "key": "lv",
+    "n": 15
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bu_new",
+   "name": "泡泡新手",
+   "desc": "泡泡射手單局分數達 1,500 分",
+   "cond": {
+    "type": "stat",
+    "game": "bubble",
+    "key": "best",
+    "n": 1500
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bu_pro",
+   "name": "連消高手",
+   "desc": "泡泡射手單局分數達 8,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "bubble",
+    "key": "best",
+    "n": 8000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bu_lv10",
+   "name": "泡泡大師",
+   "desc": "泡泡射手抵達第 10 關",
+   "cond": {
+    "type": "stat",
+    "game": "bubble",
+    "key": "lv",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "cw_new",
+   "name": "衝鋒陷陣",
+   "desc": "人海衝鋒單局分數達 1,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "crowd",
+    "key": "best",
+    "n": 1000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "cw_lv5",
+   "name": "千軍萬馬",
+   "desc": "人海衝鋒抵達第 5 關",
+   "cond": {
+    "type": "stat",
+    "game": "crowd",
+    "key": "lv",
+    "n": 5
+   },
+   "cat": "game"
+  },
+  {
+   "id": "cw_lv15",
+   "name": "人海戰術",
+   "desc": "人海衝鋒抵達第 15 關",
+   "cond": {
+    "type": "stat",
+    "game": "crowd",
+    "key": "lv",
+    "n": 15
+   },
+   "cat": "game"
+  },
+  {
+   "id": "tf_512",
+   "name": "半步之遙",
+   "desc": "2048 合出 512 的方塊",
+   "cond": {
+    "type": "stat",
+    "game": "g2048",
+    "key": "tile",
+    "n": 9
+   },
+   "cat": "game"
+  },
+  {
+   "id": "tf_2048",
+   "name": "合成大師",
+   "desc": "2048 合出 2048 的方塊",
+   "cond": {
+    "type": "stat",
+    "game": "g2048",
+    "key": "tile",
+    "n": 11
+   },
+   "cat": "game"
+  },
+  {
+   "id": "tf_8192",
+   "name": "超越極限",
+   "desc": "2048 合出 8192 的方塊",
+   "cond": {
+    "type": "stat",
+    "game": "g2048",
+    "key": "tile",
+    "n": 13
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ma_reg",
+   "name": "瑪莉常客",
+   "desc": "小瑪莉付費開獎 50 次",
+   "cond": {
+    "type": "stat",
+    "game": "mary",
+    "key": "p",
+    "n": 50
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ma_hit",
+   "name": "水果入袋",
+   "desc": "小瑪莉單次開獎贏得 2,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "mary",
+    "key": "best",
+    "n": 2000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ma_big",
+   "name": "水果大亨",
+   "desc": "小瑪莉單次開獎贏得 20,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "mary",
+    "key": "best",
+    "n": 20000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "mj_win",
+   "name": "胡了！",
+   "desc": "麻將贏下 1 手牌",
+   "cond": {
+    "type": "stat",
+    "game": "mahjong",
+    "key": "w",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "mj_ten",
+   "name": "雀神見習",
+   "desc": "麻將累計贏下 10 手牌",
+   "cond": {
+    "type": "stat",
+    "game": "mahjong",
+    "key": "w",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "mj_reg",
+   "name": "牌搭子",
+   "desc": "麻將累計打了 50 手有輸贏的牌",
+   "cond": {
+    "type": "stat",
+    "game": "mahjong",
+    "key": "p",
+    "n": 50
+   },
+   "cat": "game"
+  },
+  {
+   "id": "mj_big",
+   "name": "一手遮天",
+   "desc": "麻將單手贏得 10,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "mahjong",
+    "key": "best",
+    "n": 10000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "sl_reg",
+   "name": "老虎機常客",
+   "desc": "吃角子老虎機累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "slots",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "sl_big",
+   "name": "手氣正旺",
+   "desc": "吃角子老虎機單次入帳達 10,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "slots",
+    "key": "best",
+    "n": 10000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "fs_reg",
+   "name": "漁場常客",
+   "desc": "大漁滿載・豐收祭累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "fishslots",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "fs_big",
+   "name": "滿載而歸",
+   "desc": "大漁滿載・豐收祭單次入帳達 10,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "fishslots",
+    "key": "best",
+    "n": 10000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ss_reg",
+   "name": "沙漠常客",
+   "desc": "戰神賽特・沙漠秘境累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "sethslots",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ss_big",
+   "name": "賽特的恩賜",
+   "desc": "戰神賽特・沙漠秘境單次入帳達 10,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "sethslots",
+    "key": "best",
+    "n": 10000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "js_reg",
+   "name": "取經常客",
+   "desc": "西遊取經・火焰山累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "journeyslots",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "js_big",
+   "name": "過了火焰山",
+   "desc": "西遊取經・火焰山單次入帳達 10,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "journeyslots",
+    "key": "best",
+    "n": 10000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "rl_reg",
+   "name": "輪盤常客",
+   "desc": "輪盤累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "roulette",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "rl_big",
+   "name": "一球入魂",
+   "desc": "輪盤單次入帳達 3,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "roulette",
+    "key": "best",
+    "n": 3000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "sb_reg",
+   "name": "骰寶常客",
+   "desc": "骰寶累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "sicbo",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "sb_big",
+   "name": "豹子運",
+   "desc": "骰寶單次入帳達 3,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "sicbo",
+    "key": "best",
+    "n": 3000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bj_reg",
+   "name": "二十一點常客",
+   "desc": "21 點累計下注 100 次",
+   "cond": {
+    "type": "stat",
+    "game": "blackjack",
+    "key": "p",
+    "n": 100
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bj_big",
+   "name": "天生贏家",
+   "desc": "21 點單次入帳達 3,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "blackjack",
+    "key": "best",
+    "n": 3000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "casino_tour",
+   "name": "賭場巡禮",
+   "desc": "下過注的賭博機台種類：小瑪莉、吃角子老虎機、大漁滿載、戰神賽特、西遊取經、輪盤、骰寶、21 點每一種都玩過",
+   "cond": {
+    "type": "all",
+    "conds": [
+     {
+      "type": "stat",
+      "game": "mary",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "slots",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "fishslots",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "sethslots",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "journeyslots",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "roulette",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "sicbo",
+      "key": "p",
+      "n": 1
+     },
+     {
+      "type": "stat",
+      "game": "blackjack",
+      "key": "p",
+      "n": 1
+     }
+    ]
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_first",
+   "name": "初次躲藏",
+   "desc": "躲貓貓打完 1 局",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "p",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_hide",
+   "name": "完美隱身",
+   "desc": "躲貓貓以躲藏者獲勝 1 場",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "wh",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_hide5",
+   "name": "變形高手",
+   "desc": "躲貓貓以躲藏者獲勝 5 場",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "wh",
+    "n": 5
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_seek",
+   "name": "火眼金睛",
+   "desc": "躲貓貓以搜尋者獲勝 1 場",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "ws",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_found10",
+   "name": "搜查官",
+   "desc": "躲貓貓累計找出 10 位躲藏者",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "found",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ph_reg",
+   "name": "躲貓貓常客",
+   "desc": "躲貓貓打完 10 局",
+   "cond": {
+    "type": "stat",
+    "game": "ph",
+    "key": "p",
+    "n": 10
+   },
+   "cat": "game"
   }
  ]
 }
