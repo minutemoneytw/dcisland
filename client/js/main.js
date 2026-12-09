@@ -15964,6 +15964,7 @@ function phHudTick() {
   if (!r || r.out) { phHudHide(); return; }
   const n = phNowMs();
   if (r.phase === 'hide' && n >= r.t0 + r.hideMs) { r.phase = 'seek'; r.seekAt = n; }
+  if (n > r.t0 + r.hideMs + r.seekMs + 8000) { phClear('這一局已經結束（沒收到結算）'); if (isArena(S.terrain)) switchTerrain('peace', PH_BOARD_AT); return; }   // 保險：伺服器重啟等原因沒收到 end，超過時間 8 秒就自己回和平島
   hud.classList.remove('hidden');
   const left = r.phase === 'hide' ? r.t0 + r.hideMs - n : r.t0 + r.hideMs + r.seekMs - n, sec = Math.max(0, Math.ceil(left / 1000));
   const v = PH.v, alive = v && v.phase === 'play' ? `躲藏者剩 ${v.hiders} 人` : '';
