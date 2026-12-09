@@ -2166,7 +2166,7 @@ PROPS_BY_TERRAIN = {
               dict(id="claw", kind="claw", name="夾娃娃機", img="claw_machine.png", cell=[61, 14], w=3, h=3.5),
               dict(id="gacha", kind="gacha", name="扭蛋機", img="gacha_machine.png", cell=[65, 14.5], w=2, h=3),
               # 躲貓貓告示牌（2026-12-09，使用者要求）：扭蛋機右邊、靠北牆；kind＝ph，走近按 F 開面板（入座／開始；房間層級的玩法，見 docs/prophunt.md）
-              dict(id="ph", kind="ph", name="躲貓貓", img="ph_board.png", cell=[69, 14.5], w=2, h=3),
+              dict(id="ph", kind="ph", name="躲貓貓", img="ph_board.png", cell=[69.33, 41.33], w=2, h=3),
               # 圍觀休息區（2026-11-14，使用者要求）：房間左上角。大螢幕＝水池水面（8×6）的 2 倍寬、1.5 倍高＝16×9 格（512×288 px，16:9），畫面由客戶端即時畫（kind＝screen，沒有圖）；
               # 前面鋪一塊休息區地毯。沒有在玩的人可以走到螢幕旁按 F 選轉播哪一桌（所有人共用），也能去餐飲區喝飲料
               dict(id="screen", kind="screen", name="大螢幕", cell=[27, 14], w=16, h=9),   # y＝14：原本上緣貼齊北牆上緣（y＝13），使用者要求再往下 1 格
