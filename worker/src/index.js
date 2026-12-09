@@ -5302,6 +5302,21 @@ const tblInfo = t => ({ game: t.game, n: t.seats.length, s: t.specs.length, max:
 
 // ============ 一座島 ============
 // 用 WebSocket Hibernation：沒人講話時 DO 可以休眠，不計費也省資源
+// ---- 躲貓貓 Prop Hunt（2026-12-09，使用者要求；規則見 docs/prophunt.md）----
+// 房間層級（不是遊戲桌：桌子綁在和平島，玩家換地形就離桌，這裡要把人送去別的地形）。和 tools/dev_server.py 的 PropHunt 是同一套，逐行對照，改規則兩邊一起改。
+// 狀態只放記憶體（一局幾分鐘，且參加者的連線一直在送 state，DO 不會在局中休眠；真的被重啟＝這一局作廢，客戶端超時後自己回和平島）。
+const PH_ARENAS = ["ph1", "ph2", "ph3"];
+const PH_LOBBY = "peace";
+const PH_MIN = 2, PH_MAX = 8;
+const PH_HIDE_MS = 25000, PH_SEEK_MS = 180000;
+const PH_HP = 100, PH_MISS_DMG = 20, PH_REGEN = 4;     // 搜尋者血量、揮到真擺設扣多少、每秒恢復多少
+const PH_STUN_MS = 4000, PH_STUN_HP = 40;              // 血量歸零：暈眩幾毫秒、醒來時有多少血
+const PH_SWING_CD = 450;                               // 搜尋者兩次揮擊的最短間隔（ms）
+const PH_REACH = 90, PH_HIT_R = 34;                    // 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
+const PH_PING_CD = 1500, PH_PING_MOVE = 24;            // 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
+const PH_XP = 4;                                       // 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
+const phNew = () => ({ phase: "idle", pl: new Map(), host: null, arena: null, t0: 0, seekSent: false });   // pl：連線編號 → 玩家
+
 export class Island {
   constructor(state, env) {
     this.state = state;
@@ -5359,6 +5374,8 @@ export class Island {
     this.lurkHits = new Map();       // ws → {terrain, t}：上次打釣上來的怪物（冷卻＋仇恨換人用）
     this.dragonSavedAt = new Map();  // 地形 → 上次真的寫 storage 的時間（saveDragonLazy 節流用）
     this.dragonDirty = new Set();    // 有變動但還沒寫進 storage 的地形
+    this.ph = phNew();               // 躲貓貓（房間層級，見 PH_* 常數；只放記憶體）
+    this.phLastArena = null;         // 上一局的競技場（下一局盡量換一張）
     this.alarmAt = null;             // 目前排著的鬧鐘時間（記憶體；醒來後重置，只用來略過重複的 setAlarm）
     this.seq = 0; this.seqCeil = 0;  // 連線編號：記憶體遞增，storage 只存「預留上限」，重啟後從上限接續，不會重複
     state.blockConcurrencyWhile(async () => {
@@ -6170,6 +6187,8 @@ export class Island {
   // 玩家進入某地形：每個人各自在自己的地形，只有同地形的人看得到彼此
   async enter(ws, att, v) {
     if (!TERRAIN_RE.test(v) || att.terrain === v) return;
+    if (!this.phCanEnter(att.id, v)) return;   // 躲貓貓競技場：只有進行中那一局的參加者進得去
+    await this.phOnEnter(att.id, v);   // 躲貓貓：入座的人離開和平島＝離座；進行中的人離開競技場＝視同淘汰離場
     if (att.table) await this.tableLeave(ws);   // 換地形：離開牌桌（牌局進行中就結束這一局）
     att = ws.deserializeAttachment() || att;
     const old = att.terrain;
@@ -6196,11 +6215,196 @@ export class Island {
     }
     const lurker = this.lurkerSnapshot(v);   // 釣上來的怪物（沒有就是 null，客戶端據此清掉殘留的）
     ws.send(JSON.stringify({ t: "enter", terrain: v, players, furn: await this.getFurn(v), floor: floorToList(await this.getFloor(v)), decos, dragon, lurker }));
-    if (TABLE_DEFS[v]) ws.send(JSON.stringify(await this.tableInfoMsg(v)));   // 和平島：給這位玩家各桌目前的人數／狀態（大螢幕的畫面等他走近螢幕再給）
+    if (TABLE_DEFS[v]) { ws.send(JSON.stringify(await this.tableInfoMsg(v))); this.phSendView(ws); }   // 和平島：躲貓貓告示牌面板要看的目前狀態；   // 和平島：給這位玩家各桌目前的人數／狀態（大螢幕的畫面等他走近螢幕再給）
     this.broadcast({ t: "join", id: att.id, name: att.state && att.state.name }, ws, v);
     if (att.state) this.broadcast({ t: "p", id: att.id, s: att.state }, ws, v);
   }
 
+
+  // ---- 躲貓貓（見 PH_* 常數的說明；與 tools/dev_server.py 的 PropHunt 逐行對照）----
+  phSock(id) {
+    for (const ws of this.state.getWebSockets()) if ((ws.deserializeAttachment() || {}).id === id) return ws;
+    return null;
+  }
+  phSend(id, msg) {
+    const ws = this.phSock(id);
+    if (ws) try { ws.send(JSON.stringify(msg)); } catch { /* 對方已斷線 */ }
+  }
+  phName(ws) {
+    const a = ws.deserializeAttachment() || {};
+    return String((a.state && a.state.name) || a.nick || (a.user && a.user.name) || "旅人").slice(0, NAME_MAX);
+  }
+  phPos(id) {
+    const ws = this.phSock(id), st = ws && (ws.deserializeAttachment() || {}).state;
+    return st ? [st.x, st.y] : [null, null];
+  }
+  phAliveHiders() { return [...this.ph.pl].filter(([, p]) => p.role === "hider" && !p.out && !p.left).map(([k]) => k); }
+  phAliveSeekers() { return [...this.ph.pl].filter(([, p]) => p.role === "seeker" && !p.left).map(([k]) => k); }
+  phView() {
+    const g = this.ph;
+    const v = { phase: g.phase, max: PH_MAX, min: PH_MIN, host: g.host, players: [...g.pl].filter(([, p]) => !p.left).map(([k, p]) => ({ id: k, name: p.name, out: !!p.out })) };
+    if (g.phase === "play") Object.assign(v, { arena: g.arena, t0: g.t0, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hiders: this.phAliveHiders().length, seekers: this.phAliveSeekers().length });
+    return v;
+  }
+  phSendView(to) {
+    const data = JSON.stringify({ t: "ph", v: this.phView() });
+    if (to) { try { to.send(data); } catch { /* 對方已斷線 */ } return; }
+    for (const ws of this.state.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.terrain === PH_LOBBY || this.ph.pl.has(a.id)) try { ws.send(data); } catch { /* 對方已斷線 */ }
+    }
+  }
+  phToPlayers(msg, role) {
+    for (const [k, p] of this.ph.pl) {
+      if (p.left || (role && p.role !== role)) continue;
+      this.phSend(k, msg);
+    }
+  }
+  phHp(p, now) { return now < p.stunUntil ? 0 : Math.min(PH_HP, p.hp + (now - p.hpT) / 1000 * PH_REGEN); }
+  phCanEnter(id, v) {   // 競技場地形只有「正在進行的這一局、沒出局的參加者」進得去
+    if (!PH_ARENAS.includes(v)) return true;
+    const p = this.ph.pl.get(id);
+    return this.ph.phase === "play" && v === this.ph.arena && !!p && !p.out && !p.left;
+  }
+  async phOnEnter(id, v) {   // 玩家換地形（換完之前呼叫）：入座中離開和平島＝離座；進行中的人離開競技場＝視同淘汰離場
+    const g = this.ph, p = g.pl.get(id);
+    if (!p) return;
+    if (g.phase === "lobby" && v !== PH_LOBBY) this.phRemove(id);
+    else if (g.phase === "play" && !PH_ARENAS.includes(v) && !p.out && !p.left) await this.phLeavePlay(id, "離開了");
+  }
+  async phDrop(id) {   // 斷線
+    const g = this.ph, p = g.pl.get(id);
+    if (!p) return;
+    if (g.phase === "lobby") this.phRemove(id);
+    else if (g.phase === "play" && !p.left) await this.phLeavePlay(id, "斷線了");
+  }
+  phRemove(id) {
+    const g = this.ph;
+    g.pl.delete(id);
+    if (g.host === id) g.host = g.pl.size ? g.pl.keys().next().value : null;
+    if (!g.pl.size) g.phase = "idle";
+    this.phSendView();
+  }
+  async phLeavePlay(id, why) {
+    const p = this.ph.pl.get(id);
+    p.left = true;
+    this.log("game", "leave", { game: "prophunt", cid: id, name: p.name, role: p.role || null, why });
+    this.phToPlayers({ t: "ph", ev: "log", text: `${p.name} ${why}` });
+    await this.phCheckEnd(Date.now());
+    if (this.ph.phase === "play") this.phSendView();
+  }
+  async phMsg(ws, att, msg) {
+    const a = msg.a, now = Date.now(), g = this.ph;
+    await this.phAdvance(now);
+    if (a === "info") { this.phSendView(ws); return; }
+    if (a === "join") {
+      if (att.terrain !== PH_LOBBY || g.phase === "play" || g.pl.has(att.id) || g.pl.size >= PH_MAX) { this.phSendView(ws); return; }
+      g.pl.set(att.id, { name: this.phName(ws), out: false, left: false });
+      g.phase = "lobby";
+      if (g.host === null) g.host = att.id;
+      this.phSendView();
+    } else if (a === "leave") {
+      const p = g.pl.get(att.id);
+      if (!p) return;
+      if (g.phase === "lobby") this.phRemove(att.id);
+      else if (g.phase === "play" && !p.left && !p.out) await this.phLeavePlay(att.id, "離開了");
+    } else if (a === "start") {
+      if (g.phase !== "lobby" || att.id !== g.host || g.pl.size < PH_MIN || att.terrain !== PH_LOBBY) return;
+      await this.phStart(now);
+    } else if (a === "swing") {
+      await this.phSwing(att.id, msg, now);
+    }
+  }
+  async phStart(now) {
+    const g = this.ph, ids = [...g.pl.keys()];
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const ns = ids.length <= 5 ? 1 : 2;
+    const choices = PH_ARENAS.filter(x => x !== this.phLastArena);
+    g.arena = this.phLastArena = choices[Math.floor(Math.random() * choices.length)];
+    g.t0 = now; g.seekSent = false; g.phase = "play";
+    ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null }));
+    this.log("game", "start", { game: "prophunt", arena: g.arena, n: ids.length, seekers: ns });
+    for (const k of ids) this.phSend(k, { t: "ph", ev: "start", arena: g.arena, role: g.pl.get(k).role, t0: now, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hp: PH_HP, hpMax: PH_HP });
+    this.phSendView();
+    await this.setOwnerAlarm(now + PH_HIDE_MS + 50);
+  }
+  // 時程：到了就推進（開始搜尋、時間到）。每次 ph 訊息與鬧鐘醒來都會呼叫；回傳下一個要醒的時間（沒有＝null）
+  async phAdvance(now) {
+    const g = this.ph;
+    if (g.phase !== "play") return null;
+    if (now >= g.t0 + PH_HIDE_MS + PH_SEEK_MS) { await this.phFinish("hiders", now); return null; }
+    if (!g.seekSent && now >= g.t0 + PH_HIDE_MS) { g.seekSent = true; this.phToPlayers({ t: "ph", ev: "seek" }); }
+    return g.seekSent ? g.t0 + PH_HIDE_MS + PH_SEEK_MS : g.t0 + PH_HIDE_MS;
+  }
+  async phCheckEnd(now) {
+    if (this.ph.phase !== "play") return;
+    if (!this.phAliveHiders().length) await this.phFinish("seekers", now);
+    else if (!this.phAliveSeekers().length) await this.phFinish("hiders", now);
+  }
+  async phFinish(winner, now) {
+    const g = this.ph;
+    if (g.phase !== "play") return;
+    const seekRan = now >= g.t0 + PH_HIDE_MS, xp = seekRan ? PH_XP : 0;
+    const stay = [...g.pl].filter(([, p]) => !p.left);
+    this.log("game", "settle", { game: "prophunt", arena: g.arena, winner, n: g.pl.size, xp, sec: Math.round((now - g.t0) / 100) / 10,
+      players: [...g.pl.values()].map(p => ({ name: p.name, role: p.role || null, out: p.out, left: p.left })) });
+    this.ph = phNew();   // 先重置再發獎（發獎有 await，期間別人的訊息會看到乾淨的狀態）
+    const text = winner === "seekers" ? "搜尋者獲勝！" : "躲藏者獲勝！";
+    for (const [k, p] of stay) {
+      const ws = this.phSock(k);
+      if (!ws) continue;
+      if (xp) await this.grantXp(ws, xp, "ph");
+      try { ws.send(JSON.stringify({ t: "ph", ev: "end", winner, role: p.role, xp, text })); } catch { /* 對方已斷線 */ }
+    }
+    this.phSendView();
+  }
+  async phSwing(id, msg, now) {
+    const g = this.ph, p = g.pl.get(id);
+    if (g.phase !== "play" || !p || p.role !== "seeker" || p.left || now < g.t0 + PH_HIDE_MS) return;
+    if (now < p.stunUntil || now - p.lastSwing < PH_SWING_CD) return;
+    const x = msg.x, y = msg.y;
+    if (typeof x !== "number" || typeof y !== "number" || !isFinite(x) || !isFinite(y)) return;
+    const [sx, sy] = this.phPos(id);
+    if (sx === null || sx === undefined || (x - sx) ** 2 + (y - sy) ** 2 > PH_REACH ** 2) return;
+    p.lastSwing = now;
+    let best = null, bd = PH_HIT_R ** 2;
+    for (const k of this.phAliveHiders()) {
+      const [hx, hy] = this.phPos(k);
+      if (hx === null || hx === undefined) continue;
+      const d = (x - hx) ** 2 + (y - hy) ** 2;
+      if (d <= bd) { best = k; bd = d; }
+    }
+    if (best !== null) {
+      const h = g.pl.get(best);
+      h.out = true;
+      const left = this.phAliveHiders().length;
+      this.log("game", "ph_found", { game: "prophunt", seeker: p.name, hider: h.name, left });
+      this.phToPlayers({ t: "ph", ev: "found", id: best, name: h.name, by: p.name, left });
+      await this.phCheckEnd(now);
+      if (this.ph.phase === "play") this.phSendView();
+      return;
+    }
+    if (msg.prop === true) {   // 客戶端說打到的是真擺設：扣血（誤判只會傷到自己，信任客戶端）
+      const hp = this.phHp(p, now) - PH_MISS_DMG;
+      if (hp <= 0) {
+        p.hp = PH_STUN_HP; p.hpT = now + PH_STUN_MS; p.stunUntil = now + PH_STUN_MS;
+        this.phSend(id, { t: "ph", ev: "hp", hp: 0, stun: PH_STUN_MS, wake: PH_STUN_HP });
+      } else {
+        p.hp = hp; p.hpT = now;
+        this.phSend(id, { t: "ph", ev: "hp", hp: Math.round(hp * 10) / 10, stun: 0 });
+      }
+    }
+  }
+  // 躲藏者移動波紋（state 封包進來時呼叫；只在搜尋階段、只送給搜尋者，客戶端自己決定看不看得到）
+  phOnState(id, st) {
+    const g = this.ph, p = g.pl.get(id), now = Date.now();
+    if (g.phase !== "play" || !p || p.role !== "hider" || p.out || p.left || now < g.t0 + PH_HIDE_MS) return;
+    const x = st.x, y = st.y;
+    if (p.pingX === null) { p.pingX = x; p.pingY = y; return; }
+    if (!st.moving || now - p.pingT < PH_PING_CD || (x - p.pingX) ** 2 + (y - p.pingY) ** 2 < PH_PING_MOVE ** 2) return;
+    p.pingT = now; p.pingX = x; p.pingY = y;
+    this.phToPlayers({ t: "ph", ev: "ping", x: Math.round(x), y: Math.round(y) }, "seeker");
+  }
 
   // ---- 和平島遊戲桌 ----
   tableGame(tid) {
@@ -7680,6 +7884,7 @@ export class Island {
         if (ch) this.log("island", "outfit", { cid: att.id, ...attActor(att), terrain: att.terrain || null, changes: ch });
       }
       if (att.terrain) this.broadcast({ t: "p", id: att.id, s }, ws, att.terrain);
+      if (this.ph.phase === "play") this.phOnState(att.id, s);   // 躲貓貓：躲藏者移動時對搜尋者發波紋
       if (att.user && att.xpKnown && !wasDead && s.dead) {   // 0→1 的那一格才判
         const loss = xpDeathLoss(att.xp ?? 0);
         if (loss > 0 && Math.random() < .1) await this.grantXp(ws, -loss, "death");
@@ -7691,6 +7896,8 @@ export class Island {
           await this.creditMobKill(att);
         }
       }
+    } else if (msg.t === "ph") {   // 躲貓貓 {a: info|join|leave|start|swing}（見 phMsg）
+      await this.phMsg(ws, att, msg);
     } else if (msg.t === "bty") {   // 冒險者酒吧的怪物委託（見 bountyCur）
       await this.bountyMsg(ws, att, msg);
     } else if (msg.t === "buy") {   // 酒吧餐飲 {id}：登入者、在酒吧裡、價目表上的 id；原子扣款成功才回 {t:"buy", id, ok:true}（客戶端收到才給效果）；每連線 OB_CD_MS 夾頻
@@ -8466,6 +8673,10 @@ export class Island {
       const ow = await this.obSweep();
       if (ow !== null && (next === null || ow < next)) next = ow;
     } catch (e) { this.log("err", "alarm_error", { phase: "obSweep", err: String(e) }); }
+    try {   // 躲貓貓：躲藏期結束、時間到
+      const pw = await this.phAdvance(now);
+      if (pw !== null && (next === null || pw < next)) next = pw;
+    } catch (e) { this.log("err", "alarm_error", { phase: "phAdvance", err: String(e) }); }
     let dirtyWake = null;
     try {
       dirtyWake = await this.flushDragons();   // 節流中沒寫的變動：到期的現在補寫，沒到期的把鬧鐘排進去
@@ -8748,10 +8959,11 @@ export class Island {
     this.broadcast({ t: "furn", items }, null, att.terrain);
   }
 
-  async webSocketClose(ws) { await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true); }   // 有人離線就把節流中的島主狀態全部寫掉（之後可能沒人了，DO 隨時會休眠）
+  async webSocketClose(ws) { await this.phDrop((ws.deserializeAttachment() || {}).id); await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true); }   // 有人離線就把節流中的島主狀態全部寫掉（之後可能沒人了，DO 隨時會休眠）
   async webSocketError(ws, error) {
     const att = ws.deserializeAttachment() || {};
     this.log("err", "ws_error", { cid: att.id, ...attActor(att), terrain: att.terrain || null, err: String(error || "ws_error") });
+    await this.phDrop(att.id);
     await this.tableLeave(ws, true); this.leave(ws); await this.flushDragons(true);
   }
 
