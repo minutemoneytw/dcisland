@@ -6321,7 +6321,7 @@ export class Island {
   async phStart(now) {
     const g = this.ph, ids = [...g.pl.keys()];
     for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
-    const ns = ids.length <= 5 ? 1 : 2;
+    const ns = ids.length <= 3 ? 1 : 2;
     const choices = PH_ARENAS.filter(x => x !== this.phLastArena);
     g.arena = this.phLastArena = choices[Math.floor(Math.random() * choices.length)];
     g.t0 = now; g.seekSent = false; g.phase = "play";

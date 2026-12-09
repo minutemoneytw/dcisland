@@ -8590,7 +8590,7 @@ class PropHunt:
     def _start(self, now):
         ids = list(self.pl)
         random.shuffle(ids)
-        ns = 1 if len(ids) <= 5 else 2
+        ns = 1 if len(ids) <= 3 else 2
         arenas = [x for x in PH_ARENAS if x != self.last_arena] or list(PH_ARENAS)
         self.arena = self.last_arena = random.choice(arenas)
         self.t0, self.seek_sent, self.phase = now, False, "play"
