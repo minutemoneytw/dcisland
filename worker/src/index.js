@@ -5309,7 +5309,7 @@ const PH_ARENAS = ["ph1", "ph2", "ph3"];
 const PH_LOBBY = "peace";
 const PH_MIN = 2, PH_MAX = 8;
 const PH_HIDE_MS = 25000, PH_SEEK_MS = 180000;
-const PH_HP = 100, PH_MISS_DMG = 20, PH_REGEN = 4;     // 搜尋者血量、揮到真擺設扣多少、每秒恢復多少
+const PH_HP = 100, PH_MISS_DMG = 10, PH_REGEN = 4;     // 搜尋者血量、揮到真擺設扣多少、每秒恢復多少
 const PH_STUN_MS = 4000, PH_STUN_HP = 40;              // 血量歸零：暈眩幾毫秒、醒來時有多少血
 const PH_SWING_CD = 450;                               // 搜尋者兩次揮擊的最短間隔（ms）
 const PH_REACH = 90, PH_HIT_R = 34;                    // 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
