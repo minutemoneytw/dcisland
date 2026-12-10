@@ -454,6 +454,7 @@ body {
 .dodge-canvas { display: block; width: 100%; height: auto; border: 2px solid #3a4a8a; background: #0c1020; }
 .pb-wrap { display: flex; justify-content: center; margin: 8px auto; }
 .pb-canvas { display: block; height: min(844px, calc(100vh - 210px)); width: auto; aspect-ratio: 1 / 2; border: 2px solid #8aa0e0; box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+.zm-canvas { display: block; max-width: 100%; max-height: calc(100vh - 270px); width: auto; height: auto; border: 2px solid #8a7650; box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: crosshair; }
 .brk-canvas { display: block; max-width: 100%; max-height: calc(100vh - 290px); width: auto; height: auto; border: 2px solid #1f9a8a; box-shadow: 0 4px 16px rgba(0,0,0,.5); cursor: none; }
 .mary-canvas { display: block; margin: 0 auto; max-width: 100%; height: auto; border: 2px solid #c99238; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.68), 0 0 18px rgba(232,140,40,.22); user-select: none; -webkit-user-select: none; }
 .mary-layout { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: flex-start; margin: 8px auto 4px; max-width: 720px; }

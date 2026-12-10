@@ -5284,19 +5284,20 @@ if (typeof ResizeObserver !== 'undefined') {   // 內容高度變了（換畫面
 window.addEventListener('resize', tableFitSoon);
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); zmStop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
 // 使用者主動離開（離開按鈕／Esc）：我是入座玩家而且牌局進行中 → 先跳確認（離開會直接中斷這一局或放棄成績）；觀戰、還沒開局就直接離開
 // 主動中途退出機台小遊戲＝用當下的分數結算（2026-11-19 使用者要求：有的遊戲死不掉）：彈珠台／打磚塊／泡泡射手／2048 的玩法都在客戶端算，
 // 所以離開前補送一個 over（跟打完一樣的結算；伺服器不用改）。分數是 0（倒數中、還沒得分）就不結算，照一般規則這一局不算。
-const QUIT_SCORE_GAMES = ['pinball', 'breakout', 'bubble', 'g2048', 'planet', 'crowd'];
+const QUIT_SCORE_GAMES = ['pinball', 'breakout', 'zuma', 'bubble', 'g2048', 'planet', 'crowd'];
 function quitScoreNow() {
   const v = S.tableView;
   if (!v || v.phase !== 'playing' || v.role !== 'seat' || !QUIT_SCORE_GAMES.includes(v.game)) return false;
   const cap = n => Math.min(99999999, Math.round(n));
   if (v.game === 'pinball') { const P = S.pb; if (P && P.role === 'seat' && !P.over && P.score > 0) { P.over = true; P.st = 3; tblFinal({ a: 'over', sc: cap(P.score) }); pbSnap(P, true); return true; } }
+  else if (v.game === 'zuma') { const B = S.zm; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; zmSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), lv: B.lv }); return true; } }
   else if (v.game === 'breakout') { const B = S.brk; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; brkSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), lv: B.lv }); return true; } }
   else if (v.game === 'bubble') { const B = S.bub; if (B && B.role === 'seat' && !B.over && B.score > 0) { B.over = true; B.fly = null; bubSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), lv: Math.min(999, B.lv) }); return true; } }
   else if (isPlGame(v.game)) { const B = S.pl; if (B && B.role === 'seat' && !B.over && !B.vs && B.score > 0) { B.over = true; plSnap(B, true); tblFinal({ a: 'over', sc: cap(B.score), mx: Math.max(1, Math.min(11, B.mx)) }); return true; } }
@@ -5627,6 +5628,7 @@ function buildTable() {
   if (tb?.game === 'mage') { buildMage(box, v, mk, gd); return; }   // 見習驅魔師有自己的畫面（畫符號的場地）
   if (tb?.game === 'dodge') { buildDodge(box, v, mk, gd); return; }   // 躲彈幕有自己的畫面（即時場地）
   if (isPlGame(tb?.game)) { buildPlanet(box, v, mk, gd); return; }   // 星球合成有自己的畫面
+  if (tb?.game === 'zuma') { buildZuma(box, v, mk, gd); return; }   // 祖馬有自己的畫面
   if (tb?.game === 'breakout') { buildBreakout(box, v, mk, gd); return; }   // 打磚塊有自己的畫面
   if (tb?.game === 'crowd') { buildCrowd(box, v, mk, gd); return; }   // 人海衝鋒有自己的畫面
   if (tb?.game === 'g2048') { buildG2048(box, v, mk, gd); return; }   // 2048 有自己的畫面
@@ -7074,7 +7076,7 @@ function scrSeatTag(v, s, k) {
   if (gm === 'bubble') return `${Math.max(s.sc ?? 0, S.scrBub?.score ?? 0)} 分`;
   if (isPlGame(gm)) return `${Math.max(s.sc ?? 0, S.scrPl?.[s.cab]?.score ?? 0)} 分`;   // 星球合成：大螢幕上最新的快照分數
   if (gm === 'crowd') return `${Math.max(s.sc ?? 0, S.scrCw?.score ?? 0)} 分`;
-  if (gm === 'breakout') return `${s.sc ?? 0} 分`;
+  if (gm === 'breakout' || gm === 'zuma') return `${s.sc ?? 0} 分`;
   if (gm === 'intel') return s.out ? '出局' : '';
   return '';
 }
@@ -12764,6 +12766,259 @@ function buildBreakout(box, v, mk, gd) {
   box.appendChild(log);
 }
 function onNetTbr(m) { const B = S.brk; if (B && B.role === 'spec') brkApplySnap(B, m); }   // 觀戰者：玩家那台的快照
+// ---- 祖馬（第二十七桌 t27，2026-12-10，使用者要求：放在英打、中打底下）：單人、3 條命、一關接一關、分數進排行榜 ----
+// 珠串從畫面外沿螺旋軌道往中央的骷髏洞推進；中央的青蛙瞄準吐珠，插進珠串、同色連成 3 顆以上就消掉。斷開處兩端同色會把前段吸回來（可連鎖）。
+// 做法同打磚塊：**物理全在自己這台算**，伺服器只開局、收結算分數；進行中約 8 次／秒送快照 zms（伺服器轉成 tzm）給觀戰者。
+// 珠子只有「最後面那一段」被往前推；珠子的位置 s＝沿軌道的距離，B.balls 依 s 由小到大排。
+const ZM_W = 600, ZM_H = 520, ZM_HUD = 32, ZM_R = 14, ZM_D = ZM_R * 2, ZM_CX = 300, ZM_CY = 280, ZM_LIVES = 3, ZM_SHOT_SPD = 820, ZM_SHOT_CD = .2, ZM_DT = 1 / 120, ZM_SNAP_MS = 120;
+const ZM_COLS_HEX = ['#e8483c', '#3b82e8', '#f0c828', '#3cb45a', '#a85ad8', '#e8eaf0'];
+const ZM_POW = ['', '慢', '倒', '炸', '準'];   // 珠子上的道具：消掉時發動
+const zmPaths = [];
+function zmPath(kind) {   // 三種螺旋（起點在下／右上／左）：回 { p: 每 2px 一個點, len }
+  if (zmPaths[kind]) return zmPaths[kind];
+  const a0 = [Math.PI, 0, -Math.PI / 2][kind], turns = 1.8, raw = [];
+  const at = f => { const t = a0 + f * turns * Math.PI * 2, rx = 272 - 150 * f, ry = 224 - 128 * f; return [ZM_CX + Math.cos(t) * rx, ZM_CY + Math.sin(t) * ry]; };
+  const head = at(0), from = [[head[0], ZM_H + 24], [head[0], -24], [-24, head[1]]][kind];
+  for (let i = 0; i < 100; i++) raw.push([from[0] + (head[0] - from[0]) * i / 100, from[1] + (head[1] - from[1]) * i / 100]);
+  for (let i = 0; i <= 1200; i++) raw.push(at(i / 1200));
+  const p = [raw[0]];
+  let need = 2;
+  for (let i = 1; i < raw.length; i++) {
+    let [x0, y0] = raw[i - 1]; const [x1, y1] = raw[i];
+    let d = Math.hypot(x1 - x0, y1 - y0);
+    while (d >= need) { x0 += (x1 - x0) * need / d; y0 += (y1 - y0) * need / d; d -= need; p.push([x0, y0]); need = 2; }
+    need -= d;
+  }
+  return (zmPaths[kind] = { p, len: (p.length - 1) * 2 });
+}
+function zmPos(path, s) {
+  const i = Math.max(0, Math.min(path.p.length - 1.001, s / 2)), k = Math.floor(i), f = i - k, a = path.p[k], b = path.p[k + 1] || a;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+const zmCfg = lv => ({ colors: Math.min(6, 4 + Math.floor((lv - 1) / 2)), total: Math.min(120, 35 + 10 * lv), speed: Math.min(42, 15 + 3 * (lv - 1)) });
+function zmLevel(B) {   // 開始（或重打）目前這一關
+  const c = zmCfg(B.lv);
+  Object.assign(B, { path: zmPath((B.lv - 1) % 3), balls: [], shots: [], left: c.total, intro: true, combo: 0, slowT: 0, revT: 0, aimT: 0, cd: 0, lastC: -1, run: 0 });
+  B.cur = zmRandCol(B); B.next = zmRandCol(B);
+}
+function zmRandCol(B) {   // 手上的珠子只出場上還有的顏色
+  const have = [...new Set(B.balls.map(b => b.c))];
+  return have.length ? have[Math.floor(B.rnd() * have.length)] : Math.floor(B.rnd() * zmCfg(B.lv).colors);
+}
+function zmMake(v) {
+  const z = v.zm, me = v.role === 'seat';
+  const B = { key: z.seed + ':' + z.t0, t0: z.t0, off: z.sn - Date.now(), role: me ? 'seat' : 'spec', over: false, lives: ZM_LIVES, score: 0, lv: 1,
+    ang: -Math.PI / 2, turn: { l: 0, r: 0 }, note: null, snapAt: 0, last: performance.now(), acc: 0, rnd: mulberry32((z.seed ^ 0x2f6e2b1) >>> 0) };
+  zmLevel(B); return B;
+}
+function zmStart(v) { zmStop(); S.zm = zmMake(v); S.zmRaf = requestAnimationFrame(zmFrame); }
+function zmStop() { S.zm = null; if (S.zmRaf) { cancelAnimationFrame(S.zmRaf); S.zmRaf = 0; } }
+const zmNow = B => (Date.now() + B.off - B.t0) / 1000;
+function zmNote(B, t) { B.note = { t, until: performance.now() + 1500 }; }
+function zmShoot(B) {
+  if (B.role !== 'seat' || B.over || zmNow(B) < 0 || B.cd > 0 || B.shots.length >= 4) return;
+  B.shots.push({ x: ZM_CX + Math.cos(B.ang) * 30, y: ZM_CY + Math.sin(B.ang) * 30, vx: Math.cos(B.ang) * ZM_SHOT_SPD, vy: Math.sin(B.ang) * ZM_SHOT_SPD, c: B.cur });
+  B.cur = B.next; B.next = zmRandCol(B); B.cd = ZM_SHOT_CD;
+}
+function zmSwap(B) { if (B.role === 'seat' && !B.over) [B.cur, B.next] = [B.next, B.cur]; }
+function zmKey(e, down) {   // ← →／A D 轉向、↑ W 吐珠、空白換珠（回 true＝已處理）
+  const B = S.zm, v = S.tableView; if (!B || !v || v.game !== 'zuma' || B.role !== 'seat') return false;
+  const k = e.key.toLowerCase(), l = k === 'arrowleft' || k === 'a', r = k === 'arrowright' || k === 'd', fire = k === 'arrowup' || k === 'w', swap = k === ' ';
+  if (!l && !r && !fire && !swap) return false;
+  e.preventDefault();
+  if (l) B.turn.l = down ? 1 : 0; if (r) B.turn.r = down ? 1 : 0;
+  if (down && fire) zmShoot(B); if (down && swap && !e.repeat) zmSwap(B);
+  return true;
+}
+const zmTouch = (B, i) => B.balls[i + 1].s - B.balls[i].s <= ZM_D + 1;   // 第 i 顆跟下一顆有沒有連著
+function zmMatch(B, ball) {   // 以 ball 為中心找連著的同色；3 顆以上就消掉（回 true）
+  const a = B.balls, i = a.indexOf(ball); if (i < 0) return false;
+  let lo = i, hi = i;
+  while (lo > 0 && a[lo - 1].c === ball.c && zmTouch(B, lo - 1)) lo--;
+  while (hi < a.length - 1 && a[hi + 1].c === ball.c && zmTouch(B, hi)) hi++;
+  if (hi - lo + 1 < 3) return false;
+  const gone = new Set(a.slice(lo, hi + 1));
+  if ([...gone].some(b => b.pow === 3)) for (const g of [...gone]) { const [gx, gy] = zmPos(B.path, g.s); for (const b of a) { const [x, y] = zmPos(B.path, b.s); if (Math.hypot(x - gx, y - gy) < ZM_D * 2.3) gone.add(b); } }
+  const pows = new Set([...gone].map(b => b.pow).filter(Boolean));
+  if (pows.has(1)) B.slowT = 7;
+  if (pows.has(2)) B.revT = 2;
+  if (pows.has(4)) B.aimT = 12;
+  B.balls = a.filter(b => !gone.has(b));
+  B.combo++;
+  B.score += gone.size * 10 * Math.min(8, B.combo);
+  if (B.combo > 1) zmNote(B, `連鎖 ×${B.combo}！`); else if (pows.size) zmNote(B, ['', '減速！', '倒退！', '爆炸！', '瞄準線！'][[...pows][0]]);
+  return true;
+}
+function zmInsert(B, hit, shot) {   // 打中珠串：依打到的是前半還是後半，插在那顆的前面或後面（擠開的動作交給 zmStep）
+  const [hx, hy] = zmPos(B.path, hit.s), [fx, fy] = zmPos(B.path, hit.s + 6), ahead = (shot.x - hx) * (fx - hx) + (shot.y - hy) * (fy - hy) > 0;
+  const nb = { s: ahead ? hit.s + ZM_D : hit.s, c: shot.c, pow: 0 }, i = B.balls.indexOf(hit);
+  B.balls.splice(ahead ? i + 1 : i, 0, nb);
+  if (!ahead) hit.s += .01;
+  B.combo = 0;
+  zmMatch(B, nb);
+}
+function zmStep(B, dt) {
+  const c = zmCfg(B.lv), path = B.path;
+  B.cd -= dt; if (B.slowT > 0) B.slowT -= dt; if (B.revT > 0) B.revT -= dt; if (B.aimT > 0) B.aimT -= dt;
+  B.ang += (B.turn.r - B.turn.l) * 2.6 * dt;
+  while (B.left > 0 && B.revT <= 0 && (!B.balls.length || B.balls[0].s >= ZM_D)) {   // 尾端補珠
+    const s0 = B.balls[0]?.s, s = s0 !== undefined && s0 - ZM_D < ZM_D ? s0 - ZM_D : 0;
+    let col = B.lastC >= 0 && B.run < 3 && B.rnd() < .4 ? B.lastC : Math.floor(B.rnd() * c.colors);
+    if (col === B.lastC && B.run >= 3) col = (col + 1) % c.colors;   // 出場時同色最多連 3 顆
+    B.run = col === B.lastC ? B.run + 1 : 1;
+    B.balls.unshift({ s, c: col, pow: B.rnd() < .05 ? 1 + Math.floor(B.rnd() * 4) : 0 }); B.lastC = col; B.left--;
+  }
+  const a = B.balls;
+  if (a.length && B.intro && a[a.length - 1].s > path.len * .3) B.intro = false;
+  if (a.length) {
+    let v = B.intro ? 260 : c.speed * (B.slowT > 0 ? .45 : 1) * (a[a.length - 1].s > path.len * .75 ? .6 : 1);
+    if (B.revT > 0) for (const b of a) b.s = Math.max(-ZM_D, b.s - 70 * dt);
+    else { let k = 0; while (k < a.length - 1 && zmTouch(B, k)) k++; for (let i = 0; i <= k; i++) a[i].s += v * dt; }
+  }
+  // 斷開處兩端同色：把前段吸回來
+  const joined = [];
+  for (let i = a.length - 2; i >= 0; i--) {
+    if (zmTouch(B, i) || a[i].c !== a[i + 1].c) continue;
+    let j = i + 1; while (j < a.length - 1 && zmTouch(B, j)) j++;
+    const pull = Math.min(360 * dt, a[i + 1].s - a[i].s - ZM_D);
+    for (let k = i + 1; k <= j; k++) a[k].s -= pull;
+    if (zmTouch(B, i)) joined.push(a[i + 1]);
+  }
+  for (let i = 1; i < a.length; i++) if (a[i].s < a[i - 1].s + ZM_D) a[i].s = Math.min(a[i - 1].s + ZM_D, a[i].s + 360 * dt);   // 重疊就往前擠
+  for (const b of joined) zmMatch(B, b);
+  for (const q of B.shots) {
+    q.x += q.vx * dt; q.y += q.vy * dt;
+    const hit = B.balls.find(b => { if (b.s < 0) return false; const [x, y] = zmPos(path, b.s); return (x - q.x) ** 2 + (y - q.y) ** 2 < (ZM_D - 4) ** 2; });
+    if (hit) { q.done = true; zmInsert(B, hit, q); }
+    else if (q.x < -ZM_R || q.x > ZM_W + ZM_R || q.y < -ZM_R || q.y > ZM_H + ZM_R) { q.done = true; B.combo = 0; }
+  }
+  B.shots = B.shots.filter(q => !q.done);
+  const have = new Set(B.balls.map(b => b.c));
+  if (have.size && !B.intro) { if (!have.has(B.cur)) B.cur = zmRandCol(B); if (!have.has(B.next)) B.next = zmRandCol(B); }
+  const front = B.balls[B.balls.length - 1];
+  if (front && front.s >= path.len) {   // 珠串進洞：少一條命、這關重來
+    if (--B.lives <= 0) { B.lives = 0; B.over = true; zmSnap(B, true); tblFinal({ a: 'over', sc: Math.min(99999999, Math.round(B.score)), lv: B.lv }); return; }
+    zmLevel(B); zmNote(B, `被吞掉了！剩 ${B.lives} 條命`);
+  } else if (!front && B.left <= 0) {   // 清光：下一關
+    B.score += 500 * B.lv; B.lv++; zmLevel(B); zmNote(B, `第 ${B.lv} 關`);
+  }
+}
+function zmSnap(B, force) {
+  const now = performance.now();
+  if (!force && now - B.snapAt < ZM_SNAP_MS) return;
+  B.snapAt = now;
+  const bl = []; for (const b of B.balls.slice(0, 200)) bl.push(Math.max(-2000, Math.min(9999, Math.round(b.s))), b.c * 10 + b.pow);
+  const q = []; for (const s of B.shots.slice(0, 8)) q.push(Math.round(s.x), Math.round(s.y), s.c * 10);
+  const g = Math.atan2(Math.sin(B.ang), Math.cos(B.ang));
+  S.net?.tbl?.({ a: 'zms', bl, q, g: Math.round(g * 100), c: B.cur * 10, n: B.next * 10, sc: Math.min(99999999, Math.round(B.score)), b: Math.max(0, Math.min(9, B.lives)), lv: B.lv });
+}
+function zmApplySnap(B, m) {
+  if (B.lv !== m.lv) { B.lv = m.lv; B.path = zmPath((m.lv - 1) % 3); }
+  B.score = m.sc; B.lives = m.b; B.ang = m.g / 100; B.cur = Math.floor(m.c / 10); B.next = Math.floor(m.n / 10);
+  B.balls = []; for (let i = 0; i < m.bl.length; i += 2) B.balls.push({ s: m.bl[i], c: Math.floor(m.bl[i + 1] / 10), pow: m.bl[i + 1] % 10 });
+  B.shots = []; for (let i = 0; i < m.q.length; i += 3) B.shots.push({ x: m.q[i], y: m.q[i + 1], c: Math.floor(m.q[i + 2] / 10) });
+}
+function zmFrame() {
+  const B = S.zm, v = S.tableView;
+  if (!B || !S.tableOpen || !v || v.game !== 'zuma') { S.zmRaf = 0; return; }
+  S.zmRaf = requestAnimationFrame(zmFrame);
+  const now = performance.now(), dt = Math.max(0, Math.min(.05, (now - B.last) / 1000)); B.last = now;
+  if (B.role === 'seat' && !B.over && zmNow(B) >= 0) {
+    B.acc += dt; let n = 0; while (B.acc >= ZM_DT && n++ < 12 && !B.over) { zmStep(B, ZM_DT); B.acc -= ZM_DT; } if (n >= 12) B.acc = 0;
+    if (!B.over) zmSnap(B, false);
+  }
+  zmDraw(B, $('zmCanvas'), zmNow(B));
+}
+function zmMarble(g, x, y, c, pow, r = ZM_R) {
+  g.fillStyle = ZM_COLS_HEX[c]; g.beginPath(); g.arc(x, y, r - .5, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(x - r * .32, y - r * .34, r * .28, 0, Math.PI * 2); g.fill();
+  if (pow) { g.fillStyle = '#141018'; g.font = 'bold 13px "Microsoft JhengHei"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ZM_POW[pow], x, y + 1); }
+}
+function zmDraw(B, cv, t) {
+  if (!cv) return;
+  const g = cv.getContext('2d'), P = Math.PI, path = B.path, now = performance.now();
+  g.fillStyle = '#23321f'; g.fillRect(0, 0, ZM_W, ZM_H);
+  g.fillStyle = '#2b3d25'; for (let y = 44; y < ZM_H; y += 36) for (let x = 18 + (y / 36 % 2) * 18; x < ZM_W; x += 36) g.fillRect(x, y, 3, 3);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const [w, col] of [[ZM_D + 8, '#5a4a30'], [ZM_D + 2, '#8a7650']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); path.p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+  const [ex, ey] = path.p[path.p.length - 1], front = B.balls[B.balls.length - 1], danger = front && front.s > path.len * .8;
+  g.fillStyle = '#141018'; g.beginPath(); g.arc(ex, ey, 22, 0, P * 2); g.fill();   // 骷髏洞
+  g.fillStyle = danger && Math.floor(now / 200) % 2 ? '#ff6a5a' : '#d8cfb4';
+  g.beginPath(); g.arc(ex, ey - 3, 11, 0, P * 2); g.fill(); g.fillRect(ex - 7, ey + 4, 14, 8);
+  g.fillStyle = '#141018'; g.beginPath(); g.arc(ex - 4.5, ey - 3, 3.2, 0, P * 2); g.arc(ex + 4.5, ey - 3, 3.2, 0, P * 2); g.fill(); g.fillRect(ex - 3, ey + 7, 1.5, 5); g.fillRect(ex + 2, ey + 7, 1.5, 5);
+  for (const b of B.balls) { if (b.s < 0) continue; const [x, y] = zmPos(path, b.s); zmMarble(g, x, y, b.c, b.pow); }
+  const dx = Math.cos(B.ang), dy = Math.sin(B.ang);
+  if (B.role === 'seat' && !B.over) {   // 瞄準虛線（「準」道具：畫到第一顆打得到的珠子）
+    let end = 90;
+    if (B.aimT > 0) for (end = 40; end < 620; end += 5) { const x = ZM_CX + dx * end, y = ZM_CY + dy * end; if (x < 0 || x > ZM_W || y < 0 || y > ZM_H || B.balls.some(b => { const [bx, by] = zmPos(path, b.s); return b.s >= 0 && Math.hypot(bx - x, by - y) < ZM_D - 4; })) break; }
+    g.strokeStyle = B.aimT > 0 ? 'rgba(255,255,255,.8)' : 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.setLineDash([3, 8]); g.beginPath(); g.moveTo(ZM_CX + dx * 38, ZM_CY + dy * 38); g.lineTo(ZM_CX + dx * end, ZM_CY + dy * end); g.stroke(); g.setLineDash([]);
+  }
+  g.save(); g.translate(ZM_CX, ZM_CY); g.rotate(B.ang);   // 青蛙（頭朝瞄準方向）
+  g.fillStyle = '#2f8a3a'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(-14, 20 * s, 13, 8, s * .5, 0, P * 2); g.fill(); g.beginPath(); g.ellipse(16, 18 * s, 9, 6, s * -.3, 0, P * 2); g.fill(); }
+  g.fillStyle = '#48b050'; g.beginPath(); g.ellipse(0, 0, 25, 21, 0, 0, P * 2); g.fill(); g.strokeStyle = '#1d5424'; g.lineWidth = 2; g.stroke();
+  for (const s of [-1, 1]) { g.fillStyle = '#f4f0c8'; g.beginPath(); g.arc(13, 14 * s, 6, 0, P * 2); g.fill(); g.fillStyle = '#141018'; g.beginPath(); g.arc(15, 14 * s, 3, 0, P * 2); g.fill(); }
+  g.restore();
+  zmMarble(g, ZM_CX + dx * 22, ZM_CY + dy * 22, B.cur, 0, 12);
+  zmMarble(g, ZM_CX - dx * 12, ZM_CY - dy * 12, B.next, 0, 7);
+  for (const q of B.shots) zmMarble(g, q.x, q.y, q.c, 0);
+  g.fillStyle = 'rgba(12,16,10,.85)'; g.fillRect(0, 0, ZM_W, ZM_HUD);
+  g.font = 'bold 15px "Microsoft JhengHei"'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ffe08a'; g.fillText(`${Math.round(B.score)} 分`, 10, ZM_HUD / 2);
+  g.textAlign = 'center'; g.fillStyle = '#c8d8b8'; g.fillText(`第 ${B.lv} 關${B.role === 'seat' ? `・還有 ${B.left} 顆沒出場` : ''}`, ZM_W / 2, ZM_HUD / 2);
+  for (let i = 0; i < B.lives; i++) { g.fillStyle = '#48b050'; g.beginPath(); g.arc(ZM_W - 18 - i * 22, ZM_HUD / 2, 8, 0, P * 2); g.fill(); }
+  let msg = null;
+  if (t < 0) msg = String(Math.ceil(-t));
+  else if (B.over) msg = '遊戲結束';
+  else if (B.note && B.note.until > now) msg = B.note.t;
+  if (msg) { g.font = 'bold 24px "Microsoft JhengHei"'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#ffe08a'; g.strokeText(msg, ZM_W / 2, 360); g.fillText(msg, ZM_W / 2, 360); }
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+}
+function buildZuma(box, v, mk, gd) {
+  const playing = v.phase === 'playing', z = v.zm;
+  if (playing && z && (!S.zm || S.zm.key !== z.seed + ':' + z.t0)) zmStart(v);
+  if (!playing) zmStop();
+  const B = S.zm;
+  let status;
+  if (playing && B) status = B.role === 'seat' ? '祖馬：滑鼠瞄準、左鍵吐珠，右鍵／空白鍵換下一顆（也可用 ← → 轉向、↑ 吐珠）' : '觀戰中';
+  else status = v.seats.length < v.min ? '等待玩家入座（單人）' : '按「準備」就開始（3 條命，分數進排行榜）';
+  box.appendChild(mk('div', 'table-status' + (playing && B?.role === 'seat' ? ' mine' : ''), status));
+  const r = v.result;
+  if (r && !playing) box.appendChild(mk('div', 'table-result', r.text));
+  if (!playing) boardBlock(box, v, mk, sc => `${sc} 分`);
+  if (!playing) {
+    const row = mk('div', 'table-seats');
+    v.seats.forEach(s => {
+      const seat = mk('div', 'table-seat' + (s.you ? ' you' : '') + (s.left ? ' out' : ''));
+      seat.appendChild(mk('div', 'table-name', s.name + (s.you ? '（你）' : '')));
+      seat.appendChild(mk('div', 'table-tag', s.ready ? '已準備' : '未準備'));
+      row.appendChild(seat);
+    });
+    for (let i = v.seats.length; i < v.max; i++) row.appendChild(mk('div', 'table-seat empty', '空位'));
+    box.appendChild(row);
+  } else {
+    const wrap = mk('div', 'pb-wrap'), cv = document.createElement('canvas');
+    cv.id = 'zmCanvas'; cv.width = ZM_W; cv.height = ZM_H; cv.className = 'zm-canvas';
+    const aim = e => { const B = S.zm, b = cv.getBoundingClientRect(); if (B?.role === 'seat') B.ang = Math.atan2((e.clientY - b.top) * cv.height / b.height - ZM_CY, (e.clientX - b.left) * cv.width / b.width - ZM_CX); };
+    cv.onmousemove = aim;
+    cv.onmousedown = e => { const B = S.zm; if (!B) return; e.preventDefault(); aim(e); if (e.button === 2) zmSwap(B); else if (e.button === 0) zmShoot(B); };
+    cv.oncontextmenu = e => e.preventDefault();
+    wrap.appendChild(cv); box.appendChild(wrap);
+  }
+  const btns = mk('div', 'table-btns');
+  if (v.role === 'seat' && !playing) {
+    const me = v.seats[v.me], b = mk('button', 'ff-btn', me.ready ? '取消準備' : '準備');
+    b.onclick = () => S.net?.tbl?.({ a: 'ready', v: !me.ready }); btns.appendChild(b);
+    const st = mk('button', 'ff-btn small', '改為觀戰'); st.onclick = () => S.net?.tbl?.({ a: 'stand' }); btns.appendChild(st);
+  } else if (v.role === 'spec' && !playing && v.seats.length < v.max) {
+    const b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b);
+  }
+  box.appendChild(btns);
+  if (v.specs) box.appendChild(mk('div', 'table-tag', `${v.specs} 人觀戰中`));
+  const log = mk('div', 'table-log');
+  for (const l of tableLogLines(v)) log.appendChild(mk('div', l.startsWith('你獲得') ? 'table-xp' : null, l));
+  box.appendChild(log);
+}
+function onNetTzm(m) { const B = S.zm; if (B && B.role === 'spec') zmApplySnap(B, m); }
 // ---- 星球合成（第二十四桌 t24，2026-11-20，使用者要求：做一款類似西瓜遊戲的，隕石→冥王星→月球→火星→地球→海王星→土星→木星→太陽→紅巨星→黑洞）：單人、分數進排行榜 ----
 // 跟打磚塊同一套做法：**物理全在自己這台算**，伺服器只開局、收結算分數；進行中約 8 次／秒送快照 pls（伺服器轉成 tpl）給觀戰者（沒有大螢幕轉播）。
 // 玩法：從上方左右移動、放下手上的星體；兩顆相同的星體碰在一起就合成下一級（兩顆黑洞碰在一起會一起消失、得大量分數）。
@@ -18584,6 +18839,7 @@ addEventListener('keydown', e => {
     else if (S.ar && arKey(e)) { /* 俄羅斯方塊：方向鍵／X／Z／空白鍵／C／Shift */ }
     else if (S.mz && mzKey(e)) { /* 豆豆迷宮：方向鍵／WASD */ }
     else if (S.pb && pbKey(e, true)) { /* 彈珠台：← → 空白 */ }
+    else if (S.zm && zmKey(e, true)) { /* 祖馬：← → ↑ 空白 */ }
     else if (S.brk && brkKey(e, true)) { /* 打磚塊：← → 空白 */ }
     else if (S.pl && plKey(e, true)) { /* 星球合成：← → 空白 */ }
     else if (S.tf && tfKey(e, true)) { /* 2048：方向鍵／WASD */ }
@@ -18641,7 +18897,7 @@ addEventListener('keydown', e => {
   else if ((k === '1' || k === '2') && !e.repeat) tryJobSkill(+k - 1);   // 1／2：職業技能
   if (k === 'shift' && !e.repeat) toggleSprint();   // Shift：切換疾走／步行（與右下角虛擬按鍵同一個開關）
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; arKeyUp(e.key.toLowerCase()); if (S.pb) pbKey(e, false); if (S.brk) brkKey(e, false); if (S.pl) plKey(e, false); if (S.bub) bubKey(e, false); if (S.cw) cwKey(e, false); if (S.hk) hkKey(e, false); if (e.key.toLowerCase() === 'f') S.holdSkipF = false; if (S.dg && DG_KEYS[e.key.toLowerCase()]) S.dg.keys[DG_KEYS[e.key.toLowerCase()]] = false; });
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; arKeyUp(e.key.toLowerCase()); if (S.pb) pbKey(e, false); if (S.brk) brkKey(e, false); if (S.zm) zmKey(e, false); if (S.pl) plKey(e, false); if (S.bub) bubKey(e, false); if (S.cw) cwKey(e, false); if (S.hk) hkKey(e, false); if (e.key.toLowerCase() === 'f') S.holdSkipF = false; if (S.dg && DG_KEYS[e.key.toLowerCase()]) S.dg.keys[DG_KEYS[e.key.toLowerCase()]] = false; });
 // ---------------- 疾走虛擬按鍵（畫面右下角）----------------
 // 圓形＋跑步像素小人；點擊或按 Shift 切換疾走／步行（2026-11-06 使用者要求：點擊後持續生效，再點擊或再按 Shift 切回步行）
 function toggleSprint() {
@@ -19270,7 +19526,7 @@ async function boot() {
     onThp: onNetThp,           // 空氣曲棍球：別人的握把位置
     onThs: onNetThs,           // 空氣曲棍球：桌主的圓盤快照
     onTblInfo: onNetTblInfo,   // 和平島各桌的人數／狀態
-    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTcw: onNetTcw, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
+    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTzm: onNetTzm, onTcw: onNetTcw, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
     onKills: onNetKills,       // 登入後／擊倒島主時伺服器送來的擊倒紀錄（跟著帳號）
     onNick: nick => { S.nick = nick || ''; applyMyName(); },
     onGstats: onNetGstats,   // 登入後／每局結算後伺服器送來的遊戲戰績（跟著帳號，稱號用）   // 登入後／改暱稱後伺服器送來的暱稱（跟著帳號）

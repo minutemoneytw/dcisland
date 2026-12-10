@@ -224,7 +224,7 @@ NAME_MAX = 24
 # 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號（Worker 存 Registry 的 gstats:<uid>，這裡只存記憶體 GSTATS）。各遊戲結算時在 result["gs"]
 # （依「結算後留下的座位」順序，與 result["xp"] 同；None＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器照著記進 GSTATS 並把整份送給本人；
 # result["gs"] 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）。與 worker 的 gsMk／tableStats 同一套
-GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong"}
+GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma"}
 GS_CAP, GS_KEYS_MAX = 1000000, 24
 GSTATS = {}
 
@@ -961,8 +961,8 @@ except ImportError:
         jy_start, jy_view_patch, jy_eval_spin, jy_apply_spin_result, jy_sim_fs_remain, jy_resolve_quiz, jy_apply_demo,
     )
 
-TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t92": "journeyslots", "t93": "sicbo", "t94": "sethslots", "t95": "fishslots", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id；t92＝西遊取經；t93＝骰寶；t26＝麻將
-GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "fishslots": (1, 1), "sethslots": (1, 1), "journeyslots": (1, 1), "roulette": (1, 8), "sicbo": (1, 8), "mahjong": (1, 8)}           # 遊戲 → (開局最少人數, 入座上限)
+TABLE_DEFS = {"peace": {"t1": "oldmaid", "t2": "gomoku", "t5": "dodge", "t6": "uno", "t7": "typing", "t8": "intel", "t9": "zhtyping", "t10": "mage", "t11": "blokus", "t12": "trigon", "t13": "arcade", "t14": "maze", "t15": "hockey", "t16": "hockey", "t17": "kingdom", "t18": "bigtwo", "t19": "pinball", "t20": "breakout", "t21": "purify", "t22": "bubble", "t23": "g2048", "t24": "planet", "t25": "crowd", "t26": "mahjong", "t27": "zuma", "t92": "journeyslots", "t93": "sicbo", "t94": "sethslots", "t95": "fishslots", "t96": "roulette", "t97": "slots", "t98": "blackjack", "t99": "mary"}}   # 地形 → 桌 id → 遊戲 id；t92＝西遊取經；t93＝骰寶；t26＝麻將
+GAME_LIMITS = {"oldmaid": (2, 4), "gomoku": (2, 2), "dodge": (1, 8), "uno": (2, 6), "typing": (1, 8), "zhtyping": (1, 8), "intel": (3, 8), "mage": (1, 4), "blokus": (2, 4), "trigon": (2, 4), "arcade": (1, 4), "maze": (1, 5), "hockey": (2, 4), "kingdom": (2, 4), "bigtwo": (2, 4), "pinball": (1, 1), "breakout": (1, 1), "bubble": (1, 1), "g2048": (1, 1), "crowd": (1, 1), "planet": (1, 2), "purify": (2, 4), "mary": (1, 1), "blackjack": (1, 8), "slots": (1, 1), "fishslots": (1, 1), "sethslots": (1, 1), "journeyslots": (1, 1), "roulette": (1, 8), "sicbo": (1, 8), "mahjong": (1, 8), "zuma": (1, 1)}           # 遊戲 → (開局最少人數, 入座上限)
 TBL_TYP_CD = 0.2                              # 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（秒）
 TBL_POS_CD = 0.06                           # 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（秒，約 16 次／秒上限；客戶端實際約 8 次／秒）
 TBL_CD = 0.1                                # 每條連線兩次牌桌操作的最短間隔（秒）
@@ -3297,7 +3297,7 @@ def ty_unit(t):
 
 # 排行榜（2026-11-12，使用者要求）：英文打字競賽、中文打字競賽、躲彈幕各記前三名（打字＝分數、躲彈幕＝存活秒數）；同一個人只留最好的一筆；
 # 這裡記在記憶體（重啟就清掉），Worker 版記在島的 storage；table 畫面帶 board 給客戶端顯示。與 worker 的 boardMerge 同一套
-BOARD_GAMES = {"typing", "zhtyping", "dodge", "mage", "arcade", "maze", "pinball", "breakout", "bubble", "g2048", "crowd", "planet"}   # 俄羅斯方塊／豆豆迷宮：只記單人模式（使用者定）
+BOARD_GAMES = {"typing", "zhtyping", "dodge", "mage", "arcade", "maze", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "zuma"}   # 俄羅斯方塊／豆豆迷宮：只記單人模式（使用者定）
 BOARD_N = 3
 BOARDS = {}
 
@@ -5919,6 +5919,51 @@ def br_relay(t, cid, msg):
     t["seats"][i]["sc"] = sc
     return [(c["cid"], data) for c in t["specs"] if c["cid"] is not None]
 
+# ---- 祖馬（第二十七桌 t27，2026-12-10，使用者要求：放在英打、中打底下）：單人、珠串沿螺旋軌道前進、3 條命、一關接一關、分數進排行榜；
+# 同打磚塊的做法：物理全在客戶端跑，伺服器只開局、收結算分數（限幅）、把快照 zms 轉給觀戰者（tzm）。與 worker/src/index.js 的 zm* 同一套，改規則兩邊一起改。
+ZM_COUNTDOWN_MS, ZM_XP, ZM_XP_MIN, ZM_SCORE_MAX, ZM_LV_MAX, ZM_BALLS_MAX, ZM_SHOTS_MAX = 1500, 4, 1000, 99999999, 999, 200, 8
+
+def zm_start(t):
+    now = int(time.time() * 1000)
+    t["g"] = {"seed": random.getrandbits(31), "t0": now + ZM_COUNTDOWN_MS}
+    t["result"], t["phase"] = None, "playing"
+    for s in t["seats"]:
+        s.update(ready=False, left=False, sc=0)
+    tbl_log(t, f"{t['seats'][0]['name']} 開始玩祖馬")
+
+def zm_over(t, cid, msg):
+    """客戶端回報這局結束（最終分數 sc、打到第幾關 lv）：記進結果與排行榜。"""
+    role, i = tbl_find(t, cid)
+    sc, lv = msg.get("sc"), msg.get("lv")
+    if (t["game"] != "zuma" or role != "seat" or t["phase"] != "playing" or not t.get("g")
+            or not _mz_int(sc, 0, ZM_SCORE_MAX) or not _mz_int(lv, 1, ZM_LV_MAX)):
+        return
+    s = t["seats"][i]
+    s["sc"] = sc
+    t["result"] = {"solo": True, "text": f"遊戲結束！{s['name']} {sc} 分（第 {lv} 關）", "rid": random.getrandbits(32),
+                   "ranking": [{"name": s["name"], "uid": s.get("uid"), "score": sc, "left": False}],
+                   "xp": [ZM_XP if sc >= ZM_XP_MIN else 0], "gs": [gs_mk({}, {"best": sc, "lv": lv})]}
+    if sc > 0:
+        board_record(t, [(s["name"], sc, s.get("uid"))])
+    tbl_log(t, t["result"]["text"])
+    tbl_reset_seats(t)
+
+def zm_relay(t, cid, msg):
+    """進行中的快照（bl＝[路徑距離, 顏色, …]、q＝飛行中的珠 [x, y, 顏色, …]、g 青蛙角度×100、c／n 手上與下一顆、分數、命、關卡）：只轉給觀戰者。"""
+    role, i = tbl_find(t, cid)
+    if t["game"] != "zuma" or role != "seat" or t["phase"] != "playing" or not t.get("g"):
+        return []
+    def ints(a, top):
+        return isinstance(a, list) and len(a) <= top and all(_mz_int(n, -2000, 9999) for n in a)
+    bl, q, g, c, n, sc, b, lv = (msg.get(k) for k in ("bl", "q", "g", "c", "n", "sc", "b", "lv"))
+    if not ints(bl, ZM_BALLS_MAX * 2) or len(bl) % 2 or not ints(q, ZM_SHOTS_MAX * 3) or len(q) % 3:
+        return []
+    if not (_mz_int(g, -700, 700) and _mz_int(c, 0, 59) and _mz_int(n, 0, 59) and _mz_int(sc, 0, ZM_SCORE_MAX) and _mz_int(b, 0, 9) and _mz_int(lv, 1, ZM_LV_MAX)):
+        return []
+    data = {"t": "tzm", "bl": bl, "q": q, "g": g, "c": c, "n": n, "sc": sc, "b": b, "lv": lv}
+    t["seats"][i]["sc"] = sc
+    return [(m["cid"], data) for m in t["specs"] if m["cid"] is not None]
+
 # ---- 小瑪莉（第九十九桌 t99，2026-11-16，使用者要求：北牆最左邊的經典水果盤賭博機台，籌碼經濟的第一個客人；2026-11-18 撞號改編 t99——t21／t22／t23 連續被遠端的新機台用掉，使用者定低號留給遠端）----
 # 單人機台、第二人自動觀戰。押注與開獎伺服器權威（防跨裝置重複消費、防重抽）：mspin 先原子扣總注，加權 RNG 開獎
 # （機率與外圈的視覺分布脫鉤，權重表好調），贏額進獎池（不直接入帳）；mcol「領出」把獎池入帳、mdbl「猜大小」抽
@@ -6047,7 +6092,7 @@ BJ_MAX_BET = 10000
 BJ_BET_MS, BJ_TURN_MS, BJ_RESULT_MS = 15000, 20000, 7000
 # 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
 SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"}
-SINGLE_AUTO_GAMES = {"mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
+SINGLE_AUTO_GAMES = {"mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd", "zuma"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 CASINO_GAMES = {"blackjack", "roulette", "sicbo"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
 BJ_MSGS = {"bbet", "bclr", "bok", "bhit", "bstand", "bdbl"}
 
@@ -8189,7 +8234,7 @@ def jy_quiz(t, i, action, msg, room=None):
     return True, None
 
 
-GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "fishslots": fsl_start, "sethslots": st_start, "journeyslots": lambda t: jy_start(t, MA_OWNERS), "roulette": lambda t: None, "sicbo": lambda t: None, "mahjong": lambda t: None}   # 遊戲 → 開局函式；麻將改由桌長 mjstart 開局
+GAME_START = {"purify": pg_start, "planet": lambda t: None, "crowd": cw_start, "g2048": tf_start, "bubble": bu_start, "breakout": br_start, "pinball": pb_start, "bigtwo": bt_start, "kingdom": kg_start, "arcade": lambda t: None, "maze": mz_start, "hockey": hk_start, "oldmaid": om_start, "gomoku": gm_start, "dodge": dg_start, "uno": un_start, "typing": ty_start, "zhtyping": ty_start, "intel": it_start, "mage": mg_start, "blokus": bk_start, "trigon": tg_start, "mary": ma_start, "blackjack": lambda t: None, "slots": sl_start, "fishslots": fsl_start, "sethslots": st_start, "journeyslots": lambda t: jy_start(t, MA_OWNERS), "roulette": lambda t: None, "sicbo": lambda t: None, "mahjong": lambda t: None, "zuma": zm_start}   # 遊戲 → 開局函式；麻將改由桌長 mjstart 開局
 
 SCR_CID = "__screen__"   # 大螢幕轉播用的虛擬連線編號（tbl_view 把它當觀戰者）
 SCR_CTL_CD_MS = 5000       # 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
@@ -8253,6 +8298,11 @@ def tbl_view(t, cid):
             seats[k].update(sc=s.get("sc", 0), left=bool(s.get("left")))
         if g and playing:
             v["br"] = {"seed": g["seed"], "t0": g["t0"], "sn": int(time.time() * 1000)}
+    elif t["game"] == "zuma":   # 祖馬：分數／離開；進行中附上 seed（珠子顏色用）、開始時間與伺服器時間
+        for k, s in enumerate(t["seats"]):
+            seats[k].update(sc=s.get("sc", 0), left=bool(s.get("left")))
+        if g and playing:
+            v["zm"] = {"seed": g["seed"], "t0": g["t0"], "sn": int(time.time() * 1000)}
     elif t["game"] == "crowd":   # 人海衝鋒：分數／離開；進行中附上 seed（關卡用）、開始時間與伺服器時間
         for k, s in enumerate(t["seats"]):
             seats[k].update(sc=s.get("sc", 0), left=bool(s.get("left")))
@@ -10732,6 +10782,8 @@ class Room:
                     return out, None, None
                 if t["game"] == "breakout" and a == "brs":   # 打磚塊：進行中的快照，只轉發給觀戰者（不存檔、不通知畫面）
                     return br_relay(t, cid, msg), None, None
+                if t["game"] == "zuma" and a == "zms":   # 祖馬：進行中的快照，只轉發給觀戰者
+                    return zm_relay(t, cid, msg), None, None
                 if t["game"] == "pinball" and a == "pbs":   # 彈珠台：進行中的快照，只轉發給觀戰者與大螢幕（不存檔、不通知畫面）
                     scr = []
                     out = pb_relay(t, cid, msg, scr)
@@ -10908,6 +10960,8 @@ class Room:
                         bu_over(t, cid, msg)
                     elif a == "over" and t["game"] == "breakout":   # 打磚塊：客戶端回報結束（最終分數、關卡）
                         br_over(t, cid, msg)
+                    elif a == "over" and t["game"] == "zuma":   # 祖馬：客戶端回報結束（最終分數、關卡）
+                        zm_over(t, cid, msg)
                     elif a == "over" and t["game"] == "pinball":   # 彈珠台：客戶端回報結束（最終分數）
                         pb_over(t, cid, msg)
                     elif (t["game"] == "blackjack" and a in BJ_MSGS) or (t["game"] in RO_GAMES and a in RO_MSGS) or (t["game"] == "slots" and a == "sspin") or (t["game"] == "fishslots" and a == "fspin") or (t["game"] == "sethslots" and a in ("stspin", "stbuy")) or (t["game"] == "journeyslots" and a in JY_MSGS):   # 21 點／輪盤／骰寶／老虎機：伺服器權威
@@ -11841,7 +11895,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                                     xp_grant(c, -loss, "petkill", room=room)
                 elif t == "tbl":   # 和平島遊戲桌（join／leave／ready／sit／draw）；牌局邏輯全在伺服器
                     now = time.time()
-                    if msg.get("a") in ("pos", "word", "tb", "ms", "mp", "hp", "hs", "pbs", "brs", "bus", "tfs", "pls", "cws"):   # 躲彈幕的位置回報、英文打字競賽的分數回報：自己的限流，不影響 hit／finish 等操作
+                    if msg.get("a") in ("pos", "word", "tb", "ms", "mp", "hp", "hs", "pbs", "brs", "zms", "bus", "tfs", "pls", "cws"):   # 躲彈幕的位置回報、英文打字競賽的分數回報：自己的限流，不影響 hit／finish 等操作
                         if now - last_pos < TBL_POS_CD:
                             continue
                         last_pos = now

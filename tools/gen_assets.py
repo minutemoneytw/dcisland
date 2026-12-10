@@ -2112,6 +2112,7 @@ TABLES_BY_TERRAIN = {
               dict(id="t16", game="hockey", cell=[54, 21], w=4, h=2.5),
               dict(id="t9", game="zhtyping", cell=tbl_cell(4, 0), w=3, h=2),   # (4,0) 中文打字競賽（2026-11-11，使用者要求；原本在第 3 欄）
               dict(id="t7", game="typing", cell=tbl_cell(4, 1), w=3, h=2),     # (4,1) 英文打字競賽（2026-11-10，使用者要求）
+              dict(id="t27", game="zuma", cell=tbl_cell(4, 2), w=3, h=2),      # (4,2) 祖馬（2026-12-10，使用者要求：英打、中打底下）
               # 俄羅斯方塊（2026-11-13，使用者要求）：場地上方一排 4 台，造型一樣、配色不同，間距約一個人（1 格）。
               # 4 台共用同一張邏輯桌 t13（伺服器的 TABLE_DEFS 只有 t13），cab＝第幾台（0～3），img＝這台的圖（配色）
               *[dict(id="t13", game="arcade", cab=k, img=f"arcade_{k}.png", cell=[48 + k * 3, 14.5], w=2, h=3) for k in range(4)],
@@ -3015,6 +3016,23 @@ def table_mary():
         cv.ellipse(9 + k * 5, 37, 1.7, 1.7, hx(bc)); cv.set(9 + k * 5 - 1, 36, shade(hx(bc), 1.4))
     cv.rect(5, 41, 26, 42, dark)
     cv.rect(8, 44, 23, 46, shade(body, .8)); cv.rect(11, 44, 20, 46, hx("#1a1a22")); cv.vline(20, 44, 46, hx("#e8c060")); cv.vline(21, 44, 46, hx("#e8c060"))   # 下方投幣口
+    cv.outline()
+    return cv
+
+def table_zuma():
+    """祖馬（48×32）：木桌上一個石盤，螺旋軌道上排著彩色珠子，中央一隻青蛙。"""
+    cv = Canvas(48, 32)
+    wood, stone, track = hx("#4a5a34"), hx("#b0a486"), hx("#6a5a3c")
+    cv.rect(0, 4, 47, 27, wood); cv.rect(0, 4, 47, 5, shade(wood, 1.25))
+    cv.rect(2, 26, 5, 31, shade(wood, .7)); cv.rect(42, 26, 45, 31, shade(wood, .7))
+    cv.ellipse(23.5, 16, 20, 11, stone); cv.ellipse(23.5, 16, 17, 9, track); cv.ellipse(23.5, 16, 12, 6, stone)
+    cols = ["#e8483c", "#e8483c", "#3b82e8", "#f0c828", "#f0c828", "#3cb45a", "#a85ad8", "#3b82e8", "#e8483c"]
+    for (x, y), c in zip([(8, 17), (9, 13), (12, 10), (16, 8), (20, 7), (24, 7), (28, 7), (32, 8), (36, 10)], cols):
+        cv.rect(x, y, x + 2, y + 2, hx(c)); cv.set(x, y, shade(hx(c), 1.5))
+    frog = hx("#48b050")
+    cv.ellipse(23.5, 17, 5, 4, frog); cv.rect(19, 12, 21, 14, hx("#f4f0c8")); cv.rect(26, 12, 28, 14, hx("#f4f0c8")); cv.set(20, 13, hx("#141018")); cv.set(27, 13, hx("#141018"))
+    cv.rect(17, 20, 19, 21, shade(frog, .7)); cv.rect(28, 20, 30, 21, shade(frog, .7))
+    cv.rect(37, 17, 39, 19, hx("#141018")); cv.set(38, 17, hx("#d8cfb4"))
     cv.outline()
     return cv
 
@@ -4720,6 +4738,7 @@ def main():
     save(table_roulette(), "table_roulette.png", "games")
     save(table_sicbo(), "table_sicbo.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
+    save(table_zuma(), "table_zuma.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")
