@@ -128,7 +128,7 @@ class Canvas:
         return self.buf[y][x]
 
 def save_chibi_layer(im, name, sub):
-    """gen_chibi 的圖層（chibi_pilot.Img：像素是 (r,g,b) 或 None）→ PNG。"""
+    """新風格人物圖層（chibi_pilot.Img：像素是 (r,g,b) 或 None）→ PNG。"""
     path = os.path.join(ASSETS, sub, name)
     write_png(path, im.w, im.h, lambda x, y: (*im.px[y][x], 255) if im.px[y][x] else (0, 0, 0, 0))
 
@@ -2001,7 +2001,7 @@ TERRAINS = [
          ground=("#6aaa5a", "#5b9a4e"), edge=("#e0c184", "#cfae72"),
          water=("#3f7ec4", "#336aae"), leaf=("#3f8f4f", "#2f7a3f"), trunk="#6b4a32",
          # 2026-11-15 裝飾改用 aamatniekss 森林素材包切片（TPFF_RECTS）：tree/rock/mushroom 可採集（tools.json 既有 targets）、
-         # flower 維持程式畫（花瓣唯一來源，craft.json 的 sources.deco「flower.png」→petal）、
+         # flower 維持程式畫、
          # bush/tuft/reed/log 是純觀賞（沒有 target → 不可破壞）。樹比原本大很多，decoDensity 降到 .022（main.js 的 genWorld 讀）。
          # 2026-11-15 使用者回饋：素材色調偏深 → tpff() 做 gamma 調淺（TPFF_LIFT）；草叢加量（weight 4）。
          deco=[("tree.png", 2), ("flower.png", 1), ("rock.png", 1), ("mushroom.png", 1),
@@ -3464,53 +3464,6 @@ def table_gomoku():
     cv.outline()
     return cv
 
-# ---------------- 合成：素材圖示（16×16）與可合成家具 ----------------
-# 素材清單與配方在 client/assets/craft/craft.json（手寫資料，不由這裡產生）；這裡只畫圖。素材 id 與檔名對應：craft/<id>.png
-
-# 素材 id → (畫法, 顏色)；顏色也寫在 craft.json 的 color（掉落物小圓點用），兩邊要一致
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# FF14 致敬野生動物（三種）＋各地形島主 + 各地形出現組合
 # ---------------- 外部（img2pixel 自製）素材登記簿 ----------------
 # 產生器「不畫」client/assets/external/img2pixel/ 下手放的 sheet；這裡只登記它們、在重跑開頭檢查存在與尺寸。
 # 加新外部素材的流程：

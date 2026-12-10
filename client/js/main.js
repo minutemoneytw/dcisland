@@ -4381,7 +4381,7 @@ function seatItem(p) {      // 現在坐/睡的那件家具（家具被拿走或
   return p.seat && S.furnItems.find(it => it.type === p.seat.type && it.cell[0] === p.seat.cell[0] && it.cell[1] === p.seat.cell[1]);
 }
 // 家具朝向（2026-11-15，使用者要求）：dir 0 正面（朝下，原本那張圖）、1 朝左、2 背面（朝上）、3 朝右；項目上沒有 dir＝0。
-// 有方向性的家具 manifest 有 dirs（朝向 1／2／3 的圖，gen_assets.py 的 furn_variants 產生），沒有 dirs＝4 個朝向共用同一張圖
+// 有方向性的家具 manifest 有 dirs（朝向 1／2／3 的圖，tools/import_furniture.py 產生），沒有 dirs＝4 個朝向共用同一張圖
 const FURN_DIR_NAME = ['朝下', '朝左', '朝上', '朝右'];
 const furnImg = (type, dir, open) => (open && S.furnImgs[`${type}#open@${dir || 0}`]) || (dir && S.furnImgs[`${type}@${dir}`]) || S.furnImgs[type];
 

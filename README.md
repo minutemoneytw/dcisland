@@ -36,16 +36,20 @@ HUD 是 FFXIV 風格（僅風格參考，**不使用任何 SE／FFXIV 的素材�
   | 機械島 | 壓力山大 | 跳跳兔、史萊姆、殭屍、魔像、小鬼 |
   | 和平島 | — | 無（室內房間，**沒有任何敵對單位**；有遊戲桌、餐飲區與室內釣魚池） |
 
+  不在島清單裡的另有**冒險者酒吧**（各島的門房 NPC 帶進去）與**躲貓貓競技場**（和平島的告示牌進入）。
+
   飛龍、哥布林、小鬼、殭屍、骷髏、野豬、白熊、小惡魔、魔像是**反擊型野怪**（被打會反擊；骷髏場上少於 10 隻會全體追殺），其餘被打只會逃。部分怪是**夜行怪**：只在遊戲時間 19:00～04:00 出現、天亮退場，而且會主動追打比自己等級低的人。新怪依等級定素質（各島等級帶每島差 10 級）。野外動物是各自畫面的模擬，刻意不同步。
-- **8 個職業**：騎士／戰士（坦克）、白魔法師／賢者（補師）、忍者／龍騎士（近戰輸出）、吟遊詩人／黑魔法師（遠程輸出，黑魔法師用咒杖站定詠唱、有濺射）。每個職業有固定的 LPC 裝備、唯一的職業武器、`1`／`2` 兩個職業技能與 `R` 職能技能。
+- **8 個職業**：騎士／戰士（坦克）、白魔法師／賢者（補師）、忍者／龍騎士（近戰輸出）、吟遊詩人／黑魔法師（遠程輸出，黑魔法師用咒杖站定詠唱、有濺射）。每個職業有固定的裝備、唯一的職業武器、`1`／`2` 兩個職業技能與 `R` 職能技能。
 - **腳色等級**：打怪、採集、釣魚、玩小遊戲得 XP；升級加血量上限、每 3 級加攻擊。登入 Discord 的人等級跟著帳號（伺服器記帳），訪客只存在這台裝置。
 - **島主戰**：四隻島主各有不同攻擊樣式，由伺服器權威同步，會打死人；島主也會升級。見下方[島主](#島主)。
 - **釣魚與圖鑑**：每座島 30 種魚（含和平島），有稀有度與大尺寸；罕見魚（頭上兩個驚嘆號）要控線約 2 秒、稀有魚（三個驚嘆號）要完整拉扯（按住收線、放開放線，拉太緊會斷、放太鬆會跑），常見魚照舊按一下；極低機率釣上會追殺人的「深海魚人」（和平島釣不到）。
-- **合成**：採集素材解鎖進素材圖鑑（不消耗），組合 2～3 種猜配方，可合成素材與家具。
+- **冒險者酒吧**：每個語音頻道一間；接怪物討伐週委託、出籌碼發島主討伐委託（降島主等級，沒人接會由不知名的勇者代打），吧台買短暫增益的餐飲。見 [`docs/todo-bounty.md`](docs/todo-bounty.md)。
+- **躲貓貓**：躲藏者變成擺設、搜尋者找出來，雙方各有一個局內技能，可觀戰。見 [`docs/prophunt.md`](docs/prophunt.md)。
 - **稱號**：圖鑑收集、大尺寸、參與擊倒島主、小遊戲戰績等條件解鎖，分戰鬥／釣魚／遊戲三類，顯示在名字上方。
-- **裝飾**：擺家具、鋪地板（可鋪在水上）、寫看板，所有人都能編輯（清空要管理員）；可坐椅子、睡床。
+- **裝飾**：擺家具與小物品、鋪地毯和地板（可鋪在水上），所有人都能編輯（清空要管理員）；可坐椅子、睡床、開關櫃子。
 - **和平島大螢幕**：左上角圍觀休息區的 16×9 格大螢幕，沒在玩的人走到旁邊按 `F` 選要轉播哪一桌（全島共用，手動切台 5 秒冷卻；一局結束停在結算，那桌沒人了自動換台；螢幕關閉時有人開局會自動開播；螢幕右側有關閉按鈕〔全島共用〕，點「觀看」角色會轉向螢幕。另有**播放影片的頻道**〔影片檔放進專案、大家看同一段、暫停／快轉／進度條共用〕，**目前先藏起來**，`client/assets/screen/videos.json` 的 `enabled` 改成 `true` 並放影片才會開）。
-- **和平島遊戲桌**：打磚塊（單人、3 條命、一關接一關、進排行榜）、泡泡射手（單人、一條命、同色三顆爆掉、進排行榜）、2048（單人、滑動合併、進排行榜）、星球合成（兩台機台：單人隕石合成到黑洞、進排行榜，或邀請對戰——先合成出黑洞或對手先死就獲勝）、彈珠台（單人、3 顆球、進排行榜）、大老二（2～4 人單局）、淨土守護戰（2～4 人合作：阻止鄰國的污染、集齊四種解藥素材後回研究院合成）、列島建國（2～4 人引擎構築：蓋建築拿折扣、招募人物、蓋奇觀，有事件牌與共同目標，約 40～60 分鐘）、抽鬼牌、五子棋（含復盤）、躲彈幕（1～8 人）、UNO（傳統／無限制兩種玩法）、英文打字競賽（1～8 人、限時 30 秒）、見習驅魔師（1～4 人合作，用滑鼠畫符號消除幽靈、打 Boss）、Blokus（2～4 人輪流放方塊、每手限時 45 秒；2 人局用 Blokus Duo 規則）、Blokus Trigon（六邊形三角格版）、中文打字競賽（同英打規則，用輸入法打繁體中文詞、台灣用語詞庫）、秘藥情報戰（3～8 人的隱藏身分諜報戰，原創規則，有限時／不限時兩種模式，行動牌含攔截、轉移、阻擋、洗白、無人倖免等；可開啟「角色卡」模式，18 個角色，技能已全數啟用，見 docs/intel-characters.md）、俄羅斯方塊（場地上方 4 台街機，單人／聯機一般／聯機對戰，有連擊）、豆豆迷宮（吃豆迷宮類，1～5 人）、空氣曲棍球（兩桌，1v1 或 2v2）。牌局由伺服器權威（豆豆迷宮、空氣曲棍球由其中一位玩家的畫面計算）；打字競賽、躲彈幕、見習驅魔師、俄羅斯方塊、豆豆迷宮有排行榜（前三名）。
+- **和平島遊戲桌與機台**：祖馬（單人、3 條命、進排行榜）、人海衝鋒（單人過關、進排行榜）、麻將（1～4 人缺人補電腦、16 張台麻／13 張日麻）、打磚塊（單人、3 條命、一關接一關、進排行榜）、泡泡射手（單人、一條命、同色三顆爆掉、進排行榜）、2048（單人、滑動合併、進排行榜）、星球合成（兩台機台：單人隕石合成到黑洞、進排行榜，或邀請對戰——先合成出黑洞或對手先死就獲勝）、彈珠台（單人、3 顆球、進排行榜）、大老二（2～4 人單局）、淨土守護戰（2～4 人合作：阻止鄰國的污染、集齊四種解藥素材後回研究院合成）、列島建國（2～4 人引擎構築：蓋建築拿折扣、招募人物、蓋奇觀，有事件牌與共同目標，約 40～60 分鐘）、抽鬼牌、五子棋（含復盤）、躲彈幕（1～8 人）、UNO（傳統／無限制兩種玩法）、英文打字競賽（1～8 人、限時 30 秒）、見習驅魔師（1～4 人合作，用滑鼠畫符號消除幽靈、打 Boss）、Blokus（2～4 人輪流放方塊、每手限時 45 秒；2 人局用 Blokus Duo 規則）、Blokus Trigon（六邊形三角格版）、中文打字競賽（同英打規則，用輸入法打繁體中文詞、台灣用語詞庫）、秘藥情報戰（3～8 人的隱藏身分諜報戰，原創規則，有限時／不限時兩種模式，行動牌含攔截、轉移、阻擋、洗白、無人倖免等；可開啟「角色卡」模式，18 個角色，技能已全數啟用，見 docs/intel-characters.md）、俄羅斯方塊（場地上方 4 台街機，單人／聯機一般／聯機對戰，有連擊）、豆豆迷宮（吃豆迷宮類，1～5 人）、空氣曲棍球（兩桌，1v1 或 2v2）。牌局由伺服器權威（豆豆迷宮、空氣曲棍球由其中一位玩家的畫面計算）；打字競賽、躲彈幕、見習驅魔師、俄羅斯方塊、豆豆迷宮有排行榜（前三名）。
+- **和平島賭場**（大螢幕旁的門簾後面）：四台拉霸（吃角子老虎機、大漁滿載、戰神賽特、西遊取經）、小瑪莉、21 點、輪盤、骰寶；用遊戲內籌碼。
 - **和平島扭蛋機與跟隨寵物**：走近按 `F` 抽「寵物」（1 抽／5 抽，有掉蛋與開蛋特效；固定抽寵物、不分稀有度，抽的條件還沒定）；抽到的寵物跟著你 10 分鐘、最多 5 隻（一隻接一隻、走遠才跟上，別人也看得到），左上角每隻一個圖示、右鍵取消，空手點寵物會被摸（壓一下、冒愛心）。寵物圖用 Elthen 的動物素材改色（見下方「素材與授權」）。
 - **和平島夾娃娃機**：走近按 `F`，左右移動、下爪；獎品東倒西歪地疊著、爪子碰到最高的獎品才停，夾得穩不穩看對得準不準與獎品歪不歪（爪子很鬆）；獎品與玩的條件還沒定（現在是暫代小熊玩偶、不限次數）。
 - **和平島餐飲區**：自助飲料機與點心吧，走近按 `F` 或點它就吃喝，隨機得到增益或減益（**遊戲內刻意不說明效果**，使用者定）。
@@ -71,12 +75,13 @@ client/              純前端（ES module，無 build step），內容由 manif
   js/gacha.js        扭蛋機的抽獎畫面與動畫（資料 assets/gacha/gacha.json；獎品目前是寵物）
   js/pets.js         跟隨寵物（串火車跟隨、增益圖示、摸寵物；資料 assets/pets/pets.json）
   js/claw.js         夾娃娃機的畫面與簡單物理（資料 assets/claw/claw.json）
+  js/mahjong.js      麻將的畫面（fishslots.js／sethslots.js／journeyslots.js＝三台拉霸的畫面）
   vendor/            SDK 單檔 bundle（自託管，不依賴外部 CDN，勿手改）
   assets/            素材與 manifest（多數由 tools/gen_assets.py 產生，部分手寫，見「內容擴充」）
 worker/              正式環境伺服器（Cloudflare Worker）
   src/index.js       靜態檔 + /api/token、/api/config、/api/log + /ws
                      → Durable Object Island（一座島一個實例：玩家、家具、島主、牌桌）
-                     → Durable Object Registry（全站一個：跟著 Discord 帳號的圖鑑、XP、合成解鎖、擊倒紀錄、暱稱）
+                     → Durable Object Registry（全站一個：跟著 Discord 帳號的圖鑑、XP、擊倒紀錄、暱稱、籌碼、小遊戲戰績）
   wrangler.toml      部署設定（[assets] 指向 ../client、DO 綁定）
 tools/
   dev_server.py      本機伺服器（純 Python 標準庫，不需 Node）；行為與 Worker 版保持一致
@@ -130,31 +135,30 @@ git push              # 推到 main → GitHub Actions 自動部署（約 1 分�
 | 遠距武器 | 自動瞄準滑鼠指的目標（射程 320px）。法杖、咒杖要**詠唱**（不能移動，移動或目標出射程就中斷）；賢具、豎琴弓不用詠唱，可以邊走邊射 |
 | 釣魚 | 換成釣竿，在水邊按 `F` 或點水面拋竿；浮標被拉下水、頭上出現「!」後 2 秒內再按一次拉竿 |
 | 坐下／睡覺 | 點椅子／沙發／床（或旁邊按 `F`）；再點一次、按 `F` 或移動就起身 |
-| 裝飾模式 | `E`。「擺設」分頁左鍵放、右鍵拿、`R` 旋轉家具（指著已擺的那件就轉它，沒指著就轉下一件要放的方向）；「地板」分頁長按左鍵鋪、長按右鍵拆。按「完成」才保存、「取消變動」還原；`E`／`Esc` 離開時有未保存的變動會先問 |
+| 裝飾模式 | `E`。「擺設」分頁左鍵放、右鍵拿、`R` 旋轉家具（指著已擺的那件就轉它，沒指著就轉下一件要放的方向；面板上選著家具時只轉要放的方向；沒選東西時左鍵可把已擺的拿起來搬）；「地板」分頁長按左鍵鋪、長按右鍵拆。按「完成」才保存、「取消變動」還原；`E`／`Esc` 離開時有未保存的變動會先問 |
 | 職業技能說明 | `P` 開關：目前職業每個技能的詳細說明、職能特性，以及現在這個等級的傷害數值（`Esc` 也能關） |
 | 玩家列表 | `L`（同島的人，點名字傳送過去） |
 | 切換島 | 頂部 chip（倒地中、戰鬥中不能換） |
 | 遊戲桌（和平島） | 走到桌邊按 `F`，或用左鍵／右鍵點桌子，選入座或觀戰；`Esc` 離開 |
-| 面板 | 右上：`圖鑑`（魚類圖鑑／素材圖鑑／合成／配方筆記）、`角色`（職業、裝備、外觀、換色、稱號設定）、齒輪選單（操作說明、暱稱設定、名牌等級／血量條／經驗條顯示開關）；右上角另有圓形小地圖 |
+| 面板 | 右上：`圖鑑`（魚類圖鑑）、`角色`（職業、裝備、外觀、換色、稱號設定）、齒輪選單（操作說明、暱稱設定、名牌等級／血量條／經驗條顯示開關）；右上角另有圓形小地圖 |
 
 規則與數值（石化、命令、血量、技能細節等）見 [`docs/notes.md`](docs/notes.md) 與 [`docs/spec.md`](docs/spec.md) 第 9 節。遊戲內嚮導 NPC 與「操作說明」也有簡易說明（來源是 `client/assets/npcs/npcs.json` 的 `help`，操作方式改了要同步更新）。
 
 ## 內容擴充（大多不用改程式）
 
-由產生器管理的 manifest（`mobs.json`、`furniture.json`、`floors.json`、`terrain.json`、`fish.json`、`avatar.json`）要改 `tools/gen_assets.py` 對應的表再重跑，直接改 JSON 會在下次重跑時被蓋掉。標「手寫」的檔案則直接改。
+由產生器管理的 manifest（`mobs.json`、`floors.json`、`terrain.json`、`fish.json`、`avatar.json`）要改 `tools/gen_assets.py` 對應的表再重跑，直接改 JSON 會在下次重跑時被蓋掉。`furniture.json` 例外：由 `tools/import_furniture.py` 產生；**目前重跑 `gen_assets.py` 會把它清空，跑完要用 `git checkout -- client/assets/furniture/furniture.json` 還原**。標「手寫」的檔案則直接改。
 
 | 想加 | 做什麼 |
 |---|---|
 | 地形 | `client/assets/terrain/<id>/` 加資料夾＋`terrain.json`（產生器的 `TERRAINS`），並在 `main.js` 的 `TERRAIN_IDS` 登記 |
-| 家具 | `furniture.json` 加條目＋圖（產生器的 `FURN_MANIFEST`）；`use: "sit"／"sleep"` 可坐／睡，`text: true` 可寫字 |
+| 家具 | `tools/import_furniture.py` 的家具表加條目後重跑（需要不進版控的 `_incoming/` 素材包）；`use: "sit"／"sleep"` 可坐／睡 |
 | 地板 | `floors.json` 加條目＋16×16 無縫磚（`FLOOR_MANIFEST`）；多格地板加 `w`／`h`，邊長最多 4 |
 | 動物／怪物（mobs） | 外部素材（逐幀、現成 sheet PNG 或 GIF）先用 `import_external.py` 拼成 sheet 放進 `client/assets/external/img2pixel/`，再在 `gen_assets.py` 的 `EXTERNAL_BUNDLES` 登記、`MOB_MANIFEST` 加條目、`MOBS_BY_TERRAIN` 指定島與權重。常用欄位：`anim`（含方向網格 `rows`／`rowDir`、`scale`）、`tint`（一張圖做多色系）、`fixed`（每島固定幾隻）、`swim`、`noBounce`、`retaliate`＋`ownerFrac`（反擊型，數值＝島主的 1/N）、`aggro`（主動怪的視野半徑）、`night`（夜行怪）。**新怪一律給 `lv`**（血量、攻擊力、經驗值照等級算）。**先量大小**：人物畫面上約 46px 高，野外小動物約 20～30px。完整規範見 [`docs/notes.md`](docs/notes.md)「野外動物」與 `client/assets/external/img2pixel/README.md` |
-| 人物造型／服裝／武器 | **只用 LPC 素材**（Universal-LPC-Spritesheet-Character-Generator），每個部位一張 832×1344 的 LPC 通用格式 sheet，由 `gen_assets.py` 產生 `avatar.json`（`tops`／`bottoms`／`hats`、`dye` 可換色、`glam` 可當外觀、`unlock` 解鎖條件）。做法見 [`docs/notes.md`](docs/notes.md)「美術：多幀動畫與人物分層」 |
+| 人物造型／服裝／武器 | 自製的「新風格」像素圖層，由 `tools/gen_*.py` 畫、`gen_assets.py` 產生 `avatar.json`（`dye` 可換色、`glam` 可當外觀、`unlock` 解鎖條件）。做法見 [`docs/outfit-guide.md`](docs/outfit-guide.md) 與 [`docs/notes.md`](docs/notes.md)「美術：多幀動畫與人物分層」 |
 | 職業 | `client/assets/jobs/jobs.json`（手寫）：`role`、職業武器、`gear`、`skills`；技能效果在 `main.js` 的 `JOB_SKILLS`；**兩份伺服器的 `JOB_ROLE` 也要加**。暫時隱藏＝加 `hidden: true`＋`replaceWith`（不列在選單，舊存檔轉成那個職業） |
 | NPC／嚮導／操作說明 | `client/assets/npcs/npcs.json`（手寫；`terrains.<地圖>` 各地圖的 NPC，`help` 是說明視窗） |
 | 魚 | `gen_assets.py` 的 `FISH_TABLE` 加一列再重跑；稀有度權重、脫鉤率、大尺寸門檻在 `fish_manifest()`。加新島的魚要一併補該島的兩個釣魚稱號 |
 | 稱號 | `client/assets/titles/titles.json`（手寫）：`id`、`name`、`desc`、`cond`（`owner`／`dex`／`big`／`titles`）；新的條件類型才要改 `main.js` 的 `titleProgress` |
-| 合成素材／配方／合成家具 | `client/assets/craft/craft.json`（手寫）：`materials`、`sources`（掉落）、`recipes`；圖示在 `gen_assets.py` 的 `MATERIAL_ICONS`，合成家具在 `FURN_MANIFEST` 標 `craft=True` |
 | 可破壞物件／採集工具 | `client/assets/tools/tools.json`（手寫；key＝地形點綴物的圖檔名） |
 | 遊戲桌 | `client/assets/games/games.json`（手寫）＋`gen_assets.py` 的 `TABLES_BY_TERRAIN` 與桌子圖＋兩份伺服器實作該遊戲的狀態機並登記 `TABLE_DEFS`。列島建國的牌庫另在 `tools/kingdom_cards.py`（改完重跑） |
 | 島主招式設定 | `client/assets/skills/skills.json`（手寫；key＝攻擊樣式）：`name`、`bar`（視窗上方的倒數條）、`say`（放招前要不要講台詞，兩份伺服器也讀） |
@@ -187,10 +191,11 @@ git push              # 推到 main → GitHub Actions 自動部署（約 1 分�
 
 ## 素材與授權
 
-- **人物、服裝、武器**：LPC 素材（Universal-LPC-Spritesheet-Character-Generator，CC-BY-SA 3.0／GPL 3.0／OGA-BY 3.0 等，需標示作者）
+- **人物、服裝、職業武器**：自製（`tools/` 的產生器畫）；釣竿等少數仍是 LPC 素材（Universal-LPC-Spritesheet-Character-Generator，CC-BY-SA 3.0／GPL 3.0／OGA-BY 3.0 等，需標示作者）
+- **家具**：0-mem0ry 的免費素材包（itch.io），用 `tools/import_furniture.py` 匯入
 - **島主、營火與部分怪物**：使用者自製或提供的素材（img2pixel），以及 OpenGameArt 素材（CC0／CC-BY-SA 等）
 - **扭蛋寵物**：動物素材來自 **Elthen**（[Patreon](https://www.patreon.com/elthen)，Elthen's Common Sense License 1.0，我們改過顏色）；小狗來自 OpenGameArt「Dog spritesheets」，作者 **Jason of GDN**（CC0）
-- **其餘**（地形、家具、地板、魚、素材圖示、UI 圖示）：`tools/gen_assets.py` 畫的 placeholder
+- **其餘**（地形、魚、UI 圖示、遊戲桌與機台）：`tools/gen_assets.py` 畫的
 - 每一項的來源與授權逐條記在 [`docs/assets-license.md`](docs/assets-license.md)；**引入外部素材一定要補記錄**
 
 ## 機密與安全
@@ -211,3 +216,9 @@ git push              # 推到 main → GitHub Actions 自動部署（約 1 分�
 | [`docs/m1-discord-setup.md`](docs/m1-discord-setup.md) | Discord Application 設定與隧道測試 |
 | [`docs/cloudflare-deploy.md`](docs/cloudflare-deploy.md) | Cloudflare 部署設定 |
 | [`docs/assets-license.md`](docs/assets-license.md) | 素材授權記錄 |
+| [`docs/outfit-guide.md`](docs/outfit-guide.md) | 外觀（服裝）製作指南 |
+| [`docs/prophunt.md`](docs/prophunt.md) | 躲貓貓 |
+| [`docs/todo-bounty.md`](docs/todo-bounty.md) | 冒險者酒吧與委託系統（進度與規則） |
+| [`docs/kingdom-spec.md`](docs/kingdom-spec.md)／[`docs/intel-characters.md`](docs/intel-characters.md) | 列島建國規格／秘藥情報戰角色卡 |
+| [`docs/plan-personal-island.md`](docs/plan-personal-island.md) | 個人島（M3）規劃，尚未動工 |
+| [`docs/handoff-body-v2.md`](docs/handoff-body-v2.md) | 人物換素體的紀錄（已完成） |
