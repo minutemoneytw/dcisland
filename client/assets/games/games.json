@@ -3034,6 +3034,7 @@
   }
   },
   "zuma": {
+   "kind": "machine",
    "name": "祖馬",
    "min": 1,
    "max": 1,

@@ -2112,7 +2112,6 @@ TABLES_BY_TERRAIN = {
               dict(id="t16", game="hockey", cell=[54, 21], w=4, h=2.5),
               dict(id="t9", game="zhtyping", cell=tbl_cell(4, 0), w=3, h=2),   # (4,0) 中文打字競賽（2026-11-11，使用者要求；原本在第 3 欄）
               dict(id="t7", game="typing", cell=tbl_cell(4, 1), w=3, h=2),     # (4,1) 英文打字競賽（2026-11-10，使用者要求）
-              dict(id="t27", game="zuma", cell=tbl_cell(4, 2), w=3, h=2),      # (4,2) 祖馬（2026-12-10，使用者要求：英打、中打底下）
               # 俄羅斯方塊（2026-11-13，使用者要求）：場地上方一排 4 台，造型一樣、配色不同，間距約一個人（1 格）。
               # 4 台共用同一張邏輯桌 t13（伺服器的 TABLE_DEFS 只有 t13），cab＝第幾台（0～3），img＝這台的圖（配色）
               *[dict(id="t13", game="arcade", cab=k, img=f"arcade_{k}.png", cell=[48 + k * 3, 14.5], w=2, h=3) for k in range(4)],
@@ -2139,7 +2138,9 @@ TABLES_BY_TERRAIN = {
               dict(id="t24", game="planet", cab=0, img="table_planet.png", cell=[83, 38], w=2, h=3),
               dict(id="t24", game="planet", cab=1, img="table_planet2.png", cell=[83, 42], w=2, h=3),
               # 人海衝鋒（2026-11-30，使用者要求：Count Master 類型的單人機台）：貼東牆、面向左，在星球合成下面隔 1 格；單人、分數進排行榜
-              dict(id="t25", game="crowd", cell=[83, 46], w=2, h=3)],
+              dict(id="t25", game="crowd", cell=[83, 46], w=2, h=3),
+              # 祖馬（2026-12-11，使用者要求：改成機台、放在人海衝鋒底下）：貼東牆、面向左，在人海衝鋒下面隔 1 格；單人、分數進排行榜
+              dict(id="t27", game="zuma", cell=[83, 50], w=2, h=3)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -3020,19 +3021,41 @@ def table_mary():
     return cv
 
 def table_zuma():
-    """祖馬（48×32）：木桌上一個石盤，螺旋軌道上排著彩色珠子，中央一隻青蛙。"""
-    cv = Canvas(48, 32)
-    wood, stone, track = hx("#4a5a34"), hx("#b0a486"), hx("#6a5a3c")
-    cv.rect(0, 4, 47, 27, wood); cv.rect(0, 4, 47, 5, shade(wood, 1.25))
-    cv.rect(2, 26, 5, 31, shade(wood, .7)); cv.rect(42, 26, 45, 31, shade(wood, .7))
-    cv.ellipse(23.5, 16, 20, 11, stone); cv.ellipse(23.5, 16, 17, 9, track); cv.ellipse(23.5, 16, 12, 6, stone)
-    cols = ["#e8483c", "#e8483c", "#3b82e8", "#f0c828", "#f0c828", "#3cb45a", "#a85ad8", "#3b82e8", "#e8483c"]
-    for (x, y), c in zip([(8, 17), (9, 13), (12, 10), (16, 8), (20, 7), (24, 7), (28, 7), (32, 8), (36, 10)], cols):
-        cv.rect(x, y, x + 2, y + 2, hx(c)); cv.set(x, y, shade(hx(c), 1.5))
+    """祖馬機台（32×48，畫 scale 2＝2×3 格）：**側面、面向左邊**的街機（靠東牆擺，放在人海衝鋒底下）——苔綠色機身，左上是往前伸的發光招牌，
+    下面一道往內斜的發光螢幕、往左突出的操作台（搖桿），側板上畫著一段繞圈的軌道、一串彩色珠子和一隻青蛙。"""
+    cv = Canvas(32, 48)
+    c = hx("#6a8a3a"); dark = shade(c, .6); lite = shade(c, 1.3)
+    def left(y):   # 每一列機身的左緣（側面輪廓）
+        if y <= 1: return 10
+        if y <= 8: return 7
+        if y <= 10: return 10
+        if y <= 22: return round(12 - (y - 11) * 3 / 11)
+        if y <= 27: return 3
+        if y <= 29: return 6
+        if y <= 45: return 9
+        return 7
+    for y in range(48):
+        cv.hline(left(y), 28 if y < 46 else 29, y, c)
+    cv.vline(28, 0, 45, dark); cv.vline(27, 0, 45, shade(c, .8))
+    cv.hline(10, 28, 0, lite)
+    for y in range(2, 9):
+        cv.set(7, y, hx("#fff8d8")); cv.set(8, y, hx("#f0d878"))
+    cv.hline(9, 26, 8, dark)
+    for y in range(11, 23):
+        x = left(y); cv.set(x, y, hx("#f4ffd8")); cv.set(x + 1, y, hx("#b8d860")); cv.set(x + 2, y, hx("#1c2410"))
+    cv.hline(3, 12, 23, lite); cv.hline(3, 12, 27, dark); cv.vline(3, 23, 27, lite)
+    cv.vline(7, 20, 24, hx("#e8e8f0")); cv.rect(6, 19, 8, 20, hx("#3cb45a"))      # 搖桿（桿＋綠色球頭）
+    cv.rect(14, 10, 26, 28, hx("#1c2410")); cv.rect(15, 11, 25, 27, hx("#2a3a1c"))   # 側板上的圖：草地底
+    track = hx("#a08a5a")
+    cv.ellipse(20, 19, 5, 7, track); cv.ellipse(20, 19, 3, 5, hx("#2a3a1c"))       # 繞圈的軌道
+    for (x, y), col in zip([(15, 20), (15, 17), (16, 14), (18, 12), (21, 12), (23, 14), (24, 17), (24, 20)],
+                           ["#e8483c", "#e8483c", "#3b82e8", "#f0c828", "#f0c828", "#3cb45a", "#a85ad8", "#3b82e8"]):
+        cv.rect(x, y, x + 1, y + 1, hx(col))
     frog = hx("#48b050")
-    cv.ellipse(23.5, 17, 5, 4, frog); cv.rect(19, 12, 21, 14, hx("#f4f0c8")); cv.rect(26, 12, 28, 14, hx("#f4f0c8")); cv.set(20, 13, hx("#141018")); cv.set(27, 13, hx("#141018"))
-    cv.rect(17, 20, 19, 21, shade(frog, .7)); cv.rect(28, 20, 30, 21, shade(frog, .7))
-    cv.rect(37, 17, 39, 19, hx("#141018")); cv.set(38, 17, hx("#d8cfb4"))
+    cv.rect(18, 18, 22, 21, frog); cv.set(18, 17, hx("#f4f0c8")); cv.set(22, 17, hx("#f4f0c8")); cv.set(20, 19, hx("#f0c828"))
+    for y in (34, 37, 40):
+        cv.hline(18, 25, y, dark)
+    cv.hline(7, 29, 46, dark); cv.hline(7, 29, 47, dark)
     cv.outline()
     return cv
 
