@@ -5272,6 +5272,8 @@ function tableFit() {
     body.style.transformOrigin = 'top center'; body.style.transform = `scale(${k.toFixed(4)})`; body.style.marginBottom = `${(-nat * (1 - k)).toFixed(1)}px`;
   };
   if ($('tableBox').classList.contains('hidden') || body.querySelector('.kg-top, .kg-boards')) { set(1, 0); return; }   // 列島建國（使用者 2026-12-05）：不縮放、字照原大小，內容比面板高就捲動
+  // 畫布吃滿的畫面一定要清掉上一個畫面（開局前的排行榜）留下的縮放：留著的負 margin 會讓彈性版面把 #tableBody 撐得更高，越量越大、卡在 50%
+  if (body.querySelector(':scope > :is(.pb-wrap, .mz-wrap, .ar-play):not(.pl-vs)')) { set(1, 0); return; }
   const nat = Math.max(body.offsetHeight, body.scrollHeight);
   const avail = panel.clientHeight - body.offsetTop - (parseFloat(getComputedStyle(panel).paddingBottom) || 0) - 4;   // 留幾 px 避免小數捨入與子元素外距造成多出一點捲軸
   set(nat > 0 && avail > 0 ? Math.max(.5, Math.min(1, avail / nat)) : 1, nat);
