@@ -8437,6 +8437,9 @@ PH_SWING_CD = 450                                  # 搜尋者兩次揮擊的最
 PH_REACH, PH_HIT_R = 90, 34                        # 揮擊點離搜尋者最遠多少 px、離躲藏者多近算打到
 PH_PING_CD, PH_PING_MOVE = 1500, 24                # 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
 PH_AUTO_PING_MS = 10000                            # 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
+PH_CLONES, PH_CLONE_CD = 2, 5000                    # 躲藏者「分身」：每局次數、兩次之間的冷卻（ms）
+PH_SCAN_CD = 20000                                 # 搜尋者「掃描」冷卻（ms）
+PH_FX_RE = re.compile(r"^as-[0-9a-z]{1,10}-[0-3]o?$")   # 分身的樣子（與客戶端 morph 的 state.fx 同格式）
 PH_XP = 4                                          # 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
 
 class PropHunt:
@@ -8451,6 +8454,7 @@ class PropHunt:
         self.phase = "idle"      # idle 沒人／lobby 等人入座／play 進行中
         self.pl = {}             # cid -> 玩家（lobby 時只有 name；play 時有角色與血量）
         self.watch = set()       # 沒參加但進競技場觀戰的人（cid）
+        self.decoys, self.decoy_n = [], 0   # 場上的分身
         self.host = None
         self.arena = None
         self.t0 = 0
@@ -8589,7 +8593,7 @@ class PropHunt:
                     self.send_view(cid)
                     return
                 self.watch.add(cid)
-                self.room.send_to(cid, {"t": "ph", "ev": "watch", "arena": self.arena, "el": now - self.t0, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS})
+                self.room.send_to(cid, {"t": "ph", "ev": "watch", "arena": self.arena, "el": now - self.t0, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS, "decoys": list(self.decoys)})
                 self.send_view()
             elif a == "leave":
                 if cid in self.watch:
@@ -8609,6 +8613,8 @@ class PropHunt:
                 self._start(now)
             elif a == "swing":
                 self._swing(cid, msg, now)
+            elif a == "skill":
+                self._skill(cid, msg, now)
 
     def _start(self, now):
         ids = list(self.pl)
@@ -8619,7 +8625,8 @@ class PropHunt:
         self.t0, self.seek_sent, self.phase = now, False, "play"
         for i, k in enumerate(ids):
             p = self.pl[k]
-            p.update(role="seeker" if i < ns else "hider", found=0, out=False, left=False, hp=PH_HP, hp_t=now, stun_until=0, last_swing=0, ping_t=0, ping_x=None, ping_y=None)
+            p.update(role="seeker" if i < ns else "hider", found=0, out=False, left=False, hp=PH_HP, hp_t=now, stun_until=0, last_swing=0, ping_t=0, ping_x=None, ping_y=None, clones=PH_CLONES, skill_t=0)
+        self.decoys, self.decoy_n = [], 0
         self.room.log("game", "start", {"game": "prophunt", "arena": self.arena, "n": len(ids), "seekers": ns})
         for k in ids:
             p = self.pl[k]
@@ -8717,7 +8724,12 @@ class PropHunt:
             if self.phase == "play":
                 self.send_view()
             return
-        if msg.get("prop") is True:   # 客戶端說打到的是真擺設：扣血（誤判只會傷到自己，信任客戶端）
+        di = next((i for i, d in enumerate(self.decoys) if (x - d["x"]) ** 2 + (y - d["y"]) ** 2 <= PH_HIT_R ** 2), -1)
+        if di >= 0:   # 打到分身：分身碎掉，照揮到真擺設扣血
+            d = self.decoys.pop(di)
+            self._to_players({"t": "ph", "ev": "decoy_gone", "n": d["n"]})
+            self.room.send_to(cid, {"t": "ph", "ev": "log", "text": "那是分身！"})
+        if di >= 0 or msg.get("prop") is True:   # 客戶端說打到的是真擺設：扣血（誤判只會傷到自己，信任客戶端）
             hp = self._hp(p, now) - PH_MISS_DMG
             if hp <= 0:
                 p["hp"], p["hp_t"], p["stun_until"] = PH_STUN_HP, now + PH_STUN_MS, now + PH_STUN_MS
@@ -8725,6 +8737,34 @@ class PropHunt:
             else:
                 p["hp"], p["hp_t"] = hp, now
                 self.room.send_to(cid, {"t": "ph", "ev": "hp", "hp": round(hp, 1), "stun": 0})
+
+    # ---- 局內技能：躲藏者「分身」（原地留下目前變身的樣子，本人由客戶端傳送到別處）、搜尋者「掃描」（回傳還活著的躲藏者位置）----
+    def _skill(self, cid, msg, now):
+        p = self.pl.get(cid)
+        if self.phase != "play" or not p or p["left"] or p["out"]:
+            return
+        if p.get("role") == "hider":
+            fx = msg.get("fx")
+            x, y = self._pos(cid)
+            if p["clones"] <= 0 or now - p["skill_t"] < PH_CLONE_CD or not isinstance(fx, str) or not PH_FX_RE.match(fx) or x is None:
+                return
+            p["clones"] -= 1
+            p["skill_t"], p["ping_x"] = now, None   # 傳送後下一個 state 只記位置、不發波紋
+            self.decoy_n += 1
+            d = {"n": self.decoy_n, "x": round(x), "y": round(y), "fx": fx}
+            self.decoys.append(d)
+            self._to_players({"t": "ph", "ev": "decoy", "d": d})
+            self.room.send_to(cid, {"t": "ph", "ev": "cloned", "left": p["clones"], "cd": PH_CLONE_CD})
+        elif p.get("role") == "seeker":
+            if now < self.t0 + PH_HIDE_MS or now < p["stun_until"] or now - p["skill_t"] < PH_SCAN_CD:
+                return
+            p["skill_t"] = now
+            pts = []
+            for k in self._alive_hiders():
+                x, y = self._pos(k)
+                if x is not None:
+                    pts.append([round(x), round(y)])
+            self.room.send_to(cid, {"t": "ph", "ev": "scan", "pts": pts, "cd": PH_SCAN_CD})
 
     # ---- 躲藏者移動波紋（state 封包進來時呼叫；只在搜尋階段、只送給搜尋者，客戶端自己決定看不看得到）----
     def on_state(self, cid, st):

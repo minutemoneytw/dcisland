@@ -1591,6 +1591,7 @@ const skillCdLeft = id => Math.max(0, (S.fx.cd[id] || 0) - S.t);
 function myFx() {   // 給 state 的持續型效果清單（id 要符合伺服器的 ID_RE）
   const F = S.fx, out = [];
   if (ffOn('morph')) out.push(S.morph.fx);   // 放最前面：清單超過伺服器上限時不會被截掉
+  if (PH.run && S.terrain === PH.run.arena) { out.push(...foodFxIds()); return out; }   // 躲貓貓局內：技能特效不給別人看（會暴露躲藏者）
   for (const k of ['guard', 'kshield', 'wshield', 'vamp', 'wings', 'cared', 'song', 'save']) if (fxOn(k)) out.push(k);   // cared＝被賢者關心中、song＝唱歌加成中、save＝拯救中
   if (F.seal) out.push('seal');
   if (F.triple && F.triple.n > 0 && S.t < F.triple.until) out.push('triple' + F.triple.n);
@@ -1735,7 +1736,7 @@ function healMe(amt) {
 }
 function tryJobSkill(slot) {   // slot：0＝1 鍵、1＝2 鍵
   const me = S.players[0], id = jobSkillIds()[slot], sk = JOB_SKILLS[id];
-  if (!sk || S.mode !== 'walk' || me.dead || me.pose || S.t < (me.petUntil ?? 0)) return;
+  if (!sk || S.mode !== 'walk' || me.dead || me.pose || S.t < (me.petUntil ?? 0) || phSkillKey()) return;
   const left = skillCdLeft(id);
   if (left > 0) { toast(`${sk.name}還要 ${Math.ceil(left)} 秒`, 1200); return; }
   if (S.fx.seal) { say('結印中'); return; }
@@ -1958,6 +1959,7 @@ const ROLE_SKILLS = {
 const roleSkill = () => ROLE_SKILLS[JOBS[S.me.job]?.role] || null;
 // 目前職業的三格：[1 鍵, 2 鍵, R 鍵]
 function skillSlots() {
+  if (phSkillKey()) return phSkillSlots();   // 躲貓貓局內：原本的職業技能關閉，換成分身／掃描
   const out = jobSkillIds().map((id, i) => {
     const d = JOB_SKILLS[id]; if (!d) return null;
     return { id, key: String(i + 1), name: d.name, total: () => d.cd, until: () => S.fx.cd[id] || 0, run: () => tryJobSkill(i),
@@ -1985,6 +1987,11 @@ function drawSkillIcon(c, id) {
       bg('#3a1418'); g.strokeStyle = '#ff6a5a'; g.lineWidth = 3; g.lineCap = 'round';
       g.beginPath(); g.moveTo(20, 4); g.lineTo(16, 14); g.lineTo(23, 20); g.lineTo(15, 30); g.lineTo(19, 37); g.stroke();
       g.lineWidth = 2; g.beginPath(); g.moveTo(23, 20); g.lineTo(32, 17); g.moveTo(16, 14); g.lineTo(8, 12); g.stroke(); break;
+    case 'phclone':   // 分身：兩個重疊的方塊
+      bg('#1a2638'); g.fillStyle = 'rgba(150,200,255,.45)'; g.fillRect(7, 9, 18, 22); g.fillStyle = '#9fd0ff'; g.fillRect(16, 12, 18, 22); g.fillStyle = '#1a2638'; g.fillRect(20, 18, 3, 4); g.fillRect(27, 18, 3, 4); break;
+    case 'phscan':    // 掃描：同心圓雷達
+      bg('#10281e'); g.strokeStyle = '#7ee0b0'; g.lineWidth = 2; for (const r of [6, 12, 17]) { g.beginPath(); g.arc(20, 20, r, 0, P * 2); g.stroke(); }
+      g.lineWidth = 3; g.beginPath(); g.moveTo(20, 20); g.lineTo(32, 9); g.stroke(); break;
     case 'weak':   // 降傷：紫霧＋向下箭頭
       bg('#241a34'); for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(170,140,220,${.25 + i * .05})`; g.beginPath(); g.arc(8 + i * 5, 14 + (i % 2) * 5, 7, 0, P * 2); g.fill(); }
       g.fillStyle = '#e8d8ff'; g.beginPath(); g.moveTo(14, 22); g.lineTo(26, 22); g.lineTo(26, 28); g.lineTo(31, 28); g.lineTo(20, 37); g.lineTo(9, 28); g.lineTo(14, 28); g.closePath(); g.fill(); break;
@@ -2066,7 +2073,8 @@ function updateSkillBar() {
     const key = `${S.me.job}|${levelOf(S.players[0])}`;
     if (key !== S.skillInfoKey) { S.skillInfoKey = key; openSkillInfo(); }
   }   // 每幀：換職業就重建三格；更新冷卻扇形與秒數（只在值變了才改 DOM）
-  if (skillUI.job !== S.me.job) { skillUI.job = S.me.job; buildSkillBar(); }
+  const skKey = `${S.me.job}|${phSkillKey()}`;
+  if (skillUI.job !== skKey) { skillUI.job = skKey; buildSkillBar(); }
   const me = S.players[0], busy = me.dead || S.t < (me.petUntil ?? 0) || S.mode !== 'walk';
   for (const u of skillUI.slots) {
     const total = u.sk.total(), left = Math.max(0, u.sk.until() - S.t);
@@ -15905,12 +15913,16 @@ function onNetPh(m) {
     if (m.id === S.net?.id) phOut(); else S.remotes.delete(m.id);   // 被找到的人不再轉送位置，把他最後的樣子從畫面上拿掉
   }
   else if (m.ev === 'log') toast(m.text, 2500);
+  else if (m.ev === 'decoy') run.decoys.push(m.d);
+  else if (m.ev === 'decoy_gone') run.decoys = run.decoys.filter(d => d.n !== m.n);
+  else if (m.ev === 'cloned') { run.clones = m.left; run.skUntil = S.t + m.cd / 1000; run.skCd = m.cd / 1000; phTeleport(); }
+  else if (m.ev === 'scan') phScanResult(m);
   else if (m.ev === 'end') phEnd(m);
 }
 function phStart(m) {
   if (PH.run) return;
   closePh();
-  const now = phNowMs(), run = PH.run = { arena: m.arena, role: m.role, t0: now, hideMs: m.hideMs, seekMs: m.seekMs, phase: 'hide', hp: m.hp, hpMax: m.hpMax || m.hp, hpAt: now, stunUntil: 0, pings: [], out: false };
+  const now = phNowMs(), run = PH.run = { arena: m.arena, role: m.role, t0: now, hideMs: m.hideMs, seekMs: m.seekMs, phase: 'hide', hp: m.hp, hpMax: m.hpMax || m.hp, hpAt: now, stunUntil: 0, pings: [], out: false, decoys: [], clones: PH_CLONES, skUntil: 0, skCd: 1 };
   phHudList();
   const dec = S.phDecor?.[m.arena], me = S.players[0];
   const sp = m.role === 'seeker' ? dec?.spawnSeeker : dec?.spawnHider?.[Math.floor(Math.random() * dec.spawnHider.length)];
@@ -15928,7 +15940,7 @@ function phStart(m) {
 function phWatch(m) {   // 沒參加的人按了觀戰：進競技場看（別人看不到我；沒有角色，不能揮擊／變身）
   if (PH.run) return;
   closePh();
-  const now = phNowMs(), run = PH.run = { arena: m.arena, role: 'watcher', watcher: true, out: true, t0: now - (m.el || 0), hideMs: m.hideMs, seekMs: m.seekMs, phase: (m.el || 0) >= m.hideMs ? 'seek' : 'hide', hp: 0, hpMax: 1, hpAt: now, stunUntil: 0, pings: [] };
+  const now = phNowMs(), run = PH.run = { arena: m.arena, role: 'watcher', watcher: true, out: true, t0: now - (m.el || 0), hideMs: m.hideMs, seekMs: m.seekMs, phase: (m.el || 0) >= m.hideMs ? 'seek' : 'hide', hp: 0, hpMax: 1, hpAt: now, stunUntil: 0, pings: [], decoys: m.decoys || [], clones: 0, skUntil: 0, skCd: 1 };
   phHudList();
   const me = S.players[0];
   if (me.pose) standUp(me);
@@ -15955,6 +15967,55 @@ function phHudList() {   // 局內的玩家名單（不顯示角色，只標出�
     box.appendChild(sp); box.appendChild(document.createTextNode('　'));
   }
   if (v.watchers) box.appendChild(document.createTextNode(`👁 觀戰 ${v.watchers} 人`));
+}
+const PH_CLONES = 2;   // 與伺服器 PH_CLONES 一致
+const phSkillKey = () => { const r = PH.run; return r && S.terrain === r.arena ? `${r.out ? 'out' : r.role}${r.clones}` : ''; };   // 局內才非空字串（技能列據此重建）
+function phSkillSlots() {
+  const r = PH.run;
+  if (r.out) return [];
+  const total = () => r.skCd || 1, until = () => r.skUntil || 0;
+  if (r.role === 'hider') return [{ id: 'phclone', key: '1', name: `分身 ×${r.clones}`, total, until, run: phUseSkill, usable: () => (r.clones <= 0 ? '用完了' : !S.morph ? '先點一個擺設變身' : null) }];
+  return [{ id: 'phscan', key: '1', name: '掃描', total, until, run: phUseSkill, usable: () => (r.phase === 'hide' ? '還沒開始搜尋' : phNowMs() < r.stunUntil ? '暈眩中' : null) }];
+}
+function phUseSkill() {
+  const r = PH.run, p = S.players[0];
+  if (!r || r.out || S.mode !== 'walk' || p.dead) return;
+  const slot = phSkillSlots()[0], why = slot.usable();
+  if (why) { toast(why, 1200); return; }
+  const left = slot.until() - S.t;
+  if (left > 0) { toast(`${slot.name}還要 ${Math.ceil(left)} 秒`, 1200); return; }
+  S.net?.ph('skill', r.role === 'hider' ? { fx: S.morph.fx } : undefined);
+}
+function phTeleport() {   // 分身之後本人隨機傳到場上另一個地方（至少離原地 10 格）
+  const p = S.players[0], box = S.terrains[S.terrain]?.roomBox;
+  if (!box) return;
+  let x = p.x, y = p.y;
+  for (let i = 0; i < 40; i++) {
+    x = (box[0] + 1 + Math.floor(Math.random() * (box[2] - box[0] - 1)) + .5) * CELL;
+    y = (box[1] + 1 + Math.floor(Math.random() * (box[3] - box[1] - 5)) + .8) * CELL;
+    if (Math.hypot(x - p.x, y - p.y) >= 10 * CELL) break;
+  }
+  p.x = x; p.y = y; p.z = 0; p.vz = 0; p.target = null; p.moving = false;
+  toast('分身！你被傳到別的地方了', 1800);
+}
+function phScanResult(m) {   // 掃描：視野外的躲藏者畫波紋指向他，視野內有人就提示
+  const r = PH.run;
+  r.skUntil = S.t + m.cd / 1000; r.skCd = m.cd / 1000;
+  let inView = false;
+  for (const [x, y] of m.pts) {
+    const sx = x - S.cam.x, sy = y - S.cam.y;
+    if (sx >= 0 && sx <= canvas.width && sy >= 0 && sy <= canvas.height) inView = true;
+    else r.pings.push({ x, y, t: S.t, life: 3 });
+  }
+  toast(inView ? '👀 視野內有躲藏者！' : '視野內沒有躲藏者，看畫面邊緣的方向', 2500);
+}
+function phDecoyEntries(list) {   // 分身：跟變身的玩家畫得一樣（沒有名牌、沒有影子）
+  const r = PH.run;
+  if (!r || S.terrain !== r.arena) return;
+  for (const d of r.decoys) {
+    const spr = morphSprOf([d.fx]);
+    if (spr) list.push({ y: d.y, draw: () => { const sc = S.furn.scale || 2, w = spr.fw * sc, h = spr.fh * sc; ctx.imageSmoothingEnabled = false; drawSpr(spr, sprFrame(spr), Math.round(d.x - w / 2), Math.round(d.y + 4 - h), w, h); } });
+  }
 }
 function phMorph(it) {   // 躲藏者變身：點一下就變（沿用 morphClick 的外觀格式；躲貓貓中不設 5 分鐘限制）
   const r = PH.run, p = S.players[0];
@@ -15988,6 +16049,11 @@ function phSwing(auto, wx, wy) {
     if (r.dead || r.npc || Math.hypot(r.x - p.x, r.y - p.y) > 84) continue;
     const b = phBodyBox(r);
     if ((wx != null && inBox(b, wx, wy)) || inBox(b, tx, ty)) { const d = Math.hypot(r.x - tx, r.y - ty); if (d < bd) { bd = d; tgt = r; } }
+  }
+  if (!tgt) for (const d of run.decoys) {   // 分身：打中框就以它的腳下為目標（伺服器會打碎它並扣血）
+    if (Math.hypot(d.x - p.x, d.y - p.y) > 84) continue;
+    const b = phBodyBox({ x: d.x, y: d.y, z: 0, fx: [d.fx] });
+    if ((wx != null && inBox(b, wx, wy)) || inBox(b, tx, ty)) { tgt = d; break; }
   }
   if (tgt) { S.net?.ph('swing', { x: Math.round(tgt.x), y: Math.round(tgt.y) }); return; }
   const prop = !!(morphAt(tx, ty - 8) || morphAt(tx, ty - 24));   // 尖端（腳高與腰高）落在擺設的圖上
@@ -16032,8 +16098,8 @@ function phHudTick() {
   $('phHudLeave').classList.toggle('hidden', !r.out);
   if (r.out) { hud.classList.remove('warn'); $('phHudHint').textContent = r.watcher ? '你在觀戰，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島' : '你已出局，可以自由走動看大家（別人看不到你）。這一局結束會自動回和平島'; $('phHpWrap').classList.add('hidden'); $('phBlind').classList.add('hidden'); return; }
   $('phHudHint').textContent = r.role === 'seeker'
-    ? (r.phase === 'hide' ? '躲藏者正在找位置…' : '點擊／F 揮擊找人。揮到真擺設會扣血（會慢慢恢復），歸零暈眩')
-    : (S.morph ? `你是「${S.morph.name}」。移動時、站著不動每 10 秒也會向搜尋者發出波紋（只是方向）` : '點一下場上的擺設變成它，再找個地方躲好');
+    ? (r.phase === 'hide' ? '躲藏者正在找位置…' : '點擊／F 揮擊找人；按 1 掃描。揮到真擺設會扣血（會慢慢恢復），歸零暈眩')
+    : (S.morph ? `你是「${S.morph.name}」。按 1 留下分身並傳走。移動時、站著不動每 10 秒也會向搜尋者發出波紋（只是方向）` : '點一下場上的擺設變成它，再找個地方躲好');
   const warnLeft = r.role === 'hider' && r.phase === 'seek' && r.autoAt ? Math.ceil((r.autoAt - n) / 1000) : 99;   // 站著不動：快到自動發波紋的時間了（移動時伺服器會重設，所以只有一直不動才會看到）
   const warn = warnLeft >= 1 && warnLeft <= PH_WARN_S;
   hud.classList.toggle('warn', warn);
@@ -16053,13 +16119,13 @@ function drawPhPings() {
   const run = PH.run;
   if (!run || run.role !== 'seeker' || run.out || !run.pings.length) return;
   const W = canvas.width, H = canvas.height;
-  run.pings = run.pings.filter(g => S.t - g.t < PH_PING_LIFE);
+  run.pings = run.pings.filter(g => S.t - g.t < (g.life || PH_PING_LIFE));
   ctx.save();
   for (const g of run.pings) {
     const age = S.t - g.t, sx = g.x - S.cam.x, sy = g.y - S.cam.y;
     if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) continue;   // 在視野內：看得到本人，不用提示
     const dx = sx - W / 2, dy = sy - H / 2, k = Math.min((W / 2 - 30) / Math.max(1e-6, Math.abs(dx)), (H / 2 - 30) / Math.max(1e-6, Math.abs(dy)));
-    const ex = W / 2 + dx * k, ey = H / 2 + dy * k, ang = Math.atan2(dy, dx), fade = 1 - age / PH_PING_LIFE;
+    const ex = W / 2 + dx * k, ey = H / 2 + dy * k, ang = Math.atan2(dy, dx), fade = 1 - age / (g.life || PH_PING_LIFE);
     ctx.lineWidth = 4; ctx.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
       const f = (age * 1.4 + i / 3) % 1;
@@ -16985,6 +17051,7 @@ function draw() {
   tableDrawEntries(list);   // 和平島遊戲桌
   propDrawEntries(list);    // 和平島餐飲區
   decorDrawEntries(list);   // 酒吧的節慶布置
+  phDecoyEntries(list);     // 躲貓貓的分身
   if (!isArena(S.terrain)) petEntries(list, ctx);    // 跟隨寵物（躲貓貓競技場不畫：會洩漏躲藏者的位置）
   // 掉落物
   for (const dr of S.drops) {
@@ -18569,8 +18636,9 @@ addEventListener('keydown', e => {
   if (k === 'l' && !e.repeat && S.mode === 'walk' && !S.confirmOpen) openList();
   if (k === 'p' && !e.repeat && S.mode === 'walk' && !S.confirmOpen) openSkillInfo();   // P：職業技能說明
   if (k === 'f' && !e.repeat) doAttack(true);
-  if (k === 'r' && !e.repeat) { if (S.mode === 'decor') decorRotate(); else roleSkill()?.run(); }   // 裝飾模式：R＝旋轉家具   // R：職能技能（坦克＝挑釁、補師＝群療、近戰輸出＝破綻、遠程輸出＝降傷）
-  if ((k === '1' || k === '2') && !e.repeat) tryJobSkill(+k - 1);   // 1／2：職業技能
+  if (k === 'r' && !e.repeat) { if (S.mode === 'decor') decorRotate(); else if (!phSkillKey()) roleSkill()?.run(); }   // 裝飾模式：R＝旋轉家具   // R：職能技能（坦克＝挑釁、補師＝群療、近戰輸出＝破綻、遠程輸出＝降傷）
+  if (k === '1' && !e.repeat && phSkillKey()) phUseSkill();   // 躲貓貓：1＝分身（躲藏者）／掃描（搜尋者）
+  else if ((k === '1' || k === '2') && !e.repeat) tryJobSkill(+k - 1);   // 1／2：職業技能
   if (k === 'shift' && !e.repeat) toggleSprint();   // Shift：切換疾走／步行（與右下角虛擬按鍵同一個開關）
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; arKeyUp(e.key.toLowerCase()); if (S.pb) pbKey(e, false); if (S.brk) brkKey(e, false); if (S.pl) plKey(e, false); if (S.bub) bubKey(e, false); if (S.cw) cwKey(e, false); if (S.hk) hkKey(e, false); if (e.key.toLowerCase() === 'f') S.holdSkipF = false; if (S.dg && DG_KEYS[e.key.toLowerCase()]) S.dg.keys[DG_KEYS[e.key.toLowerCase()]] = false; });

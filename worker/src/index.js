@@ -5316,8 +5316,11 @@ const PH_REACH = 90, PH_HIT_R = 34;                    // 揮擊點離搜尋者�
 const PH_PING_CD = 1500, PH_PING_MOVE = 24;            // 躲藏者移動波紋：最短間隔（ms）、離上次波紋至少移動多少 px
 const PH_AUTO_PING_MS = 10000;                          // 躲藏者就算站著不動，距離上次波紋滿這麼久也自動發一次（地圖放大後防止躲到底）
 const GAMBLE_GS = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack"]);   // 賭博類戰績（稱號用）的遊戲
+const PH_CLONES = 2, PH_CLONE_CD = 5000;                // 躲藏者「分身」：每局次數、兩次之間的冷卻（ms）
+const PH_SCAN_CD = 20000;                              // 搜尋者「掃描」冷卻（ms）
+const PH_FX_RE = /^as-[0-9a-z]{1,10}-[0-3]o?$/;         // 分身的樣子（與客戶端 morph 的 state.fx 同格式）
 const PH_XP = 4;                                       // 打完一局固定給的 XP（沒中途離開的人都給；開局後沒進到搜尋階段就結束的不給）
-const phNew = () => ({ phase: "idle", pl: new Map(), watch: new Set(), host: null, arena: null, t0: 0, seekSent: false });   // watch：沒參加但進競技場觀戰的人（連線編號）   // pl：連線編號 → 玩家
+const phNew = () => ({ phase: "idle", pl: new Map(), watch: new Set(), decoys: [], host: null, arena: null, t0: 0, seekSent: false });   // watch：沒參加但進競技場觀戰的人（連線編號）   // pl：連線編號 → 玩家
 
 export class Island {
   constructor(state, env) {
@@ -6313,7 +6316,7 @@ export class Island {
     } else if (a === "watch") {   // 沒參加的人在和平島按「觀戰」：進行中的這一局才行；之後就能進競技場（位置不轉送）
       if (att.terrain !== PH_LOBBY || g.phase !== "play" || g.pl.has(att.id) || g.watch.has(att.id)) { this.phSendView(ws); return; }
       g.watch.add(att.id);
-      this.phSend(att.id, { t: "ph", ev: "watch", arena: g.arena, el: now - g.t0, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS });
+      this.phSend(att.id, { t: "ph", ev: "watch", arena: g.arena, el: now - g.t0, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, decoys: g.decoys });
       this.phSendView();
     } else if (a === "leave") {
       if (g.watch.delete(att.id)) { this.phSendView(); return; }
@@ -6326,6 +6329,8 @@ export class Island {
       await this.phStart(now);
     } else if (a === "swing") {
       await this.phSwing(att.id, msg, now);
+    } else if (a === "skill") {
+      this.phSkill(att.id, msg, now);
     }
   }
   async phStart(now) {
@@ -6335,7 +6340,8 @@ export class Island {
     const choices = PH_ARENAS.filter(x => x !== this.phLastArena);
     g.arena = this.phLastArena = choices[Math.floor(Math.random() * choices.length)];
     g.t0 = now; g.seekSent = false; g.phase = "play";
-    ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", found: 0, out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null }));
+    ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", found: 0, out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null, clones: PH_CLONES, skillT: 0 }));
+    g.decoys = []; g.decoyN = 0;
     this.log("game", "start", { game: "prophunt", arena: g.arena, n: ids.length, seekers: ns });
     for (const k of ids) this.phSend(k, { t: "ph", ev: "start", arena: g.arena, role: g.pl.get(k).role, t0: now, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hp: PH_HP, hpMax: PH_HP });
     this.phSendView();
@@ -6406,7 +6412,13 @@ export class Island {
       if (this.ph.phase === "play") this.phSendView();
       return;
     }
-    if (msg.prop === true) {   // 客戶端說打到的是真擺設：扣血（誤判只會傷到自己，信任客戶端）
+    const di = g.decoys.findIndex(d => (x - d.x) ** 2 + (y - d.y) ** 2 <= PH_HIT_R ** 2);
+    if (di >= 0) {   // 打到分身：分身碎掉，照揮到真擺設扣血
+      const [d] = g.decoys.splice(di, 1);
+      this.phToPlayers({ t: "ph", ev: "decoy_gone", n: d.n });
+      this.phSend(id, { t: "ph", ev: "log", text: "那是分身！" });
+    }
+    if (di >= 0 || msg.prop === true) {   // 客戶端說打到的是真擺設：扣血（誤判只會傷到自己，信任客戶端）
       const hp = this.phHp(p, now) - PH_MISS_DMG;
       if (hp <= 0) {
         p.hp = PH_STUN_HP; p.hpT = now + PH_STUN_MS; p.stunUntil = now + PH_STUN_MS;
@@ -6415,6 +6427,25 @@ export class Island {
         p.hp = hp; p.hpT = now;
         this.phSend(id, { t: "ph", ev: "hp", hp: Math.round(hp * 10) / 10, stun: 0 });
       }
+    }
+  }
+  // 局內技能：躲藏者「分身」（原地留下目前變身的樣子，本人由客戶端傳送到別處）、搜尋者「掃描」（回傳還活著的躲藏者位置）
+  phSkill(id, msg, now) {
+    const g = this.ph, p = g.pl.get(id);
+    if (g.phase !== "play" || !p || p.left || p.out) return;
+    if (p.role === "hider") {
+      const fx = msg.fx, [x, y] = this.phPos(id);
+      if (p.clones <= 0 || now - p.skillT < PH_CLONE_CD || typeof fx !== "string" || !PH_FX_RE.test(fx) || x === null || x === undefined) return;
+      p.clones--; p.skillT = now; p.pingX = null;   // 傳送後下一個 state 只記位置、不發波紋
+      const d = { n: ++g.decoyN, x: Math.round(x), y: Math.round(y), fx };
+      g.decoys.push(d);
+      this.phToPlayers({ t: "ph", ev: "decoy", d });
+      this.phSend(id, { t: "ph", ev: "cloned", left: p.clones, cd: PH_CLONE_CD });
+    } else if (p.role === "seeker") {
+      if (now < g.t0 + PH_HIDE_MS || now < p.stunUntil || now - p.skillT < PH_SCAN_CD) return;
+      p.skillT = now;
+      const pts = this.phAliveHiders().map(k => this.phPos(k)).filter(([x]) => x !== null && x !== undefined).map(([x, y]) => [Math.round(x), Math.round(y)]);
+      this.phSend(id, { t: "ph", ev: "scan", pts, cd: PH_SCAN_CD });
     }
   }
   // 躲藏者移動波紋（state 封包進來時呼叫；只在搜尋階段、只送給搜尋者，客戶端自己決定看不看得到）
