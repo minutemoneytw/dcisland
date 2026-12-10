@@ -4682,7 +4682,7 @@ def main():
         write_json(os.path.join(ASSETS, sub, "terrain.json"), td)
         print(f"  terrain/{t['id']}/terrain.json")
 
-    write_json(os.path.join(ASSETS, "furniture", "furniture.json"), dict(scale=2, tile=16, items=[]))   # 家具全刪（2026-12-07）；新家具改由外部素材圖集匯入
+    # furniture.json 不在這裡寫：由 tools/import_furniture.py 產生（需要 `_incoming/` 素材），這裡寫了會把家具清單清空
     print("== 和平島遊戲桌 ==")
     save(table_oldmaid(), "table_oldmaid.png", "games")
     save(table_gomoku(), "table_gomoku.png", "games")

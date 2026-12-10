@@ -146,7 +146,7 @@ git push              # 推到 main → GitHub Actions 自動部署（約 1 分�
 
 ## 內容擴充（大多不用改程式）
 
-由產生器管理的 manifest（`mobs.json`、`floors.json`、`terrain.json`、`fish.json`、`avatar.json`）要改 `tools/gen_assets.py` 對應的表再重跑，直接改 JSON 會在下次重跑時被蓋掉。`furniture.json` 例外：由 `tools/import_furniture.py` 產生；**目前重跑 `gen_assets.py` 會把它清空，跑完要用 `git checkout -- client/assets/furniture/furniture.json` 還原**。標「手寫」的檔案則直接改。
+由產生器管理的 manifest（`mobs.json`、`floors.json`、`terrain.json`、`fish.json`、`avatar.json`）要改 `tools/gen_assets.py` 對應的表再重跑，直接改 JSON 會在下次重跑時被蓋掉。`furniture.json` 例外：由 `tools/import_furniture.py` 產生，`gen_assets.py` 不寫它。標「手寫」的檔案則直接改。
 
 | 想加 | 做什麼 |
 |---|---|
