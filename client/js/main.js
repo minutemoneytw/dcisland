@@ -12797,7 +12797,7 @@ function zmPos(path, s) {
   const i = Math.max(0, Math.min(path.p.length - 1.001, s / 2)), k = Math.floor(i), f = i - k, a = path.p[k], b = path.p[k + 1] || a;
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
-const zmCfg = lv => ({ colors: Math.min(6, 4 + Math.floor((lv - 1) / 2)), total: Math.min(120, 35 + 10 * lv), speed: Math.min(42, 15 + 3 * (lv - 1)) });
+const zmCfg = lv => ({ colors: Math.min(6, 4 + Math.floor((lv - 1) / 2)), total: Math.min(120, 35 + 10 * lv), speed: Math.min(84, 28 + 3 * (lv - 1)) });
 function zmLevel(B) {   // 開始（或重打）目前這一關
   const c = zmCfg(B.lv);
   Object.assign(B, { path: zmPath((B.lv - 1) % 3), balls: [], shots: [], left: c.total, intro: true, combo: 0, slowT: 0, revT: 0, aimT: 0, cd: 0, lastC: -1, run: 0 });
