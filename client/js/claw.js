@@ -1,224 +1,398 @@
-// 夾娃娃機（2026-11-19，使用者要求先預做框架；獎品與玩的條件之後再補）
+// 夾娃娃機（2026-11-19 先做框架；2026-12-11 改成 2.5D，使用者要求「更接近現實」）
 // 資料在 assets/claw/claw.json；玩的條件與發獎是 main.js 傳進來的掛鉤：
-//   deps.canPlay(M)            → { ok, reason }   能不能玩一次（之後接貨幣／次數）
+//   deps.canPlay(M)            → { ok, reason }   能不能玩一次（按「投幣」時問；之後接貨幣／次數）
 //   deps.grant(M, prize)       夾到獎品（發放：寫進背包／衣櫥、同步伺服器）；回 { note } 可顯示在結果卡
 //   deps.sfx(list)             提示音（可省略）
 //   deps.toast(msg, ms)
-// 玩法：←／→（A／D）或按鈕移動爪子，空白／↓／「下爪」放下去；獎品東倒西歪地疊著（簡單的堆疊物理），爪子下降到碰到最高的獎品為止；
-// 夾得穩不穩看「對得準不準」與「獎品歪不歪」（斜斜抓重心不穩，容易在半路掉下來）；爪子升到最上面會先停一下再往出口運。
+// 想法：娃娃在 3D 座標裡做物理，畫面只用 2D 圖——正面畫 (x, y)、左右兩側畫 (z, y)，依娃娃朝向挑四面圖其中一張。
+// 世界座標：X 右、Y 上、Z 朝正面玩家（z=0 最裡面、z=D 最靠玻璃）。長度單位＝娃娃圖的 1 像素。
+// 每隻熊＝一組球形質點（頭、耳、身體、手、腳），質點兩兩固定距離（剛體），用 Verlet 積分：所以會堆疊、滾落、被抓住時繞著抓點擺盪。
 // 目前夾不夾得到在客戶端決定（沒有任何東西會被帶走）；獎品有價值之後要搬到伺服器（Worker＋dev_server 兩份），不然改封包就能指定結果。
-// 純 DOM＋canvas，不碰同步協定。畫面用 240×200 的小畫布放大 2 倍、關掉平滑（像素風）。
-let DB = null, M = null, deps = null, box = null, ui = null, raf = 0, G = null;
-const sheets = {};   // 獎品圖（sheet 路徑 → Image）
+// 純 DOM＋canvas，不碰同步協定。
+let DB = null, M = null, deps = null, box = null, ui = null, raf = 0, sheet = null;
 
-const W = 240, H = 200, FLOOR = 176, RAIL = 20, CHUTE = 46, X_MIN = 58, X_MAX = 226, HOME_X = 26;   // HOME_X＝出口（洞口）的位置：爪子一開始與每次結束都停在這裡（使用者定）   // 畫布大小、地板、軌道高度、出口右緣、爪子可走的左右範圍
+const W = 84, D = 50, TOP = 84, CHUTE = 26, LIP = 23;   // 箱子寬、深、爪子最高點、洞口邊長、洞口擋板高度
+const SUB = 3, ITER = 3, G = 420, CW = 16, CH = 22, SCALE = 4;
+const ROUND_S = 20, PITY = 5, GRAB_R = 6.5, IDLE_OPEN = .3;   // 一次投幣的秒數、連續失敗幾次後爪力加強、抓取範圍、移動時爪子半收著
+const HOME = { x: CHUTE / 2, z: D - CHUTE / 2 };   // 洞口在正面左下角
+const VIEW_NAMES = { left: '左側', front: '正面', right: '右側' };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const loadSheet = src => sheets[src] || (sheets[src] = Object.assign(new Image(), { src }));
+// [x, y, z, 半徑, 部位]：熊自己的座標（x 右、y 上、z 臉朝向），原點約在圖的第 11 列
+const PARTS = [
+  [0, 4.6, 0, 4.2, '頭'], [0, 3.6, 2.6, 2, '頭'],
+  [-4.2, 7.6, 0, 1.8, '耳朵'], [4.2, 7.6, 0, 1.8, '耳朵'],
+  [0, -2.4, 0, 3.8, '身體'], [0, -2.4, 2.2, 2.2, '身體'], [0, -1, -2.4, 2.2, '身體'],
+  [-5, -2.2, 0, 2, '手'], [5, -2.2, 0, 2, '手'],
+  [-3.4, -7.4, .8, 2.2, '腳'], [3.4, -7.4, .8, 2.2, '腳'],
+];
+const HOLDS = new Set(['頭', '身體']);
+const N = PARTS.length;
+const LINKS = [];
+for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
+  LINKS.push([i, j, Math.hypot(PARTS[i][0] - PARTS[j][0], PARTS[i][1] - PARTS[j][1], PARTS[i][2] - PARTS[j][2])]);
 
-// ---- 獎品的擺法與簡單物理（2026-11-19 使用者要求「做真實一點：東西東倒西歪、斜斜抓重心不穩會掉」）----
-// 每個獎品有位置 x／y（中心）與傾斜角 a；佔的寬高隨傾斜變大（hw／hh）。表面高度＝所有獎品最高處（沒有就是地板），
-// 擺放時一個一個丟下去，落在目前的表面上，所以會堆疊、東倒西歪；爪子下降到碰到最高的獎品為止；掉下來的獎品落在新的表面上並再翻一下。
-const sizeOf = p => p.cell ? Math.max(p.cell[0], p.cell[1]) : 16;
-function extent(it) { const s = sizeOf(it.p) / 2, c = Math.abs(Math.cos(it.a)), n = Math.abs(Math.sin(it.a)); it.hw = s * (c + n) * .92; it.hh = s * (c + n) * .92; }
-function surfaceAt(items, x0, x1, skip) {   // [x0, x1] 這段上面最高的東西的頂端（沒有就是地板）
-  let top = FLOOR;
-  for (const it of items) {
-    if (it === skip || it.grabbed || it.gone || it.falling) continue;
-    if (it.x + it.hw >= x0 && it.x - it.hw <= x1) top = Math.min(top, it.y - it.hh);
+
+let bears = [], view = 'front', fails = 0, got = [], total = 0;
+const claw = { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', t: 0, time: 0, held: null, slipAt: null, strong: false };
+const keys = { l: false, r: false };
+let g = null;   // canvas 2D context
+const say = t => { if (ui) ui.msg.textContent = t || ''; };
+const sfx = list => { deps?.sfx?.(list); };
+
+// ---- 熊 ----
+function pickPrize() {   // 依 weight 抽一種
+  const sum = M.prizes.reduce((s, p) => s + (p.weight ?? 1), 0);
+  let t = Math.random() * sum;
+  for (const p of M.prizes) { t -= p.weight ?? 1; if (t < 0) return p; }
+  return M.prizes[M.prizes.length - 1];
+}
+function makeBear(x, y, z) {
+  // 隨機朝向（三軸旋轉），讓堆疊東倒西歪
+  const a = Math.random() * Math.PI * 2, b = (Math.random() - .5) * 2.4, c = (Math.random() - .5) * 2.4;
+  const rot = (px, py, pz) => {
+    [px, py] = [px * Math.cos(c) - py * Math.sin(c), px * Math.sin(c) + py * Math.cos(c)];
+    [py, pz] = [py * Math.cos(b) - pz * Math.sin(b), py * Math.sin(b) + pz * Math.cos(b)];
+    [px, pz] = [px * Math.cos(a) + pz * Math.sin(a), -px * Math.sin(a) + pz * Math.cos(a)];
+    return [px, py, pz];
+  };
+  const p = PARTS.map(([px, py, pz, r, part]) => {
+    const [rx, ry, rz] = rot(px, py, pz);
+    return { x: x + rx, y: y + ry, z: z + rz, ox: x + rx, oy: y + ry, oz: z + rz, r, part };
+  });
+  return { p, prize: pickPrize(), angle: 0, cx: x, cy: y, cz: z };
+}
+function spawn(n) {   // 從上面丟 n 隻下來（洞口上方不丟）
+  for (let i = 0; i < n; i++) {
+    let x, z;
+    do { x = 6 + Math.random() * (W - 12); z = 6 + Math.random() * (D - 12); } while (x < CHUTE + 7 && z > D - CHUTE - 7);
+    bears.push(makeBear(x, 12 + i * 4, z));
   }
+}
+function newPile() {   // 重新擺一堆（剛打開機台時）
+  bears = [];
+  spawn(M.slots || 11);
+  for (let i = 0; i < 260; i++) step(1 / 60);   // 先讓牠們掉下來堆好
+}
+
+// ---- 物理 ----
+const inChute = (x, z) => x < CHUTE && z > D - CHUTE;
+function walls(q) {
+  const r = q.r;
+  if (q.x < r) q.x = r; else if (q.x > W - r) q.x = W - r;
+  if (q.z < r) q.z = r; else if (q.z > D - r) q.z = D - r;
+  // 洞口四周的擋板（高 LIP）：低於擋板高度時，不能從外面穿進去、也不能從裡面穿出來
+  if (q.y < LIP) {
+    const was = inChute(q.ox, q.oz), is = inChute(q.x, q.z);
+    if (was !== is) {
+      if (inChute(q.x, q.oz) !== was) q.x = q.ox;
+      if (inChute(q.ox, q.z) !== was) q.z = q.oz;
+    }
+  }
+  if (!inChute(q.x, q.z) && q.y < r) {
+    q.y = r;
+    q.ox += (q.x - q.ox) * .35; q.oz += (q.z - q.oz) * .35;   // 地板摩擦
+  }
+}
+function step(dt) {
+  const h = dt / SUB;
+  for (let s = 0; s < SUB; s++) {
+    for (const b of bears) {
+      let sx = 0, sy = 0, sz = 0;
+      for (const q of b.p) {
+        let vx = (q.x - q.ox) * .996, vy = (q.y - q.oy) * .996, vz = (q.z - q.oz) * .996;
+        const v = Math.hypot(vx, vy, vz);
+        if (v > 1.2) { const k = 1.2 / v; vx *= k; vy *= k; vz *= k; }
+        q.ox = q.x; q.oy = q.y; q.oz = q.z;
+        q.x += vx; q.y += vy - G * h * h; q.z += vz;
+        sx += q.x; sy += q.y; sz += q.z;
+      }
+      b.cx = sx / N; b.cy = sy / N; b.cz = sz / N;
+    }
+    // 熊與熊之間
+    for (let i = 0; i < bears.length; i++) {
+      const A = bears[i];
+      for (let j = i + 1; j < bears.length; j++) {
+        const B = bears[j];
+        const bx = A.cx - B.cx, by = A.cy - B.cy, bz = A.cz - B.cz;
+        if (bx * bx + by * by + bz * bz > 19 * 19) continue;   // 兩隻熊的外接球不相交
+        for (const a of A.p) for (const q of B.p) {
+          const dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, min = (a.r + q.r) * .88, d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= min * min || d2 < 1e-6) continue;
+          const d = Math.sqrt(d2), k = (min - d) / d * .4;
+          a.x -= dx * k; a.y -= dy * k; a.z -= dz * k;
+          q.x += dx * k; q.y += dy * k; q.z += dz * k;
+          // 接觸摩擦：吃掉一點相對速度，堆起來才不會一直滑
+          const rx = ((q.x - q.ox) - (a.x - a.ox)) * .06, ry = ((q.y - q.oy) - (a.y - a.oy)) * .06, rz = ((q.z - q.oz) - (a.z - a.oz)) * .06;
+          a.ox -= rx; a.oy -= ry; a.oz -= rz; q.ox += rx; q.oy += ry; q.oz += rz;
+        }
+      }
+    }
+    // 爪子本體會把熊擠開
+    if (claw.st !== 'idle' && claw.y < TOP - 2) {
+      for (const b of bears) {
+        if (claw.held?.bear === b) continue;
+        for (const q of b.p) {
+          const dx = q.x - claw.x, dy = q.y - (claw.y + 1), dz = q.z - claw.z, min = q.r + 2.6, d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 >= min * min || d2 < 1e-6) continue;
+          const d = Math.sqrt(d2), k = (min - d) / d * .5;
+          q.x += dx * k; q.y += dy * k; q.z += dz * k;
+        }
+      }
+    }
+    for (let it = 0; it < ITER; it++) {
+      if (claw.held) { const q = claw.held.bear.p[claw.held.i]; q.x = claw.x; q.y = claw.y - 5; q.z = claw.z; }   // 抓點固定在爪子裡，其他部位自然垂下
+      for (const b of bears) {
+        for (const [i, j, len] of LINKS) {
+          const a = b.p[i], q = b.p[j], dx = q.x - a.x, dy = q.y - a.y, dz = q.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = (d - len) / d * .5;
+          a.x += dx * k; a.y += dy * k; a.z += dz * k;
+          q.x -= dx * k; q.y -= dy * k; q.z -= dz * k;
+        }
+        for (const q of b.p) walls(q);
+      }
+    }
+  }
+  // 掉進洞裡：這一次投幣期間掉進去的才算夾到
+  for (let i = bears.length - 1; i >= 0; i--) {
+    if (bears[i].p.every(q => q.y < -10)) {
+      const [b] = bears.splice(i, 1);
+      if (claw.st !== 'idle') { got.push(b.prize); say(`夾到${b.prize.name}了！`); sfx([[660, 0, .08], [880, .08, .08], [1175, .16, .2]]); }
+    }
+  }
+}
+
+// ---- 爪子 ----
+function insertCoin() {
+  if (claw.st !== 'idle') return;
+  const c = deps?.canPlay ? deps.canPlay(M) : { ok: true };
+  if (!c?.ok) { say(c?.reason || '現在不能玩'); return; }
+  if (bears.length < 5) spawn((M.slots || 11) - bears.length);   // 快被夾光了：補一批
+  claw.st = 'aim'; claw.time = ROUND_S; got = [];
+  claw.strong = fails >= PITY;
+  say(claw.strong ? '這次爪力特別強！' : '移動爪子，切到左側或右側對準前後');
+  sfx([[520, 0, .05], [780, .06, .08]]);
+}
+function drop() { if (claw.st === 'aim') { claw.st = 'spread'; claw.t = 0; say(''); sfx([[300, 0, .05]]); } }
+function topUnderClaw() {
+  let top = 0;
+  for (const b of bears) for (const q of b.p) if (Math.hypot(q.x - claw.x, q.z - claw.z) < q.r + 2.5) top = Math.max(top, q.y + q.r);
   return top;
 }
-function addItem(items) {   // 抽一個獎品（依權重）、隨機傾斜，丟到目前的表面上
-  const total = M.prizes.reduce((s, p) => s + (p.weight ?? 1), 0);
-  let t = Math.random() * total, pick = M.prizes[M.prizes.length - 1];
-  for (const p of M.prizes) { t -= p.weight ?? 1; if (t < 0) { pick = p; break; } }
-  const it = { p: pick, x: 0, y: 0, a: (Math.random() - .5) * 1.7, vy: 0, grabbed: false, falling: false, gone: false };
-  extent(it);
-  for (let tries = 0; tries < 12; tries++) {
-    it.x = X_MIN + it.hw + Math.random() * (X_MAX - X_MIN - it.hw * 2);
-    const top = surfaceAt(items, it.x - it.hw * .7, it.x + it.hw * .7);
-    it.y = top - it.hh;
-    if (it.y - it.hh > FLOOR - 46) break;   // 堆太高就換個位置
-  }
-  items.push(it);
+function grab() {   // 爪子合起來：找爪心附近最靠近的部位
+  let best = null, bs = Infinity;
+  for (const bear of bears) bear.p.forEach((q, i) => {
+    const dh = Math.hypot(q.x - claw.x, q.z - claw.z), dv = claw.y - 5 - q.y;
+    if (dh > GRAB_R || dv < -7 || dv > 9) return;
+    const score = dh + Math.abs(dv) * .55;
+    if (score < bs) { bs = score; best = { bear, i, part: q.part }; }
+  });
+  if (!best) { say('什麼都沒抓到'); return; }
+  claw.held = best;
+  claw.slipAt = claw.strong || HOLDS.has(best.part) ? null : claw.y + 7 + Math.random() * 12;   // 抓到耳朵／手腳：抬起一點就滑掉
+  say(`抓到${best.part}了`);
 }
-// 擺獎品：prev＝上一局留下來的（不重刷，使用者定：離開再進來才重新擺；剩太少才補一些）
-function newRound(prev) {
-  const items = prev ? prev.filter(i => !i.gone) : [];
-  const want = M.slots || 10;
-  if (!prev) while (items.length < want) addItem(items);
-  else if (items.length < Math.min(5, want)) while (items.length < want) addItem(items);   // 快被夾光了：補一批
-  return { items, cx: HOME_X, cy: RAIL + 6, st: 'idle', t: 0, held: null, keys: {}, msg: '', pathT: 0 };
+const approach = (v, to, d) => (Math.abs(to - v) <= d ? to : v + Math.sign(to - v) * d);
+function clawTick(dt) {
+  const c = claw;
+  if (c.st === 'aim') {
+    const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0), v = 26 * dt * dir;
+    if (view === 'front') c.x = Math.max(6, Math.min(W - 6, c.x + v));
+    else c.z = Math.max(6, Math.min(D - 6, c.z + (view === 'left' ? v : -v)));   // 左側看：畫面右邊＝往玻璃；右側看：畫面右邊＝往裡面
+    c.time -= dt;
+    if (c.time <= 0) drop();
+  } else if (c.st === 'spread') {   // 先把爪子張開再下去
+    c.t += dt; c.open = Math.min(1, IDLE_OPEN + (1 - IDLE_OPEN) * c.t / .45);
+    if (c.t >= .65) { c.st = 'down'; c.t = 0; }
+  } else if (c.st === 'down') {
+    c.y -= 34 * dt;
+    const stop = Math.max(9, topUnderClaw() - 1);
+    if (c.y <= stop) { c.st = 'close'; c.t = 0; }
+  } else if (c.st === 'close') {
+    c.t += dt; c.open = Math.max(0, 1 - c.t / .8);   // 慢慢合起來
+    if (c.t >= 1) { grab(); c.st = 'up'; }
+  } else if (c.st === 'up') {
+    c.y = approach(c.y, TOP, 24 * dt);
+    if (c.held && c.slipAt != null && c.y >= c.slipAt) { say(`${c.held.part}太滑，掉下去了…`); sfx([[330, 0, .05], [220, .05, .1]]); c.held = null; c.open = .35; }
+    if (c.y === TOP) { c.st = 'carry'; c.t = 0; }
+  } else if (c.st === 'carry') {
+    c.t += dt;
+    if (c.t < .5) return;
+    c.x = approach(c.x, HOME.x, 22 * dt); c.z = approach(c.z, HOME.z, 22 * dt);
+    if (c.x === HOME.x && c.z === HOME.z) { c.st = 'release'; c.t = 0; }
+  } else if (c.st === 'release') {
+    c.t += dt; c.open = Math.min(1, c.t / .4);
+    if (c.t > .1) c.held = null;
+    if (c.t > 2.2) finish();
+  }
 }
 
-function sfx(list) { deps?.sfx?.(list); }
-function setMsg(t) { if (ui) ui.msg.textContent = t || ''; }
-function drop() { if (G.st !== 'idle') return; const c = deps?.canPlay ? deps.canPlay(M) : { ok: true }; if (!c?.ok) { setMsg(c?.reason || '現在不能玩'); return; } G.st = 'down'; G.msg = ''; setMsg(''); sfx([[300, 0, .05]]); }
-
-const CLAW_SPREAD = 9, CLAW_LEN = 18;   // 兩根爪的間距（張開時）、爪長
-function releaseHeld(msg) {   // 爪子鬆手：獎品掉下去
-  const it = G.held; if (!it) return;
-  it.grabbed = false; it.falling = true; it.vy = 0; G.held = null; if (msg) G.msg = msg;
-}
-
-function step(dt) {
-  const g = G, held = g.held;
-  if (g.st === 'idle') { const dx = ((g.keys.right ? 1 : 0) - (g.keys.left ? 1 : 0)) * 70 * dt; g.cx = Math.max(HOME_X, Math.min(X_MAX, g.cx + dx)); }
-  else if (g.st === 'down') {   // 往下，碰到最高的獎品（或地板）就停
-    g.cy += 90 * dt;
-    const surf = surfaceAt(g.items, g.cx - CLAW_SPREAD, g.cx + CLAW_SPREAD);
-    if (g.cy + CLAW_LEN >= surf) { g.cy = surf - CLAW_LEN; g.st = 'close'; g.t = 0; }
-  } else if (g.st === 'close') {
-    g.t += dt;
-    if (g.t >= .4) {   // 閉爪：兩爪之間、爪子搆得到的獎品裡，頂端最高的那個；對得準、傾斜小才夾得穩
-      let best = null;
-      for (const it of g.items) {
-        if (it.grabbed || it.gone || it.falling) continue;
-        if (Math.abs(it.x - g.cx) <= CLAW_SPREAD + it.hw * .6 && it.y - it.hh <= g.cy + CLAW_LEN + 4 && (!best || it.y - it.hh < best.y - best.hh)) best = it;
-      }
-      if (best) {
-        const dx = Math.abs(best.x - g.cx) / (CLAW_SPREAD + best.hw * .6), tilt = Math.min(Math.abs(best.a), 1.57) / 1.57;
-        const q = (.72 - dx * .7 - tilt * .7 + (Math.random() - .5) * .25) * (best.p.grip ?? 1);   // 抓握穩定度（爪子鬆：就算對準、平正也只有 .72 上下）：越偏中心、越歪越低
-        if (q >= .3) {
-          best.grabbed = true; g.held = best; best.q = q; best.off = best.x - g.cx;
-          g.pathT = 0; g.slipAt = Math.random() < Math.max(.1, Math.min(.95, 1.3 - q * 1.1)) ? .3 + Math.random() * 2.8 : -1;   // 爪子鬆：就算夾得準也有約一半會在半路掉；越不穩越容易掉
-        } else g.msg = '抓不穩…';
-      } else g.msg = '沒夾到…';
-      g.st = 'up'; g.t = 0; sfx([[220, 0, .06]]);
-    }
-  } else if (g.st === 'up') {
-    g.cy -= 60 * dt; g.pathT += dt;
-    if (g.cy <= RAIL + 6) { g.cy = RAIL + 6; g.st = 'top'; g.t = 0; }   // 升到最上面：先停一下（獎品在晃）
-  } else if (g.st === 'top') {
-    g.t += dt; g.pathT += dt;
-    if (g.t >= .5) g.st = held ? 'carry' : 'back';
-  } else if (g.st === 'carry') {
-    if (!g.held) { g.st = 'back'; return; }   // 半路掉了：直接回中間
-    g.cx -= 80 * dt; g.pathT += dt;
-    if (g.cx <= HOME_X) { g.cx = HOME_X; g.st = 'release'; g.t = 0; }
-  } else if (g.st === 'release') {
-    g.t += dt;
-    if (g.t >= .3 && g.held) releaseHeld();
-    if (g.t >= .5 && !g.held && !g.items.some(i => i.falling)) g.st = 'back';   // 掉完了（掉進出口的話 won 已經記下）
-  } else if (g.st === 'back') {
-    g.cx = Math.max(HOME_X, g.cx - 90 * dt); if (g.cx <= HOME_X) { g.cx = HOME_X; finish(); return; }   // 回到洞口
-  }
-  if (held && g.slipAt >= 0 && g.pathT >= g.slipAt && g.st !== 'release') { releaseHeld('掉下去了…'); sfx([[330, 0, .05], [220, .05, .1]]); g.slipAt = -1; }
-  if (g.held) {   // 被夾著的：跟著爪子，歪的獎品掛著晃（越不穩晃越大），偏移慢慢回正
-    const it = g.held, sway = Math.sin(performance.now() / 110) * (1 - Math.min(1, it.q)) * .45;
-    it.off *= Math.pow(.5, dt * 1.5);
-    it.x = g.cx + it.off; it.y = g.cy + CLAW_LEN - 2 + it.hh * .3; it.a += ((sway) - it.a) * Math.min(1, dt * 4);
-    extent(it);
-  }
-  for (const it of g.items) {   // 掉下來的獎品：往下掉，落在新的表面上，再翻一下
-    if (!it.falling) continue;
-    it.vy += 420 * dt; it.y += it.vy * dt;
-    if (it.x < CHUTE - 8) {   // 在出口上面：掉進出口，算夾到
-      if (it.y > FLOOR + 10) { it.gone = true; it.falling = false; g.won = it; }
-      continue;
-    }
-    const surf = surfaceAt(g.items, it.x - it.hw * .7, it.x + it.hw * .7, it);
-    if (it.y + it.hh >= surf) {
-      it.y = surf - it.hh; it.falling = false; it.vy = 0;
-      it.a = Math.max(-1.35, Math.min(1.35, it.a + (Math.random() - .5) * 1.3)); extent(it);   // 落地翻一下
-      it.y = surfaceAt(g.items, it.x - it.hw * .7, it.x + it.hw * .7, it) - it.hh;
-    }
-  }
-}
 function finish() {
-  const g = G, won = g.won; g.st = 'done'; g.won = null;
-  if (won) {
-    g.items = g.items.filter(i => i !== won);
-    let info = {}; try { info = deps?.grant?.(M, won.p) || {}; } catch (e) { console.warn('claw grant:', e); }
-    sfx([[660, 0, .08], [880, .08, .08], [1175, .16, .2]]);
-    showResult(won.p, info);
-  } else { setMsg(g.msg || '沒夾到…再試一次'); g.st = 'idle'; g.msg = ''; }
+  claw.st = 'idle'; claw.open = IDLE_OPEN;
+  if (!got.length) {
+    fails++;
+    say(`沒夾到（連續 ${fails} 次${fails >= PITY ? '，下次爪力加強' : ''}）`);
+    return;
+  }
+  fails = 0; total += got.length;
+  const notes = [];
+  for (const prize of got) {
+    try { const info = deps?.grant?.(M, prize) || {}; if (info.note) notes.push(info.note); } catch (e) { console.warn('claw grant:', e); }
+  }
+  showResult(got, notes);
 }
 
 // ---- 畫面 ----
-function draw() {
-  const c = ui.cv.getContext('2d'); c.imageSmoothingEnabled = false;
-  c.clearRect(0, 0, W, H);
-  c.fillStyle = '#2a1f3d'; c.fillRect(0, 0, W, H);                      // 櫃內背景
-  c.fillStyle = '#3b2c57'; for (let y = 0; y < H; y += 8) c.fillRect(0, y, W, 1);
-  c.fillStyle = '#1a1226'; c.fillRect(0, FLOOR, W, H - FLOOR);          // 地板
-  c.fillStyle = '#5a4378'; c.fillRect(0, FLOOR, W, 2);
-  c.fillStyle = '#0c0814'; c.fillRect(0, FLOOR - 4, CHUTE, H - FLOOR + 4); c.fillStyle = '#e07a68'; c.fillRect(0, FLOOR - 6, CHUTE, 2);   // 出口
-  c.fillStyle = '#8a7536'; c.fillRect(0, RAIL - 6, W, 4); c.fillStyle = '#c8aa4f'; c.fillRect(0, RAIL - 6, W, 1);   // 軌道
-  const drawItem = it => {
-    if (it.gone) return;
-    const p = it.p, im = loadSheet(p.sheet), [cw, ch] = p.cell;
-    c.save(); c.translate(Math.round(it.x), Math.round(it.y)); c.rotate(it.a);
-    if (im.complete && im.naturalWidth) c.drawImage(im, (p.idx || 0) * cw, 0, cw, ch, -cw / 2, -ch / 2, cw, ch);
-    else { c.fillStyle = '#c85a5a'; c.fillRect(-8, -8, 16, 16); }
-    c.restore();
-  };
-  const order = [...G.items].sort((p, q) => p.y - q.y);   // 上面的先畫（下面的壓在後面）…被夾著的最後畫
-  for (const it of order) if (!it.grabbed) drawItem(it);
-  c.fillStyle = '#0c0814'; c.fillRect(0, FLOOR - 4, CHUTE, 2);          // 出口的洞（蓋掉掉進去的獎品下半）
-  const cx = Math.round(G.cx), cy = Math.round(G.cy), open = G.st === 'idle' || G.st === 'down' || G.st === 'release' || G.st === 'back' || (G.st === 'close' && G.t < .15);
-  c.fillStyle = '#d8dcec'; c.fillRect(cx - 1, RAIL - 4, 2, cy - (RAIL - 4));    // 吊線
-  c.fillStyle = '#a0a8c0'; c.fillRect(cx - 5, cy, 10, 4);                       // 爪座
-  c.fillStyle = '#d8dcec';                                                      // 兩根爪（張開／閉合）
-  const sp = open ? CLAW_SPREAD : CLAW_SPREAD - 5;
-  c.fillRect(cx - sp - 1, cy + 4, 2, 12); c.fillRect(cx + sp - 1, cy + 4, 2, 12);
-  c.fillRect(cx - sp - 1 + (open ? -2 : 2), cy + 14, 4, 2); c.fillRect(cx + sp - 3 + (open ? 2 : -2), cy + 14, 4, 2);
-  if (G.held) drawItem(G.held);                                                 // 被夾著的畫在爪子前面
-  if (G.st === 'idle') { c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(cx - 1, cy + 18, 2, FLOOR - cy - 18); }   // 對準線（淡淡的）
+const VW = 96, VH = 120, GROUND = 105;
+// 回 { sx, sy, s, depth }：depth 越大越遠（遠的略小、略高）
+function project(x, y, z) {
+  const u = view === 'front' ? x : view === 'left' ? z : D - z;
+  const span = view === 'front' ? W : D, depth = view === 'front' ? D - z : view === 'left' ? x : W - x;
+  const s = 1 - depth * .0022;
+  return { sx: VW / 2 + (u - span / 2) * s, sy: GROUND - y * s - depth * .2, s, depth };
 }
-function loop(now) {
-  if (!box || box.classList.contains('hidden')) { raf = 0; return; }
-  if (!G) { raf = requestAnimationFrame(loop); return; }
-  const dt = Math.min(.05, (now - (G.last || now)) / 1000); G.last = now;
-  if (G.st !== 'done' && G.st !== 'result') step(dt);
-  if (G) draw();
-  raf = requestAnimationFrame(loop);
+function quad(pts, fill, stroke) {
+  g.beginPath();
+  pts.forEach(([x, y, z], i) => { const p = project(x, y, z); g[i ? 'lineTo' : 'moveTo'](p.sx, p.sy); });
+  g.closePath();
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = .6; g.stroke(); }
+}
+function drawBear(b) {
+  const head = b.p[0], body = b.p[4], L = b.p[7], R = b.p[8];
+  let ux = head.x - body.x, uy = head.y - body.y, uz = head.z - body.z;
+  let rx = R.x - L.x, ry = R.y - L.y, rz = R.z - L.z;
+  const ul = Math.hypot(ux, uy, uz) || 1, rl = Math.hypot(rx, ry, rz) || 1;
+  ux /= ul; uy /= ul; uz /= ul; rx /= rl; ry /= rl; rz /= rl;
+  const fx = ry * uz - rz * uy, fz = rx * uy - ry * ux;   // 臉朝向＝右×上
+  const toCam = view === 'front' ? fz : view === 'left' ? -fx : fx;
+  const toRight = view === 'front' ? fx : view === 'left' ? fz : -fz;
+  const col = Math.abs(toCam) >= Math.abs(toRight) ? (toCam > 0 ? 0 : 2) : (toRight < 0 ? 1 : 3);
+  const upR = view === 'front' ? ux : view === 'left' ? uz : -uz, proj = Math.hypot(upR, uy);
+  if (proj > .3) b.angle = Math.atan2(upR, uy);   // 頭正對或背對鏡頭時角度不穩，沿用上一個
+  const k = 2.5 / 7, p = project(body.x + (head.x - body.x) * k, body.y + (head.y - body.y) * k, body.z + (head.z - body.z) * k);
+  g.save();
+  g.translate(p.sx, p.sy);
+  g.rotate(b.angle);
+  g.scale(p.s * 1.08, p.s * 1.08 * Math.max(.72, Math.min(1, proj)));
+  if (sheet.complete && sheet.naturalWidth) g.drawImage(sheet, col * CW, (b.prize.row || 0) * CH, CW, CH, -8, -12, CW, CH);
+  g.restore();
+}
+function drawClaw() {
+  const c = claw, top = project(c.x, TOP + 12, c.z), hub = project(c.x, c.y, c.z), s = hub.s;
+  g.strokeStyle = '#8d97ac'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(top.sx, top.sy); g.lineTo(hub.sx, hub.sy - 2); g.stroke();
+  g.fillStyle = '#c9d2e4'; g.fillRect(hub.sx - 3 * s, hub.sy - 4 * s, 6 * s, 4 * s);
+  // 張開：關節外撇、爪尖寬；合起：爪尖幾乎碰在一起
+  const elbow = 4.5 + c.open * 5.5, tip = .7 + c.open * 7.3, low = 11 - c.open * 1.5;
+  g.strokeStyle = '#e8eef8'; g.lineWidth = 1.5; g.lineJoin = 'round';
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(hub.sx + side * 2 * s, hub.sy);
+    g.lineTo(hub.sx + side * elbow * s, hub.sy + 5 * s);
+    g.lineTo(hub.sx + side * tip * s, hub.sy + low * s);
+    g.stroke();
+  }
+}
+function draw() {
+  g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, VW, VH);
+  // 箱子：後牆、地板、洞口
+  const sideWall = x => [[x, 0, D], [x, 0, 0], [x, TOP, 0], [x, TOP, D]];
+  const back = view === 'front' ? [[0, 0, 0], [W, 0, 0], [W, TOP, 0], [0, TOP, 0]] : sideWall(view === 'left' ? W : 0);
+  quad(back, '#242b44', '#3a4466');
+  quad([[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], '#3b3150', '#5a4c78');
+  quad([[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [0, 0, D]], '#0b0b10', '#ffd76a');
+  // 爪子在地上的影子（對位置用）
+  const sh = project(claw.x, 0, claw.z);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(sh.sx, sh.sy, 5 * sh.s, 1.6 * sh.s, 0, 0, Math.PI * 2); g.fill();
+  // 熊與爪子依深度由遠到近畫
+  const items = bears.map(b => ({ d: project(b.cx, b.cy, b.cz).depth, f: () => drawBear(b) }));
+  items.push({ d: project(claw.x, claw.y, claw.z).depth - 3, f: drawClaw });
+  items.sort((a, b) => b.d - a.d).forEach(it => it.f());
+  // 洞口擋板（玻璃）
+  const glass = 'rgba(160,210,255,.16)', edge = 'rgba(190,225,255,.7)';
+  quad([[CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [CHUTE, LIP, D], [CHUTE, LIP, D - CHUTE]], glass, edge);
+  quad([[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, LIP, D - CHUTE], [0, LIP, D - CHUTE]], glass, edge);
+  g.fillStyle = '#ffd76a'; g.font = '6px sans-serif'; g.textBaseline = 'top';
+  g.textAlign = 'left'; g.fillText(VIEW_NAMES[view], 3, 3);
+  g.textAlign = 'right'; g.fillText(claw.st === 'aim' ? `剩 ${Math.ceil(claw.time)} 秒` : `夾到 ${total} 隻`, VW - 3, 3);
+}
+// ---- 介面 ----
+function setView(v) {
+  view = v;
+  for (const [k, b] of Object.entries(ui.views)) b.classList.toggle('on', k === v);
+}
+function toggleView() { const list = Object.keys(VIEW_NAMES); setView(list[(list.indexOf(view) + 1) % list.length]); }
+function main() { if (!ui.result.classList.contains('hidden')) return; if (claw.st === 'idle') insertCoin(); else drop(); }
+function syncButtons() {
+  const aim = claw.st === 'aim', idle = claw.st === 'idle';
+  const label = idle ? '投幣' : '下爪';
+  if (ui.go.textContent !== label) ui.go.textContent = label;
+  ui.go.disabled = !(aim || idle);
+  ui.bl.disabled = ui.br.disabled = !aim;
 }
 
-function showResult(prize, info) {
-  G.st = 'result';
+function showResult(prizes, notes) {
   ui.result.innerHTML = '';
-  const card = el('div', 'cl-card');
-  const [cw, ch] = prize.cell, im = el('div', 'cl-ico'); const k = Math.min(96 / cw, 96 / ch);
-  im.style.cssText = `width:${Math.round(cw * k)}px;height:${Math.round(ch * k)}px;background:url(${prize.sheet}) no-repeat;background-size:${prize.cols * 100}% 100%;background-position:${prize.cols > 1 ? (prize.idx || 0) / (prize.cols - 1) * 100 : 0}% 0;image-rendering:pixelated`;
-  card.append(el('div', 'cl-get', '夾到了！'), im, el('div', 'cl-name', prize.name));
-  if (info.note) card.appendChild(el('div', 'cl-note', info.note));
-  const again = el('button', 'ff-btn', '再玩一次'); again.onclick = () => { ui.result.classList.add('hidden'); start(true); };
+  const card = el('div', 'cl-card'), row = el('div', 'cl-got');
+  const rows = sheet.naturalHeight ? Math.round(sheet.naturalHeight / CH) : 1;
+  for (const p of prizes) {
+    const item = el('div', 'cl-item'), im = el('div', 'cl-ico');
+    im.style.cssText = `width:${CW * 4}px;height:${CH * 4}px;background:url(${p.sheet}) no-repeat;background-size:400% ${rows * 100}%;background-position:0% ${rows > 1 ? (p.row || 0) / (rows - 1) * 100 : 0}%;image-rendering:pixelated`;
+    item.append(im, el('div', 'cl-name', p.name));
+    row.appendChild(item);
+  }
+  card.append(el('div', 'cl-get', '夾到了！'), row);
+  for (const n of notes) card.appendChild(el('div', 'cl-note', n));
+  const again = el('button', 'ff-btn', '再玩一次'); again.onclick = () => { ui.result.classList.add('hidden'); say('按「投幣」開始'); };
   const close_ = el('button', 'ff-btn', '關閉'); close_.onclick = () => close();
-  const row = el('div', 'cl-btns'); row.append(again, close_); card.appendChild(row);
+  const btns = el('div', 'cl-btns'); btns.append(again, close_); card.appendChild(btns);
   ui.result.appendChild(card); ui.result.classList.remove('hidden');
 }
 
-function start(keep) {   // keep＝true：沿用上一局留下的獎品（「再玩一次」）；false：重新擺（剛打開機台）
-  G = newRound(keep && G ? G.items : null); setMsg('');
-  if (!raf) raf = requestAnimationFrame(loop);
+let last = 0, acc = 0;
+function loop(ts) {
+  if (!box || box.classList.contains('hidden')) { raf = 0; return; }
+  acc += Math.min(.1, (ts - (last || ts)) / 1000); last = ts;
+  while (acc >= 1 / 60) { clawTick(1 / 60); step(1 / 60); acc -= 1 / 60; }
+  draw(); syncButtons();
+  raf = requestAnimationFrame(loop);
 }
 
 function build() {
   box = el('div'); box.id = 'clawBox'; box.classList.add('hidden');
-  const panel = el('div', 'cl-panel'), head = el('div', 'cl-head'); ui = {};
+  const panel = el('div', 'cl-panel'), head = el('div', 'cl-head'); ui = { views: {} };
   ui.title = el('span', 'cl-title'); const x = el('button', 'ff-btn small', '關閉'); x.onclick = () => close(); head.append(ui.title, x);
-  ui.cv = el('canvas', 'cl-cv'); ui.cv.width = W; ui.cv.height = H;
+  ui.cv = el('canvas', 'cl-cv'); ui.cv.width = VW * SCALE; ui.cv.height = VH * SCALE; g = ui.cv.getContext('2d');
   ui.stage = el('div', 'cl-stage'); ui.result = el('div', 'cl-result hidden'); ui.stage.append(ui.cv, ui.result);
   ui.msg = el('div', 'cl-msg');
+  const views = el('div', 'cl-views');
+  Object.entries(VIEW_NAMES).forEach(([k, name], i) => { const b = el('button', 'ff-btn small', `${name}（${i + 1}）`); b.onclick = () => setView(k); ui.views[k] = b; views.appendChild(b); });
   const ctl = el('div', 'cl-ctl');
-  const hold = (b, key) => { const on = e => { e.preventDefault(); if (G) G.keys[key] = true; }, off = () => { if (G) G.keys[key] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
-  const bl = el('button', 'ff-btn cl-mv', '◀'), br = el('button', 'ff-btn cl-mv', '▶'), bd = el('button', 'ff-btn cl-go', '下爪');
-  hold(bl, 'left'); hold(br, 'right'); bd.onclick = () => drop();
-  ctl.append(bl, bd, br);
-  panel.append(head, ui.stage, ui.msg, ctl, el('div', 'cl-hint', '← → 移動　空白／↓ 下爪　Esc 關閉'));
+  const hold = (b, key) => { const on = e => { e.preventDefault(); keys[key] = true; }, off = () => { keys[key] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
+  ui.bl = el('button', 'ff-btn cl-mv', '◀'); ui.br = el('button', 'ff-btn cl-mv', '▶'); ui.go = el('button', 'ff-btn cl-go', '投幣');
+  hold(ui.bl, 'l'); hold(ui.br, 'r'); ui.go.onclick = () => { ui.go.blur(); main(); };
+  ctl.append(ui.bl, ui.go, ui.br);
+  const hint = el('div', 'cl-hint', `投幣後 ${ROUND_S} 秒內可以隨意換視角、移動爪子；要抓到頭或身體才夾得起來。← → 移動　1／2／3 或 V 換視角　空白／↓ 投幣、下爪　Esc 關閉`);
+  panel.append(head, ui.stage, ui.msg, views, ctl, hint);
   box.appendChild(panel);
   box.addEventListener('mousedown', e => { if (e.target === box) close(); });
   (document.getElementById('app') || document.body).appendChild(box);
   addEventListener('keydown', e => {
-    if (!box || box.classList.contains('hidden') || !G) return;
+    if (!box || box.classList.contains('hidden')) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') { e.preventDefault(); close(); return; }
-    if (k === 'arrowleft' || k === 'a') { G.keys.left = true; e.preventDefault(); }
-    else if (k === 'arrowright' || k === 'd') { G.keys.right = true; e.preventDefault(); }
-    else if (k === ' ' || k === 'arrowdown' || k === 's' || k === 'enter') { e.preventDefault(); drop(); }
+    if (k === 'escape') close();
+    else if (k === 'arrowleft' || k === 'a') keys.l = true;
+    else if (k === 'arrowright' || k === 'd') keys.r = true;
+    else if (k === ' ' || k === 'arrowdown' || k === 's' || k === 'enter') { if (!e.repeat) main(); }
+    else if (k === 'v') toggleView();
+    else if (k === '1') setView('left');
+    else if (k === '2') setView('front');
+    else if (k === '3') setView('right');
+    else return;
+    e.preventDefault();
   });
-  addEventListener('keyup', e => { if (!G) return; const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') G.keys.left = false; if (k === 'arrowright' || k === 'd') G.keys.right = false; });
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (k === 'arrowleft' || k === 'a') keys.l = false; if (k === 'arrowright' || k === 'd') keys.r = false; });
 }
 
 // ---- 對外 ----
@@ -228,11 +402,16 @@ export async function openClaw(id, d) {
   M = DB.machines?.[id];
   if (!M) { d.toast?.('這台夾娃娃機還沒開放', 1600); return false; }
   if (!box) build();
-  for (const p of M.prizes) loadSheet(p.sheet);
+  if (!sheet) { sheet = new Image(); sheet.src = M.prizes[0].sheet; }
   ui.title.textContent = M.name; ui.result.classList.add('hidden');
-  start(false); box.classList.remove('hidden');
+  Object.assign(claw, { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', held: null });
+  keys.l = keys.r = false; total = 0; got = []; last = 0; acc = 0;
+  newPile();   // 每次重新打開機台才重新擺
+  setView('front'); say('按「投幣」開始');
+  box.classList.remove('hidden');
+  if (!raf) raf = requestAnimationFrame(loop);
   return true;
 }
-export function close() { if (!box) return; box.classList.add('hidden'); G = null; deps?.onClose?.(); }
-export const _debug = () => G;   // 測試用：看目前這局的狀態
+export function close() { if (!box) return; box.classList.add('hidden'); claw.st = 'idle'; claw.held = null; deps?.onClose?.(); }
+export const _debug = () => ({ claw, bears, view, got, fails, step, clawTick, draw, main, setView });   // 測試用
 export const isOpen = () => !!box && !box.classList.contains('hidden');

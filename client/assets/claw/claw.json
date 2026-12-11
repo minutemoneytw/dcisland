@@ -1,16 +1,66 @@
 {
-  "_說明": "夾娃娃機資料（手寫）。機台 id 要對得上 terrain.json 的 props（kind=claw）。slots＝每局擺幾個獎品、prizes＝獎品池（weight 省略＝1，決定出現在櫃子裡的機率；sheet／cell／cols／idx＝畫在櫃子與結果卡上的圖，圖是橫排格子）。目前 prizes 都是暫代的小熊玩偶，等使用者決定獎品再換；玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。",
+  "_說明": "夾娃娃機資料（手寫）。機台 id 要對得上 terrain.json 的 props（kind=claw）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。",
   "machines": {
     "claw": {
       "name": "夾娃娃機",
       "slots": 11,
       "prizes": [
-        { "id": "plush_orange", "name": "暫代玩偶・橘", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 0 },
-        { "id": "plush_pink", "name": "暫代玩偶・粉", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 1 },
-        { "id": "plush_blue", "name": "暫代玩偶・藍", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 2 },
-        { "id": "plush_teal", "name": "暫代玩偶・青", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 3 },
-        { "id": "plush_purple", "name": "暫代玩偶・紫", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 4 },
-        { "id": "plush_yellow", "name": "暫代玩偶・黃", "weight": 1, "sheet": "assets/claw/plush.png", "cell": [16, 16], "cols": 6, "idx": 5 }
+        {
+          "id": "bear_brown",
+          "name": "泰迪熊・棕色",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 0
+        },
+        {
+          "id": "bear_cream",
+          "name": "泰迪熊・奶油",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 1
+        },
+        {
+          "id": "bear_pink",
+          "name": "泰迪熊・粉紅",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 2
+        },
+        {
+          "id": "bear_blue",
+          "name": "泰迪熊・天藍",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 3
+        },
+        {
+          "id": "bear_mint",
+          "name": "泰迪熊・薄荷",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 4
+        },
+        {
+          "id": "bear_lavender",
+          "name": "泰迪熊・薰衣草",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 5
+        },
+        {
+          "id": "bear_gray",
+          "name": "泰迪熊・灰色",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 6
+        },
+        {
+          "id": "bear_honey",
+          "name": "泰迪熊・蜂蜜",
+          "weight": 1,
+          "sheet": "assets/claw/bears.png",
+          "row": 7
+        }
       ]
     }
   }

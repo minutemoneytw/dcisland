@@ -81,3 +81,4 @@
 - 2026-12-08 50 年代餐廳家具（`client/assets/furniture/diner/*.png`、地板 `client/assets/floors/floor_diner_*.png`、和平島餐飲區 `client/assets/terrain/peace/diner_*.png`）：0-mem0ry 的 50s Diner 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、小物品與地板（牆面沒有用）；餐飲區的圖由 `tools/import_furniture.py` 的 `build_dining` 把吧台拉長、擺上機器與餐點合成。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 豪華宅邸家具（`client/assets/furniture/mansion/*.png`）：0-mem0ry 的 Fancy Mansion Furniture 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成單件家具、掛畫與地毯（只做使用者圈選的部分）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
 - 2026-12-08 墓園擺設（`client/assets/furniture/graveyard/*.png`）：0-mem0ry 的 Graveyard 素材包（https://0-mem0ry.itch.io/，使用者下載提供），裁成天使像、提燈與蠟燭（只做使用者圈選的部分）。授權範圍以 itch.io 該素材包頁面為準（待確認）；原始素材包不進 repo。
+- 2026-12-11 夾娃娃機的熊（`client/assets/claw/bears.png`）：用上面聖誕擺設的泰迪熊四面圖換色拼成（`tools/gen_claw_bears.py`），授權同原素材包。
