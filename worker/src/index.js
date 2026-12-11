@@ -6287,6 +6287,7 @@ export class Island {
     const lurker = this.lurkerSnapshot(v);   // 釣上來的怪物（沒有就是 null，客戶端據此清掉殘留的）
     ws.send(JSON.stringify({ t: "enter", terrain: v, players, furn: await this.getFurn(v), floor: floorToList(await this.getFloor(v)), decos, dragon, lurker }));
     if (TABLE_DEFS[v]) { ws.send(JSON.stringify(await this.tableInfoMsg(v))); this.phSendView(ws); }   // 和平島：躲貓貓告示牌面板要看的目前狀態；   // 和平島：給這位玩家各桌目前的人數／狀態（大螢幕的畫面等他走近螢幕再給）
+    if (this.phIsGhost(att.id)) return;   // 躲貓貓：後來進場的觀戰者也是幽靈，不通知別人（不然會在出生點被畫成一般玩家）
     this.broadcast({ t: "join", id: att.id, name: att.state && att.state.name }, ws, v);
     if (att.state) this.broadcast({ t: "p", id: att.id, s: att.state }, ws, v);
   }
@@ -6308,6 +6309,11 @@ export class Island {
   phPos(id) {
     const ws = this.phSock(id), st = ws && (ws.deserializeAttachment() || {}).state;
     return st ? [st.x, st.y] : [null, null];
+  }
+  phRoleIds() {   // 目前參加者的身分名單（給躲藏者與觀戰者畫名條用）
+    const seekers = [], hiders = [];
+    for (const [k, p] of this.ph.pl) if (!p.left) (p.role === "seeker" ? seekers : hiders).push(k);
+    return { seekers, hiders };
   }
   phAliveHiders() { return [...this.ph.pl].filter(([, p]) => p.role === "hider" && !p.out && !p.left).map(([k]) => k); }
   phAliveSeekers() { return [...this.ph.pl].filter(([, p]) => p.role === "seeker" && !p.left).map(([k]) => k); }
@@ -6382,7 +6388,7 @@ export class Island {
     } else if (a === "watch") {   // 沒參加的人在和平島按「觀戰」：進行中的這一局才行；之後就能進競技場（位置不轉送）
       if (att.terrain !== PH_LOBBY || g.phase !== "play" || g.pl.has(att.id) || g.watch.has(att.id)) { this.phSendView(ws); return; }
       g.watch.add(att.id);
-      this.phSend(att.id, { t: "ph", ev: "watch", arena: g.arena, el: now - g.t0, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, decoys: g.decoys });
+      this.phSend(att.id, { t: "ph", ev: "watch", arena: g.arena, el: now - g.t0, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, decoys: g.decoys, ...this.phRoleIds() });
       this.phSendView();
     } else if (a === "leave") {
       if (g.watch.delete(att.id)) { this.phSendView(); return; }
@@ -6409,7 +6415,8 @@ export class Island {
     ids.forEach((k, i) => Object.assign(g.pl.get(k), { role: i < ns ? "seeker" : "hider", found: 0, out: false, left: false, hp: PH_HP, hpT: now, stunUntil: 0, lastSwing: 0, pingT: 0, pingX: null, pingY: null, clones: PH_CLONES, skillT: 0 }));
     g.decoys = []; g.decoyN = 0;
     this.log("game", "start", { game: "prophunt", arena: g.arena, n: ids.length, seekers: ns });
-    for (const k of ids) this.phSend(k, { t: "ph", ev: "start", arena: g.arena, role: g.pl.get(k).role, t0: now, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hp: PH_HP, hpMax: PH_HP });
+    const roleIds = this.phRoleIds();   // 躲藏者要看得到彼此與搜尋者的名條，所以告訴他們誰是誰（搜尋者不給：看不到躲藏者的名條）
+    for (const k of ids) this.phSend(k, { t: "ph", ev: "start", arena: g.arena, role: g.pl.get(k).role, t0: now, hideMs: PH_HIDE_MS, seekMs: PH_SEEK_MS, hp: PH_HP, hpMax: PH_HP, ...(g.pl.get(k).role === "hider" ? roleIds : {}) });
     this.phSendView();
     await this.setOwnerAlarm(now + PH_HIDE_MS + 50);
   }

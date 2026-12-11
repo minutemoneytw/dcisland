@@ -8607,6 +8607,12 @@ class PropHunt:
         return min(PH_HP, p["hp"] + (now - p["hp_t"]) / 1000.0 * PH_REGEN)
 
     # ---- 進出與開局 ----
+    def role_ids(self):
+        """目前參加者的身分名單（給躲藏者與觀戰者畫名條用）。"""
+        with self.lock:
+            return {"seekers": [k for k, p in self.pl.items() if not p["left"] and p["role"] == "seeker"],
+                    "hiders": [k for k, p in self.pl.items() if not p["left"] and p["role"] != "seeker"]}
+
     def is_ghost(self, cid):
         """這一局裡已出局、還沒離開的人（留在競技場觀戰，不轉送位置）。"""
         with self.lock:
@@ -8691,7 +8697,7 @@ class PropHunt:
                     self.send_view(cid)
                     return
                 self.watch.add(cid)
-                self.room.send_to(cid, {"t": "ph", "ev": "watch", "arena": self.arena, "el": now - self.t0, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS, "decoys": list(self.decoys)})
+                self.room.send_to(cid, {"t": "ph", "ev": "watch", "arena": self.arena, "el": now - self.t0, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS, "decoys": list(self.decoys), **self.role_ids()})
                 self.send_view()
             elif a == "leave":
                 if cid in self.watch:
@@ -8726,9 +8732,10 @@ class PropHunt:
             p.update(role="seeker" if i < ns else "hider", found=0, out=False, left=False, hp=PH_HP, hp_t=now, stun_until=0, last_swing=0, ping_t=0, ping_x=None, ping_y=None, clones=PH_CLONES, skill_t=0)
         self.decoys, self.decoy_n = [], 0
         self.room.log("game", "start", {"game": "prophunt", "arena": self.arena, "n": len(ids), "seekers": ns})
+        role_ids = self.role_ids()   # 躲藏者要看得到彼此與搜尋者的名條，所以告訴他們誰是誰（搜尋者不給：看不到躲藏者的名條）
         for k in ids:
             p = self.pl[k]
-            self.room.send_to(k, {"t": "ph", "ev": "start", "arena": self.arena, "role": p["role"], "t0": now, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS, "hp": PH_HP, "hpMax": PH_HP})
+            self.room.send_to(k, {"t": "ph", "ev": "start", "arena": self.arena, "role": p["role"], "t0": now, "hideMs": PH_HIDE_MS, "seekMs": PH_SEEK_MS, "hp": PH_HP, "hpMax": PH_HP, **(role_ids if p["role"] == "hider" else {})})
         self.send_view()
         self._sched(now)
 
@@ -11994,9 +12001,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                         room.clients[cid]["scr_watch"] = False   # 換地形：重新走近螢幕時才會收到畫面（客戶端會送 scr_watch）
                     st = room.clients[cid]["state"]
                     room.log("conn", "terrain" if old else "join", {**client_actor(room.clients[cid]), "cid": cid, "from": old, "to": v})
-                    room.broadcast({"t": "join", "id": cid, "name": st.get("name")}, skip=cid, terrain=v)
-                    if st:
-                        room.broadcast({"t": "p", "id": cid, "s": st}, skip=cid, terrain=v)
+                    if not room.ph.is_ghost(cid):   # 躲貓貓：後來進場的觀戰者也是幽靈，不通知別人（不然會在出生點被畫成一般玩家）
+                        room.broadcast({"t": "join", "id": cid, "name": st.get("name")}, skip=cid, terrain=v)
+                        if st:
+                            room.broadcast({"t": "p", "id": cid, "s": st}, skip=cid, terrain=v)
                 elif t == "hit":
                     now = time.time()
                     if now - last_hit < HIT_CD:
