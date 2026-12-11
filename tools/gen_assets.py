@@ -2140,7 +2140,9 @@ TABLES_BY_TERRAIN = {
               # 人海衝鋒（2026-11-30，使用者要求：Count Master 類型的單人機台）：貼東牆、面向左，在星球合成下面隔 1 格；單人、分數進排行榜
               dict(id="t25", game="crowd", cell=[83, 46], w=2, h=3),
               # 祖馬（2026-12-11，使用者要求：改成機台、放在人海衝鋒底下）：貼東牆、面向左，在人海衝鋒下面隔 1 格；單人、分數進排行榜
-              dict(id="t27", game="zuma", cell=[83, 50], w=2, h=3)],
+              dict(id="t27", game="zuma", cell=[83, 50], w=2, h=3),
+              # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
+              dict(id="t28", game="claw", cell=[61, 14], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -2164,8 +2166,7 @@ PROPS_BY_TERRAIN = {
               dict(id="dine_rug", kind="rug", img="diner_floor.png", cell=[76, 16], w=9, h=5),                # 黑白格地板鋪滿隔板右邊到東牆
               # 夾娃娃機與扭蛋機（2026-11-14，使用者要求）：俄羅斯方塊機台右側、靠北牆；底邊要跟俄羅斯方塊機台對齊（y＋h＝17.5，所以夾娃娃機比較高、y 從 14 開始）。先只做外觀框架（kind=deco：擋路、沒有名稱、不能互動），
               # 獎勵怎麼處理還沒決定，之後要開放時把 kind 改成新的互動種類（客戶端 propUse／useProp）。**2026-11-19 起扭蛋機（kind=gacha）與夾娃娃機（kind=claw）都已開放互動**（見下面兩筆）
-              # 扭蛋機（2026-11-19）已開放：kind＝gacha，走近按 F 開抽獎畫面（client/js/gacha.js，資料 assets/gacha/gacha.json，id 要對得上）；夾娃娃機（kind＝claw，client/js/claw.js，資料 assets/claw/claw.json）同理
-              dict(id="claw", kind="claw", name="夾娃娃機", img="claw_machine.png", cell=[61, 14], w=3, h=3.5),
+              # 扭蛋機（2026-11-19）已開放：kind＝gacha，走近按 F 開抽獎畫面（client/js/gacha.js，資料 assets/gacha/gacha.json，id 要對得上）；夾娃娃機 2026-12-11 起改成上面遊戲桌清單的 t28
               dict(id="gacha", kind="gacha", name="扭蛋機", img="gacha_machine.png", cell=[65, 14.5], w=2, h=3),
               # 躲貓貓告示牌（2026-12-09，使用者要求）：扭蛋機右邊、靠北牆；kind＝ph，走近按 F 開面板（入座／開始；房間層級的玩法，見 docs/prophunt.md）
               dict(id="ph", kind="ph", name="躲貓貓", img="ph_board.png", cell=[61.5, 20.75], w=2, h=3),
@@ -3297,7 +3298,7 @@ def claw_plush():
 
 def claw_machine():
     """夾娃娃機（48×56，畫 scale 2＝3×3.5 格）：粉紅外殼與發光招牌、玻璃櫃裡堆著各色玩偶、頂端軌道垂下一支爪子，
-    下方操作台（搖桿＋大按鈕）、投幣口與右下角的取物口。目前只是外觀（不能互動）。"""
+    下方操作台（搖桿＋大按鈕）、投幣口與右下角的取物口。"""
     cv = Canvas(48, 56)
     c = hx("#e8648c"); dark, lite = shade(c, .62), shade(c, 1.3)
     cv.rect(1, 0, 46, 55, c)                                           # 外殼
@@ -4670,7 +4671,7 @@ def main():
         if t["id"] in PROPS_BY_TERRAIN:   # 固定小物件（餐飲區等）：圖放在地形資料夾
             td["props"] = PROPS_BY_TERRAIN[t["id"]]
             if t["id"] == "peace":
-                save(lounge_rug(), "lounge_rug.png", sub); save(claw_machine(), "claw_machine.png", sub); save(gacha_machine(), "gacha_machine.png", sub); save(ph_board(), "ph_board.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
+                save(lounge_rug(), "lounge_rug.png", sub); save(gacha_machine(), "gacha_machine.png", sub); save(ph_board(), "ph_board.png", sub)   # 室內房間的方形範圍 [x0,y0,x1,y1]（含邊界）；範圍外不畫、不能走   # ground.png 是 n×n 格的大圖，每格各畫其中一塊（方磚放大 n 倍）
             if t["id"] == "bar":
                 save(bounty_board(), "bounty_board.png", sub); save(bounty_counter(), "bounty_counter.png", sub); save(bar_counter(), "bar_counter.png", sub); save(bar_table(), "bar_table.png", sub); save(bar_stool(), "bar_stool.png", sub); save(bar_chair("l"), "bar_chair_l.png", sub); save(bar_chair("r"), "bar_chair_r.png", sub)
         if t.get("decoDensity") is not None:   # 裝飾密度（每個陸地格的生成機率，預設 .036）：大裝飾的島調低（main.js 的 genWorld 讀）
@@ -4715,6 +4716,7 @@ def main():
     save(table_sicbo(), "table_sicbo.png", "games")
     save(table_breakout(), "table_breakout.png", "games")
     save(table_zuma(), "table_zuma.png", "games")
+    save(claw_machine(), "table_claw.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")

@@ -853,20 +853,16 @@ body {
 .gc-btns .gc-pull { min-width: 130px; padding: 8px 14px; font-size: 15px; }
 .gc-btns button:disabled { opacity: .45; cursor: default; }
 
-/* ---------- 夾娃娃機（2026-11-19；client/js/claw.js） ---------- */
-#clawBox { position: fixed; inset: 0; z-index: 62; background: #1e222e; overflow: auto; }
-#clawBox.hidden { display: none !important; }
-.cl-panel { box-sizing: border-box; width: 100%; min-height: 100%; padding: 10px 14px 12px; display: flex; flex-direction: column; justify-content: center; gap: 8px; align-items: center; }   /* 滿版（2026-12-11）：沒有可點的「旁邊」，只能按關閉或 Esc 離開 */
-.cl-head { width: 100%; display: flex; align-items: center; justify-content: space-between; }
-.cl-title { font-size: 18px; letter-spacing: 6px; color: var(--gold); }
-.cl-stage { position: relative; width: min(100%, max(240px, (100vh - 210px) * .8)); }   /* 畫布 384×480：寬＝扣掉按鈕列後的高度 × 0.8 */
-.cl-views { display: flex; gap: 8px; }
+/* ---------- 夾娃娃機（2026-11-19；client/js/claw.js；2026-12-11 起畫在牌桌面板裡） ---------- */
+.cl-views { display: flex; justify-content: center; gap: 8px; margin: 4px 0; }
 .cl-views .on { background: #7a5a1c; }
 .cl-got { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .cl-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cl-cv { width: 100%; image-rendering: pixelated; display: block; border: 3px solid #e07a68; box-shadow: 0 0 0 2px #12141c; background: #1c2030; }
-.cl-msg { min-height: 20px; color: var(--text-dim); font-size: 13px; letter-spacing: 1px; }
-.cl-ctl { display: flex; gap: 12px; }
+.cl-wrap { position: relative; }
+.cl-cv { image-rendering: pixelated; display: block; border: 3px solid #e07a68; box-sizing: border-box; background: #1c2030; }
+.cl-msg { text-align: center; min-height: 20px; color: var(--text-dim); font-size: 13px; letter-spacing: 1px; }
+.cl-ctl { display: flex; justify-content: center; gap: 12px; margin: 4px 0; }
+.cl-ctl.hidden { display: none; }
 .cl-ctl .cl-mv { min-width: 64px; padding: 10px 16px; font-size: 18px; touch-action: none; user-select: none; }
 .cl-ctl .cl-go { min-width: 120px; padding: 10px 16px; font-size: 16px; border-color: #e07a68; }
 .cl-hint { color: #6f7487; font-size: 11px; text-align: center; }

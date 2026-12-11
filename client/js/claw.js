@@ -1,15 +1,16 @@
 // 夾娃娃機（2026-11-19 先做框架；2026-12-11 改成 2.5D，使用者要求「更接近現實」）
-// 資料在 assets/claw/claw.json；玩的條件與發獎是 main.js 傳進來的掛鉤：
+// 是和平島的一台單人機台（牌桌 t28、game 'claw'）：畫在牌桌面板裡，同其他機台可以觀戰、上大螢幕。資料在 assets/claw/claw.json；main.js 傳進來的掛鉤：
 //   deps.canPlay(M)            → { ok, reason }   能不能玩一次（按「投幣」時問；之後接貨幣／次數）
 //   deps.grant(M, prize)       夾到獎品（發放：寫進背包／衣櫥、同步伺服器）；回 { note } 可顯示在結果卡
 //   deps.sfx(list)             提示音（可省略）
-//   deps.toast(msg, ms)
+//   deps.send(snap)            玩的人每 0.1 秒送一次畫面快照（伺服器轉給觀戰者與大螢幕）
+//   deps.exit()                結果卡的「離開」
 // 想法：娃娃在 3D 座標裡做物理，畫面只用 2D 圖——正面畫 (x, y)、左右兩側畫 (z, y)，依娃娃朝向挑四面圖其中一張。
 // 世界座標：X 右、Y 上、Z 朝正面玩家（z=0 最裡面、z=D 最靠玻璃）。長度單位＝娃娃圖的 1 像素。
 // 每隻熊＝一組球形質點（頭、耳、身體、手、腳），質點兩兩固定距離（剛體），用 Verlet 積分：所以會堆疊、滾落、被抓住時繞著抓點擺盪。
-// 目前夾不夾得到在客戶端決定（沒有任何東西會被帶走）；獎品有價值之後要搬到伺服器（Worker＋dev_server 兩份），不然改封包就能指定結果。
-// 純 DOM＋canvas，不碰同步協定。
-let DB = null, M = null, deps = null, box = null, ui = null, raf = 0, sheet = null;
+// 觀戰者與大螢幕不跑物理，只畫收到的快照。目前夾不夾得到在客戶端決定（沒有任何東西會被帶走）；獎品有價值之後要搬到伺服器（Worker＋dev_server 兩份），不然改封包就能指定結果。
+// 純 DOM＋canvas；同步訊息（cms／tcl）由 main.js 收送。
+let DB = null, M = null, deps = null, ui = null, raf = 0, sheet = null, spec = null, key = '', loading = null;
 
 const W = 84, D = 50, TOP = 84, CHUTE = 26, LIP = 23;   // 箱子寬、深、爪子最高點、洞口邊長、洞口擋板高度
 const SUB = 3, ITER = 3, G = 420, CW = 16, CH = 22, SCALE = 4;
@@ -35,8 +36,8 @@ for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
 let bears = [], view = 'front', fails = 0, got = [], total = 0;
 const claw = { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', t: 0, time: 0, held: null, slipAt: null, strong: false };
 const keys = { l: false, r: false };
-let g = null;   // canvas 2D context
 const say = t => { if (ui) ui.msg.textContent = t || ''; };
+const seat = () => deps?.role === 'seat';
 const sfx = list => { deps?.sfx?.(list); };
 
 // ---- 熊 ----
@@ -242,21 +243,22 @@ function finish() {
 
 // ---- 畫面 ----
 const VW = 96, VH = 120, GROUND = 105;
+// 場景 sc＝{ bears, claw:{x,y,z,open}, view, aim, time, total }：自己玩的、觀戰的、大螢幕的都畫這一份
 // 回 { sx, sy, s, depth }：depth 越大越遠（遠的略小、略高）
-function project(x, y, z) {
+function project(view, x, y, z) {
   const u = view === 'front' ? x : view === 'left' ? z : D - z;
   const span = view === 'front' ? W : D, depth = view === 'front' ? D - z : view === 'left' ? x : W - x;
   const s = 1 - depth * .0022;
   return { sx: VW / 2 + (u - span / 2) * s, sy: GROUND - y * s - depth * .2, s, depth };
 }
-function quad(pts, fill, stroke) {
+function quad(g, view, pts, fill, stroke) {
   g.beginPath();
-  pts.forEach(([x, y, z], i) => { const p = project(x, y, z); g[i ? 'lineTo' : 'moveTo'](p.sx, p.sy); });
+  pts.forEach(([x, y, z], i) => { const p = project(view, x, y, z); g[i ? 'lineTo' : 'moveTo'](p.sx, p.sy); });
   g.closePath();
   if (fill) { g.fillStyle = fill; g.fill(); }
   if (stroke) { g.strokeStyle = stroke; g.lineWidth = .6; g.stroke(); }
 }
-function drawBear(b) {
+function drawBear(g, view, b) {
   const head = b.p[0], body = b.p[4], L = b.p[7], R = b.p[8];
   let ux = head.x - body.x, uy = head.y - body.y, uz = head.z - body.z;
   let rx = R.x - L.x, ry = R.y - L.y, rz = R.z - L.z;
@@ -268,7 +270,7 @@ function drawBear(b) {
   const col = Math.abs(toCam) >= Math.abs(toRight) ? (toCam > 0 ? 0 : 2) : (toRight < 0 ? 1 : 3);
   const upR = view === 'front' ? ux : view === 'left' ? uz : -uz, proj = Math.hypot(upR, uy);
   if (proj > .3) b.angle = Math.atan2(upR, uy);   // 頭正對或背對鏡頭時角度不穩，沿用上一個
-  const k = 2.5 / 7, p = project(body.x + (head.x - body.x) * k, body.y + (head.y - body.y) * k, body.z + (head.z - body.z) * k);
+  const k = 2.5 / 7, p = project(view, body.x + (head.x - body.x) * k, body.y + (head.y - body.y) * k, body.z + (head.z - body.z) * k);
   g.save();
   g.translate(p.sx, p.sy);
   g.rotate(b.angle);
@@ -276,8 +278,8 @@ function drawBear(b) {
   if (sheet.complete && sheet.naturalWidth) g.drawImage(sheet, col * CW, (b.prize.row || 0) * CH, CW, CH, -8, -12, CW, CH);
   g.restore();
 }
-function drawClaw() {
-  const c = claw, top = project(c.x, TOP + 12, c.z), hub = project(c.x, c.y, c.z), s = hub.s;
+function drawClaw(g, view, c) {
+  const top = project(view, c.x, TOP + 12, c.z), hub = project(view, c.x, c.y, c.z), s = hub.s;
   g.strokeStyle = '#8d97ac'; g.lineWidth = 1;
   g.beginPath(); g.moveTo(top.sx, top.sy); g.lineTo(hub.sx, hub.sy - 2); g.stroke();
   g.fillStyle = '#c9d2e4'; g.fillRect(hub.sx - 3 * s, hub.sy - 4 * s, 6 * s, 4 * s);
@@ -292,39 +294,62 @@ function drawClaw() {
     g.stroke();
   }
 }
-function draw() {
+function paint(g, sc) {
+  const { view, claw: c } = sc;
   g.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   g.imageSmoothingEnabled = false;
   g.clearRect(0, 0, VW, VH);
+  g.fillStyle = '#1c2030'; g.fillRect(0, 0, VW, VH);
   // 箱子：後牆、地板、洞口
   const sideWall = x => [[x, 0, D], [x, 0, 0], [x, TOP, 0], [x, TOP, D]];
   const back = view === 'front' ? [[0, 0, 0], [W, 0, 0], [W, TOP, 0], [0, TOP, 0]] : sideWall(view === 'left' ? W : 0);
-  quad(back, '#242b44', '#3a4466');
-  quad([[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], '#3b3150', '#5a4c78');
-  quad([[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [0, 0, D]], '#0b0b10', '#ffd76a');
+  quad(g, view, back, '#242b44', '#3a4466');
+  quad(g, view, [[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], '#3b3150', '#5a4c78');
+  quad(g, view, [[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [0, 0, D]], '#0b0b10', '#ffd76a');
   // 爪子在地上的影子（對位置用）
-  const sh = project(claw.x, 0, claw.z);
+  const sh = project(view, c.x, 0, c.z);
   g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(sh.sx, sh.sy, 5 * sh.s, 1.6 * sh.s, 0, 0, Math.PI * 2); g.fill();
   // 熊與爪子依深度由遠到近畫
-  const items = bears.map(b => ({ d: project(b.cx, b.cy, b.cz).depth, f: () => drawBear(b) }));
-  items.push({ d: project(claw.x, claw.y, claw.z).depth - 3, f: drawClaw });
+  const items = sc.bears.map(b => ({ d: project(view, b.cx, b.cy, b.cz).depth, f: () => drawBear(g, view, b) }));
+  items.push({ d: project(view, c.x, c.y, c.z).depth - 3, f: () => drawClaw(g, view, c) });
   items.sort((a, b) => b.d - a.d).forEach(it => it.f());
   // 洞口擋板（玻璃）
   const glass = 'rgba(160,210,255,.16)', edge = 'rgba(190,225,255,.7)';
-  quad([[CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [CHUTE, LIP, D], [CHUTE, LIP, D - CHUTE]], glass, edge);
-  quad([[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, LIP, D - CHUTE], [0, LIP, D - CHUTE]], glass, edge);
+  quad(g, view, [[CHUTE, 0, D - CHUTE], [CHUTE, 0, D], [CHUTE, LIP, D], [CHUTE, LIP, D - CHUTE]], glass, edge);
+  quad(g, view, [[0, 0, D - CHUTE], [CHUTE, 0, D - CHUTE], [CHUTE, LIP, D - CHUTE], [0, LIP, D - CHUTE]], glass, edge);
   g.fillStyle = '#ffd76a'; g.font = '6px sans-serif'; g.textBaseline = 'top';
   g.textAlign = 'left'; g.fillText(VIEW_NAMES[view], 3, 3);
-  g.textAlign = 'right'; g.fillText(claw.st === 'aim' ? `剩 ${Math.ceil(claw.time)} 秒` : `夾到 ${total} 隻`, VW - 3, 3);
+  g.textAlign = 'right'; g.fillText(sc.aim ? `剩 ${sc.time} 秒` : `夾到 ${sc.total} 隻`, VW - 3, 3);
 }
-// ---- 介面 ----
+// ---- 快照（玩的人送出、觀戰者與大螢幕照著畫）----
+const SNAP_PARTS = [0, 4, 7, 8], VIEW_KEYS = Object.keys(VIEW_NAMES);   // 畫熊只需要頭、身體、左右手
+const q10 = n => Math.max(-2000, Math.min(9999, Math.round(n * 10)));
+function snapshot() {
+  const b = [];
+  for (const bear of bears) { b.push(bear.prize.row || 0); for (const i of SNAP_PARTS) { const p = bear.p[i]; b.push(q10(p.x), q10(p.y), q10(p.z)); } }
+  return { a: 'cms', b, c: [q10(claw.x), q10(claw.y), q10(claw.z), q10(claw.open)], v: VIEW_KEYS.indexOf(view), st: claw.st === 'idle' ? 0 : claw.st === 'aim' ? 1 : 2, tm: Math.max(0, Math.min(60, Math.ceil(claw.time))), n: Math.min(9999, total) };
+}
+const emptyScene = () => ({ bears: [], claw: { x: HOME.x, y: TOP, z: HOME.z, open: IDLE_OPEN }, view: 'front', aim: false, time: 0, total: 0 });
+function applySnap(sc, m) {
+  const old = sc.bears;
+  sc.bears = [];
+  for (let k = 0; k + 12 < m.b.length; k += 13) {
+    const p = [];
+    SNAP_PARTS.forEach((i, j) => { const o = k + 1 + j * 3; p[i] = { x: m.b[o] / 10, y: m.b[o + 1] / 10, z: m.b[o + 2] / 10 }; });
+    sc.bears.push({ prize: { row: m.b[k] }, angle: old[k / 13]?.angle || 0, p, cx: p[4].x, cy: p[4].y, cz: p[4].z });
+  }
+  const [x, y, z, open] = m.c;
+  sc.claw = { x: x / 10, y: y / 10, z: z / 10, open: open / 10 };
+  sc.view = VIEW_KEYS[m.v] || 'front'; sc.aim = m.st === 1; sc.time = m.tm; sc.total = m.n;
+}
 function setView(v) {
   view = v;
   for (const [k, b] of Object.entries(ui.views)) b.classList.toggle('on', k === v);
 }
 function toggleView() { const list = Object.keys(VIEW_NAMES); setView(list[(list.indexOf(view) + 1) % list.length]); }
-function main() { if (!ui.result.classList.contains('hidden')) return; if (claw.st === 'idle') insertCoin(); else drop(); }
+function main() { if (!seat() || !ui.result.classList.contains('hidden')) return; if (claw.st === 'idle') insertCoin(); else drop(); }
 function syncButtons() {
+  if (!seat()) return;
   const aim = claw.st === 'aim', idle = claw.st === 'idle';
   const label = idle ? '投幣' : '下爪';
   if (ui.go.textContent !== label) ui.go.textContent = label;
@@ -345,49 +370,52 @@ function showResult(prizes, notes) {
   card.append(el('div', 'cl-get', '夾到了！'), row);
   for (const n of notes) card.appendChild(el('div', 'cl-note', n));
   const again = el('button', 'ff-btn', '再玩一次'); again.onclick = () => { ui.result.classList.add('hidden'); say('按「投幣」開始'); };
-  const close_ = el('button', 'ff-btn', '關閉'); close_.onclick = () => close();
+  const close_ = el('button', 'ff-btn', '離開'); close_.onclick = () => deps.exit?.();
   const btns = el('div', 'cl-btns'); btns.append(again, close_); card.appendChild(btns);
   ui.result.appendChild(card); ui.result.classList.remove('hidden');
 }
 
-let last = 0, acc = 0;
+let last = 0, acc = 0, sentAt = 0;
 function loop(ts) {
-  if (!box || box.classList.contains('hidden')) { raf = 0; return; }
-  acc += Math.min(.1, (ts - (last || ts)) / 1000); last = ts;
-  while (acc >= 1 / 60) { clawTick(1 / 60); step(1 / 60); acc -= 1 / 60; }
-  draw(); syncButtons();
+  if (!ui?.wrap.isConnected) { raf = 0; return; }
   raf = requestAnimationFrame(loop);
+  const dt = Math.min(.1, (ts - (last || ts)) / 1000); last = ts;
+  if (!seat()) {   // 觀戰：照快照畫，視角自己選
+    paint(ui.g, { ...spec, view });
+    return;
+  }
+  acc += dt;
+  while (acc >= 1 / 60) { clawTick(1 / 60); step(1 / 60); acc -= 1 / 60; }
+  paint(ui.g, { bears, claw, view, aim: claw.st === 'aim', time: Math.ceil(claw.time), total });
+  syncButtons();
+  if (ts - sentAt >= 100) { sentAt = ts; deps.send?.(snapshot()); }
 }
 
 function build() {
-  box = el('div'); box.id = 'clawBox'; box.classList.add('hidden');
-  const panel = el('div', 'cl-panel'), head = el('div', 'cl-head'); ui = { views: {} };
-  ui.title = el('span', 'cl-title'); const x = el('button', 'ff-btn small', '關閉'); x.onclick = () => close(); head.append(ui.title, x);
-  ui.cv = el('canvas', 'cl-cv'); ui.cv.width = VW * SCALE; ui.cv.height = VH * SCALE; g = ui.cv.getContext('2d');
-  ui.stage = el('div', 'cl-stage'); ui.result = el('div', 'cl-result hidden'); ui.stage.append(ui.cv, ui.result);
+  ui = { views: {} };
+  ui.wrap = el('div', 'pb-wrap cl-wrap');
+  ui.cv = el('canvas', 'cl-cv'); ui.cv.width = VW * SCALE; ui.cv.height = VH * SCALE; ui.cv.style.setProperty('--ar', String(VW / VH)); ui.g = ui.cv.getContext('2d');
+  ui.result = el('div', 'cl-result hidden'); ui.wrap.append(ui.cv, ui.result);
   ui.msg = el('div', 'cl-msg');
-  const views = el('div', 'cl-views');
-  Object.entries(VIEW_NAMES).forEach(([k, name], i) => { const b = el('button', 'ff-btn small', `${name}（${i + 1}）`); b.onclick = () => setView(k); ui.views[k] = b; views.appendChild(b); });
-  const ctl = el('div', 'cl-ctl');
-  const hold = (b, key) => { const on = e => { e.preventDefault(); keys[key] = true; }, off = () => { keys[key] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
+  ui.viewRow = el('div', 'cl-views');
+  Object.entries(VIEW_NAMES).forEach(([k, name], i) => { const b = el('button', 'ff-btn small', `${name}（${i + 1}）`); b.onclick = () => { b.blur(); setView(k); }; ui.views[k] = b; ui.viewRow.appendChild(b); });
+  ui.ctl = el('div', 'cl-ctl');
+  const hold = (b, k) => { const on = e => { e.preventDefault(); keys[k] = true; }, off = () => { keys[k] = false; }; b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off); };
   ui.bl = el('button', 'ff-btn cl-mv', '◀'); ui.br = el('button', 'ff-btn cl-mv', '▶'); ui.go = el('button', 'ff-btn cl-go', '投幣');
   hold(ui.bl, 'l'); hold(ui.br, 'r'); ui.go.onclick = () => { ui.go.blur(); main(); };
-  ctl.append(ui.bl, ui.go, ui.br);
-  const hint = el('div', 'cl-hint', `投幣後 ${ROUND_S} 秒內可以隨意換視角、移動爪子；要抓到頭或身體才夾得起來。← → 移動　1／2／3 或 V 換視角　空白／↓ 投幣、下爪　Esc 關閉`);
-  panel.append(head, ui.stage, ui.msg, views, ctl, hint);
-  box.appendChild(panel);
-  (document.getElementById('app') || document.body).appendChild(box);
-  addEventListener('keydown', e => {
-    if (!box || box.classList.contains('hidden')) return;
+  ui.ctl.append(ui.bl, ui.go, ui.br);
+  ui.hint = el('div', 'cl-hint');
+  addEventListener('keydown', e => {   // Esc（離開）由 main.js 的牌桌處理
+    if (!ui.wrap.isConnected || !ui.wrap.getClientRects().length) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') close();
-    else if (k === 'arrowleft' || k === 'a') keys.l = true;
-    else if (k === 'arrowright' || k === 'd') keys.r = true;
-    else if (k === ' ' || k === 'arrowdown' || k === 's' || k === 'enter') { if (!e.repeat) main(); }
-    else if (k === 'v') toggleView();
+    if (k === 'v') toggleView();
     else if (k === '1') setView('left');
     else if (k === '2') setView('front');
     else if (k === '3') setView('right');
+    else if (!seat()) return;
+    else if (k === 'arrowleft' || k === 'a') keys.l = true;
+    else if (k === 'arrowright' || k === 'd') keys.r = true;
+    else if (k === ' ' || k === 'arrowdown' || k === 's' || k === 'enter') { if (!e.repeat) main(); }
     else return;
     e.preventDefault();
   });
@@ -395,22 +423,43 @@ function build() {
 }
 
 // ---- 對外 ----
-export async function openClaw(id, d) {
-  deps = d;
-  try { DB ||= await fetch('assets/claw/claw.json').then(r => r.json()); } catch { d.toast?.('夾娃娃機現在壞掉了', 1800); return false; }
-  M = DB.machines?.[id];
-  if (!M) { d.toast?.('這台夾娃娃機還沒開放', 1600); return false; }
-  if (!box) build();
-  if (!sheet) { sheet = new Image(); sheet.src = M.prizes[0].sheet; }
-  ui.title.textContent = M.name; ui.result.classList.add('hidden');
-  Object.assign(claw, { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', held: null });
-  keys.l = keys.r = false; total = 0; got = []; last = 0; acc = 0;
-  newPile();   // 每次重新打開機台才重新擺
-  setView('front'); say('按「投幣」開始');
-  box.classList.remove('hidden');
-  if (!raf) raf = requestAnimationFrame(loop);
-  return true;
+export const ready = () => !!M && !!sheet?.complete;
+export function load() {   // 讀機台資料與娃娃圖（讀一次就好）；回 true＝可以畫了
+  loading ||= (async () => {
+    DB = await fetch('assets/claw/claw.json').then(r => r.json());
+    M = DB.machines.claw;
+    sheet = new Image(); sheet.src = M.prizes[0].sheet;
+    await sheet.decode();
+    return true;
+  })().catch(err => { console.warn('claw:', err); loading = null; return false; });
+  return loading;
 }
-export function close() { if (!box) return; box.classList.add('hidden'); claw.st = 'idle'; claw.held = null; deps?.onClose?.(); }
-export const _debug = () => ({ claw, bears, view, got, fails, step, clawTick, draw, main, setView });   // 測試用
-export const isOpen = () => !!box && !box.classList.contains('hidden');
+// 把畫面放進牌桌面板（box）。牌桌每次更新都會重呼叫；同一個 t0＋身分不會重擺娃娃。要先 load()
+export function mount(box, d) {
+  deps = d;
+  if (!ui) build();
+  const k = `${d.t0}:${d.role}`;
+  if (k !== key) {
+    key = k; ui.result.classList.add('hidden');
+    Object.assign(claw, { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', held: null, time: 0 });
+    keys.l = keys.r = false; fails = 0; total = 0; got = []; last = 0; acc = 0;
+    spec = emptyScene();
+    if (seat()) { newPile(); say('按「投幣」開始'); } else say('觀戰中');
+    setView('front');
+    ui.hint.textContent = seat() ? `投幣後 ${ROUND_S} 秒內可以隨意換視角、移動爪子；要抓到頭或身體才夾得起來。← → 移動　1／2／3 或 V 換視角　空白／↓ 投幣、下爪` : '1／2／3 或 V 換視角';
+  }
+  ui.ctl.classList.toggle('hidden', !seat());
+  box.append(ui.wrap, ui.msg, ui.viewRow, ui.ctl, ui.hint);
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+export function stop() { key = ''; keys.l = keys.r = false; claw.st = 'idle'; claw.held = null; ui?.wrap.remove(); }
+export function onSnap(m) { if (spec && !seat()) applySnap(spec, m); }
+// 大螢幕轉播：跟著玩的人的視角畫在離屏畫布上
+let scr = null;
+export function drawScreen(m) {
+  if (!scr) { const cv = el('canvas'); cv.width = VW * SCALE; cv.height = VH * SCALE; scr = { cv, g: cv.getContext('2d'), scene: emptyScene() }; }
+  if (m) applySnap(scr.scene, m);
+  paint(scr.g, scr.scene);
+  return scr.cv;
+}
+export const _debug = () => ({ claw, bears, view, got, fails, spec, step, clawTick, paint, main, setView });   // 測試用

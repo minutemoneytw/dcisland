@@ -1,5 +1,5 @@
 {
-  "_說明": "夾娃娃機資料（手寫）。機台 id 要對得上 terrain.json 的 props（kind=claw）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。",
+  "_說明": "夾娃娃機資料（手寫）。machines 的 key＝games.json 的遊戲 id（claw，和平島桌 t28）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。",
   "machines": {
     "claw": {
       "name": "夾娃娃機",
