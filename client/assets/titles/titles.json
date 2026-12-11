@@ -1245,6 +1245,54 @@
    "cat": "game"
   },
   {
+   "id": "claw_10",
+   "name": "夾娃新手",
+   "desc": "夾娃娃機累計夾到 10 隻",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "caught",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "claw_50",
+   "name": "夾娃達人",
+   "desc": "夾娃娃機累計夾到 50 隻",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "caught",
+    "n": 50
+   },
+   "cat": "game"
+  },
+  {
+   "id": "claw_200",
+   "name": "娃娃大亨",
+   "desc": "夾娃娃機累計夾到 200 隻",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "caught",
+    "n": 200
+   },
+   "cat": "game"
+  },
+  {
+   "id": "claw_clear",
+   "name": "清台大師",
+   "desc": "把夾娃娃機的娃娃一次夾光",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "clear",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
    "id": "tf_512",
    "name": "半步之遙",
    "desc": "2048 合出 512 的方塊",

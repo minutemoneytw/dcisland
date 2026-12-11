@@ -15954,13 +15954,17 @@ function openGachaProp(pr) {
 // **之後要補的就是這兩個掛鉤**：clawCanPlay(M)＝能不能玩一次（貨幣／次數）、clawGrant(M, prize)＝夾到獎品之後怎麼發（背包／衣櫥、同步伺服器）。目前都是空的。
 const clawCanPlay = M => ({ ok: true });
 const clawGrant = (M, prize) => ({});
+function clawReport(n, clr) {   // 夾到娃娃的戰績（稱號）：登入者由伺服器記，訪客本機累加
+  S.net?.tbl?.({ a: 'cgot', n, clr });
+  if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, caught: n, clear: clr }, max: {}, min: {} });
+}
 const clawLib = () => import('./claw.js').then(async m => (await m.load()) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
 function buildClaw(box, v, mk) {
   const playing = v.phase === 'playing' && v.cm, m = S.clawMod;
   box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m) clawLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable() });
+  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });
   if (v.role === 'spec' && v.seats.length < v.max) {
     const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b); box.appendChild(btns);
   }

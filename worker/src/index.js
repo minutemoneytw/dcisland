@@ -711,7 +711,7 @@ const GM_XP_MIN_MOVES = 10;
 // 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號存在 Registry 的 gstats:<uid> = {遊戲 id: {鍵: 數字}}；各遊戲結算時在 result.gs
 // （依「結算後留下的座位」順序，與 result.xp 同；null＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器（tableStats）照著寫進 Registry，
 // 再把整份 gstats 送給本人；result.gs 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）；其餘鍵見 docs/notes.md「小遊戲戰績與稱號」。與 tools/dev_server.py 的 gs_mk 同一套
-const GS_GAMES = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
+const GS_GAMES = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
 const gsMk = (add, mx, mn) => ({ add: { p: 1, ...(add || {}) }, max: mx || {}, min: mn || {} });
 const OM_SYM = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const omRank = c => (c === "JK" ? null : Number(c.slice(1)));
@@ -3987,6 +3987,17 @@ function cmRelay(t, cid, msg) {   // 回要轉出去的資料；不合格回 nul
   if (!ints(msg.b) || msg.b.length % 13 || msg.b.length > CM_BEARS_MAX * 13 || !ints(msg.c) || msg.c.length !== 4) return null;
   if (!(mzInt(msg.v, 0, 2) && mzInt(msg.st, 0, 2) && mzInt(msg.tm, 0, 60) && mzInt(msg.n, 0, 9999))) return null;
   return { t: "tcl", b: msg.b, c: msg.c, v: msg.v, st: msg.st, tm: msg.tm, n: msg.n };
+}
+// 夾到娃娃的戰績（稱號用）：玩家每投幣一次、夾到 n 隻（clr＝這一次把整台夾光）就回報一次 cgot；伺服器檢查範圍與間隔（每次投幣至少要 7 秒，這裡放寬成 4 秒）後記進帳號戰績。
+// 鍵：caught（累計夾到幾隻）、clear（累計清台幾次）。信任客戶端（同其他機台的分數）。與 tools/dev_server.py 的 cm_got 同一套
+const CM_GOT_CD_MS = 4000;
+function cmGot(t, cid, msg) {   // 回戰績增量；不合格回 null
+  const [role] = tblFind(t, cid);
+  if (t.game !== "claw" || role !== "seat" || t.phase !== "playing" || !t.g || !mzInt(msg.n, 1, CM_BEARS_MAX) || !(msg.clr === 0 || msg.clr === 1)) return null;
+  const now = Date.now();
+  if (now - (t.g.gotAt || 0) < CM_GOT_CD_MS) return null;
+  t.g.gotAt = now;
+  return gsMk({ caught: msg.n, clear: msg.clr });
 }
 // ---- 小瑪莉（第九十九桌 t99，2026-11-16，使用者要求：北牆最左邊的經典水果盤賭博機台，籌碼經濟的第一個客人；2026-11-18 撞號改編 t99——t21／t22／t23 連續被遠端的新機台用掉，使用者定低號留給遠端）----
 // 單人機台、第二人自動觀戰。押注與開獎伺服器權威（防跨裝置重複消費、防重抽）：mspin 先原子扣總注，
@@ -7744,6 +7755,14 @@ export class Island {
     }
     if (t.game === "breakout" && a === "brs") {   // 打磚塊：進行中的快照，只轉發給觀戰者（不存檔、不通知畫面）
       for (const [cid, m] of brRelay(t, att.id, msg)) this.sendToId(cid, m);
+      return;
+    }
+    if (t.game === "claw" && a === "cgot") {   // 夾娃娃機：這一次夾到幾隻（稱號戰績）
+      const gs = cmGot(t, att.id, msg);
+      if (gs && att.user) {
+        const res = await this.registryCall("/gstats", { uid: att.user.id, game: "claw", add: gs.add, max: gs.max, min: gs.min });
+        if (res) try { ws.send(JSON.stringify({ t: "gstats", gstats: res.gstats || {} })); } catch { /* 對方已斷線 */ }
+      }
       return;
     }
     if (t.game === "claw" && a === "cms") {   // 夾娃娃機：快照轉給觀戰者與大螢幕（不存檔、不通知畫面）

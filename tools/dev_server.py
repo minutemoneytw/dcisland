@@ -224,7 +224,7 @@ NAME_MAX = 24
 # 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號（Worker 存 Registry 的 gstats:<uid>，這裡只存記憶體 GSTATS）。各遊戲結算時在 result["gs"]
 # （依「結算後留下的座位」順序，與 result["xp"] 同；None＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器照著記進 GSTATS 並把整份送給本人；
 # result["gs"] 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）。與 worker 的 gsMk／tableStats 同一套
-GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma"}
+GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw"}
 GS_CAP, GS_KEYS_MAX = 1000000, 24
 GSTATS = {}
 
@@ -5935,6 +5935,20 @@ def cm_start(t):
         s.update(ready=False, left=False)
     tbl_log(t, f"{t['seats'][0]['name']} 開始夾娃娃")
 
+CM_GOT_CD = 4.0
+
+def cm_got(t, cid, msg):
+    """夾到娃娃的戰績（稱號用）：每投幣一次回報一次 cgot；回戰績增量，不合格回 None。與 worker 的 cmGot 同一套。"""
+    role, _ = tbl_find(t, cid)
+    n, clr = msg.get("n"), msg.get("clr")
+    if t["game"] != "claw" or role != "seat" or t["phase"] != "playing" or not t.get("g") or not _mz_int(n, 1, CM_BEARS_MAX) or clr not in (0, 1) or type(clr) is not int:
+        return None
+    now = time.time()
+    if now - t["g"].get("got_at", 0) < CM_GOT_CD:
+        return None
+    t["g"]["got_at"] = now
+    return gs_mk({"caught": n, "clear": clr})
+
 def cm_relay(t, cid, msg):
     """回要轉出去的資料；不合格回 None。"""
     role, _ = tbl_find(t, cid)
@@ -10816,6 +10830,11 @@ class Room:
                     return out, None, None
                 if t["game"] == "breakout" and a == "brs":   # 打磚塊：進行中的快照，只轉發給觀戰者（不存檔、不通知畫面）
                     return br_relay(t, cid, msg), None, None
+                if t["game"] == "claw" and a == "cgot":   # 夾娃娃機：這一次夾到幾隻（稱號戰績）
+                    gs = cm_got(t, cid, msg)
+                    if gs:
+                        self._gs_pending.append((cid, "claw", gs))
+                    return [], None, None
                 if t["game"] == "claw" and a == "cms":   # 夾娃娃機：快照轉給觀戰者與大螢幕
                     d = cm_relay(t, cid, msg)
                     out = []

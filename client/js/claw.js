@@ -5,6 +5,7 @@
 //   deps.sfx(list)             提示音（可省略）
 //   deps.send(snap)            玩的人每 0.1 秒送一次畫面快照（伺服器轉給觀戰者與大螢幕）
 //   deps.exit()                結果卡的「離開」
+//   deps.report(n, clear)      這一次投幣夾到 n 隻、clear＝1 表示整台夾光（稱號戰績）
 // 想法：娃娃在 3D 座標裡做物理，畫面只用 2D 圖——正面畫 (x, y)、左右兩側畫 (z, y)，依娃娃朝向挑四面圖其中一張。
 // 世界座標：X 右、Y 上、Z 朝正面玩家（z=0 最裡面、z=D 最靠玻璃）。長度單位＝娃娃圖的 1 像素。
 // 每隻熊＝一組球形質點（頭、耳、身體、手、腳），質點兩兩固定距離（剛體），用 Verlet 積分：所以會堆疊、滾落、被抓住時繞著抓點擺盪。
@@ -166,7 +167,7 @@ function insertCoin() {
   if (claw.st !== 'idle') return;
   const c = deps?.canPlay ? deps.canPlay(M) : { ok: true };
   if (!c?.ok) { say(c?.reason || '現在不能玩'); return; }
-  if (bears.length < 5) spawn((M.slots || 11) - bears.length);   // 快被夾光了：補一批
+  if (!bears.length) { say('娃娃全被夾光了！離開再入座就會補滿'); return; }   // 玩家離開前不補（使用者定 2026-12-12）：夾光就是清台
   claw.st = 'aim'; claw.time = ROUND_S; got = [];
   claw.strong = fails >= PITY;
   say(claw.strong ? '這次爪力特別強！' : '移動爪子，切到左側或右側對準前後');
@@ -234,7 +235,9 @@ function finish() {
     return;
   }
   fails = 0; total += got.length;
-  const notes = [];
+  const notes = [], clear = bears.length ? 0 : 1;
+  try { deps?.report?.(got.length, clear); } catch (e) { console.warn('claw report:', e); }
+  if (clear) notes.push('清台成功！');
   for (const prize of got) {
     try { const info = deps?.grant?.(M, prize) || {}; if (info.note) notes.push(info.note); } catch (e) { console.warn('claw grant:', e); }
   }
@@ -369,7 +372,7 @@ function showResult(prizes, notes) {
   }
   card.append(el('div', 'cl-get', '夾到了！'), row);
   for (const n of notes) card.appendChild(el('div', 'cl-note', n));
-  const again = el('button', 'ff-btn', '再玩一次'); again.onclick = () => { ui.result.classList.add('hidden'); say('按「投幣」開始'); };
+  const again = el('button', 'ff-btn', '再玩一次'); again.onclick = () => { ui.result.classList.add('hidden'); say(bears.length ? '按「投幣」開始' : '娃娃全被夾光了！離開再入座就會補滿'); };
   const close_ = el('button', 'ff-btn', '離開'); close_.onclick = () => deps.exit?.();
   const btns = el('div', 'cl-btns'); btns.append(again, close_); card.appendChild(btns);
   ui.result.appendChild(card); ui.result.classList.remove('hidden');
