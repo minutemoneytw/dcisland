@@ -376,7 +376,6 @@ function build() {
   const hint = el('div', 'cl-hint', `投幣後 ${ROUND_S} 秒內可以隨意換視角、移動爪子；要抓到頭或身體才夾得起來。← → 移動　1／2／3 或 V 換視角　空白／↓ 投幣、下爪　Esc 關閉`);
   panel.append(head, ui.stage, ui.msg, views, ctl, hint);
   box.appendChild(panel);
-  box.addEventListener('mousedown', e => { if (e.target === box) close(); });
   (document.getElementById('app') || document.body).appendChild(box);
   addEventListener('keydown', e => {
     if (!box || box.classList.contains('hidden')) return;

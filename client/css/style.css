@@ -854,12 +854,12 @@ body {
 .gc-btns button:disabled { opacity: .45; cursor: default; }
 
 /* ---------- 夾娃娃機（2026-11-19；client/js/claw.js） ---------- */
-#clawBox { position: fixed; inset: 0; z-index: 62; background: rgba(8, 12, 20, .9); display: flex; align-items: center; justify-content: center; overflow: auto; }
+#clawBox { position: fixed; inset: 0; z-index: 62; background: #1e222e; overflow: auto; }
 #clawBox.hidden { display: none !important; }
-.cl-panel { width: min(520px, 96vw); background: var(--panel-2); border: 1px solid var(--gold-dim); border-bottom: 2px solid var(--gold-dim); padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.cl-panel { box-sizing: border-box; width: 100%; min-height: 100%; padding: 10px 14px 12px; display: flex; flex-direction: column; justify-content: center; gap: 8px; align-items: center; }   /* 滿版（2026-12-11）：沒有可點的「旁邊」，只能按關閉或 Esc 離開 */
 .cl-head { width: 100%; display: flex; align-items: center; justify-content: space-between; }
 .cl-title { font-size: 18px; letter-spacing: 6px; color: var(--gold); }
-.cl-stage { position: relative; width: min(420px, 100%, 52vh); }
+.cl-stage { position: relative; width: min(100%, max(240px, (100vh - 210px) * .8)); }   /* 畫布 384×480：寬＝扣掉按鈕列後的高度 × 0.8 */
 .cl-views { display: flex; gap: 8px; }
 .cl-views .on { background: #7a5a1c; }
 .cl-got { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
