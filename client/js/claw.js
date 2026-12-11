@@ -12,7 +12,7 @@
 // 純 DOM＋canvas；同步訊息（cms／tcl）由 main.js 收送。
 let DB = null, M = null, deps = null, ui = null, raf = 0, sheet = null, spec = null, key = '', loading = null;
 
-const W = 84, D = 50, TOP = 84, CHUTE = 26, LIP = 23;   // 箱子寬、深、爪子最高點、洞口邊長、洞口擋板高度
+const W = 84, D = 50, TOP = 84, CHUTE = 26, LIP = 11.5;   // 箱子寬、深、爪子最高點、洞口邊長、洞口擋板高度
 const SUB = 3, ITER = 3, G = 420, CW = 16, CH = 22, SCALE = 4;
 const ROUND_S = 20, PITY = 5, GRAB_R = 6.5, IDLE_OPEN = .3;   // 一次投幣的秒數、連續失敗幾次後爪力加強、抓取範圍、移動時爪子半收著
 const HOME = { x: CHUTE / 2, z: D - CHUTE / 2 };   // 洞口在正面左下角

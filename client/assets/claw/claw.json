@@ -3,7 +3,7 @@
   "machines": {
     "claw": {
       "name": "夾娃娃機",
-      "slots": 11,
+      "slots": 80,
       "prizes": [
         {
           "id": "bear_brown",
