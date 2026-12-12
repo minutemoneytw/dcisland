@@ -1,6 +1,7 @@
 """把 DibbelGames「16x16 Emotes Pack」的 Emotes.zip（每個表情一張 128×128、等於 16×16 放大 8 倍）
 縮回原本的 16×16，拼成 client/assets/emotes/emotes.png（5 欄 × 5 列、每格 16px）。
-用法：python tools/import_emotes.py <Emotes.zip>
+用法：python tools/import_emotes.py <Emotes.zip>（不給 zip＝只在現有的 emotes.png 上重畫下面的自製格）
+原本的「金幣」「星星」兩格改畫成自製的「zzZ」「:P」（2026-12-13 使用者要求），沿用素材包的對話框。
 只用標準庫。emote_00～07 是泡泡長大的動畫，emote_08～32 才是 25 個表情（順序＝emotes.json 的順序，與預覽圖的排列不同）。"""
 import sys, zlib, struct, zipfile, os
 
@@ -40,15 +41,37 @@ def write_png(path, w, h, rgba):
     def chunk(t, d): c = struct.pack('>I', len(d)) + t + d; return c + struct.pack('>I', zlib.crc32(t + d))
     open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
-z = zipfile.ZipFile(sys.argv[1])
+# 自製格：格號（emotes.json 的順序）→ (左上角 x, y, 點陣)
+CUSTOM = {
+    17: [(2, 7, ['XXX', '.X.', 'X..', 'XXX']), (6, 5, ['XXX', '.X.', 'X..', 'XXX']), (10, 2, ['XXXX', '...X', '..X.', '.X..', 'XXXX'])],   # zzZ
+    18: [(4, 5, ['XX', '..', '..', 'XX']), (8, 3, ['XXX.', 'X..X', 'X..X', 'XXX.', 'X...', 'X...', 'X...'])],   # :P
+}
 COLS, N = 5, 25
-sheet = bytearray(COLS * 16 * 5 * 16 * 4)
-for k in range(N):
-    w, h, px = read_png(z.read('emote_%02d.png' % (8 + k))); s = w // 16
-    for y in range(16):
-        for x in range(16):
-            c = px(x * s + s // 2, y * s + s // 2)
-            o = ((k // COLS * 16 + y) * COLS * 16 + (k % COLS * 16 + x)) * 4; sheet[o:o + 4] = bytes(c)
 out = os.path.join(os.path.dirname(__file__), '..', 'client', 'assets', 'emotes'); os.makedirs(out, exist_ok=True)
-write_png(os.path.join(out, 'emotes.png'), COLS * 16, 5 * 16, sheet)
-print('ok', out)
+png = os.path.join(out, 'emotes.png')
+sheet = bytearray(COLS * 16 * 5 * 16 * 4)
+def put(k, x, y, c):
+    o = ((k // COLS * 16 + y) * COLS * 16 + (k % COLS * 16 + x)) * 4; sheet[o:o + 4] = bytes(c)
+if len(sys.argv) > 1:
+    z = zipfile.ZipFile(sys.argv[1])
+    for k in range(N):
+        w, h, px = read_png(z.read('emote_%02d.png' % (8 + k))); s = w // 16
+        for y in range(16):
+            for x in range(16):
+                put(k, x, y, px(x * s + s // 2, y * s + s // 2))
+else:
+    w, h, px = read_png(open(png, 'rb').read())
+    for y in range(h):
+        for x in range(w):
+            sheet[(y * w + x) * 4:(y * w + x) * 4 + 4] = bytes(px(x, y))
+for k, parts in CUSTOM.items():
+    for y in range(2, 11):   # 清掉對話框裡原本的圖示
+        for x in range(2, 14):
+            put(k, x, y, (255, 255, 255, 255))
+    for x0, y0, rows in parts:
+        for dy, row in enumerate(rows):
+            for dx, ch in enumerate(row):
+                if ch == 'X':
+                    put(k, x0 + dx, y0 + dy, (0, 0, 0, 255))
+write_png(png, COLS * 16, 5 * 16, sheet)
+print('ok', png)

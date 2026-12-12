@@ -65,7 +65,7 @@
 
 - 2026-11-14 忍術結印的梵文種子字（`client/assets/skills/seal_glyphs.png`）：ॐ／ह्रीं／हूँ 三個字，把系統字型在 16px 的外觀手動描成像素點陣（`gen_assets.py` 的 `SEAL_GLYPHS`），沒有嵌入或散布任何字型檔；梵文字本身是公有領域的文字。
 
-- 2026-11-23 表情符號（`client/assets/emotes/emotes.png`＋`emotes.json`）：DibbelGames「16x16 Emotes Pack」（https://dibbelgames.itch.io/16x16-emotes-pack），25 個表情；itch 頁面說明寫 CC0（不用署名），但側欄的授權欄位標 CC BY 4.0，兩者矛盾（作者留言說不知道能設定），保險起見在此註記作者 DibbelGames，`emotes.json` 的 `_credit` 也有。原圖是 16×16 放大 8 倍，由 `tools/import_emotes.py` 縮回 16×16 拼成 sheet。
+- 2026-11-23 表情符號（`client/assets/emotes/emotes.png`＋`emotes.json`）：DibbelGames「16x16 Emotes Pack」（https://dibbelgames.itch.io/16x16-emotes-pack），25 個表情；itch 頁面說明寫 CC0（不用署名），但側欄的授權欄位標 CC BY 4.0，兩者矛盾（作者留言說不知道能設定），保險起見在此註記作者 DibbelGames，`emotes.json` 的 `_credit` 也有。原圖是 16×16 放大 8 倍，由 `tools/import_emotes.py` 縮回 16×16 拼成 sheet。2026-12-13 起其中兩格（原金幣、星星）改為本專案自製的「zzZ」「:P」（沿用原包的對話框）。
 
 - 2026-12-02 戰神賽特・沙漠秘境機台美術（`client/assets/games/sethslots/*.png`、`bg.jpg`）：本專案原創 AI 生圖並經 Python 裁切去背之古埃及神殿背景、5 顆切面寶石、4 件黃金聖物、聖甲蟲、4 階靈魂之火倍數球與戰神賽特破屏立繪（不含任何外部遊戲素材或商標）。
 - 2026-12-03 西遊取經・火焰山機台美術（`client/assets/games/journeyslots/*.png`、`bg.jpg`）：本專案以 AI 生圖＋ Pillow 裁切去背之師徒胸像、妖精寶石符、經書、三昧真火球、悟空破屏立繪與火焰山背景（不含外部遊戲商標）。
