@@ -4714,7 +4714,8 @@ S.myEmote = () => { const e = S.players[0]?.emote; return e && S.t < e.until ? {
 function buildEmoteMenu() {
   const m = $('emoteMenu'); if (!m || !EMO.def || m.childElementCount) return;
   const c = EMO.def.cell * 2;
-  EMO.def.list.forEach((e, i) => {
+  (EMO.def.menu || EMO.def.list.map(e => e.id)).forEach(id => {   // menu＝選單上的排列順序（跟 emotes.png 的格子順序分開）
+    const i = emoteIdx(id), e = EMO.def.list[i]; if (!e) return;
     const b = document.createElement('button'); b.className = 'emote-item'; b.title = e.name;
     b.style.backgroundImage = 'url(assets/emotes/emotes.png)'; b.style.backgroundSize = `${EMO.def.cols * c}px auto`;
     b.style.backgroundPosition = `${-(i % EMO.def.cols) * c}px ${-Math.floor(i / EMO.def.cols) * c}px`;

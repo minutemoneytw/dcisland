@@ -2,6 +2,7 @@
  "_credit": "16x16 Emotes Pack by DibbelGames (https://dibbelgames.itch.io/16x16-emotes-pack)，由 tools/import_emotes.py 縮回 16×16 拼成 emotes.png；list 順序＝emotes.png 由左到右、由上到下（＝Emotes.zip 檔名順序 emote_08～32）；金幣、星星兩格改畫成自製的 zzZ、:P",
  "cols": 5,
  "cell": 16,
+ "menu": ["smile", "sad", "angry", "tongue", "yes", "thx", "lol", "sos", "rip", "zzz", "no", "ok", "rage", "q", "q2", "ex", "ex2", "heart", "broken", "clock", "hourglass", "up", "down", "right", "left"],
  "list": [
   {
    "id": "smile",
