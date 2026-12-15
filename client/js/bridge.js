@@ -359,23 +359,25 @@ export function paint(g, sc, tex, scale, label) {
   const under = box && Math.abs(c.x - box.x[0]) < 11 && Math.abs(c.z - box.x[2]) < 17 ? box.x[1] + HALF[1] : ROD_Y;
   const floor = project(view, c.x, 0, c.z);
   g.fillStyle = 'rgba(255,215,106,.35)'; g.beginPath(); g.ellipse(floor.sx, floor.sy, 5 * floor.s, 1.6 * floor.s, 0, 0, Math.PI * 2); g.fill();
-  const clawBehind = box && c.z < box.x[2] - HALF[2] - 1;
+  // 爪子與盒子、竿子的前後：照深度（離鏡頭遠的先畫）。爪子在盒子中心後面就被盒子擋住，伸進兩根竿子之間時會被前面那根竿子擋住
+  const clawZ = view === 'front' ? c.z : view === 'left' ? -c.x : c.x, boxZ = box ? (view === 'front' ? box.x[2] : view === 'left' ? -box.x[0] : box.x[0]) : 0;
   const shadow = () => { const p = project(view, c.x, under, c.z); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(p.sx, p.sy, 4 * p.s, 1.5 * p.s, 0, 0, Math.PI * 2); g.fill(); };
   if (view === 'front') {
-    const sunk = box && box.x[1] < ROD_Y + 3;
-    rodPart(g, view, RODS[0], 0, W); if (!sunk) rodPart(g, view, RODS[1], 0, W);
-    if (clawBehind) drawClaw(g, view, c);
-    if (box) drawBox(g, view, box, tex);
-    if (sunk) rodPart(g, view, RODS[1], 0, W);
-  } else {   // 側面看竿子幾乎是端面：盒子前後各畫半根
+    const sunk = box && box.x[1] < ROD_Y + 3, bz = box ? box.x[2] : 0;
+    const ops = [{ z: RODS[0], f: () => rodPart(g, view, RODS[0], 0, W) }, { z: sunk ? RODS[1] : bz - .1, f: () => rodPart(g, view, RODS[1], 0, W) }, { z: c.z, f: () => drawClaw(g, view, c) }];
+    if (sc.aim) ops.push({ z: c.z - .01, f: shadow });   // 影子貼在爪子正後面
+    if (box) ops.push({ z: sunk ? bz - .2 : bz, f: () => drawBox(g, view, box, tex) });
+    ops.sort((p, q) => p.z - q.z).forEach(o => o.f());
+  } else {   // 側面看竿子幾乎是端面：盒子前後各畫半根；爪子比盒子遠（在盒子後面）就先畫、被盒子擋住
     const mid = box ? box.x[0] : W / 2, far = view === 'left' ? [mid, W] : [0, mid], near = view === 'left' ? [0, mid] : [mid, W];
     for (const z of RODS) rodPart(g, view, z, ...far);
+    const clawFirst = box && clawZ < boxZ;
+    if (clawFirst) { if (sc.aim) shadow(); drawClaw(g, view, c); }
     if (box) drawBox(g, view, box, tex);
     for (const z of RODS) rodPart(g, view, z, ...near);
     for (const z of RODS) { const p = project(view, view === 'left' ? 0 : W, ROD_Y, z); g.fillStyle = '#e3e9f6'; g.beginPath(); g.arc(p.sx, p.sy, 1.7, 0, Math.PI * 2); g.fill(); }
+    if (!clawFirst) { if (sc.aim) shadow(); drawClaw(g, view, c); }
   }
-  if (sc.aim) shadow();
-  if (!clawBehind || view !== 'front') drawClaw(g, view, c);
   g.fillStyle = '#ffd76a'; g.font = '6px sans-serif'; g.textBaseline = 'top';
   g.textAlign = 'left'; g.fillText(label, 3, 3);
   g.textAlign = 'right'; g.fillText(sc.aim ? `剩 ${sc.time} 秒` : `拿到 ${sc.total} 個`, VW - 3, 3);
