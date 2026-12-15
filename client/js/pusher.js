@@ -197,11 +197,15 @@ export function paint(g, img, sc) {   // sc＝{ F, aim, fx, tray }
 // ---- 對外（牌桌面板裡的機台）----
 // main.js 傳進來的 deps：role（'seat'／'spec'）、t0（換了＝換人坐下）、field（伺服器存的台面，沒有＝新機台）、tm（推板相位毫秒）、
 // chips() 目前籌碼、specs（觀戰人數）、send(msg) 送給伺服器、sfx(list) 提示音（可省略）
-// 伺服器訊息（onMsg）：{k:'drop', kind, gift} 投幣成功、{k:'pay', pay} 入帳、{k:'no', text} 被拒絕、{k:'snap', f, tm} 觀戰快照
+// 伺服器訊息（onMsg）：{k:'drop', kind, gift} 投幣成功、{k:'pay', pay} 入帳、{k:'no', text} 被拒絕、{k:'snap', f, tm} 觀戰快照；
+// drop／pay／snap 都帶 sp／pd＝這一局（入座到離開）投入、賺回的籌碼（伺服器記的，觀戰者與大螢幕也看得到）。deps 另有 sp／pd 當起始值
 let ui = null, deps = null, F = null, key = '', raf = 0;
 let aim = 0, last = 0, acc = 0, cdUntil = 0, sentAt = 0, savedAt = 0, msgUntil = 0, pending = null;
 const keys = { l: false, r: false, drop: false }, fx = [], tray = [];
 let won = [0, 0, 0, 0], lost = [0, 0, 0, 0];
+let stat = { sp: 0, pd: 0 };   // 這一局投入／賺回的籌碼
+const statText = s => `本局　投入 ${s.sp}　賺取 ${s.pd}　（${s.pd - s.sp >= 0 ? '+' : ''}${s.pd - s.sp}）`;
+const takeStat = m => { if (Number.isFinite(m.sp) && Number.isFinite(m.pd)) stat = { sp: m.sp, pd: m.pd }; };
 const seat = () => deps?.role === 'seat';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const clampAim = x => Math.max(-CFG.HW + 10, Math.min(CFG.HW - 10, x));
@@ -251,16 +255,14 @@ function loop(ts) {
   paint(ui.g, ui.img, { F, aim, fx, tray });
   if (msgUntil && ts > msgUntil) { msgUntil = 0; ui.msg.textContent = ''; }
   ui.chips.textContent = seat() ? `籌碼 ${deps.chips()}` : '';
-  if (seat()) {   // 有人觀戰要常送快照；沒人看只在有東西掉出去或偶爾存一下
-    const got = won.some(n => n) || lost.some(n => n);
-    if (ts - sentAt >= (deps.specs ? 200 : got ? 500 : 3000)) { sentAt = ts; sync(); }
-  }
+  ui.stat.textContent = statText(stat);
+  if (seat() && ts - sentAt >= 250) { sentAt = ts; sync(); }   // 觀戰者與大螢幕靠這個快照看台面（2026-12-16 起大螢幕也轉播，所以不再省）
 }
 function build() {
   ui = {};
   ui.img = new Image(); ui.img.src = 'assets/pusher/pieces.png';
   ui.wrap = el('div', 'ps-wrap'); const cv = el('canvas', 'ps-cv'); cv.width = VW * SCALE; cv.height = VH * SCALE; ui.g = cv.getContext('2d'); ui.wrap.append(cv);
-  ui.msg = el('div', 'ps-msg'); ui.chips = el('div', 'ps-chips'); ui.ctl = el('div', 'ps-ctl');
+  ui.msg = el('div', 'ps-msg'); ui.chips = el('div', 'ps-chips'); ui.stat = el('div', 'ps-stat'); ui.ctl = el('div', 'ps-ctl');
   const bl = el('button', 'ff-btn ps-mv', '◀'), go = el('button', 'ff-btn ps-go', `投幣（${CFG.PRICE} 籌碼）`), br = el('button', 'ff-btn ps-mv', '▶');
   ui.ctl.append(bl, go, br);
   ui.hint = el('div', 'ps-hint');
@@ -286,7 +288,7 @@ export function mount(box, d) {
   if (!ui) build();
   const k = `${d.t0}:${d.role}`;
   if (k !== key) {
-    key = k; pending = null; fx.length = 0; tray.length = 0; won = [0, 0, 0, 0]; lost = [0, 0, 0, 0];
+    key = k; stat = { sp: d.sp || 0, pd: d.pd || 0 }; pending = null; fx.length = 0; tray.length = 0; won = [0, 0, 0, 0]; lost = [0, 0, 0, 0];
     cdUntil = 0; last = 0; acc = 0; sentAt = 0; aim = 0; keys.l = keys.r = keys.drop = false;
     F = d.field?.length ? unpackField(d.field, d.tm) : d.role === 'seat' ? createField() : null;
     say(d.role === 'seat' ? '按「投幣」開始' : '觀戰中');
@@ -294,11 +296,12 @@ export function mount(box, d) {
     if (d.role === 'seat' && !d.field?.length) sync();   // 新機台：先把鋪好的台面交給伺服器
   }
   ui.ctl.classList.toggle('hidden', d.role !== 'seat');
-  box.append(ui.wrap, ui.msg, ui.chips, ui.ctl, ui.hint);
+  box.append(ui.wrap, ui.msg, ui.chips, ui.stat, ui.ctl, ui.hint);
   if (!raf) raf = requestAnimationFrame(loop);
 }
 export function onMsg(m) {
   if (!ui || !F && m.k !== 'snap') return;
+  takeStat(m);
   if (m.k === 'snap') { if (!seat()) F = unpackField(m.f, m.tm); return; }
   if (m.k === 'drop' && seat()) {
     dropCoin(F, pending ? pending.x : aim, m.kind, m.gift);
@@ -310,4 +313,16 @@ export function onMsg(m) {
 }
 export function flush() { if (key && (won.some(n => n) || lost.some(n => n))) sync(); }   // 離座前把還沒回報的送出去
 export function stop() { key = ''; F = null; pending = null; keys.l = keys.r = keys.drop = false; ui?.wrap.remove(); }
+// 大螢幕轉播：m＝最新的 tps 快照（{f, tm, sp, pd}），沒收到快照時用螢幕上這桌的 view.ps（欄位同名）。推板用本地時鐘接著走
+let scr = null;
+export function drawScreen(m, vps) {
+  const s = m || vps; if (!s) return null;
+  if (!scr) { const cv = el('canvas'); cv.width = VW * SCALE; cv.height = VH * SCALE; scr = { cv, g: cv.getContext('2d'), img: new Image(), src: null, F: null, at: 0 }; scr.img.src = 'assets/pusher/pieces.png'; }
+  if (scr.src !== s) { scr.src = s; scr.F = unpackField(s.f || [], s.tm || 0); scr.at = performance.now() - (s.tm || 0); }
+  scr.F.t = (performance.now() - scr.at) / 1000;
+  paint(scr.g, scr.img, { F: scr.F, aim: 0, fx: [], tray: [] });
+  scr.g.fillStyle = '#ffe58a'; scr.g.font = '9px sans-serif'; scr.g.textAlign = 'center'; scr.g.textBaseline = 'middle';
+  scr.g.fillText(statText({ sp: s.sp || 0, pd: s.pd || 0 }), VW / 2, VH - 9);
+  return scr.cv;
+}
 export const _debug = () => ({ F, pending, won, lost });   // 測試用

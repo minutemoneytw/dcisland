@@ -6721,7 +6721,7 @@ function buildPurify(box, v, mk, gd) {
 const SCR_W = 496, SCR_H = 272;
 const SCR_FONT = '"Microsoft JhengHei", sans-serif';
 function onNetScr(msg) {
-  if ((msg.id || null) !== (S.scr?.id || null)) { S.scrTb = {}; S.scrCl = null; S.scrBb = null; }   // 換台：舊的盤面快照作廢
+  if ((msg.id || null) !== (S.scr?.id || null)) { S.scrTb = {}; S.scrCl = null; S.scrBb = null; S.scrPs = null; }   // 換台：舊的盤面快照作廢
   if (msg.game === 'video') { S.scr = null; vidOnMsg(msg); scrRender(); return; }   // 螢幕在播影片：沒有遊戲畫面，影片由 vidTick 畫
   if (S.vid) vidStop();   // 轉播遊戲或關閉：影片停掉
   S.scr = msg.id ? msg : null;
@@ -6735,6 +6735,7 @@ function onNetScrMz(m) {   // 大螢幕轉播豆豆迷宮／彈珠台：套到�
   if (m.w === 'tpb') { onNetScrPb(m); return; }
   if (m.w === 'tcl') { S.scrCl = m; S.scrDirty = true; return; }
   if (m.w === 'tbb') { S.scrBb = m; S.scrDirty = true; return; }
+  if (m.w === 'tps') { S.scrPs = m; S.scrDirty = true; return; }   // 推幣機的台面快照（含這一局投入／賺取）
   if (m.w === 'tcw') { if (S.scrCw) { cwApplySnap(S.scrCw, m); S.scrDirty = true; } return; }
   if (m.w === 'ttf') { if (S.scrTf) { tfApplySnap(S.scrTf, m); S.scrDirty = true; } return; }
   if (m.w === 'tbu') { if (S.scrBub) { bubApplySnap(S.scrBub, m); S.scrDirty = true; } return; }
@@ -7165,6 +7166,10 @@ function scrRender() {
       if (S.clawMod?.ready(id)) { const c = S.clawMod.drawScreen(S.scrCl, id); fit(c, c.width, c.height); drew = true; }
       else if (S.clawLoading !== id) { S.clawLoading = id; clawLib(id).then(() => { S.scrDirty = true; }); }
     }
+    else if (sc.game === 'pusher' && playing) {   // 推幣機：照玩的人送來的台面快照畫（沒收到快照前用 view 裡存的台面）
+      if (S.psMod) { const c = S.psMod.drawScreen(S.scrPs, v.ps); if (c) { fit(c, c.width, c.height); drew = true; } }
+      else if (!S.psLoading) { S.psLoading = true; pusherLib().then(() => { S.scrDirty = true; }); }
+    }
     else if (sc.game === 'barber' && playing) {   // バーバーカット：照玩的人的快照畫
       if (S.barberMod?.ready()) { const c = S.barberMod.drawScreen(S.scrBb); fit(c, c.width, c.height); drew = true; }
       else if (!S.barberLoading) { S.barberLoading = true; barberLib().then(() => { S.scrDirty = true; }); }
@@ -7229,7 +7234,7 @@ function buildScrPick() {
 }
 // 島上的螢幕物件：外框＋離屏 canvas 的內容（沒收到過畫面時先畫成關閉的樣子）
 function drawScreenProp(pr, r) {
-  if (!S.scrCv || S.scrDirty || (S.scr && (S.scr.v?.ty || S.scr.game === 'maze' || S.scr.game === 'pinball' || S.scr.game === 'bubble' || S.scr.game === 'g2048' || S.scr.game === 'crowd') && S.scr.v.phase === 'playing') || (S.scr?.game === 'planet' && S.scr.v?.seats?.some(x => x.play)) || (S.scr?.game === 'mary' && S.scr.v?.phase === 'playing' && (S.scrMary?.spin || S.scrMary?.showPlay))) { S.scrDirty = false; scrRender(); }   // 小瑪莉：跑馬燈／勇者演出播放中每幀重畫   // 打字競賽進行中：每幀重畫（倒數的秒數會動）
+  if (!S.scrCv || S.scrDirty || (S.scr && (S.scr.v?.ty || S.scr.game === 'maze' || S.scr.game === 'pinball' || S.scr.game === 'bubble' || S.scr.game === 'g2048' || S.scr.game === 'crowd' || S.scr.game === 'pusher') && S.scr.v.phase === 'playing') || (S.scr?.game === 'planet' && S.scr.v?.seats?.some(x => x.play)) || (S.scr?.game === 'mary' && S.scr.v?.phase === 'playing' && (S.scrMary?.spin || S.scrMary?.showPlay))) { S.scrDirty = false; scrRender(); }   // 小瑪莉：跑馬燈／勇者演出播放中每幀重畫   // 打字競賽進行中：每幀重畫（倒數的秒數會動）
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#12141c'; ctx.fillRect(r.x, r.y, r.w, r.h);
   ctx.fillStyle = '#2a2e3c'; ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
@@ -16023,7 +16028,7 @@ function buildPusher(box, v, mk) {
   box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '推幣機：投幣把台上的幣推出前緣' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m) pusherLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { role: v.role, t0: v.ps.t0, field: v.ps.f, tm: v.ps.tm, specs: v.specs, chips: () => S.chips, sfx: sfxTones, send: d => S.net?.tbl?.(d) });
+  else m.mount(box, { role: v.role, t0: v.ps.t0, field: v.ps.f, tm: v.ps.tm, sp: v.ps.sp, pd: v.ps.pd, specs: v.specs, chips: () => S.chips, sfx: sfxTones, send: d => S.net?.tbl?.(d) });
   if (v.role === 'spec' && v.seats.length < v.max) {
     const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); btns.appendChild(b); box.appendChild(btns);
   }

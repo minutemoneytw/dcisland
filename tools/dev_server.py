@@ -6047,7 +6047,7 @@ def ps_gifts_on(f):
     """台面上實際有幾個禮物盒。"""
     return sum(1 for i in range(0, len(f), 3) if (f[i] & 3) == 3)
 
-def ps_msg(room, t, cid, msg):
+def ps_msg(room, t, cid, msg, scr_fwd=None):
     """推幣機的 pdrop（投幣）／psync（回報掉出去的幣與目前台面）。回要送出的 [(cid, 訊息)]。"""
     role, i = tbl_find(t, cid)
     if role != "seat" or t["phase"] != "playing" or not t.get("g"):
@@ -6063,7 +6063,7 @@ def ps_msg(room, t, cid, msg):
             return [(cid, {"t": "tps", "k": "no", "text": "籌碼不夠了"})]
         s["spent"] = (s.get("spent") or 0) + PS_PRICE
         kind, gift = ps_drop(m)
-        return [(cid, {"t": "tps", "k": "drop", "kind": kind, "gift": gift, "chips": s["chips"]})]
+        return [(cid, {"t": "tps", "k": "drop", "kind": kind, "gift": gift, "chips": s["chips"], "sp": s.get("spent") or 0, "pd": s.get("paid") or 0})]
     f, tm = msg.get("f"), msg.get("tm")
     if not ps_field_ok(f) or not _mz_int(tm, 0, 3600):
         return []
@@ -6078,12 +6078,16 @@ def ps_msg(room, t, cid, msg):
     # 對帳：禮物盒的帳面數量不能高過台面上實際的數量（回報遺失時會虛增到上限、之後再也不掉禮物盒）；只往下修，剛掉出一個的 2 秒內不修
     if not pay and time.time() - m.get("gift_t", 0) > PS_GIFT_GRACE:
         m["led"][2] = min(m["led"][2], ps_gifts_on(f))
-    out = [(x["cid"], {"t": "tps", "k": "snap", "f": f, "tm": tm}) for x in t["specs"] if x.get("cid") is not None]
     if pay > 0:
         ps_chips(s, pay)
         s["paid"] = (s.get("paid") or 0) + pay
         s["gift"] = (s.get("gift") or 0) + gifts
-        out.append((cid, {"t": "tps", "k": "pay", "pay": pay, "chips": s["chips"]}))
+    snap = {"t": "tps", "k": "snap", "f": f, "tm": tm, "sp": s.get("spent") or 0, "pd": s.get("paid") or 0}   # sp／pd＝這一局投入、賺回的籌碼（給觀戰者與大螢幕）
+    out = [(x["cid"], snap) for x in t["specs"] if x.get("cid") is not None]
+    if scr_fwd is not None:
+        scr_fwd({**snap, "w": "tps", "t": "sttm"}, out)   # 大螢幕轉播
+    if pay > 0:
+        out.append((cid, {"t": "tps", "k": "pay", "pay": pay, "chips": s["chips"], "sp": s.get("spent") or 0, "pd": s.get("paid") or 0}))
     return out
 
 def ps_left(room, t, cr):
@@ -6318,7 +6322,7 @@ def ma_leave(t, i):
 BJ_MAX_BET = 10000
 BJ_BET_MS, BJ_TURN_MS, BJ_RESULT_MS = 15000, 20000, 7000
 # 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-SCR_HIDDEN_GAMES = {"pusher", "mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"}
+SCR_HIDDEN_GAMES = {"mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"}
 SINGLE_AUTO_GAMES = {"mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd", "zuma", "claw", "pusher", "barber"}   # 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 CASINO_GAMES = {"blackjack", "roulette", "sicbo"}   # 賭桌型（沒有準備／開局流程，隨時入座離開）
 BJ_MSGS = {"bbet", "bclr", "bok", "bhit", "bstand", "bdbl"}
@@ -8512,7 +8516,7 @@ def tbl_view(t, cid):
     elif t["game"] == "pusher":   # 推幣機：伺服器存的台面（t["pm"] 由 table_op 掛上）與自己的籌碼餘額
         if g and playing:
             pm = t.get("pm") or {}
-            v["ps"] = {"t0": g["t0"], "f": pm.get("f") or [], "tm": pm.get("tm") or 0}
+            v["ps"] = {"t0": g["t0"], "f": pm.get("f") or [], "tm": pm.get("tm") or 0, "sp": (t["seats"][0].get("spent") or 0) if t["seats"] else 0, "pd": (t["seats"][0].get("paid") or 0) if t["seats"] else 0}
             if role == "seat":
                 v["ps"]["chips"] = max(0, int(t["seats"][i].get("chips") or 0))
     elif t["game"] == "barber":   # バーバーカット：同夾娃娃機
@@ -11033,7 +11037,9 @@ class Room:
                     return br_relay(t, cid, msg), None, None
                 if t["game"] == "pusher" and a in ("pdrop", "psync"):   # 推幣機：扣款／入帳／台面（不通知整個畫面）
                     t["pm"] = ps_machine(self, t["id"])
-                    return ps_msg(self, t, cid, msg), None, None
+                    out = []
+                    out = ps_msg(self, t, cid, msg, lambda d, o: self._scr_fwd(terr, t, d, o))
+                    return out, None, None
                 if t["game"] == "claw" and a == "cgot":   # 夾娃娃機：這一次夾到幾隻（稱號戰績）
                     gs = cm_got(t, cid, msg)
                     if gs:

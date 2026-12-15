@@ -4263,7 +4263,7 @@ function tfRelay(t, cid, msg, scrOut) {
 // 與 tools/dev_server.py 的 bj_* 同一套，改規則兩邊一起改。
 const BJ_MAX_BET = 10000, BJ_BET_MS = 15000, BJ_TURN_MS = 20000, BJ_RESULT_MS = 7000;
 // 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-const SCR_HIDDEN_GAMES = new Set(["pusher", "mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"]);
+const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"]);
 const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd", "zuma", "claw", "pusher", "barber"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 const CASINO_GAMES = new Set(["blackjack", "roulette", "sicbo"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
 const BJ_MSGS = new Set(["bbet", "bclr", "bok", "bhit", "bstand", "bdbl"]);
@@ -5321,7 +5321,7 @@ function tblView(t, cid, jp = MARY_JP_SEED) {
   if (t.game === "claw") { if (t.g && playing) v.cm = { t0: t.g.t0 }; return v; }   // 夾娃娃機：t0 換了＝換人坐下，客戶端重新擺娃娃
   if (t.game === "pusher") {   // 推幣機：伺服器存的台面（t.pm 由 getTable 掛上）與自己的籌碼餘額
     const me = t.seats.find(x => x.cid === cid);
-    if (t.g && playing) v.ps = { t0: t.g.t0, f: t.pm ? t.pm.f : [], tm: t.pm ? t.pm.tm : 0, ...(me ? { chips: me.chips || 0 } : {}) };
+    if (t.g && playing) v.ps = { t0: t.g.t0, f: t.pm ? t.pm.f : [], tm: t.pm ? t.pm.tm : 0, sp: t.seats[0] ? t.seats[0].spent || 0 : 0, pd: t.seats[0] ? t.seats[0].paid || 0 : 0, ...(me ? { chips: me.chips || 0 } : {}) };
     return v;
   }
   if (t.game === "barber") { if (t.g && playing) v.bb = { t0: t.g.t0 }; return v; }   // バーバーカット：同夾娃娃機，t0 換了＝換人坐下   // 夾娃娃機：t0 換了＝換人坐下，客戶端重新擺娃娃
@@ -7540,7 +7540,7 @@ export class Island {
     }
     return true;
   }
-  async psMsg(t, cid, msg) {
+  async psMsg(t, cid, msg, terr) {
     const [role, i] = tblFind(t, cid);
     if (role !== "seat" || t.phase !== "playing" || !t.g) return;
     const s = t.seats[i], g = t.g, m = await this.psMachine(t.id);
@@ -7553,7 +7553,7 @@ export class Island {
       if (!t.seats.includes(s) || t.g !== g) { await this.psChips(s, PS_PRICE); return; }   // 等扣款期間座位沒了
       s.spent = (s.spent || 0) + PS_PRICE;
       const r = psDrop(m);
-      this.sendToId(cid, { t: "tps", k: "drop", kind: r.kind, gift: r.gift, chips: s.chips });
+      this.sendToId(cid, { t: "tps", k: "drop", kind: r.kind, gift: r.gift, chips: s.chips, sp: s.spent || 0, pd: s.paid || 0 });
       await this.psSave(t.id, m);
       await this.saveTable(t);
       return;
@@ -7567,12 +7567,16 @@ export class Island {
     // 對帳：禮物盒的帳面數量不能高過台面上實際的數量。回報遺失（重新整理、斷線）時禮物盒掉出去了卻沒扣帳，帳面會虛增到上限、之後再也不掉禮物盒。
     // 只往下修（謊報台面灌不高）；剛掉出一個的 2 秒內不修（快照可能還沒帶到它）
     if (!pay && Date.now() - (m.giftT || 0) > PS_GIFT_GRACE_MS) m.led[2] = Math.min(m.led[2], psGiftsOn(msg.f));
-    for (const x of t.specs) if (x.cid != null) this.sendToId(x.cid, { t: "tps", k: "snap", f: m.f, tm: m.tm });
     if (pay > 0) {
       await this.psChips(s, pay);
       s.paid = (s.paid || 0) + pay;
       s.gift = (s.gift || 0) + gifts;
-      this.sendToId(cid, { t: "tps", k: "pay", pay, chips: s.chips });
+    }
+    const snap = { t: "tps", k: "snap", f: m.f, tm: m.tm, sp: s.spent || 0, pd: s.paid || 0 };   // sp／pd＝這一局投入、賺回的籌碼（給觀戰者與大螢幕）
+    for (const x of t.specs) if (x.cid != null) this.sendToId(x.cid, snap);
+    this.scrFwd(terr, t, { ...snap, t: "sttm", w: "tps" });   // 大螢幕轉播
+    if (pay > 0) {
+      this.sendToId(cid, { t: "tps", k: "pay", pay, chips: s.chips, sp: s.spent || 0, pd: s.paid || 0 });
       await this.psSave(t.id, m);
       await this.saveTable(t);
     } else if (Date.now() - (m.savedAt || 0) >= PS_SAVE_MS) await this.psSave(t.id, m);
@@ -7924,7 +7928,7 @@ export class Island {
       for (const [cid, m] of brRelay(t, att.id, msg)) this.sendToId(cid, m);
       return;
     }
-    if (t.game === "pusher" && (a === "pdrop" || a === "psync")) { await this.psMsg(t, att.id, msg); return; }   // 推幣機：扣款／入帳／台面（自己存檔，不通知整個畫面）
+    if (t.game === "pusher" && (a === "pdrop" || a === "psync")) { await this.psMsg(t, att.id, msg, terr); return; }   // 推幣機：扣款／入帳／台面（自己存檔，不通知整個畫面）
     if (t.game === "claw" && a === "cgot") {   // 夾娃娃機：這一次夾到幾隻（稱號戰績）
       const gs = cmGot(t, att.id, msg);
       if (gs && att.user) {
