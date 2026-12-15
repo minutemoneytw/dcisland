@@ -6,11 +6,12 @@
 let M = null, deps = null, ui = null, sheet = null, raf = 0, loading = null, key = '';
 
 const VW = 128, VH = 150, SCALE = 4, CX = 64, CY = 105, TILT = .48;
-const RING = 56, LAMPS = 24, LAMP_HZ = 14, WAIT_S = 20;   // 燈圈半徑、燈數、每秒走幾顆（每收一根再快 20%；2026-12-15 使用者要求加快，原本 8）、不按的話幾秒後算沒中
+const RING = 56, LAMPS = 24, LAMP_HZ = 20, WAIT_S = 20;   // 燈圈半徑、燈數、每秒走幾顆（每收一根再快 20%；2026-12-15 使用者要求加快，原本 8）、不按的話幾秒後算沒中
 const RODS = [{ lamp: 6, color: '#ff5a4e', name: '紅' }, { lamp: 14, color: '#4fd06a', name: '綠' }, { lamp: 22, color: '#4fa8ff', name: '藍' }];
 const PLATE_R = 30, PLATE_FLAT = 1.9, PIVOT_R = 19, PLATE_Y = 2;   // 托盤是橢圓：前後方向是左右的 1/PLATE_FLAT           // 托盤半徑、竿子頂住托盤的位置（離中心）、托盤頂面高度
 const HALF = [7.4, 5.4, 5.2], G = 260, SUB = 14, FALL_Y = -46;
-const MAX_PUSH = .35, MAX_V = 110, MAX_W = 10;
+const FRONT_TILT = .14;   // 收掉正前方那根時的傾斜角（盒子排成左右一列，朝前傾斜會讓整排一起滑，所以要比兩側小很多）
+const MAX_PUSH = .35, MAX_V = 110, MAX_W = 10, MU_MIN = .5, MU_MAX = 1.5;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const lampAt = (i, k = 1) => { const a = 2 * Math.PI * i / LAMPS; return [Math.cos(a) * RING * k, Math.sin(a) * RING * k]; };
 
@@ -31,7 +32,7 @@ const norm = q => { const l = Math.hypot(...q) || 1; return q.map(n => n / l); }
 const I_INV = [3 / (HALF[1] ** 2 + HALF[2] ** 2), 3 / (HALF[0] ** 2 + HALF[2] ** 2), 3 / (HALF[0] ** 2 + HALF[1] ** 2)];   // 質量 1
 const SAMPLES = [];   // 8 個角＋12 條邊的中點：拿它們去戳別的盒子與托盤
 for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const k of [-1, 0, 1]) if (Math.abs(i) + Math.abs(j) + Math.abs(k) >= 2) SAMPLES.push([i * HALF[0], j * HALF[1], k * HALF[2]]);
-const makeBox = (x, y, z, row) => ({ x: [x, y, z], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], px: [x, y, z], pq: [0, 0, 0, 1], row, angle: 0 });
+const makeBox = (x, y, z, row) => ({ x: [x, y, z], q: [0, 0, 0, 1], v: [0, 0, 0], w: [0, 0, 0], px: [x, y, z], pq: [0, 0, 0, 1], row, angle: 0, mu: MU_MIN + Math.random() * (MU_MAX - MU_MIN) });   // mu：每個盒子的摩擦不同（包裝袋、貼紙…），同一個斜度有的滑、有的不滑，才不會一收就全倒
 const invMass = (b, r, n) => { const rn = inv(b.q, cross(r, n)); return 1 + rn[0] * rn[0] * I_INV[0] + rn[1] * rn[1] * I_INV[1] + rn[2] * rn[2] * I_INV[2]; };
 function push(b, r, p) {   // 在離重心 r 的地方施一個位置衝量 p
   b.x = add(b.x, p);
@@ -42,7 +43,7 @@ function push(b, r, p) {   // 在離重心 r 的地方施一個位置衝量 p
 // 接觸：A 的點 pa 要沿 n 推開 depth（B 可以是 null＝托盤，不會動）。順便用摩擦把切線方向的相對位移吃掉
 function contact(A, B, pa, n, depth) {
   depth = Math.min(depth, MAX_PUSH);   // 一次推太多會變成超大的速度，把盒子彈飛
-  const ra = sub(pa, A.x), rb = B ? sub(pa, B.x) : null;
+  const ra = sub(pa, A.x), rb = B ? sub(pa, B.x) : null, mu = B ? (A.mu + B.mu) / 2 : A.mu;
   const wa = invMass(A, ra, n), wb = B ? invMass(B, rb, n) : 0, lam = depth / (wa + wb) * .9;
   const moved = (b, r) => sub(add(b.x, r), add(b.px, rot(b.pq, inv(b.q, r))));   // 這一小步裡這個點移動了多少
   let slide = moved(A, ra); if (B) slide = sub(slide, moved(B, rb));
@@ -50,7 +51,7 @@ function contact(A, B, pa, n, depth) {
   slide = sub(slide, mul(n, dot(slide, n)));
   const s = len(slide);
   if (s > 1e-5) {
-    const t = mul(slide, 1 / s), mag = Math.min(s, depth * 1.2), ta = invMass(A, ra, t), tb = B ? invMass(B, rb, t) : 0, l = mag / (ta + tb) * .8;
+    const t = mul(slide, 1 / s), mag = Math.min(s, depth * 1.2 * mu), ta = invMass(A, ra, t), tb = B ? invMass(B, rb, t) : 0, l = mag / (ta + tb) * .8;
     push(A, ra, mul(t, -l)); if (B) push(B, rb, mul(t, l));
   }
 }
@@ -69,7 +70,7 @@ function platePose() {
   if (supports.length === 3 || !supports.length) return { o: all, n: [0, 1, 0], c: [0, PLATE_Y - plateDrop, 0] };
   const mid = supports.reduce((s, [x, z]) => [s[0] + x / supports.length, s[1] + z / supports.length], [0, 0]);
   const out = Math.hypot(...mid) || 1, dx = -mid[0] / out, dz = -mid[1] / out;   // 傾倒方向＝支點中心的反方向
-  const a = tilt * (supports.length === 2 ? .28 : .6), o = [mid[0], PLATE_Y, mid[1]];
+  const a = tilt * (supports.length === 2 ? (dz > .9 ? FRONT_TILT : .3) : .6), o = [mid[0], PLATE_Y, mid[1]];
   const n = [dx * Math.sin(a), Math.cos(a), dz * Math.sin(a)];
   const u = [dx * Math.cos(a), -Math.sin(a), dz * Math.cos(a)];   // 往缺口方向的盤面
   return { o, n, c: add(o, mul(u, out)) };
@@ -125,7 +126,7 @@ function stepBoxes(dt) {
 function reset() {
   boxes = []; gone = [false, false, false]; tilt = 0; plateDrop = 0;
   const order = [1, 2, 3, 4, 5, 0, 7, 6, 2, 0];
-  [4, 3, 2, 1].forEach((n, r) => { for (let k = 0; k < n; k++) boxes.push(makeBox((k - (n - 1) / 2) * 15.2, PLATE_Y + HALF[1] + r * (HALF[1] * 2 + .05), 0, order[boxes.length])); });
+  [4, 3, 2, 1].forEach((n, r) => { for (let k = 0; k < n; k++) boxes.push(makeBox((k - (n - 1) / 2) * 15.2, PLATE_Y + HALF[1] + r * (HALF[1] * 2 + .05), (((k + r * 2) % 3) - 1) * 3, order[boxes.length])); });   // 前後錯開 ±3：往前傾時靠前的先滑，不會整排一起走
   Object.assign(state, { st: 'idle', lamp: 0, t: 0, wait: 0, hit: -1, got: [], total: 0 });
 }
 
@@ -153,7 +154,7 @@ function main() {
 function tick(dt) {
   clock += dt;
   if (state.st === 'run') {
-    state.lamp = (state.lamp + dt * LAMP_HZ * (1 + .2 * (3 - left()))) % LAMPS;
+    state.lamp = (state.lamp + dt * LAMP_HZ * (1 + .2 * (3 - left())) * (1 + .16 * Math.sin(clock * 4.4) + .08 * Math.sin(clock * 11.7 + 1))) % LAMPS;   // 速度小幅忽快忽慢（±24% 內）
     state.wait -= dt;
     if (state.wait <= 0) { state.st = 'miss'; state.t = 0; say('時間到'); }
   } else if (state.st === 'miss') { state.t += dt; if (state.t > 1.2) { state.st = 'idle'; say('按「投幣」再玩一次'); } }
@@ -195,21 +196,23 @@ function paint(g) {
   g.imageSmoothingEnabled = false;
   g.fillStyle = '#1c2030'; g.fillRect(0, 0, VW, VH);
   g.fillStyle = '#242b44'; g.fillRect(10, 4, VW - 20, 116);
-  ellipse(g, CX, CY + 5, RING + 7, RING * TILT + 7, '#2a3152');
+  ellipse(g, CX, CY + 5, RING + 7, RING * TILT + 7, '#2a3152');   // 外框後半（整圈先畫一次），盤面與禮物蓋在它上面；前半最後再畫一次蓋過去
   ellipse(g, CX, CY, RING + 7, RING * TILT + 6, '#3350c8');
   ellipse(g, CX, CY, RING - 5, RING * TILT - 4, '#1a2350');
   ellipse(g, CX, CY, RING - 8, RING * TILT - 6, '#0b0b10');
   const plate = platePose(), inHole = boxes.filter(b => b.x[1] < -9), onTop = boxes.filter(b => b.x[1] >= -9);
   for (const b of inHole) drawBox(g, b);
-  // 燈
+  // 燈（後半先畫，前半在最後蓋過盤面與禮物）
   const run = Math.floor(state.lamp) % LAMPS, blink = state.st === 'miss' || state.st === 'drop';
-  for (let i = 0; i < LAMPS; i++) {
+  const drawLamps = front => { for (let i = 0; i < LAMPS; i++) {
     const [x, z] = lampAt(i), [sx, sy] = sc([x, 0, z]), k = RODS.findIndex(r => r.lamp === i), trail = (run - i + LAMPS) % LAMPS;
+    if ((z > -0.001) !== front) continue;   // 正左右那兩顆（z＝0）歸前半，不然下半會被前半外框切掉
     if (k >= 0) { ellipse(g, sx, sy, 4.4, 3.4, '#14111f'); g.globalAlpha = gone[k] ? .35 : 1; ellipse(g, sx, sy, 3.2, 2.4, RODS[k].color); g.globalAlpha = 1; }
     else { g.fillStyle = '#6f84e0'; g.fillRect(sx - 2, sy - 1, 4, 3); }
     if (state.st !== 'idle' && trail === 0) { if (!blink || Math.floor(clock * 8) % 2 === 0) { ellipse(g, sx, sy, 4, 3, '#ffd76a'); ellipse(g, sx, sy, 2, 1.4, '#ffffff'); } }
     else if (state.st === 'run' && trail < 4) { g.globalAlpha = 1 - trail * .22; g.fillStyle = '#ffd76a'; g.fillRect(sx - 1, sy - 1, 3, 2); g.globalAlpha = 1; }
-  }
+  } };
+  drawLamps(false);
   // 竿子：收起來的只剩圈邊一小截
   const rods = RODS.map((r, i) => {
     const [x, z] = lampAt(r.lamp, .9), from = sc([x, 0, z]), [px, pz] = lampAt(r.lamp, PIVOT_R / RING);
@@ -233,6 +236,13 @@ function paint(g) {
     }
   }
   onTop.sort((a, b) => a.x[2] - b.x[2] || a.x[1] - b.x[1]).forEach(b => drawBox(g, b));
+  // 外框前半：蓋在盤面與禮物上面（只畫圓心以下那一半）
+  g.save(); g.beginPath(); g.rect(0, CY, VW, VH - CY); g.clip();
+  g.fillStyle = '#2a3152'; g.beginPath(); g.ellipse(CX, CY + 5, RING + 7, RING * TILT + 7, 0, 0, Math.PI * 2); g.ellipse(CX, CY, RING + 7, RING * TILT + 6, 0, 0, Math.PI * 2); g.fill('evenodd');
+  g.fillStyle = '#3350c8'; g.beginPath(); g.ellipse(CX, CY, RING + 7, RING * TILT + 6, 0, 0, Math.PI * 2); g.ellipse(CX, CY, RING - 5, RING * TILT - 4, 0, 0, Math.PI * 2); g.fill('evenodd');
+  g.fillStyle = '#1a2350'; g.beginPath(); g.ellipse(CX, CY, RING - 5, RING * TILT - 4, 0, 0, Math.PI * 2); g.ellipse(CX, CY, RING - 8, RING * TILT - 6, 0, 0, Math.PI * 2); g.fill('evenodd');
+  g.restore();
+  drawLamps(true);
   g.fillStyle = '#ffd76a'; g.font = '6px sans-serif'; g.textBaseline = 'top';
   g.textAlign = 'left'; g.fillText(`竿子 ${left()}／3`, 13, 7);
   g.textAlign = 'right'; g.fillText(state.st === 'run' ? `剩 ${Math.ceil(state.wait)} 秒` : `拿到 ${state.total} 個`, VW - 13, 7);
