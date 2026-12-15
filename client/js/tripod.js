@@ -171,7 +171,7 @@ function finish() {
   const got = state.got;
   if (!got.length) { say('竿子收了，但獎品還撐著…再收一根！'); return; }
   const clear = boxes.length ? 0 : 1, notes = clear ? ['全部拿下！'] : [];
-  try { deps?.report?.(got.length, clear); } catch (e) { console.warn('tripod report:', e); }
+  try { deps?.report?.(got.length, clear, 'rod'); } catch (e) { console.warn('tripod report:', e); }
   for (const prize of got) { try { const info = deps?.grant?.(M, prize) || {}; if (info.note) notes.push(info.note); } catch (e) { console.warn('tripod grant:', e); } }
   say(`拿到 ${got.length} 個禮盒！`);
   showResult(got, notes);

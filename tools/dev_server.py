@@ -224,7 +224,7 @@ NAME_MAX = 24
 # 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號（Worker 存 Registry 的 gstats:<uid>，這裡只存記憶體 GSTATS）。各遊戲結算時在 result["gs"]
 # （依「結算後留下的座位」順序，與 result["xp"] 同；None＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器照著記進 GSTATS 並把整份送給本人；
 # result["gs"] 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）。與 worker 的 gsMk／tableStats 同一套
-GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw"}
+GS_GAMES = {"slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw", "barber", "pusher"}
 GS_CAP, GS_KEYS_MAX = 1000000, 24
 GSTATS = {}
 
@@ -1073,7 +1073,7 @@ def tbl_leave(t, cid, room=None):
             x = t["seats"].pop(i)
             tbl_reset_seats(t)
             tbl_log(t, f"{name} 離開了座位")
-            return {"ps_net": {"uid": x.get("uid"), "name": name, "spent": x.get("spent") or 0, "paid": x.get("paid") or 0}}
+            return {"ps_net": {"uid": x.get("uid"), "name": name, "spent": x.get("spent") or 0, "paid": x.get("paid") or 0, "gift": x.get("gift") or 0, "cid": x.get("cid")}}
         if t["game"] == "planet":   # 星球合成：單人局作廢、對戰中離開＝對手獲勝
             pl_leave(t, i)
             return
@@ -5952,6 +5952,11 @@ def cm_got(t, cid, msg):
     if now - t["g"].get("got_at", 0) < CM_GOT_CD:
         return None
     t["g"]["got_at"] = now
+    m = msg.get("m")   # 機台種類（2026-12-15）：bridge＝渡橋台（推下盒子）、rod＝收竿機（掉下獎品），各自記自己的戰績；沒帶＝泰迪熊機
+    if m == "bridge":
+        return gs_mk({"bridge": n})
+    if m == "rod":
+        return gs_mk({"rod": n})
     return gs_mk({"caught": n, "clear": clr})
 
 # ---- 推幣機（第三十一桌 t31，2026-12-15，使用者要求）----
@@ -6010,17 +6015,19 @@ def ps_claim(m, w, l):
     def ok(a):
         return isinstance(a, list) and len(a) == 4 and all(_mz_int(n, 0, PS_PIECES_MAX) for n in a)
     if not ok(w) or not ok(l):
-        return 0
-    value = 0
+        return 0, 0
+    value, gifts = 0, 0
     for k in range(4):
         c = PS_CLS[k]
         got = min(w[k], m["led"][c])
         m["led"][c] -= got
         value += got * PS_VALUE[k]
+        if k == 3:
+            gifts = got   # 這次推過前緣的禮物盒數（給戰績用）
         m["led"][c] -= min(l[k], m["led"][c])
     pay = min(value * PS_PRICE, m["bank"])
     m["bank"] -= pay
-    return pay
+    return pay, gifts
 
 def ps_chips(s, delta):
     if s.get("uid"):
@@ -6054,18 +6061,19 @@ def ps_msg(room, t, cid, msg):
     f, tm = msg.get("f"), msg.get("tm")
     if not ps_field_ok(f) or not _mz_int(tm, 0, 3600):
         return []
-    pay = 0
+    pay, gifts = 0, 0
     if m["led"] is None:
         if not f:
             return []
         m["led"] = ps_count(f)
     else:
-        pay = ps_claim(m, msg.get("w"), msg.get("l"))
+        pay, gifts = ps_claim(m, msg.get("w"), msg.get("l"))
     m["f"], m["tm"] = f, tm
     out = [(x["cid"], {"t": "tps", "k": "snap", "f": f, "tm": tm}) for x in t["specs"] if x.get("cid") is not None]
     if pay > 0:
         ps_chips(s, pay)
         s["paid"] = (s.get("paid") or 0) + pay
+        s["gift"] = (s.get("gift") or 0) + gifts
         out.append((cid, {"t": "tps", "k": "pay", "pay": pay, "chips": s["chips"]}))
     return out
 
@@ -6076,6 +6084,8 @@ def ps_left(room, t, cr):
     if n["spent"] or n["paid"]:
         room.log("chips", "pusher_session", {"uid": n["uid"], "name": n["name"], "table": t["id"], "spent": n["spent"], "paid": n["paid"], "bank": ps_machine(room, t["id"])["bank"]})
         gb_apply(room, t["id"], {"uid": n["uid"], "name": n["name"]}, n["paid"] - n["spent"])
+        if n["spent"] and n.get("uid") and n.get("cid") is not None:   # 戰績（稱號）：離座時記這一輪——p＝輪數、paid＝領回的籌碼、gift＝推下的禮物盒；只記登入者
+            room._gs_pending.append((n["cid"], "pusher", gs_mk({"paid": n["paid"], "gift": n["gift"]})))
 
 def cm_relay(t, cid, msg):
     """回要轉出去的資料；不合格回 None。"""
@@ -6102,6 +6112,20 @@ def bb_start(t):
     for s in t["seats"]:
         s.update(ready=False, left=False)
     tbl_log(t, f"{t['seats'][0]['name']} 開始剪繩子")
+
+BB_RES_CD = 2.0
+
+def bb_res(t, cid, msg):
+    """剪刀機：每剪一次回報一次 bbres（cut＝1 剪斷／0 沒剪斷）；回戰績增量，不合格回 None。與 worker 的 bbRes 同一套。"""
+    role, _ = tbl_find(t, cid)
+    cut = msg.get("cut")
+    if t["game"] != "barber" or role != "seat" or t["phase"] != "playing" or not t.get("g") or cut not in (0, 1) or type(cut) is not int:
+        return None
+    now = time.time()
+    if now - t["g"].get("res_at", 0) < BB_RES_CD:
+        return None
+    t["g"]["res_at"] = now
+    return gs_mk({"cut": 1} if cut else {})
 
 def bb_relay(t, cid, msg):
     """回要轉出去的資料；不合格回 None。"""
@@ -11013,6 +11037,11 @@ class Room:
                         out = [(m["cid"], d) for m in t["specs"] if m.get("cid") is not None]
                         self._scr_fwd(terr, t, {**d, "w": "tcl", "t": "sttm"}, out)
                     return out, None, None
+                if t["game"] == "barber" and a == "bbres":   # 剪刀機：這一剪的結果（稱號戰績）
+                    gs = bb_res(t, cid, msg)
+                    if gs:
+                        self._gs_pending.append((cid, "barber", gs))
+                    return [], None, None
                 if t["game"] == "barber" and a == "bbs":   # バーバーカット：快照轉給觀戰者與大螢幕
                     d = bb_relay(t, cid, msg)
                     out = []

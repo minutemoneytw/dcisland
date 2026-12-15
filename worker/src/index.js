@@ -711,7 +711,7 @@ const GM_XP_MIN_MOVES = 10;
 // 遊戲戰績（2026-11-13，使用者要求「幫小遊戲設計稱號」）：跟著 Discord 帳號存在 Registry 的 gstats:<uid> = {遊戲 id: {鍵: 數字}}；各遊戲結算時在 result.gs
 // （依「結算後留下的座位」順序，與 result.xp 同；null＝這一局不記）帶每位入座者的戰績增量 {add: 累加, max: 取較大, min: 取較小}，伺服器（tableStats）照著寫進 Registry，
 // 再把整份 gstats 送給本人；result.gs 不含 uid，訪客由客戶端本機套用。每局都有 p（局數）；其餘鍵見 docs/notes.md「小遊戲戰績與稱號」。與 tools/dev_server.py 的 gs_mk 同一套
-const GS_GAMES = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
+const GS_GAMES = new Set(["slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "blackjack", "ph", "oldmaid", "gomoku", "dodge", "uno", "typing", "zhtyping", "intel", "mage", "blokus", "trigon", "arcade", "maze", "hockey", "kingdom", "bigtwo", "pinball", "breakout", "bubble", "g2048", "crowd", "planet", "purify", "mary", "mahjong", "zuma", "claw", "barber", "pusher"]), GS_KEY_RE = /^[a-z0-9_]{1,12}$/, GS_CAP = 1000000, GS_KEYS_MAX = 24;
 const gsMk = (add, mx, mn) => ({ add: { p: 1, ...(add || {}) }, max: mx || {}, min: mn || {} });
 const OM_SYM = { S: "♠", H: "♥", D: "♦", C: "♣" };
 const omRank = c => (c === "JK" ? null : Number(c.slice(1)));
@@ -773,7 +773,7 @@ function tblLeave(t, cid) {
   else if (role === "seat") {
     const name = t.seats[i].name;
     if (t.game === "claw" || t.game === "barber") { t.seats.splice(i, 1); tblResetSeats(t); tblLog(t, `${name} 離開了座位`); return; }   // 夾娃娃機、バーバーカット沒有「一局」可中斷
-    if (t.game === "pusher") { const x = t.seats[i]; t.seats.splice(i, 1); tblResetSeats(t); tblLog(t, `${name} 離開了座位`); return { psNet: { uid: x.uid, name, spent: x.spent || 0, paid: x.paid || 0 } }; }   // 推幣機：籌碼當場就結清了，這裡只回總帳給呼叫端記錄
+    if (t.game === "pusher") { const x = t.seats[i]; t.seats.splice(i, 1); tblResetSeats(t); tblLog(t, `${name} 離開了座位`); return { psNet: { uid: x.uid, name, spent: x.spent || 0, paid: x.paid || 0, gift: x.gift || 0 } }; }   // 推幣機：籌碼當場就結清了，這裡只回總帳給呼叫端記錄
     if (t.game === "planet") { plLeave(t, i); return; }   // 星球合成：單人局作廢、對戰中離開＝對手獲勝
     if (t.game === "arcade") { arLeave(t, i); return; }   // 俄羅斯方塊：單人局作廢、聯機照當時分數排名，不中斷其他人
     if (t.game === "mary") return maLeave(t, i);
@@ -3998,6 +3998,8 @@ function cmGot(t, cid, msg) {   // 回戰績增量；不合格回 null
   const now = Date.now();
   if (now - (t.g.gotAt || 0) < CM_GOT_CD_MS) return null;
   t.g.gotAt = now;
+  if (msg.m === "bridge") return gsMk({ bridge: msg.n });   // 機台種類（2026-12-15）：bridge＝渡橋台（推下盒子）、rod＝收竿機（掉下獎品），各自記自己的戰績；沒帶＝泰迪熊機
+  if (msg.m === "rod") return gsMk({ rod: msg.n });
   return gsMk({ caught: msg.n, clear: msg.clr });
 }
 // ---- 推幣機（第三十一桌 t31，2026-12-15，使用者要求）：投一枚 10 籌碼，推過前緣的幣換回籌碼、掉進兩側的沒了；單人機台、可觀戰、不上大螢幕（賭博類）。
@@ -4035,18 +4037,19 @@ function psDrop(m) {   // 投一枚（錢已經扣了）：帳本存 95%（9.5 �
   if (m.drops >= m.giftAt) { m.giftAt = m.drops + psGiftGap(); if (m.led[2] < PS_LED_MAX[2]) { m.led[2]++; gift = true; } }
   return { kind, gift };
 }
-function psClaim(m, w, l) {   // w＝推過前緣、l＝掉進兩側，各 [金, 銀, 紅, 禮物盒]；回要付的籌碼
+function psClaim(m, w, l) {   // w＝推過前緣、l＝掉進兩側，各 [金, 銀, 紅, 禮物盒]；回 {pay 要付的籌碼, gifts 推過前緣的禮物盒數（戰績用）}
   const ok = a => Array.isArray(a) && a.length === 4 && a.every(n => mzInt(n, 0, PS_PIECES_MAX));
-  if (!ok(w) || !ok(l)) return 0;
-  let value = 0;
+  if (!ok(w) || !ok(l)) return { pay: 0, gifts: 0 };
+  let value = 0, gifts = 0;
   for (let k = 0; k < 4; k++) {
     const c = PS_CLS[k], got = Math.min(w[k], m.led[c]);
     m.led[c] -= got; value += got * PS_VALUE[k];
+    if (k === 3) gifts = got;
     m.led[c] -= Math.min(l[k], m.led[c]);
   }
   const pay = Math.min(value * PS_PRICE, m.bank);
   m.bank -= pay;
-  return pay;
+  return { pay, gifts };
 }
 // ---- バーバーカット（第三十二桌 t32，2026-12-15，使用者要求：剪繩子、獎品是超大鯊魚的日本遊樂場機台）：同夾娃娃機的做法——玩法與剪中與否都在玩家那台，
 // 伺服器只管座位、把快照 bbs 轉給觀戰者（tbb）與大螢幕。沒有結算、經驗、排行榜、戰績。與 tools/dev_server.py 的 bb_* 同一套，改規則兩邊一起改。
@@ -4057,6 +4060,15 @@ function bbStart(t) {
   t.result = null; t.phase = "playing";
   for (const s of t.seats) { s.ready = false; s.left = false; }
   tblLog(t, `${t.seats[0].name} 開始剪繩子`);
+}
+const BB_RES_CD_MS = 2000;
+function bbRes(t, cid, msg) {   // 剪刀機：每剪一次回報一次 bbres（cut＝1 剪斷／0 沒剪斷）；回戰績增量，不合格回 null。與 tools/dev_server.py 的 bb_res 同一套
+  const [role] = tblFind(t, cid);
+  if (t.game !== "barber" || role !== "seat" || t.phase !== "playing" || !t.g || !(msg.cut === 0 || msg.cut === 1)) return null;
+  const now = Date.now();
+  if (now - (t.g.resAt || 0) < BB_RES_CD_MS) return null;
+  t.g.resAt = now;
+  return gsMk(msg.cut ? { cut: 1 } : {});
 }
 function bbRelay(t, cid, msg) {   // 回要轉出去的資料；不合格回 null
   const [role] = tblFind(t, cid);
@@ -7546,14 +7558,15 @@ export class Island {
     }
     // psync：回報掉出去的幣與目前台面
     if (!psFieldOk(msg.f) || !mzInt(msg.tm, 0, 3600)) return;
-    let pay = 0;
+    let pay = 0, gifts = 0;
     if (!m.led) { if (!msg.f.length) return; m.led = psCount(msg.f); }
-    else pay = psClaim(m, msg.w, msg.l);
+    else ({ pay, gifts } = psClaim(m, msg.w, msg.l));
     m.f = msg.f; m.tm = msg.tm;
     for (const x of t.specs) if (x.cid != null) this.sendToId(x.cid, { t: "tps", k: "snap", f: m.f, tm: m.tm });
     if (pay > 0) {
       await this.psChips(s, pay);
       s.paid = (s.paid || 0) + pay;
+      s.gift = (s.gift || 0) + gifts;
       this.sendToId(cid, { t: "tps", k: "pay", pay, chips: s.chips });
       await this.psSave(t.id, m);
       await this.saveTable(t);
@@ -7561,11 +7574,12 @@ export class Island {
   }
   async psLeft(t, cr) {   // 離座：台面存檔、記這一輪的總帳與賭狗榜
     if (!cr || !cr.psNet) return;
-    const { uid, name, spent, paid } = cr.psNet, m = await this.psMachine(t.id);
+    const { uid, name, spent, paid, gift } = cr.psNet, m = await this.psMachine(t.id);
     await this.psSave(t.id, m);
     if (!spent && !paid) return;
     this.log("chips", "pusher_session", { uid, name, table: t.id, spent, paid, bank: m.bank });
     await this.gbApply(t.id, { uid, name }, paid - spent);
+    if (spent && uid) { const gs = gsMk({ paid, gift }); await this.gstatPush(uid, "pusher", { add: gs.add, max: gs.max, min: gs.min }); }   // 戰績（稱號）：離座時記這一輪——p＝輪數、paid＝領回的籌碼、gift＝推下的禮物盒；只記登入者
   }
   async maInitChips(t, cid, localChips) {
     const i = t.seats.findIndex(s => s.cid === cid);
@@ -7917,6 +7931,11 @@ export class Island {
     if (t.game === "claw" && a === "cms") {   // 夾娃娃機：快照轉給觀戰者與大螢幕（不存檔、不通知畫面）
       const d = cmRelay(t, att.id, msg);
       if (d) { for (const m of t.specs) if (m.cid != null) this.sendToId(m.cid, d); this.scrFwd(terr, t, { ...d, w: "tcl", t: "sttm" }); }
+      return;
+    }
+    if (t.game === "barber" && a === "bbres") {   // 剪刀機：這一剪的結果（稱號戰績）
+      const gs = bbRes(t, att.id, msg);
+      if (gs && att.user) await this.gstatPush(att.user.id, "barber", { add: gs.add, max: gs.max, min: gs.min });
       return;
     }
     if (t.game === "barber" && a === "bbs") {   // バーバーカット：快照轉給觀戰者與大螢幕（不存檔、不通知畫面）

@@ -1293,6 +1293,150 @@
    "cat": "game"
   },
   {
+   "id": "br_1",
+   "name": "橋上初體驗",
+   "desc": "渡橋台把盒子推下橋 1 次",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "bridge",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_10",
+   "name": "渡橋名人",
+   "desc": "渡橋台累計把盒子推下橋 10 次",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "bridge",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_30",
+   "name": "橋樑工程師",
+   "desc": "渡橋台累計把盒子推下橋 30 次",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "bridge",
+    "n": 30
+   },
+   "cat": "game"
+  },
+  {
+   "id": "rod_1",
+   "name": "收竿新手",
+   "desc": "收竿機累計掉下 1 個獎品",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "rod",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "rod_10",
+   "name": "收竿達人",
+   "desc": "收竿機累計掉下 10 個獎品",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "rod",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "rod_50",
+   "name": "目壓達人",
+   "desc": "收竿機累計掉下 50 個獎品",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "rod",
+    "n": 50
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bb_1",
+   "name": "剪刀手",
+   "desc": "剪刀機剪斷繩子 1 次",
+   "cond": {
+    "type": "stat",
+    "game": "barber",
+    "key": "cut",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bb_10",
+   "name": "理髮大師",
+   "desc": "剪刀機累計剪斷繩子 10 次",
+   "cond": {
+    "type": "stat",
+    "game": "barber",
+    "key": "cut",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "bb_30",
+   "name": "剪線達人",
+   "desc": "剪刀機累計剪斷繩子 30 次",
+   "cond": {
+    "type": "stat",
+    "game": "barber",
+    "key": "cut",
+    "n": 30
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ps_p10",
+   "name": "推幣常客",
+   "desc": "推幣機累計玩 10 輪（投幣後離座算一輪）",
+   "cond": {
+    "type": "stat",
+    "game": "pusher",
+    "key": "p",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ps_paid1k",
+   "name": "小賺一筆",
+   "desc": "推幣機累計領回 1,000 籌碼",
+   "cond": {
+    "type": "stat",
+    "game": "pusher",
+    "key": "paid",
+    "n": 1000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "ps_gift5",
+   "name": "禮物盒收藏家",
+   "desc": "推幣機累計推下 5 個禮物盒",
+   "cond": {
+    "type": "stat",
+    "game": "pusher",
+    "key": "gift",
+    "n": 5
+   },
+   "cat": "game"
+  },
+  {
    "id": "tf_512",
    "name": "半步之遙",
    "desc": "2048 合出 512 的方塊",

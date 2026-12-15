@@ -15974,19 +15974,23 @@ function openGachaProp(pr) {
 // **之後要補的就是這兩個掛鉤**：clawCanPlay(M)＝能不能玩一次（貨幣／次數）、clawGrant(M, prize)＝夾到獎品之後怎麼發（背包／衣櫥、同步伺服器）。目前都是空的。
 const clawCanPlay = M => ({ ok: true });
 const clawGrant = (M, prize) => ({});
-function clawReport(n, clr) {   // 夾到娃娃的戰績（稱號）：登入者由伺服器記，訪客本機累加
-  S.net?.tbl?.({ a: 'cgot', n, clr });
-  if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, caught: n, clear: clr }, max: {}, min: {} });
+function clawReport(n, clr, m) {   // 夾到娃娃的戰績（稱號）：登入者由伺服器記，訪客本機累加。m＝機台種類：'bridge'＝渡橋台、'rod'＝收竿機（各記自己的鍵），沒帶＝泰迪熊機
+  S.net?.tbl?.({ a: 'cgot', n, clr, ...(m ? { m } : {}) });
+  if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, ...(m ? { [m]: n } : { caught: n, clear: clr }) }, max: {}, min: {} });
+}
+function barberReport(cut) {   // 剪刀機每剪一次的戰績（稱號）：cut＝剪斷了沒
+  S.net?.tbl?.({ a: 'bbres', cut: cut ? 1 : 0 });
+  if (!xpServer()) gstatsLocalApply('barber', { add: { p: 1, ...(cut ? { cut: 1 } : {}) }, max: {}, min: {} });
 }
 const clawLib = id => import('./claw.js').then(async m => (await m.load(id)) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
-// 收竿機（トライポッド，t30）：同 game 'claw' 的另一種機台（machine: 'tripod'），畫面與玩法在 client/js/tripod.js。只有單人玩：不轉播、不計戰績
+// 收竿機（トライポッド，t30）：同 game 'claw' 的另一種機台（machine: 'tripod'），畫面與玩法在 client/js/tripod.js。只有單人玩：不轉播（戰績記在 claw 的 rod 鍵）
 const tripodLib = () => import('./tripod.js').then(async m => (await m.load()) ? (S.tripodMod = m) : null).catch(err => { console.warn('tripod:', err); toast('收竿機現在壞掉了', 1800); return null; });
 function buildTripod(box, v, mk) {
   const seat = v.phase === 'playing' && v.cm && v.role === 'seat', m = S.tripodMod;
   box.appendChild(mk('div', 'table-status' + (seat ? ' mine' : ''), seat ? '收竿機：燈走到竿子那顆的瞬間按下去' : v.seats.length ? `${v.seats[0]?.name || ''} 正在玩（這台不轉播畫面）` : '空機台，入座就能玩'));
   if (!seat) m?.stop();
   else if (!m) tripodLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, canPlay: clawCanPlay, grant: clawGrant, exit: () => closeTable() });
+  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, canPlay: clawCanPlay, grant: clawGrant, exit: () => closeTable(), report: clawReport });
 }
 function buildClaw(box, v, mk) {
   if (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod') { buildTripod(box, v, mk); return tableFoot(box, v, mk); }
@@ -16036,7 +16040,7 @@ function buildBarber(box, v, mk) {
   box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '剪刀機：把剪刀移到繩子上，剪下超大鯊魚' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m?.ready()) barberLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { t0: v.bb.t0, role: v.role, sfx: sfxTones, send: d => S.net?.tbl?.(d), exit: () => closeTable() });
+  else m.mount(box, { t0: v.bb.t0, role: v.role, sfx: sfxTones, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: barberReport });
   if (v.role === 'spec' && v.seats.length < v.max) {
     const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b); box.appendChild(btns);
   }
