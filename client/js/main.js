@@ -5294,8 +5294,8 @@ if (typeof ResizeObserver !== 'undefined') {   // 內容高度變了（換畫面
 }
 window.addEventListener('resize', tableFitSoon);
 function closeTable(sendLeave = true) {
-  if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); zmStop(); S.clawMod?.stop(); S.tripodMod?.stop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  if (sendLeave) { S.psMod?.flush(); S.net?.tbl?.({ a: 'leave' }); }   // 推幣機：離座前把還沒回報的幣送出去
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); zmStop(); S.clawMod?.stop(); S.tripodMod?.stop(); S.psMod?.stop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
@@ -5343,7 +5343,7 @@ function leaveTable() {
   const box = $('leaveBox');
   if (!box.classList.contains('hidden')) { leaveAsk(false); return; }   // Esc 再按一次＝取消確認，繼續遊戲
   const v = S.tableView;
-  if (v && v.phase === 'playing' && v.role === 'seat' && v.game !== 'claw' && (v.game !== 'blackjack' || bjAtRisk(v))) leaveAsk(true); else closeTable();   // 21 點：只有發牌後、手上有注才問（下注階段離座會退注）
+  if (v && v.phase === 'playing' && v.role === 'seat' && v.game !== 'claw' && v.game !== 'pusher' && (v.game !== 'blackjack' || bjAtRisk(v))) leaveAsk(true); else closeTable();   // 21 點：只有發牌後、手上有注才問（下注階段離座會退注）
 }
 // 規則說明視窗：每個遊戲都有按鈕（有 guide 用分段規則，沒有就用 rules 拆句）；入座／觀戰／遊戲中都能開關，不影響牌局畫面
 // 沒有分段 guide 的遊戲：把簡短規則（rules）依句號拆成條列，一樣有「規則說明」按鈕
@@ -5642,6 +5642,7 @@ function buildTable() {
   if (tb?.game === 'dodge') { buildDodge(box, v, mk, gd); return; }   // 躲彈幕有自己的畫面（即時場地）
   if (isPlGame(tb?.game)) { buildPlanet(box, v, mk, gd); return; }   // 星球合成有自己的畫面
   if (tb?.game === 'claw') { buildClaw(box, v, mk); return; }   // 夾娃娃機有自己的畫面
+  if (tb?.game === 'pusher') { buildPusher(box, v, mk); return; }   // 推幣機有自己的畫面（物理在 client/js/pusher.js）   // 夾娃娃機有自己的畫面
   if (tb?.game === 'zuma') { buildZuma(box, v, mk, gd); return; }   // 祖馬有自己的畫面
   if (tb?.game === 'breakout') { buildBreakout(box, v, mk, gd); return; }   // 打磚塊有自己的畫面
   if (tb?.game === 'crowd') { buildCrowd(box, v, mk, gd); return; }   // 人海衝鋒有自己的畫面
@@ -16001,6 +16002,26 @@ function tableFoot(box, v, mk) {   // 夾娃娃機／收竿機面板下半：入
   box.appendChild(log);
 }
 function onNetTcl(m) { S.clawMod?.onSnap(m); }
+// ---- 推幣機（t31，2026-12-15）：畫面與物理在 client/js/pusher.js；扣款、帳本、台面存檔在伺服器（worker 與 dev_server 的 ps*）----
+const pusherLib = () => import('./pusher.js').then(m => (S.psMod = m)).catch(err => { console.warn('pusher:', err); toast('推幣機現在壞掉了', 1800); return null; });
+function onNetTps(m) {   // 伺服器的推幣機訊息：投幣結果、入帳、觀戰快照；chips＝我現在的籌碼（伺服器為準）
+  if (typeof m.chips === 'number' && isFinite(m.chips) && m.chips >= 0 && Math.floor(m.chips) !== S.chips) { S.chips = Math.floor(m.chips); chipsSave(); if (!$('avatarPanel').classList.contains('hidden')) buildAvatarPanel(); }
+  S.psMod?.onMsg(m);
+}
+function buildPusher(box, v, mk) {
+  const playing = v.phase === 'playing' && v.ps, m = S.psMod;
+  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '推幣機：投幣把台上的幣推出前緣' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
+  if (!playing) m?.stop();
+  else if (!m) pusherLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
+  else m.mount(box, { role: v.role, t0: v.ps.t0, field: v.ps.f, tm: v.ps.tm, specs: v.specs, chips: () => S.chips, sfx: sfxTones, send: d => S.net?.tbl?.(d) });
+  if (v.role === 'spec' && v.seats.length < v.max) {
+    const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit', chips: S.chips }); btns.appendChild(b); box.appendChild(btns);
+  }
+  if (v.specs) box.appendChild(mk('div', 'table-tag', `${v.specs} 人觀戰中`));
+  const log = mk('div', 'table-log');
+  for (const l of tableLogLines(v)) log.appendChild(mk('div', null, l));
+  box.appendChild(log);
+}
 function propAtCell(x, y) {   // 這格被物件占著（擋路、不能擺家具；地毯不算）
   for (const pr of propsHere()) if (pr.kind !== 'rug' && x >= pr.cell[0] && x < pr.cell[0] + pr.w && y >= pr.cell[1] && y < pr.cell[1] + pr.h) return pr;
   return null;
@@ -19581,7 +19602,7 @@ async function boot() {
     onThp: onNetThp,           // 空氣曲棍球：別人的握把位置
     onThs: onNetThs,           // 空氣曲棍球：桌主的圓盤快照
     onTblInfo: onNetTblInfo,   // 和平島各桌的人數／狀態
-    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTzm: onNetTzm, onTcl: onNetTcl, onTcw: onNetTcw, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
+    onScr: onNetScr, onScrList: onNetScrList, onScrTb: onNetScrTb, onScrTp: onNetScrTp, onScrMz: onNetScrMz, onTpb: onNetTpb, onTbr: onNetTbr, onTzm: onNetTzm, onTcl: onNetTcl, onTps: onNetTps, onTcw: onNetTcw, onTpl: onNetTpl, onTbu: onNetTbu, onTtf: onNetTtf, onScrCd: onNetScrCd,   // 和平島大螢幕
     onKills: onNetKills,       // 登入後／擊倒島主時伺服器送來的擊倒紀錄（跟著帳號）
     onNick: nick => { S.nick = nick || ''; applyMyName(); },
     onGstats: onNetGstats,   // 登入後／每局結算後伺服器送來的遊戲戰績（跟著帳號，稱號用）   // 登入後／改暱稱後伺服器送來的暱稱（跟著帳號）
