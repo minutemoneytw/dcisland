@@ -295,12 +295,16 @@ function drawBox(g, view, box, tex) {
     poly(g, view, [wa, wb, wd, wc], shade ? `rgba(14,10,30,${shade})` : null, '#1b1424');
   }
 }
-function drawClaw(g, view, c) {
+// only：'hub'＝吊線與爪座、0／1＝只畫那一支爪臂（側面看要分開排圖層）；不給就整支畫
+function drawClaw(g, view, c, only) {
   const hub = project(view, c.x, c.y, c.z), top = project(view, c.x, TOP + 12, c.z), s = hub.s;
-  g.strokeStyle = '#8d97ac'; g.lineWidth = 1;
-  g.beginPath(); g.moveTo(top.sx, top.sy); g.lineTo(hub.sx, hub.sy - 3); g.stroke();
   g.lineJoin = 'round'; g.lineCap = 'round';
+  if (only === undefined || only === 'hub') {
+    g.strokeStyle = '#8d97ac'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(top.sx, top.sy); g.lineTo(hub.sx, hub.sy - 3); g.stroke();
+  }
   [-1, 1].forEach((side, k) => {
+    if (only !== undefined && only !== k) return;
     // 側面看時兩支爪臂重疊：遠的那支畫暗一點
     const pts = ARM.map(p => { const [x, y] = armPoint(side, c.arms[k], p); return project(view, c.x + x, c.y + y, c.z); });
     const wide = view === 'front' ? 1 : 1.7;   // 側面看到的是爪臂的寬面
@@ -310,6 +314,7 @@ function drawClaw(g, view, c) {
       g.stroke();
     }
   });
+  if (only !== undefined && only !== 'hub') return;
   g.fillStyle = '#c9d2e4'; g.fillRect(hub.sx - 4 * s, hub.sy - 4 * s, 8 * s, 5 * s);
   g.fillStyle = '#e07a68'; g.fillRect(hub.sx - 4 * s, hub.sy - 2 * s, 8 * s, 1.2 * s);
 }
@@ -360,7 +365,6 @@ export function paint(g, sc, tex, scale, label) {
   const floor = project(view, c.x, 0, c.z);
   g.fillStyle = 'rgba(255,215,106,.35)'; g.beginPath(); g.ellipse(floor.sx, floor.sy, 5 * floor.s, 1.6 * floor.s, 0, 0, Math.PI * 2); g.fill();
   // 爪子與盒子、竿子的前後：照深度（離鏡頭遠的先畫）。爪子在盒子中心後面就被盒子擋住，伸進兩根竿子之間時會被前面那根竿子擋住
-  const clawZ = view === 'front' ? c.z : view === 'left' ? -c.x : c.x, boxZ = box ? (view === 'front' ? box.x[2] : view === 'left' ? -box.x[0] : box.x[0]) : 0;
   const shadow = () => { const p = project(view, c.x, under, c.z); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(p.sx, p.sy, 4 * p.s, 1.5 * p.s, 0, 0, Math.PI * 2); g.fill(); };
   if (view === 'front') {
     const sunk = box && box.x[1] < ROD_Y + 3, bz = box ? box.x[2] : 0;
@@ -368,15 +372,17 @@ export function paint(g, sc, tex, scale, label) {
     if (sc.aim) ops.push({ z: c.z - .01, f: shadow });   // 影子貼在爪子正後面
     if (box) ops.push({ z: sunk ? bz - .2 : bz, f: () => drawBox(g, view, box, tex) });
     ops.sort((p, q) => p.z - q.z).forEach(o => o.f());
-  } else {   // 側面看竿子幾乎是端面：盒子前後各畫半根；爪子比盒子遠（在盒子後面）就先畫、被盒子擋住
-    const mid = box ? box.x[0] : W / 2, far = view === 'left' ? [mid, W] : [0, mid], near = view === 'left' ? [0, mid] : [mid, W];
-    for (const z of RODS) rodPart(g, view, z, ...far);
-    const clawFirst = box && clawZ < boxZ;
-    if (clawFirst) { if (sc.aim) shadow(); drawClaw(g, view, c); }
-    if (box) drawBox(g, view, box, tex);
-    for (const z of RODS) rodPart(g, view, z, ...near);
-    for (const z of RODS) { const p = project(view, view === 'left' ? 0 : W, ROD_Y, z); g.fillStyle = '#e3e9f6'; g.beginPath(); g.arc(p.sx, p.sy, 1.7, 0, Math.PI * 2); g.fill(); }
-    if (!clawFirst) { if (sc.aim) shadow(); drawClaw(g, view, c); }
+  } else {   // 側面看：沿視線（x）由遠到近排——遠的爪臂＜盒子＜近的爪臂；兩根竿子是沿視線的長條，在每個物件的位置切開，各段跟著物件排前後
+    const dep = x => (view === 'left' ? x : W - x), unDep = d => (view === 'left' ? d : W - d);
+    const items = [];
+    if (box) items.push({ d: dep(box.x[0]), f: () => drawBox(g, view, box, tex) });
+    items.push({ d: dep(c.x), f: () => drawClaw(g, view, c, 'hub') });
+    [-1, 1].forEach((sd, k) => items.push({ d: dep(c.x + sd * 6), f: () => drawClaw(g, view, c, k) }));
+    if (sc.aim) items.push({ d: dep(c.x) + .1, f: shadow });
+    const cuts = [...new Set([0, W, ...items.map(o => clamp(unDep(o.d), 0, W))])].sort((p, q) => p - q);
+    for (const z of RODS) for (let i = 0; i + 1 < cuts.length; i++) items.push({ d: dep((cuts[i] + cuts[i + 1]) / 2), f: () => rodPart(g, view, z, cuts[i], cuts[i + 1]) });
+    items.push({ d: -1, f: () => { for (const z of RODS) { const p = project(view, view === 'left' ? 0 : W, ROD_Y, z); g.fillStyle = '#e3e9f6'; g.beginPath(); g.arc(p.sx, p.sy, 1.7, 0, Math.PI * 2); g.fill(); } } });
+    items.sort((p, q) => q.d - p.d).forEach(o => o.f());
   }
   g.fillStyle = '#ffd76a'; g.font = '6px sans-serif'; g.textBaseline = 'top';
   g.textAlign = 'left'; g.fillText(label, 3, 3);
