@@ -7160,7 +7160,10 @@ function scrRender() {
     else if (sc.game === 'maze' && playing && v.mz) { scrMaze(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'pinball' && playing && v.pb) { scrPinball(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'g2048' && playing && v.tf) { scrG2048(g, v, MX, MY, MW, MH); drew = true; }
-    else if (sc.game === 'claw' && playing && scTb?.machine === 'tripod') { g.fillStyle = '#9fb0d8'; g.textAlign = 'center'; g.font = `bold 20px ${SCR_FONT}`; g.fillText('遊玩中（這台不轉播畫面）', MX + MW / 2, MY + MH / 2); drew = true; }
+    else if (sc.game === 'claw' && playing && scTb?.machine === 'tripod') {   // 收竿機：照玩的人的快照畫
+      if (S.tripodMod?.ready()) { const c = S.tripodMod.drawScreen(S.scrCl); fit(c, c.width, c.height); drew = true; }
+      else if (!S.tripodLoading) { S.tripodLoading = true; tripodLib().then(() => { S.scrDirty = true; }); }
+    }
     else if (sc.game === 'claw' && playing) {   // 夾娃娃機：跟著玩的人的視角畫
       const id = scTb?.machine || 'claw';
       if (S.clawMod?.ready(id)) { const c = S.clawMod.drawScreen(S.scrCl, id); fit(c, c.width, c.height); drew = true; }
@@ -15988,14 +15991,14 @@ function barberReport(cut) {   // 剪刀機每剪一次的戰績（稱號）：c
   if (!xpServer()) gstatsLocalApply('barber', { add: { p: 1, ...(cut ? { cut: 1 } : {}) }, max: {}, min: {} });
 }
 const clawLib = id => import('./claw.js').then(async m => (await m.load(id)) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
-// 收竿機（トライポッド，t30）：同 game 'claw' 的另一種機台（machine: 'tripod'），畫面與玩法在 client/js/tripod.js。只有單人玩：不轉播（戰績記在 claw 的 rod 鍵）
+// 收竿機（トライポッド，t30）：同 game 'claw' 的另一種機台（machine: 'tripod'），畫面與玩法在 client/js/tripod.js。可觀戰、上大螢幕（2026-12-16；快照沿用 cms／tcl），戰績記在 claw 的 rod 鍵
 const tripodLib = () => import('./tripod.js').then(async m => (await m.load()) ? (S.tripodMod = m) : null).catch(err => { console.warn('tripod:', err); toast('收竿機現在壞掉了', 1800); return null; });
 function buildTripod(box, v, mk) {
-  const seat = v.phase === 'playing' && v.cm && v.role === 'seat', m = S.tripodMod;
-  box.appendChild(mk('div', 'table-status' + (seat ? ' mine' : ''), seat ? '收竿機：燈走到竿子那顆的瞬間按下去' : v.seats.length ? `${v.seats[0]?.name || ''} 正在玩（這台不轉播畫面）` : '空機台，入座就能玩'));
-  if (!seat) m?.stop();
+  const playing = v.phase === 'playing' && v.cm, seat = playing && v.role === 'seat', m = S.tripodMod;
+  box.appendChild(mk('div', 'table-status' + (seat ? ' mine' : ''), seat ? '收竿機：燈走到竿子那顆的瞬間按下去' : playing ? `觀戰中：${v.seats[0]?.name || ''}` : '空機台，入座就能玩'));
+  if (!playing) m?.stop();
   else if (!m) tripodLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, canPlay: clawCanPlay, grant: clawGrant, exit: () => closeTable(), report: clawReport });
+  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, canPlay: clawCanPlay, grant: clawGrant, exit: () => closeTable(), report: clawReport, send: d => S.net?.tbl?.(d) });
 }
 function buildClaw(box, v, mk) {
   if (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod') { buildTripod(box, v, mk); return tableFoot(box, v, mk); }
@@ -16016,7 +16019,7 @@ function tableFoot(box, v, mk) {   // 夾娃娃機／收竿機面板下半：入
   for (const l of tableLogLines(v)) log.appendChild(mk('div', null, l));
   box.appendChild(log);
 }
-function onNetTcl(m) { S.clawMod?.onSnap(m); }
+function onNetTcl(m) { (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod' ? S.tripodMod : S.clawMod)?.onSnap(m); }   // 夾娃娃機與收竿機共用 cms／tcl，依自己坐的機台分流
 // ---- 推幣機（t31，2026-12-15）：畫面與物理在 client/js/pusher.js；扣款、帳本、台面存檔在伺服器（worker 與 dev_server 的 ps*）----
 const pusherLib = () => import('./pusher.js').then(m => (S.psMod = m)).catch(err => { console.warn('pusher:', err); toast('推幣機現在壞掉了', 1800); return null; });
 function onNetTps(m) {   // 伺服器的推幣機訊息：投幣結果、入帳、觀戰快照；chips＝我現在的籌碼（伺服器為準）

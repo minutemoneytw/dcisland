@@ -2,7 +2,8 @@
 // 托盤少了支撐就往那邊傾，上面的禮盒滑落掉進洞裡＝拿到。資料在 assets/claw/claw.json 的 machines.tripod（共用夾娃娃機的樣式 .cl-*）。
 // deps：canPlay(M) → {ok, reason}（按「投幣」時問）、grant(M, prize)（掉下去一個呼叫一次）、sfx(list)、exit()、report(n, clear)、t0、role。
 // 禮盒與托盤是 3D 剛體（位置式解算 XPBD），畫面只用 2D 圖：世界座標 X 右、Y 上、Z 朝玩家，投影 sx＝64＋x、sy＝105＋z×0.48－y。
-// 目前只有單機玩法，還沒有牌桌、觀戰與轉播。
+// 觀戰與大螢幕轉播（2026-12-16）：玩的人每 0.1 秒送快照 cms（沿用夾娃娃機的訊息，伺服器沒有新東西）：b＝每個禮盒 13 個整數（圖列號、中心×10、右向軸×1000、上向軸×1000、補 3 個 0），
+// c＝[傾斜×1000, 托盤下沉×10, 燈位置×10, 狀態碼（狀態×64＋命中的竿子+1 ×8＋三根竿子收起來的位元）]，tm＝剩幾秒、n＝拿到幾個；觀戰端不跑物理，照快照擺。
 let M = null, deps = null, ui = null, sheet = null, raf = 0, loading = null, key = '', coins = 0;   // coins：這一局（入座到離開）投了幾次幣
 
 const VW = 128, VH = 150, SCALE = 4, CX = 64, CY = 105, TILT = .48;
@@ -58,7 +59,7 @@ function contact(A, B, pa, n, depth) {
 
 // ---- 場地狀態 ----
 let boxes = [], gone = [], tilt = 0, plateDrop = 0, clock = 0;
-const state = { st: 'idle', lamp: 0, t: 0, wait: 0, hit: -1, got: [], total: 0 };
+let state = { st: 'idle', lamp: 0, t: 0, wait: 0, hit: -1, got: [], total: 0 };
 const left = () => RODS.filter((_, i) => !gone[i]).length;
 const say = t => { if (ui) ui.msg.textContent = t || ''; };
 const showCoins = () => { if (ui?.coins) ui.coins.textContent = `這局已投 ${coins} 幣`; };
@@ -182,7 +183,7 @@ const sc = ([x, y, z]) => [CX + x, CY + z * TILT - y];
 function ellipse(g, x, y, rx, ry, fill) { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
 function line(g, a, b, w, color) { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
 function drawBox(g, b) {
-  const [sx, sy] = sc(b.x), r = rot(b.q, [1, 0, 0]), u = rot(b.q, [0, 1, 0]);
+  const [sx, sy] = sc(b.x), r = b.rv || rot(b.q, [1, 0, 0]), u = b.uv || rot(b.q, [0, 1, 0]);   // 觀戰端沒有四元數，直接給兩根軸
   const rx = r[0], ry = -r[1] + r[2] * TILT, rl = Math.hypot(rx, ry);
   if (rl > .25) b.angle = Math.atan2(ry, rx);
   const [cw, ch] = M.prizes[b.row].cell;
@@ -250,6 +251,29 @@ function paint(g) {
   g.textAlign = 'right'; g.fillText(state.st === 'run' ? `剩 ${Math.ceil(state.wait)} 秒` : `拿到 ${state.total} 個`, VW - 13, 7);
 }
 
+// ---- 觀戰與轉播：快照與場景 ----
+const newScene = () => ({ boxes: [], gone: [false, false, false], tilt: 0, plateDrop: 0, state: { st: 'idle', lamp: 0, t: 1, wait: 0, hit: -1, got: [], total: 0 }, clock: 0 });
+function withScene(s, fn) {   // 暫時把場地變數換成另一份場景來畫（自己可能正在玩，不能弄壞）
+  const keep = [boxes, gone, tilt, plateDrop, state, clock];
+  [boxes, gone, tilt, plateDrop, state, clock] = [s.boxes, s.gone, s.tilt, s.plateDrop, s.state, s.clock];
+  try { return fn(); } finally { [boxes, gone, tilt, plateDrop, state, clock] = keep; }
+}
+const ST = ['idle', 'run', 'miss', 'drop'], q10 = (n, k = 10) => Math.max(-2000, Math.min(9999, Math.round(n * k)));
+function snapshot() {
+  const b = [];
+  for (const x of boxes) { const r = rot(x.q, [1, 0, 0]), u = rot(x.q, [0, 1, 0]); b.push(x.row, q10(x.x[0]), q10(x.x[1]), q10(x.x[2]), q10(r[0], 1000), q10(r[1], 1000), q10(r[2], 1000), q10(u[0], 1000), q10(u[1], 1000), q10(u[2], 1000), 0, 0, 0); }
+  const code = ST.indexOf(state.st) * 64 + (state.hit + 1) * 8 + gone.reduce((s, g, i) => s + (g ? 1 << i : 0), 0);
+  return { a: 'cms', b, c: [q10(tilt, 1000), q10(plateDrop), q10(state.lamp), code], v: 0, st: 0, tm: Math.max(0, Math.min(60, Math.ceil(state.wait))), n: Math.min(9999, state.total) };
+}
+function applySnap(s, m) {
+  const [t, pd, lamp, code] = m.c;
+  s.tilt = t / 1000; s.plateDrop = pd / 10; s.gone = [0, 1, 2].map(i => !!(code >> i & 1));
+  Object.assign(s.state, { st: ST[code >> 6 & 3], hit: (code >> 3 & 7) - 1, lamp: lamp / 10, wait: m.tm, total: m.n, t: 1 });   // t＝1：收起來的竿子直接畫成收好的樣子
+  const old = s.boxes; s.boxes = [];
+  for (let k = 0; k + 12 < m.b.length; k += 13) s.boxes.push({ row: m.b[k], x: [m.b[k + 1] / 10, m.b[k + 2] / 10, m.b[k + 3] / 10], rv: [m.b[k + 4] / 1000, m.b[k + 5] / 1000, m.b[k + 6] / 1000], uv: [m.b[k + 7] / 1000, m.b[k + 8] / 1000, m.b[k + 9] / 1000], angle: old[k / 13]?.angle || 0 });
+}
+let spec = null, scr = null, sentAt = 0;
+
 // ---- 介面 ----
 function showResult(prizes, notes) {
   if (!ui) return;
@@ -274,8 +298,15 @@ function loop(ts) {
   if (!ui?.wrap.isConnected) { raf = 0; return; }
   raf = requestAnimationFrame(loop);
   acc += Math.min(.1, (ts - (last || ts)) / 1000); last = ts;
+  if (deps?.role !== 'seat') {   // 觀戰：照快照畫，不跑物理
+    spec ||= newScene();
+    spec.clock += Math.min(.1, acc); acc = 0;
+    withScene(spec, () => paint(ui.g));
+    return;
+  }
   while (acc >= 1 / 60) { tick(1 / 60); acc -= 1 / 60; }
   paint(ui.g);
+  if (ts - sentAt >= 100) { sentAt = ts; deps.send?.(snapshot()); }
   const label = state.st === 'run' ? '按！' : '投幣';
   if (ui.go.textContent !== label) ui.go.textContent = label;
   ui.go.disabled = state.st === 'miss' || state.st === 'drop';
@@ -314,9 +345,23 @@ export function mount(box, d) {
   deps = d;
   if (!ui) build();
   const k = `${d.t0}:${d.role}`;
-  if (k !== key) { key = k; coins = 0; showCoins(); reset(); ui.result.classList.add('hidden'); say('按「投幣」開始'); last = 0; acc = 0; }
+  if (k !== key) {
+    key = k; coins = 0; showCoins(); ui.result.classList.add('hidden'); last = 0; acc = 0;
+    if (d.role === 'seat') { reset(); say('按「投幣」開始'); } else { spec = newScene(); say('觀戰中'); }
+  }
+  ui.ctl.classList.toggle('hidden', d.role !== 'seat'); ui.coins.classList.toggle('hidden', d.role !== 'seat');
   box.append(ui.wrap, ui.msg, ui.coins, ui.ctl, ui.hint);
   if (!raf) raf = requestAnimationFrame(loop);
 }
 export function stop() { key = ''; state.st = 'idle'; ui?.wrap.remove(); }
+export const ready = () => !!M && !!sheet;
+export function onSnap(m) { if (deps?.role !== 'seat' && spec) applySnap(spec, m); }
+// 大螢幕轉播：照玩的人的快照畫在離屏畫布上
+export function drawScreen(m) {
+  if (!scr) { const cv = el('canvas'); cv.width = VW * SCALE; cv.height = VH * SCALE; scr = { cv, g: cv.getContext('2d'), scene: newScene() }; }
+  if (m) applySnap(scr.scene, m);
+  scr.scene.clock = performance.now() / 1000;
+  withScene(scr.scene, () => paint(scr.g));
+  return scr.cv;
+}
 export const _debug = () => ({ state, boxes, gone, tick, paint, main, stopLamp, reset, RODS });   // 測試用
