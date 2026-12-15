@@ -1,6 +1,6 @@
 """バーバーカット（剪繩子機台）的獎品：超大鯊魚布偶（client/assets/barber/shark.png）。原創造型、程式畫。
 
-正面坐姿、豆豆眼（純黑圓點、沒有眼白）、背鰭頂端有掛繩環——繩子就綁在那裡（環的頂端＝圖的上緣正中，barber.js 靠這點對位）。
+側面小鯊魚（參考使用者給的圖）、張大嘴、豆豆眼（純黑圓點、沒有眼白）；吊起來所以尾巴在上、頭朝下，尾巴最上面有掛繩環（環的頂端＝圖的上緣正中，barber.js 靠這點對位）。
 用法：python tools/gen_barber.py
 """
 import math
@@ -11,9 +11,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import slice_items as si
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'client', 'assets', 'barber', 'shark.png')
-W, H = 112, 98
-CX = W // 2
-
 # (亮, 中, 暗, 邊線)
 SKIN = ((150, 196, 236), (108, 158, 214), (78, 122, 184), (40, 62, 112))
 BELLY = ((255, 255, 255), (242, 244, 250), (206, 214, 232), (112, 126, 166))
@@ -21,9 +18,6 @@ GOLD = ((255, 240, 160), (248, 200, 64), (200, 140, 30), (120, 80, 20))
 EYE = (22, 22, 36)
 MOUTH = (150, 62, 92)
 TOOTH = (255, 255, 255)
-
-px = [[(0, 0, 0, 0)] * W for _ in range(H)]
-
 
 def put(x, y, c, a=255):
     if 0 <= x < W and 0 <= y < H:
@@ -97,57 +91,79 @@ def line(pts, c, a=255):
             put(int(round(x0 + (x1 - x0) * k / n)), int(round(y0 + (y1 - y0) * k / n)), c, a)
 
 
+# ---- 造型（2026-12-15 使用者給參考圖重畫）：側面的小鯊魚、張大嘴、豆豆眼、藍背白肚；吊起來時尾巴在上、頭朝下 ----
+# 下面的座標是參考圖的像素位置（頭朝右、尾巴在左），再整個旋轉＋縮小到成品大小；繩環接在尾巴最上面那一點
+BLUE = (136, 184, 224)
+LINE = (28, 30, 42)
+FIN = (118, 168, 212)
+ANG, SC = math.radians(78), .2
+TAIL = [(145, 285), (125, 230), (97, 187), (92, 215), (100, 260), (80, 310), (65, 335), (100, 330), (130, 322), (150, 300)]
+BODY = [(145, 285), (220, 272), (300, 262), (385, 243), (470, 217), (530, 210), (556, 232), (560, 275), (548, 330), (535, 375),
+        (480, 398), (420, 408), (335, 398), (260, 378), (190, 352), (145, 322)]
+DORSAL = [(298, 266), (312, 225), (322, 205), (350, 222), (386, 243), (340, 262)]
+PECT = [(300, 340), (288, 385), (283, 418), (312, 402), (350, 360), (368, 335)]
+PELVIC = [(360, 405), (368, 436), (395, 420), (415, 408), (385, 400)]
+BELLY = [(135, 322), (250, 352), (345, 348), (395, 312), (432, 268), (470, 236), (520, 222), (580, 230), (580, 450), (135, 450)]
+MOUTH = [(445, 292), (470, 264), (520, 258), (550, 276), (553, 330), (528, 368), (482, 374), (446, 346)]
+TIP = TAIL[2]
+
+
+def tr(p):
+    x, y = p[0] - TIP[0], p[1] - TIP[1]
+    return (x * math.cos(ANG) - y * math.sin(ANG)) * SC, (x * math.sin(ANG) + y * math.cos(ANG)) * SC
+
+
+ALL = [tr(p) for part in (TAIL, BODY, DORSAL, PECT, PELVIC) for p in part]
+W = int(2 * max(abs(x) for x, _ in ALL)) + 10
+H = int(max(y for _, y in ALL)) + 12
+CX = W // 2
+OFF = (CX, 6)
+px = [[(0, 0, 0, 0)] * W for _ in range(H)]
+
+
+def T(pts):
+    return [(tr(p)[0] + OFF[0], tr(p)[1] + OFF[1]) for p in pts]
+
+
+def flat(pts, fill, line_c=LINE, n=8, clip=None):
+    layer(poly(smooth(T(pts), n)), (fill, fill, fill, line_c), shade=False, clip=clip)
+
+
 def draw():
-    # 尾巴（從右後方翹出來、分叉）
-    layer(poly(smooth([(78, 86), (92, 76), (98, 62), (96, 48), (105, 55), (111, 50), (110, 66), (105, 80), (92, 92), (78, 96)])), SKIN)
-    # 胸鰭
-    layer(poly(smooth([(26, 52), (12, 62), (2, 76), (1, 83), (9, 83), (24, 78), (32, 68)])), SKIN)
-    layer(poly(smooth([(86, 52), (100, 62), (108, 72), (106, 78), (98, 79), (86, 76), (80, 66)])), SKIN)
-    # 背鰭（頂端掛繩）
-    layer(poly(smooth([(40, 30), (45, 18), (52, 7), (57, 4), (61, 9), (64, 20), (73, 30), (56, 34)])), SKIN)
-    # 身體：上窄下寬的蛋形
-    body = poly(smooth([(CX, 20), (76, 27), (89, 46), (94, 68), (88, 89), (70, 96), (CX, 97), (42, 96), (24, 89), (18, 68), (23, 46), (36, 27)]))
-    layer(body, SKIN)
-    # 白肚子（下半臉＋肚子）
-    belly = poly(smooth([(CX, 61), (70, 59), (84, 53), (92, 66), (90, 88), (76, 99), (CX, 100), (36, 99), (22, 88), (20, 66), (28, 53), (42, 59)]))
-    layer(belly, BELLY, clip=lambda x, y: body(x, y) and body(x - 1, y) and body(x + 1, y) and body(x, y + 1))
-    # 豆豆眼：純黑圓點、沒有眼白
-    for s in (-1, 1):
-        e = ellipse(CX + s * 17, 44, 4, 4.4)
-        for y in range(H):
-            for x in range(W):
-                if e(x, y):
-                    put(x, y, EYE)
-    # 腮紅
-    for s in (-1, 1):
-        blush = ellipse(CX + s * 27, 53, 6, 3.2)
-        for y in range(H):
-            for x in range(W):
-                if blush(x, y):
-                    put(x, y, (255, 132, 160), 130)
-    # 大大的笑嘴＋一排小尖牙
-    mouth = poly(smooth([(38, 63), (CX, 65), (74, 63), (70, 72), (CX, 78), (42, 72)]))
-    layer(mouth, (MOUTH, MOUTH, MOUTH, (84, 30, 56)), shade=False)
-    for x0 in range(42, 70, 6):
-        for dy, half in ((0, 2), (1, 2), (2, 1), (3, 0)):
-            for x in range(x0 + 2 - half, x0 + 3 + half):
-                y = next((y for y in range(58, 80) if mouth(x, y)), None)
-                if y is not None and mouth(x, y + dy + 1):
-                    put(x, y + dy + 1, TOOTH)
-    tongue = ellipse(CX, 76, 8, 3)
+    flat(TAIL, BLUE)
+    flat(PELVIC, FIN)
+    flat(PECT, FIN)
+    flat(DORSAL, FIN)
+    body = poly(smooth(T(BODY), 8))
+    layer(body, (BLUE, BLUE, BLUE, LINE), shade=False)
+    belly = poly(smooth(T(BELLY), 6))
+    layer(belly, ((255, 255, 255),) * 3 + (LINE,), shade=False, clip=lambda x, y: body(x, y) and body(x - 1, y) and body(x + 1, y) and body(x, y + 1) and body(x, y - 1))
+    # 嘴：深色的大洞＋粉紅舌頭＋幾顆尖牙
+    mouth = poly(smooth(T(MOUTH), 6))
+    layer(mouth, ((44, 40, 44),) * 3 + (LINE,), shade=False)
+    mx, my = tr((492, 352))
+    tongue = ellipse(mx + OFF[0], my + OFF[1], 40 * SC * 1.05, 22 * SC * 1.1, ANG)
     for y in range(H):
         for x in range(W):
-            if tongue(x, y) and mouth(x, y) and mouth(x, y + 1):
-                put(x, y, (240, 130, 150))
-    # 鰓裂
-    for s in (-1, 1):
-        for k in range(3):
-            x = CX + s * (30 + k * 3)
-            line([(x, 58 + k), (x + s * 1, 61 + k), (x, 65 + k)], SKIN[3], 190)
-    # 肚子縫線
-    for y in range(83, 95, 3):
-        put(CX, y, (170, 180, 204))
-    # 掛繩環
+            if tongue(x, y) and mouth(x, y) and mouth(x - 1, y) and mouth(x + 1, y) and mouth(x, y - 1) and mouth(x, y + 1):
+                put(x, y, (255, 150, 150))
+    for a, b, c in (((478, 262), (490, 262), (484, 282)), ((510, 260), (524, 262), (517, 284)), ((541, 278), (551, 290), (544, 305))):
+        tooth = poly(T([a, b, c]))
+        for y in range(H):
+            for x in range(W):
+                if tooth(x, y) and mouth(x, y):
+                    put(x, y, TOOTH)
+    # 豆豆眼：純黑、沒有眼白
+    ex, ey = tr((418, 267))
+    eye = ellipse(ex + OFF[0], ey + OFF[1], 2.2, 2.2)
+    for y in range(H):
+        for x in range(W):
+            if eye(x, y):
+                put(x, y, EYE)
+    # 鰓線（三條短的）
+    for k in range(3):
+        line(T([(366 + k * 10, 290 + k * 2), (376 + k * 10, 312 + k * 2)]), (62, 88, 128), 200)
+    # 掛繩環：接在尾巴最上面
     for x, y in ((-1, 0), (0, 0), (1, 0), (-2, 1), (2, 1), (-2, 2), (2, 2), (-2, 3), (2, 3), (-1, 4), (0, 4), (1, 4)):
         put(CX + x, y, GOLD[2])
     for x in (-1, 0, 1):
