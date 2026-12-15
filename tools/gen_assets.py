@@ -2176,7 +2176,7 @@ TABLES_BY_TERRAIN = {
               # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
               dict(id="t28", game="claw", cell=[61, 14], w=3, h=3.5),
               # 日式夾娃娃機（2026-12-15）：放在扭蛋機原本的位置；遊戲同夾娃娃機，machine＝claw.json 的機台、title＝顯示名稱
-              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", cell=[64.5, 14], w=3, h=3.5)],
+              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[64.5, 14], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -3330,36 +3330,65 @@ def claw_plush():
                 sheet.set(i * 16 + x, y, cv.get(x, y))
     return sheet
 
-def claw_machine():
-    """夾娃娃機（48×56，畫 scale 2＝3×3.5 格）：粉紅外殼與發光招牌、玻璃櫃裡堆著各色玩偶、頂端軌道垂下一支爪子，
-    下方操作台（搖桿＋大按鈕）、投幣口與右下角的取物口。"""
+def claw_machine(kind="bear"):
+    """夾娃娃機（48×56，畫 scale 2＝3×3.5 格）：外觀照實際遊戲畫面（2026-12-15 使用者看預覽選定）——深色櫃內、紫色地板、白色爪子、
+    左前方玻璃擋板與洞口。kind＝"bear"：珊瑚色外殼、泰迪熊、搖桿＋下爪鈕；"gift"（日式機）：藍色外殼、禮物盒、→ ↑ 兩顆鈕。
+    娃娃的配色跟機台裡的一致（gen_claw_bears／gen_claw_gifts 的 COLORS）。"""
+    from gen_claw_bears import COLORS as bear_colors
+    from gen_claw_gifts import COLORS as gift_colors
     cv = Canvas(48, 56)
-    c = hx("#e8648c"); dark, lite = shade(c, .62), shade(c, 1.3)
-    cv.rect(1, 0, 46, 55, c)                                           # 外殼
-    cv.rect(1, 0, 3, 55, dark); cv.rect(44, 0, 46, 55, dark)           # 側板
-    cv.rect(4, 1, 43, 8, hx("#fff0b0")); cv.hline(4, 43, 1, hx("#fffbe0")); cv.hline(4, 43, 8, hx("#e8c060"))   # 招牌（發光）
-    for k, bc in enumerate(["#e04848", "#f0c020", "#3cb45a", "#3b78e8", "#9a5ad8", "#e04848", "#f0c020"]):
-        cv.ellipse(8 + k * 5.2, 5, 1.8, 1.8, hx(bc))                   # 招牌上一排彩球
-    cv.rect(4, 9, 43, 10, dark)                                        # 招牌下緣
-    cv.rect(4, 11, 43, 38, hx("#1a1a22"))                              # 玻璃框
-    cv.rect(6, 12, 41, 37, hx("#bfe3f0"))                              # 玻璃（淺藍）
-    cv.rect(6, 12, 41, 14, hx("#dff3f9")); cv.vline(8, 14, 36, hx("#e8f7fb")); cv.vline(9, 18, 30, hx("#e8f7fb"))   # 反光
-    cv.hline(6, 41, 13, hx("#7a808c")); cv.rect(22, 11, 25, 14, hx("#5a606c"))   # 頂端軌道與滑車
-    cv.vline(23, 14, 20, hx("#5a606c")); cv.vline(24, 14, 20, hx("#5a606c"))      # 吊線
-    cv.rect(21, 21, 26, 22, hx("#8a909c"))                                        # 爪座
-    for x0, x1 in ((19, 21), (26, 28)): cv.vline(x0, 22, 27, hx("#8a909c")); cv.set(x1, 27, hx("#8a909c"))   # 兩側爪子
-    cv.set(20, 28, hx("#8a909c")); cv.set(27, 28, hx("#8a909c"))
-    for cx, cy, r, bc in ((10, 33, 3.2, "#f0c020"), (16, 34, 3, "#3b78e8"), (22, 33, 3.4, "#e84848"), (29, 34, 3, "#3cb45a"),
-                          (35, 33, 3.2, "#9a5ad8"), (13, 29, 2.6, "#ff9ad0"), (32, 29, 2.6, "#40c8e0"), (38, 35, 2.6, "#f0c020"), (7, 35, 2.4, "#e84848")):
-        b = hx(bc); cv.ellipse(cx, cy, r, r, b); cv.set(int(cx) - 1, int(cy) - 1, shade(b, 1.4))   # 玩偶（圓滾滾的一團）
-        cv.set(int(cx) - 1, int(cy), hx("#1a1a22")); cv.set(int(cx) + 1, int(cy), hx("#1a1a22"))   # 眼睛
-    cv.rect(4, 39, 43, 44, lite); cv.hline(4, 43, 39, shade(c, 1.5)); cv.hline(4, 43, 44, dark)   # 操作台（斜面）
-    cv.rect(11, 41, 12, 44, hx("#2a2a30")); cv.rect(9, 39, 14, 41, hx("#3b78e8")); cv.set(10, 39, hx("#9ac0ff"))   # 搖桿
-    cv.ellipse(30, 42, 3, 2, hx("#e83a3a")); cv.set(29, 41, hx("#ff9a9a"))                                         # 大按鈕
-    cv.rect(35, 40, 40, 43, hx("#2a2a30")); cv.rect(36, 41, 39, 42, hx("#e8a030"))                                 # 投幣口
-    cv.rect(4, 45, 43, 54, shade(c, .85))                              # 下半身
-    cv.rect(26, 46, 41, 53, hx("#1a1a22")); cv.rect(27, 47, 40, 52, hx("#0c0c12")); cv.hline(26, 41, 46, hx("#5a606c"))   # 取物口
-    cv.rect(1, 54, 46, 55, dark)
+    ink, white, yel = hx("#12141c"), hx("#e8eef8"), hx("#ffd76a")
+    c = hx("#e07a68") if kind == "bear" else hx("#4f8fd0")
+    dark, lite = shade(c, .62), shade(c, 1.25)
+    rgb = lambda t: hx("#%02x%02x%02x" % t)
+
+    def bear(x, y, col):
+        pal = bear_colors[col][1]
+        base, mid, muz, tie = rgb(pal[0]), rgb(pal[1]), rgb(pal[3]), rgb(pal[5])
+        cv.rect(x, y, x + 1, y + 1, base); cv.rect(x + 5, y, x + 6, y + 1, base)          # 耳朵
+        cv.rect(x + 1, y + 1, x + 5, y + 4, base); cv.set(x + 2, y + 2, ink); cv.set(x + 4, y + 2, ink)
+        cv.rect(x + 2, y + 3, x + 4, y + 4, muz); cv.set(x + 3, y + 3, ink)
+        cv.hline(x + 2, x + 4, y + 5, tie); cv.rect(x + 1, y + 6, x + 5, y + 8, mid)
+        cv.set(x, y + 6, base); cv.set(x + 6, y + 6, base); cv.rect(x + 1, y + 9, x + 2, y + 9, muz); cv.rect(x + 4, y + 9, x + 5, y + 9, muz)
+
+    def gift(x, y, col):
+        _, body, rib = gift_colors[col]
+        b, bd, r = rgb(body[1]), rgb(body[2]), rgb(rib[1])
+        cv.rect(x, y + 2, x + 6, y + 9, ink); cv.rect(x + 1, y + 3, x + 5, y + 8, b); cv.hline(x + 1, x + 5, y + 8, bd)
+        cv.vline(x + 3, y + 3, y + 8, r); cv.hline(x + 1, x + 5, y + 5, r)
+        cv.set(x + 2, y + 1, r); cv.set(x + 4, y + 1, r); cv.set(x + 3, y + 2, r)
+
+    cv.rect(1, 0, 46, 55, c); cv.rect(1, 0, 3, 55, dark); cv.rect(44, 0, 46, 55, dark)   # 外殼與側板
+    cv.rect(4, 1, 43, 8, hx("#2a2438"))                                                  # 招牌：燈泡＋兩個獎品
+    for x in range(6, 43, 4): cv.set(x, 2, yel); cv.set(x, 7, yel)
+    if kind == "bear":
+        bear(10, 1, 2); bear(31, 1, 3); cv.rect(4, 0, 43, 0, c)
+    else:
+        gift(11, 0, 1); gift(30, 0, 2)
+    cv.rect(4, 9, 43, 39, ink); cv.rect(5, 10, 42, 38, hx("#1c2030")); cv.rect(8, 10, 39, 31, hx("#242b44"))   # 櫃內
+    for y in range(32, 39): cv.hline(8 - (y - 31) // 2, 39 + (y - 31) // 2, y, hx("#3b3150"))                # 地板
+    cv.hline(5, 42, 11, hx("#5a606c")); cv.vline(26, 12, 15, hx("#8d97ac")); cv.rect(24, 16, 28, 17, hx("#c9d2e4"))   # 軌道、吊線、爪座
+    for side in (-1, 1):   # 爪子：往外撇再往內勾
+        for k in range(4):
+            cv.set(26 + side * (2 + k), 18 + k, white); cv.set(26 + side * (5 - (k * 2 + 1) // 3), 21 + k, white)
+    put = bear if kind == "bear" else gift
+    for x, y, col in [(8, 24, 3), (33, 23, 5), (20, 25, 2), (27, 26, 0), (35, 28, 1), (16, 28, 4), (24, 28, 7)]:
+        put(x, y, col)
+    cv.rect(6, 36, 16, 38, hx("#0b0b10")); cv.hline(6, 16, 36, yel)                       # 洞口與玻璃擋板
+    for y in range(29, 36):
+        for x in range(6, 17):
+            if (x + y) % 2 == 0: cv.set(x, y, shade(hx("#8fc0e8"), .75))
+    cv.hline(6, 16, 29, hx("#cfe6ff")); cv.vline(16, 29, 36, hx("#cfe6ff"))
+    cv.rect(4, 40, 43, 46, lite); cv.hline(4, 43, 46, dark)                              # 操作台
+    if kind == "bear":
+        cv.vline(15, 42, 44, ink); cv.rect(14, 41, 16, 42, hx("#e83a3a")); cv.ellipse(30, 43, 3, 2, yel)
+    else:
+        for bx, arrow in ((16, "r"), (30, "u")):
+            cv.rect(bx - 3, 40, bx + 3, 45, ink); cv.rect(bx - 2, 41, bx + 2, 44, yel)
+            if arrow == "r": cv.hline(bx - 2, bx + 2, 42, ink); cv.set(bx + 1, 41, ink); cv.set(bx + 1, 43, ink)
+            else: cv.vline(bx, 41, 44, ink); cv.set(bx - 1, 42, ink); cv.set(bx + 1, 42, ink)
+    cv.rect(4, 47, 43, 53, shade(c, .85)); cv.rect(6, 48, 18, 53, ink); cv.hline(6, 18, 48, yel)   # 下半身：取物口、投幣口
+    cv.rect(33, 48, 38, 52, ink); cv.vline(35, 49, 51, yel); cv.rect(1, 54, 46, 55, dark)
     cv.outline()
     return cv
 
@@ -4753,6 +4782,7 @@ def main():
     save(table_breakout(), "table_breakout.png", "games")
     save(table_zuma(), "table_zuma.png", "games")
     save(claw_machine(), "table_claw.png", "games")
+    save(claw_machine("gift"), "table_claw_jp.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")

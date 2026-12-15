@@ -407,6 +407,7 @@
    "game": "claw",
    "machine": "claw_jp",
    "title": "日式夾娃娃機",
+   "img": "table_claw_jp.png",
    "cell": [
     64.5,
     14
