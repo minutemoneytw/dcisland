@@ -5348,7 +5348,7 @@ function leaveTable() {
 // 規則說明視窗：每個遊戲都有按鈕（有 guide 用分段規則，沒有就用 rules 拆句）；入座／觀戰／遊戲中都能開關，不影響牌局畫面
 // 沒有分段 guide 的遊戲：把簡短規則（rules）依句號拆成條列，一樣有「規則說明」按鈕
 const gdGuide = gd => gd?.guide || (gd?.rules ? { title: '規則說明', sections: [{ h: gd.name, li: gd.rules.split(/(?<=[。！？])/).map(x => x.trim()).filter(Boolean) }] } : null);
-// 同一款遊戲可以有不同樣式的機台（和平島的日式夾娃娃機）：terrain.json 的桌子帶 title／machine，蓋掉遊戲名稱與規則說明
+// 同一款遊戲可以有不同樣式的機台（和平島的渡橋台）：terrain.json 的桌子帶 title／machine，蓋掉遊戲名稱與規則說明
 function tableDef(tb) { const gd = gameDef(tb?.game); return gd && tb.title ? { ...gd, name: tb.title, guide: tb.machine === 'claw_jp' ? gd.guideJp : tb.machine === 'tripod' ? gd.guideTripod : gd.guide } : gd; }
 function rulesGuide() { const tb = tablesHere().find(t => t.id === S.tableId); return tb && gdGuide(tableDef(tb)) || null; }
 // 規則說明／角色介紹共用同一個浮動視窗，由標題列的兩顆按鈕各自開關（tab＝'rules'｜'chars'）；角色介紹視窗高度固定，上一位／下一位按鈕位置不會跳
@@ -15992,7 +15992,7 @@ function buildClaw(box, v, mk) {
   if (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod') { buildTripod(box, v, mk); return tableFoot(box, v, mk); }
   const playing = v.phase === 'playing' && v.cm, m = S.clawMod;
   const machine = tablesHere().find(t => t.id === S.tableId)?.machine || 'claw', jp = machine === 'claw_jp';
-  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '日式夾娃娃機：投幣後右、裡各按一次，把架在竿上的禮盒挪到掉下去' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
+  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '渡橋台：投幣後右、裡各按一次，把架在竿上的禮盒挪到掉下去' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m?.ready(machine)) clawLib(machine).then(ok => { if (ok && S.tableOpen) buildTable(); });
   else m.mount(box, { machine, t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });
