@@ -5295,7 +5295,7 @@ if (typeof ResizeObserver !== 'undefined') {   // 內容高度變了（換畫面
 window.addEventListener('resize', tableFitSoon);
 function closeTable(sendLeave = true) {
   if (sendLeave) S.net?.tbl?.({ a: 'leave' });
-  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); zmStop(); S.clawMod?.stop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
+  S.pgSeen = null; S.tableOpen = false; S.tableId = null; S.tableView = null; S.tableChoice = false; S.tblFinal = null; brkStop(); zmStop(); S.clawMod?.stop(); S.tripodMod?.stop(); bubStop(); tfStop(); cwStop(); plStop(); dodgeStop(); mageStop(); typingStop(); arStop(); mzStop(); pbStop(); maryStop(); slStop(); fslStop(); stStop(); jyStop(); hkStop(); unStopTimer(); bkStopTimer(); kgStopTimer(); btStopTimer(); itStopTimer(); mjStopTimers(); S.unPick = null; S.itSel = -1; S.itMode = null;
   rulesShow(false); leaveAsk(false); settleHide();
   $('tableBox').classList.add('hidden');
 }
@@ -5349,7 +5349,7 @@ function leaveTable() {
 // 沒有分段 guide 的遊戲：把簡短規則（rules）依句號拆成條列，一樣有「規則說明」按鈕
 const gdGuide = gd => gd?.guide || (gd?.rules ? { title: '規則說明', sections: [{ h: gd.name, li: gd.rules.split(/(?<=[。！？])/).map(x => x.trim()).filter(Boolean) }] } : null);
 // 同一款遊戲可以有不同樣式的機台（和平島的日式夾娃娃機）：terrain.json 的桌子帶 title／machine，蓋掉遊戲名稱與規則說明
-function tableDef(tb) { const gd = gameDef(tb?.game); return gd && tb.title ? { ...gd, name: tb.title, guide: tb.machine === 'claw_jp' ? gd.guideJp : gd.guide } : gd; }
+function tableDef(tb) { const gd = gameDef(tb?.game); return gd && tb.title ? { ...gd, name: tb.title, guide: tb.machine === 'claw_jp' ? gd.guideJp : tb.machine === 'tripod' ? gd.guideTripod : gd.guide } : gd; }
 function rulesGuide() { const tb = tablesHere().find(t => t.id === S.tableId); return tb && gdGuide(tableDef(tb)) || null; }
 // 規則說明／角色介紹共用同一個浮動視窗，由標題列的兩顆按鈕各自開關（tab＝'rules'｜'chars'）；角色介紹視窗高度固定，上一位／下一位按鈕位置不會跳
 function rulesShow(on, tab) {
@@ -7156,6 +7156,7 @@ function scrRender() {
     else if (sc.game === 'maze' && playing && v.mz) { scrMaze(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'pinball' && playing && v.pb) { scrPinball(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'g2048' && playing && v.tf) { scrG2048(g, v, MX, MY, MW, MH); drew = true; }
+    else if (sc.game === 'claw' && playing && scTb?.machine === 'tripod') { g.fillStyle = '#9fb0d8'; g.textAlign = 'center'; g.font = `bold 20px ${SCR_FONT}`; g.fillText('遊玩中（這台不轉播畫面）', MX + MW / 2, MY + MH / 2); drew = true; }
     else if (sc.game === 'claw' && playing) {   // 夾娃娃機：跟著玩的人的視角畫
       const id = scTb?.machine || 'claw';
       if (S.clawMod?.ready(id)) { const c = S.clawMod.drawScreen(S.scrCl, id); fit(c, c.width, c.height); drew = true; }
@@ -15971,13 +15972,26 @@ function clawReport(n, clr) {   // 夾到娃娃的戰績（稱號）：登入者
   if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, caught: n, clear: clr }, max: {}, min: {} });
 }
 const clawLib = id => import('./claw.js').then(async m => (await m.load(id)) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
+// 收竿機（トライポッド，t30）：同 game 'claw' 的另一種機台（machine: 'tripod'），畫面與玩法在 client/js/tripod.js。只有單人玩：不轉播、不計戰績
+const tripodLib = () => import('./tripod.js').then(async m => (await m.load()) ? (S.tripodMod = m) : null).catch(err => { console.warn('tripod:', err); toast('收竿機現在壞掉了', 1800); return null; });
+function buildTripod(box, v, mk) {
+  const seat = v.phase === 'playing' && v.cm && v.role === 'seat', m = S.tripodMod;
+  box.appendChild(mk('div', 'table-status' + (seat ? ' mine' : ''), seat ? '收竿機：燈走到竿子那顆的瞬間按下去' : v.seats.length ? `${v.seats[0]?.name || ''} 正在玩（這台不轉播畫面）` : '空機台，入座就能玩'));
+  if (!seat) m?.stop();
+  else if (!m) tripodLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
+  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, canPlay: clawCanPlay, grant: clawGrant, exit: () => closeTable() });
+}
 function buildClaw(box, v, mk) {
+  if (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod') { buildTripod(box, v, mk); return tableFoot(box, v, mk); }
   const playing = v.phase === 'playing' && v.cm, m = S.clawMod;
   const machine = tablesHere().find(t => t.id === S.tableId)?.machine || 'claw', jp = machine === 'claw_jp';
   box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '日式夾娃娃機：投幣後右、裡各按一次，把禮物盒夾進洞口' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m?.ready(machine)) clawLib(machine).then(ok => { if (ok && S.tableOpen) buildTable(); });
   else m.mount(box, { machine, t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });
+  tableFoot(box, v, mk);
+}
+function tableFoot(box, v, mk) {   // 夾娃娃機／收竿機面板下半：入座按鈕、觀戰人數、紀錄
   if (v.role === 'spec' && v.seats.length < v.max) {
     const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b); box.appendChild(btns);
   }

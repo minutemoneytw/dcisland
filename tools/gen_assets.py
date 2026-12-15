@@ -2176,7 +2176,8 @@ TABLES_BY_TERRAIN = {
               # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
               dict(id="t28", game="claw", cell=[61, 14], w=3, h=3.5),
               # 日式夾娃娃機（2026-12-15）：放在扭蛋機原本的位置；遊戲同夾娃娃機，machine＝claw.json 的機台、title＝顯示名稱
-              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5)],
+              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5),
+              dict(id="t30", game="claw", machine="tripod", title="收竿機", img="table_tripod.png", cell=[29.5, 49], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -3389,6 +3390,36 @@ def claw_machine(kind="bear"):
             else: cv.vline(bx, 41, 44, ink); cv.set(bx - 1, 42, ink); cv.set(bx + 1, 42, ink)
     cv.rect(4, 47, 43, 53, shade(c, .85)); cv.rect(6, 48, 18, 53, ink); cv.hline(6, 18, 48, yel)   # 下半身：取物口、投幣口
     cv.rect(33, 48, 38, 52, ink); cv.vline(35, 49, 51, yel); cv.rect(1, 54, 46, 55, dark)
+    cv.outline()
+    return cv
+
+def tripod_machine():
+    """收竿機（トライポッド，48×56，畫 scale 2＝3×3.5 格）：藍色燈圈、洞口、三根竿子撐著托盤，上面疊金色扁禮盒與換色。"""
+    from gen_tripod_gifts import COLORS
+    cv = Canvas(48, 56)
+    ink, yel, c = hx("#12141c"), hx("#ffd76a"), hx("#e07a68")
+    dark, lite = shade(c, .62), shade(c, 1.25)
+    cv.rect(1, 0, 46, 55, c); cv.rect(1, 0, 3, 55, dark); cv.rect(44, 0, 46, 55, dark)     # 外殼與側板
+    cv.rect(4, 1, 43, 8, hx("#2a2438"))                                                     # 招牌燈泡
+    for x in range(7, 43, 5): cv.rect(x, 3, x + 1, 6, yel if (x // 5) % 2 else hx("#4fa8ff"))
+    cv.rect(4, 9, 43, 43, ink); cv.rect(5, 10, 42, 42, hx("#242b44"))                       # 櫃內
+    cv.ellipse(24, 34, 18, 7, hx("#3350c8")); cv.ellipse(24, 34, 14, 5, hx("#0b0b10"))       # 燈圈與洞
+    for x, y in ((11, 31), (37, 31), (15, 39), (33, 39)): cv.rect(x, y, x + 1, y, hx("#aab8ff"))
+    rod = hx("#dfe6f4")
+    for x0, x1 in ((9, 18), (30, 39)): cv.rect(x0, 32, x1, 33, rod)                          # 左右兩根、正前方一根
+    cv.rect(23, 35, 24, 40, rod)
+    cv.rect(8, 31, 10, 33, hx("#4fd06a")); cv.rect(38, 31, 40, 33, hx("#4fa8ff")); cv.rect(22, 40, 25, 41, hx("#ff5a4e"))
+    cv.ellipse(24, 33, 11, 2, hx("#c9d2e4"))                                                 # 托盤
+    def gift(x, y, i):
+        _, body, rib = COLORS[i]
+        b, bd, r = (hx("#%02x%02x%02x" % t) for t in (body[0], body[1], rib[0]))
+        cv.rect(x, y, x + 6, y + 5, ink); cv.rect(x + 1, y + 1, x + 5, y + 4, b); cv.hline(x + 1, x + 5, y + 4, bd)
+        cv.vline(x + 3, y + 1, y + 4, r); cv.hline(x + 1, x + 5, y + 2, r)
+    for i, (x, y) in enumerate(((10, 27), (17, 27), (24, 27), (31, 27), (14, 22), (21, 22), (28, 22), (17, 17), (24, 17), (21, 12))):
+        gift(x, y, (i + 1) % len(COLORS) if i < 9 else 0)
+    cv.rect(4, 44, 43, 50, lite); cv.hline(4, 43, 50, dark)                                 # 操作台：一顆大按鈕
+    cv.ellipse(24, 47, 6, 2, ink); cv.ellipse(24, 46, 5, 2, yel)
+    cv.rect(4, 51, 43, 53, shade(c, .85)); cv.rect(33, 51, 38, 53, ink); cv.rect(1, 54, 46, 55, dark)
     cv.outline()
     return cv
 
@@ -4783,6 +4814,7 @@ def main():
     save(table_zuma(), "table_zuma.png", "games")
     save(claw_machine(), "table_claw.png", "games")
     save(claw_machine("gift"), "table_claw_jp.png", "games")
+    save(tripod_machine(), "table_tripod.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")
