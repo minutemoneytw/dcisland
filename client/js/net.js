@@ -138,6 +138,7 @@ export function connectNet(S, opts = {}) {
       case 'tpl': if (opts.onTpl) opts.onTpl(msg); break;   // 星球合成（觀戰者才收到）：玩家那台的快照
       case 'tps': if (opts.onTps) opts.onTps(msg); break;   // 推幣機：投幣結果／入帳／觀戰快照
       case 'tcl': if (opts.onTcl) opts.onTcl(msg); break;   // 夾娃娃機（觀戰者才收到）：玩家那台的快照
+      case 'tbb': if (opts.onTbb) opts.onTbb(msg); break;   // バーバーカット（觀戰者才收到）：玩家那台的快照
       case 'tzm': if (opts.onTzm) opts.onTzm(msg); break;   // 祖馬（觀戰者才收到）：玩家那台的快照
       case 'tbr': if (opts.onTbr) opts.onTbr(msg); break;   // 打磚塊（觀戰者才收到）：玩家那台的快照（bl 球、p／pw 板子、sc 分數、b 剩幾條命、lv 關卡、m 磚塊）
       case 'tpb': if (opts.onTpb) opts.onTpb(msg); break;   // 彈珠台（觀戰者才收到）：玩家那台的快照（x／y 球、sc 分數、b 剩球、st 狀態、l／r 擋板、f 彈跳器閃光）

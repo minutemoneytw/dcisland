@@ -2179,7 +2179,9 @@ TABLES_BY_TERRAIN = {
               dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5),
               dict(id="t30", game="claw", machine="tripod", title="收竿機", img="table_tripod.png", cell=[29.5, 49], w=3, h=3.5),
               # 推幣機（2026-12-15，使用者要求：新機台都放和平島左下角）：單人、可觀戰、花籌碼；物理在 client/js/pusher.js
-              dict(id="t31", game="pusher", cell=[34, 49], w=3, h=3.5)],
+              dict(id="t31", game="pusher", cell=[34, 49], w=3, h=3.5),
+              # バーバーカット（2026-12-15）：剪繩子機台，獎品是超大鯊魚；使用者指定放左下角那一排
+              dict(id="t32", game="barber", cell=[38.5, 49], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -3476,6 +3478,50 @@ def pusher_machine():
     for x in (19, 23, 28):
         cv.hline(x, x + 2, 52, hx("#e9b73a"))
     cv.rect(2, 54, 45, 55, dark)
+    cv.outline()
+    return cv
+
+
+def barber_machine():
+    """バーバーカット（剪繩子機台，48×56，畫 scale 2＝3×3.5 格）：外觀照實際遊戲畫面——紅色招牌與底座、兩側理髮店三色柱、
+    紫色櫃內、繩子吊著的超大鯊魚（豆豆眼）、左上角張開的剪刀、底座黃藍兩顆鈕。"""
+    cv = Canvas(48, 56)
+    ink, white, yel = hx("#12141c"), hx("#f5f5fa"), hx("#ffd060")
+    red, blue, sky = hx("#b0283e"), hx("#406cd6"), hx("#6c9ed6")
+    dark = shade(red, .62)
+    cv.rect(1, 0, 46, 55, red); cv.rect(1, 0, 2, 55, dark); cv.rect(45, 0, 46, 55, dark)
+    for x in range(6, 43, 4): cv.set(x, 2, yel); cv.set(x, 6, yel)          # 招牌燈泡
+    cv.rect(12, 3, 35, 5, hx("#460a1e"))
+    for x in range(14, 34, 3): cv.rect(x, 4, x + 1, 4, hx("#fff4d6"))       # 招牌字
+    cv.rect(2, 8, 45, 9, yel)
+    cv.rect(3, 10, 44, 39, ink)
+    for y in range(11, 39): cv.hline(9, 38, y, hx("#3a2c5c") if y < 22 else hx("#4a3670") if y < 31 else hx("#62427a"))
+    cols = [hx("#e24250"), white, blue, white]                             # 三色柱
+    for x0 in (4, 39):
+        for y in range(11, 39):
+            for x in range(x0, x0 + 5): cv.set(x, y, cols[(y + x - x0) // 3 % 4])
+    cv.hline(9, 38, 12, hx("#b8c0d2"))                                     # 橫桿與繩子
+    cv.rect(22, 11, 25, 13, hx("#f8c840"))
+    cv.vline(23, 14, 18, hx("#ffec96"))
+    for k in range(5):                                                     # 剪刀
+        cv.set(11 + k, 13 + k, white); cv.set(19 - k, 13 + k, white)
+    cv.set(15, 18, hx("#f8c840"))
+    for x in (12, 17): cv.rect(x, 19, x + 2, 21, hx("#e24250")); cv.set(x + 1, 20, ink)
+    cv.ellipse(23.5, 29.5, 11, 10, sky)                                    # 鯊魚
+    for k in range(4): cv.hline(23 - k // 2, 24 + k // 2, 17 + k, sky)      # 背鰭
+    cv.ellipse(12, 33, 3, 2, sky); cv.ellipse(35, 33, 3, 2, sky)           # 胸鰭
+    cv.ellipse(23.5, 34.5, 9, 5, white)                                    # 白肚子
+    for x in (18, 28): cv.rect(x, 26, x + 1, 27, ink)                      # 豆豆眼
+    cv.rect(19, 32, 28, 34, hx("#963e5c"))
+    for x in range(20, 28, 2): cv.set(x, 32, white)
+    cv.rect(3, 39, 44, 39, yel)
+    for bx, arrow in ((28, "r"), (38, "u")):                               # 兩顆鈕
+        col = yel if arrow == "r" else hx("#50beff")
+        cv.rect(bx - 3, 41, bx + 3, 46, ink); cv.rect(bx - 2, 42, bx + 2, 45, col)
+        if arrow == "r": cv.hline(bx - 2, bx + 2, 43, ink); cv.set(bx + 1, 42, ink); cv.set(bx + 1, 44, ink)
+        else: cv.vline(bx, 42, 45, ink); cv.set(bx - 1, 43, ink); cv.set(bx + 1, 43, ink)
+    cv.rect(6, 43, 18, 51, hx("#280e1c")); cv.hline(6, 18, 43, yel)         # 取物口
+    cv.rect(33, 49, 38, 52, ink); cv.vline(35, 50, 51, yel); cv.rect(1, 54, 46, 55, dark)
     cv.outline()
     return cv
 
@@ -4872,6 +4918,7 @@ def main():
     save(claw_machine("gift"), "table_claw_jp.png", "games")
     save(tripod_machine(), "table_tripod.png", "games")
     save(pusher_machine(), "table_pusher.png", "games")
+    save(barber_machine(), "table_barber.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")
