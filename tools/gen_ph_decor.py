@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""躲貓貓競技場（ph1～ph3）的擺設：用 furniture.json 現成的擺設隨機（固定種子，結果固定）擺滿房間，寫出
+"""躲貓貓競技場（ph1～ph4）的擺設：用 furniture.json 現成的擺設隨機（固定種子，結果固定）擺滿房間，寫出
 client/assets/terrain/<id>/decor.json（客戶端的 decorHere 讀它：畫面、擋路、躲藏者按它變身）。
 每張場同一種東西擺很多件，躲藏者才有「混在同款裡」的藏法。只用標準庫。重跑後 git diff 會看到擺設有沒有變。
 用法：python tools/gen_ph_decor.py
@@ -29,6 +29,13 @@ ARENAS = {
         ("mansion_globe_bar", 2), ("mansion_fireplace", 1), ("mansion_chair", 4), ("mansion_low_table", 3), ("mansion_side_table", 3),
         ("mansion_swivel_chair", 2), ("graveyard_angel", 2), ("midcentury_palm", 3), ("midcentury_monstera", 2), ("midcentury_lounge_green", 2),
         ("midcentury_eames", 2), ("midcentury_sculpture", 2), ("stylish_orchid_pink", 2)]),
+    "ph4": dict(box=BOX, seed=44, name="聖誕屋", pool=[   # 全部是聖誕節擺設（2026-12-15 使用者要求）
+        ("xmas_tree", 3), ("xmas_tree_small", 2), ("xmas_white_tree", 2), ("xmas_snow_fir", 2), ("xmas_snowman", 2),
+        ("xmas_snowman_small", 2), ("xmas_snowman_doll", 2), ("xmas_nutcracker", 2), ("xmas_teddy", 2), ("xmas_teddy_white", 1),
+        ("xmas_gingerbread_house", 2), ("xmas_gingerbread_man", 2), ("xmas_gift_red_ribbon", 2), ("xmas_gift_blue_gold", 2),
+        ("xmas_gift_gold", 1), ("xmas_gift_green", 2), ("xmas_gift_white_gold", 1), ("xmas_gift_round", 1), ("xmas_gift_bag", 2),
+        ("xmas_poinsettia", 2), ("xmas_mini_tree", 2), ("xmas_candy_cane", 2), ("xmas_stocking", 1), ("xmas_santa_hat", 2),
+        ("xmas_cookie_plate", 1), ("xmas_candle", 1)]),
 }
 
 def main():

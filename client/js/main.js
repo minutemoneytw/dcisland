@@ -59,8 +59,8 @@ function lsSet(key, val) {
 const lsObj = (key, def) => { const v = lsGet(key, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : def; };
 
 // ---------------- 全域狀態 ----------------
-const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace', 'bar', 'ph1', 'ph2', 'ph3'];   // 'bar'＝冒險者酒吧（2026-12-04）：每房間一間的獨立室內空間，不在島清單（buildTerrainChips 略過），只能跟入口 NPC 對話進去（enterBar／leaveBar）
-const BAR_ID = 'bar', PH_ARENAS = ['ph1', 'ph2', 'ph3'], isArena = id => PH_ARENAS.includes(id), isIndoor = id => id === 'peace' || id === BAR_ID || isArena(id), PH = { v: null, run: null };   // ph1～ph3＝躲貓貓競技場（2026-12-09）：不在島清單，只有開了一局躲貓貓才進得去（見「躲貓貓」段落）
+const TERRAIN_IDS = ['grass', 'beach', 'snow', 'night', 'forest', 'volcano', 'machine', 'peace', 'bar', 'ph1', 'ph2', 'ph3', 'ph4'];   // 'bar'＝冒險者酒吧（2026-12-04）：每房間一間的獨立室內空間，不在島清單（buildTerrainChips 略過），只能跟入口 NPC 對話進去（enterBar／leaveBar）
+const BAR_ID = 'bar', PH_ARENAS = ['ph1', 'ph2', 'ph3', 'ph4'], isArena = id => PH_ARENAS.includes(id), isIndoor = id => id === 'peace' || id === BAR_ID || isArena(id), PH = { v: null, run: null };   // ph1～ph3＝躲貓貓競技場（2026-12-09）：不在島清單，只有開了一局躲貓貓才進得去（見「躲貓貓」段落）
 const S = {
   terrain: (t => TERRAIN_IDS.includes(t) ? t : 'grass')(lsRaw('dcisland.m0.terrain')),   // 舊資料是純字串（非 JSON）
   terrains: {},                 // id -> manifest
@@ -16106,7 +16106,7 @@ function morphClick(it) {   // 回 true＝這一下剛好變身（呼叫端就�
   return true;
 }
 // ---- 躲貓貓 Prop Hunt（2026-12-09，使用者要求；規則見 docs/prophunt.md、docs/notes.md「躲貓貓」）----
-// 房間層級的玩法（不是遊戲桌）：和平島的告示牌（kind＝ph）按 F 開面板入座／開始；開局後伺服器把所有人送進同一張競技場（ph1～ph3 隨機），
+// 房間層級的玩法（不是遊戲桌）：和平島的告示牌（kind＝ph）按 F 開面板入座／開始；開局後伺服器把所有人送進同一張競技場（ph1～ph4 隨機），
 // 搜尋者（seeker）先被關 hideMs 讓躲藏者（hider）找位置；之後搜尋者揮擊找人。躲藏者「點一下場上的擺設」就變成它（沿用變身彩蛋的 as-… 外觀）；
 // 搜尋者揮到真擺設會扣血（隨時間恢復，歸零暈眩），打到躲藏者就淘汰他。躲藏者移動時對搜尋者發波紋（只畫在搜尋者的視野外）。
 // 判定與 XP 都在伺服器（worker 的 PropHunt／dev_server 的 PropHunt）；客戶端只負責畫面與回報揮擊點。
@@ -16919,6 +16919,7 @@ const TERRAIN_WEATHER = {
   ph1:     [['clear', 1]],   // 躲貓貓競技場：不要天氣特效（會妨礙視野；使用者定 2026-12-12）
   ph2:     [['clear', 1]],
   ph3:     [['clear', 1]],
+  ph4:     [['clear', 1]],
 };
 function weatherHash(s) {   // FNV-1a：純整數運算，各瀏覽器結果一致（決定論的關鍵）
   let h = 2166136261;

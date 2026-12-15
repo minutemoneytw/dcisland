@@ -336,6 +336,34 @@ def bar_wall_side(inner_right):
         cv.vline(ix + step * k, 0, 15, shade(hx("#4a3220"), f * 1.4))
     return cv
 
+def xmas_wall_face():
+    """聖誕屋北牆（32×16·WALL_H，可左右無縫重複）：深木飾條、墨綠條紋壁紙、垂掛的松葉花環（掛彩燈與紅蝴蝶結）、紅色護牆板。"""
+    w, h = 32, 16 * WALL_H
+    cv = Canvas(w, h)
+    trim, paper, stripe, wood = hx("#4a2c1e"), hx("#2f5a46"), hx("#356550"), hx("#8e3b34")
+    pb = h - 13
+    for y in range(h):
+        for x in range(w):
+            cv.set(x, y, stripe if x % 8 < 2 else paper)
+    cv.rect(0, 0, w - 1, 2, trim); cv.hline(0, w - 1, 0, shade(trim, 1.35))
+    leaf, leaf_d, leaf_l = hx("#2e7d3a"), hx("#1c5428"), hx("#4fa352")
+    bulbs = [hx("#ff5a4e"), hx("#ffd24a"), hx("#5ab8ff"), hx("#ffffff")]
+    for x in range(w):   # 花環：兩端高、中間垂下
+        t = x / (w - 1)
+        top = 5 + round(8 * 4 * t * (1 - t))
+        for k in range(4):
+            cv.set(x, top + k, leaf_d if _hn(x, k, 31) % 4 == 0 else (leaf_l, leaf, leaf, leaf_d)[k])
+        if x % 8 == 4:
+            cv.rect(x, top + 3, x + 1, top + 4, bulbs[(x // 8) % 4])
+    for x0 in (0, w - 3):   # 花環兩端的紅蝴蝶結（跨過接縫）
+        cv.rect(x0, 4, x0 + 2, 7, hx("#d8362f")); cv.rect(x0, 8, x0 + 2, 10, hx("#a82822"))
+    cv.rect(0, pb, w - 1, h - 1, wood)
+    cv.hline(0, w - 1, pb, hx("#e8c25a")); cv.hline(0, w - 1, pb + 1, trim)
+    for x in range(0, w, 8):
+        cv.vline(x, pb + 2, h - 4, shade(wood, .72)); cv.vline(x + 1, pb + 2, h - 4, shade(wood, 1.15))
+    cv.rect(0, h - 3, w - 1, h - 1, trim)
+    return cv
+
 def wall_face():
     """北牆正面（16×16·WALL_H，scale 2＝1 格寬）：上緣深色木飾條、米色條紋壁紙、腰線、木護牆板、踢腳板，可左右無縫重複。"""
     h = 16 * WALL_H
@@ -2060,6 +2088,10 @@ TERRAINS = [
          ground=("#8f7a68", "#7f6b5a"), edge=("#ecdfb4", "#dfd09e"),
          water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
          deco=[], ui="#8f7a68", layout="room", campfire=False),
+    dict(id="ph4", name="躲貓貓・聖誕屋",   # 2026-12-15 使用者要求：聖誕節地圖。紅色地板＋聖誕牆（xmas_wall_face）
+         ground=("#97534a", "#874740"), edge=("#ecdfb4", "#dfd09e"),
+         water=("#5ab8d8", "#4aa8c8"), leaf=("#6ab85a", "#58a04a"), trunk="#8a6a46",
+         deco=[], ui="#a8564c", layout="room", campfire=False),
 ]
 
 # 室內釣魚池（像室內的地形才用）：地形 → [池]。cell＝水面左上角格、w／h＝水面幾格；外圍一圈是池邊（岸，可以走）
@@ -2075,7 +2107,7 @@ POOLS_BY_TERRAIN = {
 # 釣魚池左緣離島心 (53.5,35.5) 27.5 格 → 橫向半寬 31（x 23～84）；縱向取 20（y 16～55，62×40，比例同舊地圖 88×56）。
 ROOM_BOX = {"peace": [23, 16, 84, 55],
             "bar": [51, 28, 64, 45],
-            "ph1": [25, 11, 82, 52], "ph2": [25, 11, 82, 52], "ph3": [25, 11, 82, 52]}   # 躲貓貓競技場（58×42，2026-12-09 放大兩倍；tools/gen_ph_decor.py 的 ARENAS 範圍要一致）   # 冒險者酒吧（2026-12-04 使用者要求縮到「布告欄到吧台」的寬度：14×18；出口 NPC 在南側正中間 x＝57）
+            "ph1": [25, 11, 82, 52], "ph2": [25, 11, 82, 52], "ph3": [25, 11, 82, 52], "ph4": [25, 11, 82, 52]}   # 躲貓貓競技場（58×42，2026-12-09 放大兩倍；tools/gen_ph_decor.py 的 ARENAS 範圍要一致）   # 冒險者酒吧（2026-12-04 使用者要求縮到「布告欄到吧台」的寬度：14×18；出口 NPC 在南側正中間 x＝57）
 # 和平島的隱藏區（2026-11-24，協作者要求：賭博機台不要太明顯，大螢幕旁的牆上弄門簾，走過門簾才看得到後面）：
 # box＝隱藏房間的地板範圍（含邊界的格，在北牆後面）、door＝穿過北牆的門洞（牆正面 WALL_H 格高，x 範圍＝門簾寬）。
 # 客戶端 secretOf()：走進門洞（在門簾後面）才畫隱藏區與裡面的東西；小地圖不畫；不能擺家具／鋪地板
@@ -4649,6 +4681,8 @@ def main():
                     td["roomBox"] = ROOM_BOX[t["id"]]
                     if t["id"] == "bar":   # 酒館：石牆＋橡木樑
                         save(bar_wall_face(), "wall.png", sub); save(bar_wall_side(True), "wall_w.png", sub); save(bar_wall_side(False), "wall_e.png", sub)
+                    elif t["id"] == "ph4":   # 聖誕屋：墨綠壁紙＋松葉花環與彩燈
+                        save(xmas_wall_face(), "wall.png", sub); save(wall_side(True), "wall_w.png", sub); save(wall_side(False), "wall_e.png", sub)
                     else:
                         save(wall_face(), "wall.png", sub); save(wall_side(True), "wall_w.png", sub); save(wall_side(False), "wall_e.png", sub)
                     td["walls"] = dict(n="wall.png", w="wall_w.png", e="wall_e.png", h=WALL_H)   # 東北西三面牆（南面不畫）

@@ -5371,7 +5371,7 @@ const tblInfo = t => ({ game: t.game, n: t.seats.length, s: t.specs.length, max:
 // ---- 躲貓貓 Prop Hunt（2026-12-09，使用者要求；規則見 docs/prophunt.md）----
 // 房間層級（不是遊戲桌：桌子綁在和平島，玩家換地形就離桌，這裡要把人送去別的地形）。和 tools/dev_server.py 的 PropHunt 是同一套，逐行對照，改規則兩邊一起改。
 // 狀態只放記憶體（一局幾分鐘，且參加者的連線一直在送 state，DO 不會在局中休眠；真的被重啟＝這一局作廢，客戶端超時後自己回和平島）。
-const PH_ARENAS = ["ph1", "ph2", "ph3"];
+const PH_ARENAS = ["ph1", "ph2", "ph3", "ph4"];
 const PH_LOBBY = "peace";
 const PH_MIN = 2, PH_MAX = 8;
 const PH_HIDE_MS = 25000, PH_SEEK_MS = 180000;

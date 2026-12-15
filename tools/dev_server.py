@@ -8522,10 +8522,10 @@ def tbl_info(t):
 
 # ---- 躲貓貓 Prop Hunt（2026-12-09，使用者要求；規格與規則見 docs/prophunt.md、docs/notes.md「躲貓貓」）----
 # 房間層級（不是遊戲桌：桌子綁在和平島，玩家換地形就離桌，這裡要把人送去別的地形）。和平島的告示牌按 F 開面板入座／開始；
-# 開局後所有人被送進同一張競技場地形（ph1～ph3 隨機），搜尋者（seeker）先被關 PH_HIDE_MS 讓躲藏者（hider）找位置；之後搜尋者揮擊找人。
+# 開局後所有人被送進同一張競技場地形（ph1～ph4 隨機），搜尋者（seeker）先被關 PH_HIDE_MS 讓躲藏者（hider）找位置；之後搜尋者揮擊找人。
 # 躲藏者的「變身」是客戶端的（state.fx 的 as-… ，伺服器不管樣子）；伺服器管：角色、血量、揮擊判定（打到躲藏者＝淘汰；打到真擺設＝搜尋者扣血）、
 # 移動波紋、勝負、XP。與 worker/src/index.js 的 PropHunt 是同一套，逐行對照，改規則兩邊一起改。
-PH_ARENAS = ("ph1", "ph2", "ph3")
+PH_ARENAS = ("ph1", "ph2", "ph3", "ph4")
 PH_LOBBY = "peace"
 PH_MIN, PH_MAX = 2, 8
 PH_HIDE_MS, PH_SEEK_MS = 25000, 180000

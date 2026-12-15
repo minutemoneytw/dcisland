@@ -1,0 +1,27 @@
+{
+ "id": "ph4",
+ "name": "躲貓貓・聖誕屋",
+ "scale": 2,
+ "tile": 16,
+ "ground": "ground.png",
+ "edge": "edge.png",
+ "water": "water.png",
+ "deco": [],
+ "mobs": [],
+ "uiColor": "#a8564c",
+ "layout": "room",
+ "groundRepeat": 3,
+ "roomBox": [
+  25,
+  11,
+  82,
+  52
+ ],
+ "walls": {
+  "n": "wall.png",
+  "w": "wall_w.png",
+  "e": "wall_e.png",
+  "h": 3
+ },
+ "campfire": false
+}

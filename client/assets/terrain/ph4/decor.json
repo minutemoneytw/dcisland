@@ -1,0 +1,2932 @@
+{
+ "_comment": "躲貓貓競技場「聖誕屋」的擺設（tools/gen_ph_decor.py 產生，固定種子；不要手改，要改去改產生器）。item＝furniture.json 的擺設 id；x＝中心在第幾格、y＝底邊在第幾格；擺設不擋路（沒有 block）。spawnSeeker＝搜尋者出生格；spawnHider＝躲藏者可能的出生格。",
+ "name": "聖誕屋",
+ "spawnSeeker": [
+  53,
+  51
+ ],
+ "spawnHider": [
+  [
+   42,
+   36
+  ],
+  [
+   31,
+   13
+  ],
+  [
+   32,
+   44
+  ],
+  [
+   57,
+   33
+  ],
+  [
+   66,
+   23
+  ],
+  [
+   36,
+   17
+  ],
+  [
+   33,
+   21
+  ],
+  [
+   68,
+   14
+  ],
+  [
+   65,
+   40
+  ],
+  [
+   54,
+   31
+  ],
+  [
+   59,
+   46
+  ],
+  [
+   54,
+   41
+  ],
+  [
+   50,
+   44
+  ],
+  [
+   26,
+   30
+  ],
+  [
+   68,
+   36
+  ],
+  [
+   65,
+   18
+  ],
+  [
+   51,
+   31
+  ],
+  [
+   62,
+   25
+  ],
+  [
+   59,
+   25
+  ],
+  [
+   60,
+   33
+  ],
+  [
+   63,
+   32
+  ],
+  [
+   64,
+   47
+  ],
+  [
+   43,
+   46
+  ],
+  [
+   79,
+   12
+  ],
+  [
+   75,
+   39
+  ],
+  [
+   32,
+   29
+  ],
+  [
+   43,
+   43
+  ],
+  [
+   31,
+   40
+  ],
+  [
+   67,
+   12
+  ],
+  [
+   74,
+   41
+  ],
+  [
+   42,
+   12
+  ],
+  [
+   30,
+   41
+  ],
+  [
+   57,
+   17
+  ],
+  [
+   47,
+   29
+  ],
+  [
+   40,
+   17
+  ],
+  [
+   57,
+   45
+  ],
+  [
+   63,
+   13
+  ],
+  [
+   52,
+   29
+  ],
+  [
+   38,
+   27
+  ],
+  [
+   29,
+   40
+  ]
+ ],
+ "items": [
+  {
+   "item": "xmas_poinsettia",
+   "x": 28.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 29.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 42.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 44.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 45.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 46.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 47.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 49.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 50.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 51.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 57.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 60.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 61.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 68.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 72.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 74.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 77.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 78.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 80.0,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 81.5,
+   "y": 13.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 26.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 28.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 30.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 33.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 44.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 47.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 50.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 52.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 56.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 58.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 59.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 60.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 62.0,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 65.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 74.5,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 77.0,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 81.0,
+   "y": 14.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 27.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 28.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 39.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 42.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 45.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 46.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 52.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 53.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 57.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 60.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 63.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 65.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 69.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 70.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 72.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 73.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 76.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 77.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 79.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 81.5,
+   "y": 15.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 36.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 38.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 41.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 44.0,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 47.0,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 51.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 52.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 53.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 57.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 60.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 65.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 66.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 70.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 71.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 77.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 80.5,
+   "y": 16.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 32.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 36.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 37.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 42.0,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 43.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 46.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 54.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 65.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 66.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 67.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 78.5,
+   "y": 17.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 27.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 29.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 32.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 33.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 34.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 35.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 39.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 41.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 45.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 46.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 48.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 51.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 56.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 62.0,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 63.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 65.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 67.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 69.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 72.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 73.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 76.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 77.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 78.5,
+   "y": 18.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 26.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 34.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 39.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 43.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 44.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 50.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 51.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 53.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 57.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 62.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 69.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 77.0,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 78.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 80.5,
+   "y": 19.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 31.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 35.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 37.0,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 38.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 39.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 46.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 48.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 51.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 64.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 68.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 73.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 77.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 78.5,
+   "y": 20.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 28.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 31.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 34.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 37.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 54.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 55.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 56.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 59.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 64.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 68.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 72.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 75.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 76.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 77.5,
+   "y": 21.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 29.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 37.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 39.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 40.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 46.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 50.0,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 51.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 53.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 61.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 64.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 66.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 68.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 72.0,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 73.5,
+   "y": 22.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 31.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 34.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 37.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 41.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 42.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 46.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 62.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 63.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 70.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 71.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 73.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 75.5,
+   "y": 23.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 28.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 30.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 40.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 43.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 44.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 47.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 51.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 57.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 59.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 63.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 69.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 70.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 71.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 73.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 75.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 80.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 81.5,
+   "y": 24.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 27.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 29.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 31.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 32.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 35.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 36.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 38.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 39.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 58.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 61.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 64.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 66.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 67.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 68.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 75.0,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 76.5,
+   "y": 25.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 26.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 33.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 36.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 46.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 48.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 53.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 54.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 65.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 67.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 72.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 73.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 76.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 80.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 81.5,
+   "y": 26.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 33.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 38.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 40.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 42.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 46.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 48.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 52.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 53.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 54.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 58.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 68.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 75.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 77.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 78.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 80.5,
+   "y": 27.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 27.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 29.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 35.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 37.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 43.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 52.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 60.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 66.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 69.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 73.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 74.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 75.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 76.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 78.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 80.5,
+   "y": 28.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 27.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 32.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 37.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 39.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 40.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 42.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 54.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 58.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 59.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 60.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 69.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 72.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 73.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 77.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 79.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 80.5,
+   "y": 29.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 41.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 47.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 54.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 55.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 61.0,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 65.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 72.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 74.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 78.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 79.5,
+   "y": 30.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 28.0,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 29.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 35.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 37.0,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 42.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 48.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 50.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 51.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 56.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 60.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 64.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 72.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 74.0,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 75.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 78.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 79.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 80.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 81.5,
+   "y": 31.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 26.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 34.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 36.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 42.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 45.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 48.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 55.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 56.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 66.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 69.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 70.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 74.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 75.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 79.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 80.5,
+   "y": 32.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 27.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 29.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 35.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 38.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 43.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 44.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 45.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 49.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 53.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 54.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 55.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 60.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 63.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 64.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 65.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 67.5,
+   "y": 33.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 26.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 37.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 42.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 44.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 49.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 50.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 52.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 61.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 64.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 67.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 68.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 71.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 79.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 81.5,
+   "y": 34.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 27.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 45.0,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 46.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 51.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 52.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 54.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 62.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 63.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 65.0,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 69.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 70.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 75.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 79.5,
+   "y": 35.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 33.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 35.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 39.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 48.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 49.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 50.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 52.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 55.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 59.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 61.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 63.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 64.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 66.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 70.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 71.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 72.5,
+   "y": 36.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 54.5,
+   "y": 37.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 58.5,
+   "y": 37.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 59.5,
+   "y": 37.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 60.5,
+   "y": 37.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 74.5,
+   "y": 37.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 28.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 29.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 31.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 34.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 36.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 37.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 44.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 47.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 48.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 50.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 51.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 52.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 59.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 61.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 62.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 64.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 76.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 78.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 79.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 80.5,
+   "y": 38.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 26.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 28.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 33.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 40.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 41.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 44.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 45.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 46.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 53.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 54.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 58.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 59.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 61.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 69.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 71.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 72.5,
+   "y": 39.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 27.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 34.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 38.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 41.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 44.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 52.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 53.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 54.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 61.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 62.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 64.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 66.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 68.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 73.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 76.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 80.5,
+   "y": 40.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 36.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 44.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 49.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 50.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 69.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 70.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 71.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 75.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 77.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 80.5,
+   "y": 41.0
+  },
+  {
+   "item": "xmas_candle",
+   "x": 26.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 31.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 33.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 38.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 40.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 41.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 43.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 44.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 45.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 47.0,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 59.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 63.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 65.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 68.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 71.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 74.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 76.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 80.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 81.5,
+   "y": 42.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 26.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 27.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 29.0,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 36.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 37.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 38.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 53.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 54.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 57.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 61.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 62.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 64.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 69.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 71.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 72.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 74.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 75.5,
+   "y": 43.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 26.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 32.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 39.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 48.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 49.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 54.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 64.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 68.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 70.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 75.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 77.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 81.5,
+   "y": 44.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 28.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 33.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 41.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 48.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 50.0,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 52.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 54.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 55.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 59.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 64.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 65.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 68.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 70.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_round",
+   "x": 73.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 75.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 77.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 80.5,
+   "y": 45.0
+  },
+  {
+   "item": "xmas_cookie_plate",
+   "x": 29.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 30.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 36.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 38.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 44.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 46.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 47.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snow_fir",
+   "x": 56.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 57.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 61.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 62.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snowman_doll",
+   "x": 66.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_tree",
+   "x": 67.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 71.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 72.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 73.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 76.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_gift_bag",
+   "x": 78.5,
+   "y": 46.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 27.0,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 29.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 30.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 38.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_stocking",
+   "x": 43.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_tree_small",
+   "x": 55.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 60.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 74.5,
+   "y": 47.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 28.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 36.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 38.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gingerbread_house",
+   "x": 46.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 47.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gift_gold",
+   "x": 50.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_poinsettia",
+   "x": 73.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 78.5,
+   "y": 48.0
+  },
+  {
+   "item": "xmas_gingerbread_man",
+   "x": 26.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 27.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 29.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 30.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_white_tree",
+   "x": 32.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_nutcracker",
+   "x": 33.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_gift_blue_gold",
+   "x": 49.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_gift_red_ribbon",
+   "x": 50.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_teddy_white",
+   "x": 53.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_teddy",
+   "x": 55.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_candy_cane",
+   "x": 60.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_snowman",
+   "x": 62.0,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_mini_tree",
+   "x": 69.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_snowman_small",
+   "x": 70.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_gift_green",
+   "x": 71.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_santa_hat",
+   "x": 74.5,
+   "y": 49.0
+  },
+  {
+   "item": "xmas_gift_white_gold",
+   "x": 81.5,
+   "y": 49.0
+  }
+ ]
+}
