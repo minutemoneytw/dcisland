@@ -2176,7 +2176,7 @@ TABLES_BY_TERRAIN = {
               # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
               dict(id="t28", game="claw", cell=[61, 14], w=3, h=3.5),
               # 日式夾娃娃機（2026-12-15）：放在扭蛋機原本的位置；遊戲同夾娃娃機，machine＝claw.json 的機台、title＝顯示名稱
-              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[64.5, 14], w=3, h=3.5)],
+              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
