@@ -3335,7 +3335,7 @@ def claw_plush():
 
 def claw_machine(kind="bear"):
     """夾娃娃機（48×56，畫 scale 2＝3×3.5 格）：外觀照實際遊戲畫面（2026-12-15 使用者看預覽選定）——深色櫃內、紫色地板、白色爪子、
-    左前方玻璃擋板與洞口。kind＝"bear"：珊瑚色外殼、泰迪熊、搖桿＋下爪鈕；"gift"（日式機）：藍色外殼、禮物盒、→ ↑ 兩顆鈕。
+    左前方玻璃擋板與洞口。kind＝"bear"：珊瑚色外殼、泰迪熊、搖桿＋下爪鈕；"gift"（日式機，橋渡し）：藍色外殼、兩根橫竿架一個禮盒、後面疊展示盒、→ ↑ 兩顆鈕。
     娃娃的配色跟機台裡的一致（gen_claw_bears／gen_claw_gifts 的 COLORS）。"""
     from gen_claw_bears import COLORS as bear_colors
     from gen_claw_gifts import COLORS as gift_colors
@@ -3368,20 +3368,40 @@ def claw_machine(kind="bear"):
         bear(10, 1, 2); bear(31, 1, 3); cv.rect(4, 0, 43, 0, c)
     else:
         gift(11, 0, 1); gift(30, 0, 2)
-    cv.rect(4, 9, 43, 39, ink); cv.rect(5, 10, 42, 38, hx("#1c2030")); cv.rect(8, 10, 39, 31, hx("#242b44"))   # 櫃內
-    for y in range(32, 39): cv.hline(8 - (y - 31) // 2, 39 + (y - 31) // 2, y, hx("#3b3150"))                # 地板
-    cv.hline(5, 42, 11, hx("#5a606c")); cv.vline(26, 12, 15, hx("#8d97ac")); cv.rect(24, 16, 28, 17, hx("#c9d2e4"))   # 軌道、吊線、爪座
-    for side in (-1, 1):   # 爪子：往外撇再往內勾
-        for k in range(4):
-            cv.set(26 + side * (2 + k), 18 + k, white); cv.set(26 + side * (5 - (k * 2 + 1) // 3), 21 + k, white)
-    put = bear if kind == "bear" else gift
-    for x, y, col in [(8, 24, 3), (33, 23, 5), (20, 25, 2), (27, 26, 0), (35, 28, 1), (16, 28, 4), (24, 28, 7)]:
-        put(x, y, col)
-    cv.rect(6, 36, 16, 38, hx("#0b0b10")); cv.hline(6, 16, 36, yel)                       # 洞口與玻璃擋板
-    for y in range(29, 36):
-        for x in range(6, 17):
-            if (x + y) % 2 == 0: cv.set(x, y, shade(hx("#8fc0e8"), .75))
-    cv.hline(6, 16, 29, hx("#cfe6ff")); cv.vline(16, 29, 36, hx("#cfe6ff"))
+    if kind == "gift":   # 橋渡し（2026-12-15）：兩根橫竿架一個禮盒、後面疊展示盒、竿下是空的落下口
+        cv.rect(4, 9, 43, 39, ink); cv.rect(5, 10, 42, 38, hx("#1c2030")); cv.rect(7, 10, 40, 30, hx("#242b44"))
+        _, body, rib = gift_colors[1]
+        top, mid, rr = rgb(body[0]), rgb(body[1]), rgb(rib[1])
+        for y in (14, 22):                                                               # 後面展示的同款盒子（夾不到）
+            for i in range(4):
+                x = 9 + i * 8
+                cv.rect(x, y, x + 5, y + 6, rgb(body[2])); cv.vline(x + 2, y, y + 6, shade(rr, .8)); cv.hline(x, x + 5, y + 3, shade(rr, .8))
+        cv.vline(17, 11, 16, hx("#8d97ac")); cv.rect(15, 17, 19, 18, hx("#c9d2e4"))       # 吊線、爪座
+        for side in (-1, 1):                                                             # 兩支爪臂
+            for dx, dy in ((2, 19), (3, 19), (4, 20), (5, 21), (5, 22), (4, 23), (3, 24)):
+                cv.set(17 + side * dx, dy, white)
+        cv.rect(8, 33, 39, 38, hx("#08080c")); cv.hline(8, 39, 33, yel)                  # 落下口
+        cv.rect(18, 25, 29, 31, ink)                                                     # 架著的那一盒：頂面＋側面
+        cv.rect(19, 26, 28, 28, top); cv.rect(19, 29, 28, 30, mid); cv.vline(23, 26, 30, rr); cv.hline(19, 28, 27, rr)
+        cv.set(22, 25, rr); cv.set(24, 25, rr)
+        for x0, x1 in ((5, 18), (29, 42)):                                               # 後竿（盒子前面那一段留空）
+            cv.hline(x0, x1, 29, white); cv.hline(x0, x1, 30, hx("#5d667f"))
+        cv.hline(5, 42, 32, white); cv.hline(5, 42, 33, hx("#5d667f"))                   # 前竿
+    else:
+        cv.rect(4, 9, 43, 39, ink); cv.rect(5, 10, 42, 38, hx("#1c2030")); cv.rect(8, 10, 39, 31, hx("#242b44"))   # 櫃內
+        for y in range(32, 39): cv.hline(8 - (y - 31) // 2, 39 + (y - 31) // 2, y, hx("#3b3150"))                # 地板
+        cv.hline(5, 42, 11, hx("#5a606c")); cv.vline(26, 12, 15, hx("#8d97ac")); cv.rect(24, 16, 28, 17, hx("#c9d2e4"))   # 軌道、吊線、爪座
+        for side in (-1, 1):   # 爪子：往外撇再往內勾
+            for k in range(4):
+                cv.set(26 + side * (2 + k), 18 + k, white); cv.set(26 + side * (5 - (k * 2 + 1) // 3), 21 + k, white)
+        put = bear if kind == "bear" else gift
+        for x, y, col in [(8, 24, 3), (33, 23, 5), (20, 25, 2), (27, 26, 0), (35, 28, 1), (16, 28, 4), (24, 28, 7)]:
+            put(x, y, col)
+        cv.rect(6, 36, 16, 38, hx("#0b0b10")); cv.hline(6, 16, 36, yel)                       # 洞口與玻璃擋板
+        for y in range(29, 36):
+            for x in range(6, 17):
+                if (x + y) % 2 == 0: cv.set(x, y, shade(hx("#8fc0e8"), .75))
+        cv.hline(6, 16, 29, hx("#cfe6ff")); cv.vline(16, 29, 36, hx("#cfe6ff"))
     cv.rect(4, 40, 43, 46, lite); cv.hline(4, 43, 46, dark)                              # 操作台
     if kind == "bear":
         cv.vline(15, 42, 44, ink); cv.rect(14, 41, 16, 42, hx("#e83a3a")); cv.ellipse(30, 43, 3, 2, yel)

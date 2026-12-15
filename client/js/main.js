@@ -15986,7 +15986,7 @@ function buildClaw(box, v, mk) {
   if (tablesHere().find(t => t.id === S.tableId)?.machine === 'tripod') { buildTripod(box, v, mk); return tableFoot(box, v, mk); }
   const playing = v.phase === 'playing' && v.cm, m = S.clawMod;
   const machine = tablesHere().find(t => t.id === S.tableId)?.machine || 'claw', jp = machine === 'claw_jp';
-  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '日式夾娃娃機：投幣後右、裡各按一次，把禮物盒夾進洞口' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
+  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '日式夾娃娃機：投幣後右、裡各按一次，把架在竿上的禮盒挪到掉下去' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m?.ready(machine)) clawLib(machine).then(ok => { if (ok && S.tableOpen) buildTable(); });
   else m.mount(box, { machine, t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });

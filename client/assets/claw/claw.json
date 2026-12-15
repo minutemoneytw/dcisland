@@ -1,5 +1,5 @@
 {
-  "_說明": "夾娃娃機資料（手寫）。machines 的 key＝games.json 的遊戲 id（claw，和平島桌 t28）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。style＝jp 的是日式兩段按鈕機（先右、再往裡，各按一次）、獎品是禮物盒（圖表 gifts.png 由 tools/gen_claw_gifts.py 產生，每格 14×19）；是和平島的桌 t29。style＝tripod 的是轉燈收竿機（client/js/tripod.js，圖表由 tools/gen_tripod_gifts.py 產生，直排每格 15×11）；還沒擺進和平島。",
+  "_說明": "夾娃娃機資料（手寫）。machines 的 key＝games.json 的遊戲 id（claw，和平島桌 t28）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。style＝jp 的是日式兩段按鈕機（先右、再往裡，各按一次）、「橋渡し」：兩根橫竿架著一個禮物盒（配色照 weight 抽一種），挪到掉下去才算拿到（js/bridge.js）；sheet 是結果卡用的圖（gifts.png，每格 14×19）、faces 是立體盒子的貼圖（giftbox.png），兩張都由 tools/gen_claw_gifts.py 產生；是和平島的桌 t29。style＝tripod 的是轉燈收竿機（client/js/tripod.js，圖表由 tools/gen_tripod_gifts.py 產生，直排每格 15×11）；和平島桌 t30，單人玩、不轉播。",
   "machines": {
     "claw": {
       "name": "夾娃娃機",
@@ -66,7 +66,7 @@
     "claw_jp": {
       "name": "日式夾娃娃機",
       "style": "jp",
-      "slots": 9,
+      "faces": "assets/claw/giftbox.png",
       "prizes": [
         {
           "id": "gift_gold_red",
