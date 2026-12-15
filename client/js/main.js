@@ -5348,7 +5348,9 @@ function leaveTable() {
 // 規則說明視窗：每個遊戲都有按鈕（有 guide 用分段規則，沒有就用 rules 拆句）；入座／觀戰／遊戲中都能開關，不影響牌局畫面
 // 沒有分段 guide 的遊戲：把簡短規則（rules）依句號拆成條列，一樣有「規則說明」按鈕
 const gdGuide = gd => gd?.guide || (gd?.rules ? { title: '規則說明', sections: [{ h: gd.name, li: gd.rules.split(/(?<=[。！？])/).map(x => x.trim()).filter(Boolean) }] } : null);
-function rulesGuide() { const tb = tablesHere().find(t => t.id === S.tableId); return tb && gdGuide(gameDef(tb.game)) || null; }
+// 同一款遊戲可以有不同樣式的機台（和平島的日式夾娃娃機）：terrain.json 的桌子帶 title／machine，蓋掉遊戲名稱與規則說明
+function tableDef(tb) { const gd = gameDef(tb?.game); return gd && tb.title ? { ...gd, name: tb.title, guide: tb.machine === 'claw_jp' ? gd.guideJp : gd.guide } : gd; }
+function rulesGuide() { const tb = tablesHere().find(t => t.id === S.tableId); return tb && gdGuide(tableDef(tb)) || null; }
 // 規則說明／角色介紹共用同一個浮動視窗，由標題列的兩顆按鈕各自開關（tab＝'rules'｜'chars'）；角色介紹視窗高度固定，上一位／下一位按鈕位置不會跳
 function rulesShow(on, tab) {
   const g = on ? rulesGuide() : null, box = $('rulesBox');
@@ -5598,7 +5600,7 @@ function buildTable() {
   const mq = box.querySelector(':scope > .gb-marquee');
   if (keep) { for (const c of [...box.children]) if (c !== keep && c !== mq) c.remove(); }   // 中文打字比賽中：留著輸入框那一塊，其餘照常重畫
   else { for (const c of [...box.children]) if (c !== mq) c.remove(); }
-  const tb = tablesHere().find(t => t.id === S.tableId), gd = tb && gameDef(tb.game), v = S.tableView;
+  const tb = tablesHere().find(t => t.id === S.tableId), gd = tb && tableDef(tb), v = S.tableView;
   $('tableTitle').textContent = gd ? gd.name : '遊戲桌';
   $('tableRulesBtn').classList.toggle('hidden', !gdGuide(gd));
   $('tableCharsBtn').classList.toggle('hidden', !gd?.characters);
@@ -7105,7 +7107,7 @@ function scrRender() {
     g.font = `14px ${SCR_FONT}`; g.fillText('目前沒有轉播。有人入座遊戲桌之後，走到螢幕旁按 F 選擇', SCR_W / 2, 148);
     return;
   }
-  const v = { ...sc.v, game: sc.game }, gd = gameDef(sc.game), isAr = sc.game === 'arcade';
+  const v = { ...sc.v, game: sc.game }, scTb = tablesHere().find(t => t.id === sc.id), gd = (scTb && tableDef(scTb)) || gameDef(sc.game), isAr = sc.game === 'arcade';
   const playing = isAr || sc.game === 'planet' ? v.seats.some(s => s.play) : v.phase === 'playing';   // 星球合成：兩台機台，有任何一台在玩就算進行中（旁觀者的 phase 永遠是 lobby）
   // 標題列
   g.fillStyle = '#16224a'; g.fillRect(0, 0, SCR_W, 26);
@@ -7155,8 +7157,9 @@ function scrRender() {
     else if (sc.game === 'pinball' && playing && v.pb) { scrPinball(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'g2048' && playing && v.tf) { scrG2048(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'claw' && playing) {   // 夾娃娃機：跟著玩的人的視角畫
-      if (S.clawMod) { const c = S.clawMod.drawScreen(S.scrCl); fit(c, c.width, c.height); drew = true; }
-      else if (!S.clawLoading) { S.clawLoading = true; clawLib().then(() => { S.scrDirty = true; }); }
+      const id = scTb?.machine || 'claw';
+      if (S.clawMod?.ready(id)) { const c = S.clawMod.drawScreen(S.scrCl, id); fit(c, c.width, c.height); drew = true; }
+      else if (S.clawLoading !== id) { S.clawLoading = id; clawLib(id).then(() => { S.scrDirty = true; }); }
     }
     else if (sc.game === 'crowd' && playing && v.cw) { scrCrowd(g, v, MX, MY, MW, MH); drew = true; }
     else if (sc.game === 'bubble' && playing && v.bu) { scrBubble(g, v, MX, MY, MW, MH); drew = true; }
@@ -7204,7 +7207,7 @@ function buildScrPick() {
   }
   if (!lst.length) { const e = document.createElement('div'); e.className = 'ff-panel-hint'; e.textContent = '目前沒有進行中、或有人入座的遊戲。有人入座之後再來選。'; body.appendChild(e); return; }
   for (const it of lst) {
-    const gd = gameDef(it.game), row = document.createElement('div');
+    const itTb = tablesHere().find(t => t.id === it.id), gd = (itTb && tableDef(itTb)) || gameDef(it.game), row = document.createElement('div');
     row.className = 'scr-opt' + (S.scr && S.scr.id === it.id ? ' cur' : '');
     const a = document.createElement('span'); a.className = 'scr-name'; a.textContent = `${gd?.name || it.game}${it.game === 'hockey' ? `（${it.id === 't15' ? '左' : '右'}桌）` : ''}`;
     const b = document.createElement('span'); b.className = 'scr-st'; b.textContent = `${it.play ? '進行中' : '等待開始'}　${it.n}/${it.max}　${(it.names || []).join('、')}`;
@@ -15967,13 +15970,14 @@ function clawReport(n, clr) {   // 夾到娃娃的戰績（稱號）：登入者
   S.net?.tbl?.({ a: 'cgot', n, clr });
   if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, caught: n, clear: clr }, max: {}, min: {} });
 }
-const clawLib = () => import('./claw.js').then(async m => (await m.load()) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
+const clawLib = id => import('./claw.js').then(async m => (await m.load(id)) ? (S.clawMod = m) : null).catch(err => { console.warn('claw:', err); toast('夾娃娃機現在壞掉了', 1800); return null; });
 function buildClaw(box, v, mk) {
   const playing = v.phase === 'playing' && v.cm, m = S.clawMod;
-  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
+  const machine = tablesHere().find(t => t.id === S.tableId)?.machine || 'claw', jp = machine === 'claw_jp';
+  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? (jp ? '日式夾娃娃機：投幣後右、裡各按一次，把禮物盒夾進洞口' : '夾娃娃機：投幣後移動爪子，把娃娃夾進洞口') : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
-  else if (!m) clawLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
-  else m.mount(box, { t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });
+  else if (!m?.ready(machine)) clawLib(machine).then(ok => { if (ok && S.tableOpen) buildTable(); });
+  else m.mount(box, { machine, t0: v.cm.t0, role: v.role, sfx: sfxTones, toast, canPlay: clawCanPlay, grant: clawGrant, send: d => S.net?.tbl?.(d), exit: () => closeTable(), report: clawReport });
   if (v.role === 'spec' && v.seats.length < v.max) {
     const btns = mk('div', 'table-btns'), b = mk('button', 'ff-btn', '入座'); b.onclick = () => S.net?.tbl?.({ a: 'sit' }); btns.appendChild(b); box.appendChild(btns);
   }
@@ -16591,7 +16595,7 @@ function propDrawEntries(list) {
 // 島上桌子的繪製：圖＋人數標籤（離得近時提示按 F）
 function tableDrawEntries(list) {
   for (const tb of tablesHere()) {
-    const img = S.tableImgs[tb.img] || S.tableImgs[tb.game], r = tableRect(tb), gd = gameDef(tb.game);
+    const img = S.tableImgs[tb.img] || S.tableImgs[tb.game], r = tableRect(tb), gd = tableDef(tb);
     list.push({
       y: r.y + r.h, draw: () => {
         ctx.imageSmoothingEnabled = false;

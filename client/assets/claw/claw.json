@@ -1,5 +1,5 @@
 {
-  "_說明": "夾娃娃機資料（手寫）。machines 的 key＝games.json 的遊戲 id（claw，和平島桌 t28）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。",
+  "_說明": "夾娃娃機資料（手寫）。machines 的 key＝games.json 的遊戲 id（claw，和平島桌 t28）。slots＝櫃子裡擺幾隻、prizes＝獎品池（weight 省略＝1，決定出現機率；sheet＝娃娃圖表，每列一種、四格依序是正面／朝左／背面／朝右，每格 16×22；row＝第幾列）。圖表由 tools/gen_claw_bears.py 從家具的泰迪熊換色產生。玩的條件（貨幣／次數）與發獎由 main.js 的 clawCanPlay／clawGrant 處理（還是空的）。style＝jp 的是日式兩段按鈕機（先右、再往裡，各按一次）、獎品是禮物盒（圖表 gifts.png 由 tools/gen_claw_gifts.py 產生，每格 14×19）；是和平島的桌 t29。",
   "machines": {
     "claw": {
       "name": "夾娃娃機",
@@ -59,6 +59,69 @@
           "name": "泰迪熊・蜂蜜",
           "weight": 1,
           "sheet": "assets/claw/bears.png",
+          "row": 7
+        }
+      ]
+    },
+    "claw_jp": {
+      "name": "日式夾娃娃機",
+      "style": "jp",
+      "slots": 9,
+      "prizes": [
+        {
+          "id": "gift_gold_red",
+          "name": "禮物盒・金盒紅緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 0
+        },
+        {
+          "id": "gift_red_gold",
+          "name": "禮物盒・紅盒金緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 1
+        },
+        {
+          "id": "gift_blue_white",
+          "name": "禮物盒・藍盒白緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 2
+        },
+        {
+          "id": "gift_green_red",
+          "name": "禮物盒・綠盒紅緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 3
+        },
+        {
+          "id": "gift_pink_white",
+          "name": "禮物盒・粉紅盒白緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 4
+        },
+        {
+          "id": "gift_purple_gold",
+          "name": "禮物盒・紫盒金緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 5
+        },
+        {
+          "id": "gift_white_blue",
+          "name": "禮物盒・白盒藍緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
+          "row": 6
+        },
+        {
+          "id": "gift_white_red",
+          "name": "禮物盒・白盒紅緞帶",
+          "weight": 1,
+          "sheet": "assets/claw/gifts.png",
           "row": 7
         }
       ]
