@@ -2176,7 +2176,7 @@ TABLES_BY_TERRAIN = {
               # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
               dict(id="t28", game="claw", cell=[43, 49], w=3, h=3.5),
               # 日式夾娃娃機（2026-12-15）：放在扭蛋機原本的位置；遊戲同夾娃娃機，machine＝claw.json 的機台、title＝顯示名稱
-              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5),
+              dict(id="t29", game="claw", machine="claw_jp", title="渡橋台", img="table_claw_jp.png", cell=[25, 49], w=3, h=3.5),
               dict(id="t30", game="claw", machine="tripod", title="收竿機", img="table_tripod.png", cell=[29.5, 49], w=3, h=3.5),
               # 推幣機（2026-12-15，使用者要求：新機台都放和平島左下角）：單人、可觀戰、花籌碼；物理在 client/js/pusher.js
               dict(id="t31", game="pusher", cell=[34, 49], w=3, h=3.5),
