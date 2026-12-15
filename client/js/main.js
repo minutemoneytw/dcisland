@@ -16033,7 +16033,7 @@ function buildPusher(box, v, mk) {
 const barberLib = () => import('./barber.js').then(async m => (await m.load()) ? (S.barberMod = m) : null).catch(err => { console.warn('barber:', err); toast('剪繩子機現在壞掉了', 1800); return null; });
 function buildBarber(box, v, mk) {
   const playing = v.phase === 'playing' && v.bb, m = S.barberMod;
-  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? 'バーバーカット：把剪刀移到繩子上，剪下超大鯊魚' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
+  box.appendChild(mk('div', 'table-status' + (playing && v.role === 'seat' ? ' mine' : ''), playing ? (v.role === 'seat' ? '剪刀機：把剪刀移到繩子上，剪下超大鯊魚' : `觀戰中：${v.seats[0]?.name || ''}`) : '空機台，入座就能玩'));
   if (!playing) m?.stop();
   else if (!m?.ready()) barberLib().then(ok => { if (ok && S.tableOpen) buildTable(); });
   else m.mount(box, { t0: v.bb.t0, role: v.role, sfx: sfxTones, send: d => S.net?.tbl?.(d), exit: () => closeTable() });
