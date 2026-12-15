@@ -4007,6 +4007,7 @@ function cmGot(t, cid, msg) {   // 回戰績增量；不合格回 null
 // ③帳本 bank：開台底金 PS_SEED＋每投一枚存 95%，付出去的籌碼最多到帳本餘額（改封包謊報「全部推下來」也掏不出更多）。台面（f）與帳本存在 storage `pusher:<桌 id>`，換人、離桌、休眠都保留。
 // 與 tools/dev_server.py 的 ps_* 同一套，改規則兩邊一起改。
 const PS_PRICE = 10, PS_SEED = 1500, PS_VALUE = [1, 1, 5, 15], PS_CD_MS = 250, PS_RED_P = 0.03, PS_GIFT_GAP = [70, 130], PS_SAVE_MS = 2000;
+const PS_GIFT_GRACE_MS = 2000;   // 剛掉出禮物盒的這段時間，台面快照可能還沒帶到它，先不對帳（見 psMsg 的 psync）
 const PS_PIECES_MAX = 260, PS_LED_MAX = [230, 12, 4], PS_CLS = [0, 0, 1, 2];
 const psGiftGap = () => PS_GIFT_GAP[0] + Math.floor(Math.random() * (PS_GIFT_GAP[1] - PS_GIFT_GAP[0] + 1));
 function psNorm(raw) {   // 沒有存檔＝新機台（led＝null，等第一位玩家交上鋪好的台面）
@@ -4017,6 +4018,7 @@ function psFieldOk(f) {
   for (let i = 0; i < f.length; i += 3) if (!(mzInt(f[i], 0, 15) && mzInt(f[i + 1], -900, 900) && mzInt(f[i + 2], -200, 2200))) return false;
   return true;
 }
+function psGiftsOn(f) { let n = 0; for (let i = 0; i < f.length; i += 3) if ((f[i] & 3) === 3) n++; return n; }   // 台面上實際有幾個禮物盒
 function psCount(f) {
   const led = [0, 0, 0];
   for (let i = 0; i < f.length; i += 3) led[PS_CLS[f[i] & 3]]++;
@@ -4034,7 +4036,7 @@ function psDrop(m) {   // 投一枚（錢已經扣了）：帳本存 95%（9.5 �
   const red = Math.random() < PS_RED_P, kind = red ? 2 : Math.random() < 0.7 ? 0 : 1;
   m.led[PS_CLS[kind]]++;
   let gift = false;
-  if (m.drops >= m.giftAt) { m.giftAt = m.drops + psGiftGap(); if (m.led[2] < PS_LED_MAX[2]) { m.led[2]++; gift = true; } }
+  if (m.drops >= m.giftAt) { m.giftAt = m.drops + psGiftGap(); if (m.led[2] < PS_LED_MAX[2]) { m.led[2]++; gift = true; m.giftT = Date.now(); } }
   return { kind, gift };
 }
 function psClaim(m, w, l) {   // w＝推過前緣、l＝掉進兩側，各 [金, 銀, 紅, 禮物盒]；回 {pay 要付的籌碼, gifts 推過前緣的禮物盒數（戰績用）}
@@ -7562,6 +7564,9 @@ export class Island {
     if (!m.led) { if (!msg.f.length) return; m.led = psCount(msg.f); }
     else ({ pay, gifts } = psClaim(m, msg.w, msg.l));
     m.f = msg.f; m.tm = msg.tm;
+    // 對帳：禮物盒的帳面數量不能高過台面上實際的數量。回報遺失（重新整理、斷線）時禮物盒掉出去了卻沒扣帳，帳面會虛增到上限、之後再也不掉禮物盒。
+    // 只往下修（謊報台面灌不高）；剛掉出一個的 2 秒內不修（快照可能還沒帶到它）
+    if (!pay && Date.now() - (m.giftT || 0) > PS_GIFT_GRACE_MS) m.led[2] = Math.min(m.led[2], psGiftsOn(msg.f));
     for (const x of t.specs) if (x.cid != null) this.sendToId(x.cid, { t: "tps", k: "snap", f: m.f, tm: m.tm });
     if (pay > 0) {
       await this.psChips(s, pay);

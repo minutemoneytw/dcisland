@@ -5961,6 +5961,7 @@ def cm_got(t, cid, msg):
 
 # ---- 推幣機（第三十一桌 t31，2026-12-15，使用者要求）----
 # 規則與 worker/src/index.js 的 ps* 同一套（說明在那邊），改規則兩邊一起改。這邊的台面／帳本只放記憶體（本機重啟歸零）。
+PS_GIFT_GRACE = 2.0   # 剛掉出禮物盒的這段時間（秒），台面快照可能還沒帶到它，先不對帳
 PS_PRICE, PS_SEED, PS_VALUE, PS_CD, PS_RED_P, PS_GIFT_GAP = 10, 1500, (1, 1, 5, 15), 0.25, 0.03, (70, 130)
 PS_PIECES_MAX, PS_LED_MAX, PS_CLS = 260, (230, 12, 4), (0, 0, 1, 2)
 
@@ -6009,6 +6010,7 @@ def ps_drop(m):
         if m["led"][2] < PS_LED_MAX[2]:
             m["led"][2] += 1
             gift = True
+            m["gift_t"] = time.time()
     return kind, gift
 
 def ps_claim(m, w, l):
@@ -6041,6 +6043,10 @@ def ps_chips(s, delta):
         s["chips"] = min(CHIPS_MAX, (s.get("chips") or 0) + delta)
     return True
 
+def ps_gifts_on(f):
+    """台面上實際有幾個禮物盒。"""
+    return sum(1 for i in range(0, len(f), 3) if (f[i] & 3) == 3)
+
 def ps_msg(room, t, cid, msg):
     """推幣機的 pdrop（投幣）／psync（回報掉出去的幣與目前台面）。回要送出的 [(cid, 訊息)]。"""
     role, i = tbl_find(t, cid)
@@ -6069,6 +6075,9 @@ def ps_msg(room, t, cid, msg):
     else:
         pay, gifts = ps_claim(m, msg.get("w"), msg.get("l"))
     m["f"], m["tm"] = f, tm
+    # 對帳：禮物盒的帳面數量不能高過台面上實際的數量（回報遺失時會虛增到上限、之後再也不掉禮物盒）；只往下修，剛掉出一個的 2 秒內不修
+    if not pay and time.time() - m.get("gift_t", 0) > PS_GIFT_GRACE:
+        m["led"][2] = min(m["led"][2], ps_gifts_on(f))
     out = [(x["cid"], {"t": "tps", "k": "snap", "f": f, "tm": tm}) for x in t["specs"] if x.get("cid") is not None]
     if pay > 0:
         ps_chips(s, pay)
