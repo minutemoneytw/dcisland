@@ -32,6 +32,7 @@ Discord Activity 小遊戲：2D 點陣島，**同一個語音頻道＝同一座�
 ```bash
 python tools/dev_server.py            # 本機：靜態檔 + /api/token + /ws，http://localhost:8787（不需 Node）
 python tools/gen_assets.py            # 重新產生 client/assets 下的 PNG（placeholder 素材）
+python tools/gen_barber.py            # 重新產生バーバーカット的鯊魚圖 client/assets/barber/shark.png
 python tools/kingdom_cards.py         # 重新產生列島建國牌庫 client/assets/kingdom/cards.json；tools/kingdom_sim.py 是平衡模擬器
 python tools/import_external.py <zip／資料夾／sheet.png／.gif> <輸出.png>   # 外部素材（逐幀 zip／資料夾、現成 sheet 自動切格、GIF 逐幀）→ 水平 sheet，放進 client/assets/external/img2pixel/
 cd worker && npx wrangler dev --port 8790   # 本機預覽 Worker 版（含 Durable Object；需 Node ≥22）
@@ -88,7 +89,7 @@ cd worker && npx wrangler dev --port 8790   # 本機預覽 Worker 版（含 Dura
 | 裝飾模式、地板、看板、坐下/睡覺、家具碰撞 | 裝飾、家具、地板、看板 |
 | 採集工具、釣魚與圖鑑、稱號（含擊倒島主紀錄）、NPC、操作說明、合成（2026-12-07 已刪除，段落留作重作參考） | 玩法：採集、釣魚、合成、稱號、NPC |
 | **扭蛋機（`gachaCanPull`／`gachaGrant`）、跟隨寵物（`pets.js`、`state.pets`）、夾娃娃機（`claw.js`）、大螢幕影片頻道與關閉按鈕（`scr_vid`／`scr_close`／`scr_ctl`、`vidTick`）** | 和平島與遊戲桌（「扭蛋機」「夾娃娃機」「大螢幕播放影片與關閉按鈕」各一段）；同步協定那一段有新訊息的指標 |
-| **地圖尺寸（`COLS`／`ROWS`）、和平島、遊戲桌（抽鬼牌／五子棋／躲彈幕／UNO／英文打字競賽／中文打字競賽／秘藥情報戰／見習驅魔師／Blokus／Blokus Trigon／俄羅斯方塊（t13，4 台機台共用一張桌）／豆豆迷宮（t14，豆豆那台是權威）／空氣曲棍球（t15／t16，桌主那台算物理、非桌主的擊球由自己那台回報）／列島建國（t17，3～4 人引擎構築，牌庫在 `kingdom/cards.json`，規格 `docs/kingdom-spec.md`）／大老二（t18，2～4 人單局）／人海衝鋒（t25，單人機台）／祖馬（t27，單人、珠串沿螺旋軌道、同彈珠台的做法、進排行榜，在中英打桌下方）／麻將（t26，1～4 人缺人補電腦、16張台麻／13張日麻照開桌算）／淨土守護戰（t21，2～4 人合作、牌庫與擴散在伺服器、5×5 污染島）／夾娃娃機（t28，單人機台，玩家算物理、快照給觀戰者與大螢幕）／21 點（t98）／輪盤（t96）（1～8 人賭桌、莊家＝隨機島主、沒有準備流程）／吃角子老虎機（t97，單人機台）／彈珠台（t19，單人、客戶端算物理、進排行榜）／打磚塊（t20，單人、同彈珠台的做法、東牆邊面向左的機台）／星球合成（t24，兩台機台共用一張桌〔同俄羅斯方塊的機台機制〕：單人隕石→…→黑洞、進排行榜，或邀請對戰：先合成出黑洞／對手先死就贏）；**餐飲區（`props`、吃喝的增減益 `FOOD_FX`、`#buffBar`）**；`tbl`／`table`／`tblinfo` 訊息、`TABLE_DEFS`、`games.json`）** | 和平島與遊戲桌 |
+| **地圖尺寸（`COLS`／`ROWS`）、和平島、遊戲桌（抽鬼牌／五子棋／躲彈幕／UNO／英文打字競賽／中文打字競賽／秘藥情報戰／見習驅魔師／Blokus／Blokus Trigon／俄羅斯方塊（t13，4 台機台共用一張桌）／豆豆迷宮（t14，豆豆那台是權威）／空氣曲棍球（t15／t16，桌主那台算物理、非桌主的擊球由自己那台回報）／列島建國（t17，3～4 人引擎構築，牌庫在 `kingdom/cards.json`，規格 `docs/kingdom-spec.md`）／大老二（t18，2～4 人單局）／人海衝鋒（t25，單人機台）／祖馬（t27，單人、珠串沿螺旋軌道、同彈珠台的做法、進排行榜，在中英打桌下方）／麻將（t26，1～4 人缺人補電腦、16張台麻／13張日麻照開桌算）／淨土守護戰（t21，2～4 人合作、牌庫與擴散在伺服器、5×5 污染島）／夾娃娃機（t28，單人機台，玩家算物理、快照給觀戰者與大螢幕）／バーバーカット（t32，剪繩子拿超大鯊魚，單人機台、同夾娃娃機的做法，`client/js/barber.js`）／21 點（t98）／輪盤（t96）（1～8 人賭桌、莊家＝隨機島主、沒有準備流程）／吃角子老虎機（t97，單人機台）／彈珠台（t19，單人、客戶端算物理、進排行榜）／打磚塊（t20，單人、同彈珠台的做法、東牆邊面向左的機台）／星球合成（t24，兩台機台共用一張桌〔同俄羅斯方塊的機台機制〕：單人隕石→…→黑洞、進排行榜，或邀請對戰：先合成出黑洞／對手先死就贏）；**餐飲區（`props`、吃喝的增減益 `FOOD_FX`、`#buffBar`）**；`tbl`／`table`／`tblinfo` 訊息、`TABLE_DEFS`、`games.json`）** | 和平島與遊戲桌 |
 | `makeSpr`／`drawSpr`、`anim`、人物分層 sheet、`avatar.json` 的 `frames`、**裝備／外觀／換色（`dye`、`glam`、`wardrobe`）** | 美術：多幀動畫與人物分層 |
 | **躲貓貓（Prop Hunt：告示牌、競技場 `ph1`～`ph3`、`ph` 訊息、`PropHunt`／`Island.ph*`、`tools/gen_ph_decor.py`）** | `docs/prophunt.md`（規則、信任範圍、驗證狀況）；`docs/notes.md`「裝飾、家具、地板、看板」的變身段與「同步協定與伺服器」有指標 |
 | 天氣（色罩／粒子、`WEATHER_SLOT_MIN` 時刻槽、`weatherSlot` 接遊戲時間、之後 `spawnIf`／植物生長） | 天氣（純客戶端畫面） |
