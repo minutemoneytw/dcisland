@@ -202,7 +202,7 @@ export function tick(sim, c, dt, done) {
     if (c.t >= .5) { c.st = 'down'; c.t = 0; sim.winchTo = LOW_Y; }
   } else if (c.st === 'down') {
     c.t += dt;
-    if (c.y - sim.winch > 1.5 || c.y <= LOW_Y + .01) { sim.winch = sim.winchTo = c.y; c.st = 'close'; c.t = 0; }
+    if (c.y - sim.winch > .5 || c.y <= LOW_Y + .01 || c.t > 4) { sim.winch = sim.winchTo = c.y; c.st = 'close'; c.t = 0; }   // 被盒子或竿子頂住（線放下去爪子沒跟上）就算碰到了；差一點點頂住也不能卡在這（2026-12-15 實測卡過）
   } else if (c.st === 'close') {
     c.t += dt; sim.mode = 'close';
     if (c.t >= 1.5) { c.st = 'up'; c.t = 0; sim.winch = sim.winchTo = c.y; sim.winchTo = TOP; }
@@ -281,11 +281,13 @@ const FACES = [
   ['side', .24, [1, 0, 0], [hx, hy, hz], [hx, hy, -hz], [hx, -hy, hz]],
   ['side', .24, [-1, 0, 0], [-hx, hy, -hz], [-hx, hy, hz], [-hx, -hy, -hz]],
 ];
-function drawBox(g, view, box, tex) {
+// part：'back'＝世界座標 z 比 zCut 小（離鏡頭遠）的面、'front'＝比 zCut 大的面（正面看爪子夾在盒子中間時，盒子要被爪子的平面切成前後兩半）
+function drawBox(g, view, box, tex, part, zCut) {
   const cam = view === 'front' ? [0, TILT, 1] : view === 'left' ? [-1, TILT, 0] : [1, TILT, 0];
   const at = p => add(box.x, rot(box.q, p));
   for (const [kind, shade, n, a, b, c] of FACES) {
     if (dot(rot(box.q, n), cam) <= .02) continue;
+    if (part) { const fz = add(box.x, rot(box.q, [n[0] * hx, n[1] * hy, n[2] * hz]))[2]; if ((part === 'back') !== (fz < zCut + .001)) continue; }
     const [u, tw, th] = TEX[kind], wa = at(a), wb = at(b), wc = at(c), wd = add(wb, sub(wc, wa));
     const p0 = project(view, ...wa), p1 = project(view, ...wb), p2 = project(view, ...wc);
     g.save();
@@ -370,7 +372,9 @@ export function paint(g, sc, tex, scale, label) {
     const sunk = box && box.x[1] < ROD_Y + 3, bz = box ? box.x[2] : 0;
     const ops = [{ z: RODS[0], f: () => rodPart(g, view, RODS[0], 0, W) }, { z: sunk ? RODS[1] : bz - .1, f: () => rodPart(g, view, RODS[1], 0, W) }, { z: c.z, f: () => drawClaw(g, view, c) }];
     if (sc.aim) ops.push({ z: c.z - .01, f: shadow });   // 影子貼在爪子正後面
-    if (box) ops.push({ z: sunk ? bz - .2 : bz, f: () => drawBox(g, view, box, tex) });
+    const mid = box && !sunk && Math.abs(c.z - bz) < HALF[2] + 4 && Math.abs(c.x - box.x[0]) < HALF[0] + 14;   // 爪子在盒子上面：爪子的平面把盒子切成前後兩半
+    if (mid) { ops.push({ z: c.z - .02, f: () => drawBox(g, view, box, tex, 'back', c.z) }); ops.push({ z: c.z + .02, f: () => drawBox(g, view, box, tex, 'front', c.z) }); }
+    else if (box) ops.push({ z: sunk ? bz - .2 : bz, f: () => drawBox(g, view, box, tex) });
     ops.sort((p, q) => p.z - q.z).forEach(o => o.f());
   } else {   // 側面看：沿視線（x）由遠到近排——遠的爪臂＜盒子＜近的爪臂；兩根竿子是沿視線的長條，在每個物件的位置切開，各段跟著物件排前後
     const dep = x => (view === 'left' ? x : W - x), unDep = d => (view === 'left' ? d : W - d);
