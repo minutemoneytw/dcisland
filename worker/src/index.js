@@ -696,8 +696,8 @@ async function exchangeToken(request, env) {
 // 牌局由伺服器權威：洗牌、發牌、抽牌、判定都在這裡，手牌只送給本人（別人只看得到張數）。
 // 與 tools/dev_server.py 的 TABLE_DEFS／om_* 同一套邏輯，改規則兩邊一起改。桌子的位置與外觀在客戶端 terrain.json 的 tables。
 // 牌桌狀態存 storage（key `table:<桌 id>`）：DO 會休眠，玩家想牌超過幾秒記憶體就沒了，不存的話牌局會憑空消失。
-const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t27: "zuma", t28: "claw", t29: "claw", t92: "journeyslots", t93: "sicbo", t94: "sethslots", t95: "fishslots", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將；t92＝西遊取經；t93＝骰寶
-const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], fishslots: [1, 1], sethslots: [1, 1], journeyslots: [1, 1], roulette: [1, 8], sicbo: [1, 8], mahjong: [1, 8], zuma: [1, 1], claw: [1, 1] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
+const TABLE_DEFS = { peace: { t1: "oldmaid", t2: "gomoku", t5: "dodge", t6: "uno", t7: "typing", t8: "intel", t9: "zhtyping", t10: "mage", t11: "blokus", t12: "trigon", t13: "arcade", t14: "maze", t15: "hockey", t16: "hockey", t17: "kingdom", t18: "bigtwo", t19: "pinball", t20: "breakout", t21: "purify", t22: "bubble", t23: "g2048", t24: "planet", t25: "crowd", t26: "mahjong", t27: "zuma", t28: "claw", t29: "claw", t31: "pusher", t92: "journeyslots", t93: "sicbo", t94: "sethslots", t95: "fishslots", t96: "roulette", t97: "slots", t98: "blackjack", t99: "mary" } };   // 地形 → 桌 id → 遊戲 id（客戶端 terrain.json 的 tables 要一致）；小瑪莉用 t99：t21/t22/t23 連續兩輪被遠端的新機台撞號（2026-11-18 使用者定，低號留給遠端）；t26＝麻將；t92＝西遊取經；t93＝骰寶
+const GAME_LIMITS = { oldmaid: [2, 4], gomoku: [2, 2], dodge: [1, 8], uno: [2, 6], typing: [1, 8], zhtyping: [1, 8], intel: [3, 8], mage: [1, 4], blokus: [2, 4], trigon: [2, 4], arcade: [1, 4], maze: [1, 5], hockey: [2, 4], kingdom: [2, 4], bigtwo: [2, 4], pinball: [1, 1], breakout: [1, 1], bubble: [1, 1], g2048: [1, 1], crowd: [1, 1], planet: [1, 2], purify: [2, 4], mary: [1, 1], blackjack: [1, 8], slots: [1, 1], fishslots: [1, 1], sethslots: [1, 1], journeyslots: [1, 1], roulette: [1, 8], sicbo: [1, 8], mahjong: [1, 8], zuma: [1, 1], claw: [1, 1], pusher: [1, 1] };           // 遊戲 → [開局最少人數, 入座上限]（麻將標準 4 人、激鬥模式 4～8 人）
 const TBL_TYP_CD_MS = 200;                       // 英文打字競賽的打字進度回報（typ）：每條連線最短間隔（客戶端約每 250ms 一次）
 const TBL_POS_CD_MS = 60;                          // 躲彈幕的位置回報、英文打字競賽的分數回報：每條連線最短間隔（客戶端實際約 8 次／秒）
 const TBL_CD_MS = 100;                             // 每條連線兩次牌桌操作的最短間隔
@@ -759,7 +759,7 @@ function tblResetSeats(t) {
 // 與 tools/dev_server.py 的同名邏輯同一套，改規則兩邊一起改。
 const TBL_HOLD_MS = 20000, TBL_RK_RE = /^[A-Za-z0-9_-]{16,48}$/;
 const tblRk = v => (typeof v === "string" && TBL_RK_RE.test(v) ? v : null);
-const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && t.game !== "fishslots" && t.game !== "sethslots" && t.game !== "journeyslots" && t.game !== "mahjong" && t.game !== "claw") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
+const tblCanHold = (t, s) => (t.game === "planet" ? s.st === "solo" : t.phase === "playing" && !CAB_GAMES[t.game] && t.game !== "mary" && !CASINO_GAMES.has(t.game) && t.game !== "slots" && t.game !== "fishslots" && t.game !== "sethslots" && t.game !== "journeyslots" && t.game !== "mahjong" && t.game !== "claw" && t.game !== "pusher") && !!s.rk && !s.left && s.cid != null && t.seats.includes(s);   // 街機機台與小瑪莉不保留：斷線就照離開處理（小瑪莉的獎池會自動領回）；麻將斷線立刻改電腦接手；例外：星球合成的單人局（盤面在客戶端，重連就接著打；t.phase 對機台一直是 lobby，改看座位的 st）。對戰邀請／對戰中仍不保留
 function tblJoin(t, cid, name, want, uid, rk) {
   if (tblFind(t, cid)[0]) return;
   const mx = GAME_LIMITS[t.game][1];
@@ -773,6 +773,7 @@ function tblLeave(t, cid) {
   else if (role === "seat") {
     const name = t.seats[i].name;
     if (t.game === "claw") { t.seats.splice(i, 1); tblResetSeats(t); tblLog(t, `${name} 離開了座位`); return; }   // 夾娃娃機沒有「一局」可中斷
+    if (t.game === "pusher") { const x = t.seats[i]; t.seats.splice(i, 1); tblResetSeats(t); tblLog(t, `${name} 離開了座位`); return { psNet: { uid: x.uid, name, spent: x.spent || 0, paid: x.paid || 0 } }; }   // 推幣機：籌碼當場就結清了，這裡只回總帳給呼叫端記錄
     if (t.game === "planet") { plLeave(t, i); return; }   // 星球合成：單人局作廢、對戰中離開＝對手獲勝
     if (t.game === "arcade") { arLeave(t, i); return; }   // 俄羅斯方塊：單人局作廢、聯機照當時分數排名，不中斷其他人
     if (t.game === "mary") return maLeave(t, i);
@@ -3999,6 +4000,54 @@ function cmGot(t, cid, msg) {   // 回戰績增量；不合格回 null
   t.g.gotAt = now;
   return gsMk({ caught: msg.n, clear: msg.clr });
 }
+// ---- 推幣機（第三十一桌 t31，2026-12-15，使用者要求）：投一枚 10 籌碼，推過前緣的幣換回籌碼、掉進兩側的沒了；單人機台、可觀戰、不上大螢幕（賭博類）。
+// 物理在玩家那台（client/js/pusher.js）。伺服器管三件事：①扣款與入帳；②台面上各種幣的數量 led＝[金銀, 紅, 禮物盒]（投幣時由伺服器決定紅幣與禮物盒，領走的不能超過台面上有的）；
+// ③帳本 bank：開台底金 PS_SEED＋每投一枚存 95%，付出去的籌碼最多到帳本餘額（改封包謊報「全部推下來」也掏不出更多）。台面（f）與帳本存在 storage `pusher:<桌 id>`，換人、離桌、休眠都保留。
+// 與 tools/dev_server.py 的 ps_* 同一套，改規則兩邊一起改。
+const PS_PRICE = 10, PS_SEED = 1500, PS_VALUE = [1, 1, 5, 15], PS_CD_MS = 250, PS_RED_P = 0.03, PS_GIFT_GAP = [70, 130], PS_SAVE_MS = 2000;
+const PS_PIECES_MAX = 260, PS_LED_MAX = [230, 12, 4], PS_CLS = [0, 0, 1, 2];
+const psGiftGap = () => PS_GIFT_GAP[0] + Math.floor(Math.random() * (PS_GIFT_GAP[1] - PS_GIFT_GAP[0] + 1));
+function psNorm(raw) {   // 沒有存檔＝新機台（led＝null，等第一位玩家交上鋪好的台面）
+  return raw && typeof raw === "object" && Number.isInteger(raw.bank) ? raw : { bank: PS_SEED, drops: 0, giftAt: psGiftGap(), led: null, f: [], tm: 0 };
+}
+function psFieldOk(f) {
+  if (!Array.isArray(f) || f.length % 3 || f.length > PS_PIECES_MAX * 3) return false;
+  for (let i = 0; i < f.length; i += 3) if (!(mzInt(f[i], 0, 15) && mzInt(f[i + 1], -900, 900) && mzInt(f[i + 2], -200, 2200))) return false;
+  return true;
+}
+function psCount(f) {
+  const led = [0, 0, 0];
+  for (let i = 0; i < f.length; i += 3) led[PS_CLS[f[i] & 3]]++;
+  return led.map((n, k) => Math.min(n, PS_LED_MAX[k]));
+}
+function psStart(t) {
+  t.g = { t0: Date.now(), dropAt: 0 };
+  t.result = null; t.phase = "playing";
+  for (const s of t.seats) { s.ready = false; s.left = false; s.spent = 0; s.paid = 0; }
+  tblLog(t, `${t.seats[0].name} 開始玩推幣機`);
+}
+function psDrop(m) {   // 投一枚（錢已經扣了）：帳本存 95%（9.5 籌碼，奇偶輪流 10／9），決定是不是紅幣、要不要掉禮物盒
+  m.drops++;
+  m.bank += 9 + (m.drops % 2);
+  const red = Math.random() < PS_RED_P, kind = red ? 2 : Math.random() < 0.7 ? 0 : 1;
+  m.led[PS_CLS[kind]]++;
+  let gift = false;
+  if (m.drops >= m.giftAt) { m.giftAt = m.drops + psGiftGap(); if (m.led[2] < PS_LED_MAX[2]) { m.led[2]++; gift = true; } }
+  return { kind, gift };
+}
+function psClaim(m, w, l) {   // w＝推過前緣、l＝掉進兩側，各 [金, 銀, 紅, 禮物盒]；回要付的籌碼
+  const ok = a => Array.isArray(a) && a.length === 4 && a.every(n => mzInt(n, 0, PS_PIECES_MAX));
+  if (!ok(w) || !ok(l)) return 0;
+  let value = 0;
+  for (let k = 0; k < 4; k++) {
+    const c = PS_CLS[k], got = Math.min(w[k], m.led[c]);
+    m.led[c] -= got; value += got * PS_VALUE[k];
+    m.led[c] -= Math.min(l[k], m.led[c]);
+  }
+  const pay = Math.min(value * PS_PRICE, m.bank);
+  m.bank -= pay;
+  return pay;
+}
 // ---- 小瑪莉（第九十九桌 t99，2026-11-16，使用者要求：北牆最左邊的經典水果盤賭博機台，籌碼經濟的第一個客人；2026-11-18 撞號改編 t99——t21／t22／t23 連續被遠端的新機台用掉，使用者定低號留給遠端）----
 // 單人機台、第二人自動觀戰。押注與開獎伺服器權威（防跨裝置重複消費、防重抽）：mspin 先原子扣總注，
 // 加權 RNG 開獎（機率與外圈的視覺分布脫鉤，權重表好調），贏額進獎池（不直接入帳）；mcol「領出」把獎池入帳、
@@ -4183,8 +4232,8 @@ function tfRelay(t, cid, msg, scrOut) {
 // 與 tools/dev_server.py 的 bj_* 同一套，改規則兩邊一起改。
 const BJ_MAX_BET = 10000, BJ_BET_MS = 15000, BJ_TURN_MS = 20000, BJ_RESULT_MS = 7000;
 // 賭博桌不上大螢幕（2026-11-24 使用者定：賭博區都不轉播，但還是可以走到桌邊觀戰）：不進轉播清單、不會被自動選上。新增賭博遊戲時加進來（兩份伺服器一致）
-const SCR_HIDDEN_GAMES = new Set(["mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"]);
-const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd", "zuma", "claw"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
+const SCR_HIDDEN_GAMES = new Set(["pusher", "mary", "blackjack", "slots", "fishslots", "sethslots", "journeyslots", "roulette", "sicbo", "mahjong"]);
+const SINGLE_AUTO_GAMES = new Set(["mary", "slots", "fishslots", "sethslots", "journeyslots", "pinball", "breakout", "bubble", "g2048", "crowd", "zuma", "claw", "pusher"]);   // 單人機台：入座就自動開局（不用按「準備」；結算後想再玩一局還是按「準備」）
 const CASINO_GAMES = new Set(["blackjack", "roulette", "sicbo"]);   // 賭桌型（沒有準備／開局流程，隨時入座離開）
 const BJ_MSGS = new Set(["bbet", "bclr", "bok", "bhit", "bstand", "bdbl"]);
 function bjTotal(cards) {   // 手牌點數：[點數, 是否軟牌]。A 算 11 或 1，J／Q／K 算 10
@@ -5204,7 +5253,7 @@ function hkEnd(t, cid, msg) {   // 桌主那台回報結束（有一隊到 HK_GO
   if (!Number.isInteger(msg.sa) || !Number.isInteger(msg.sb) || msg.sa < 0 || msg.sb < 0 || msg.sa > 99 || msg.sb > 99) return;
   hkFinish(t, msg.sa, msg.sb, msg.sa >= HK_GOALS || msg.sb >= HK_GOALS ? "" : "時間到");
 }
-const GAME_START = { claw: cmStart, purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, fishslots: fslStart, sethslots: stStart, journeyslots: (t) => jyStart(t, MARY_OWNERS), roulette: () => {}, sicbo: () => {}, mahjong: () => {}, zuma: zmStart };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
+const GAME_START = { claw: cmStart, purify: pgStart, planet: () => {}, crowd: cwStart, g2048: tfStart, bubble: buStart, breakout: brStart, pinball: pbStart, bigtwo: btStart, kingdom: kgStart, arcade: () => {}, maze: mzStart, hockey: hkStart, oldmaid: omStart, gomoku: gmStart, dodge: dgStart, uno: unStart, typing: tyStart, zhtyping: tyStart, intel: itStart, mage: mgStart, blokus: bkStart, trigon: tgStart, mary: maStart, blackjack: () => {}, slots: slStart, fishslots: fslStart, sethslots: stStart, journeyslots: (t) => jyStart(t, MARY_OWNERS), roulette: () => {}, sicbo: () => {}, mahjong: () => {}, zuma: zmStart, pusher: psStart };   // 遊戲 → 開局函式（tblReady 全員準備時呼叫）
 // 給某條連線看的版本：自己的手牌完整，別人只有張數
 const SCR_CTL_CD_MS = 5000;   // 大螢幕影片的暫停／繼續／跳轉冷卻（全島共用；2026-11-19 使用者定：任何人都能控制，每次操作 5 秒冷卻）
 const SCR_CD_MS = 5000;   // 大螢幕手動切台的冷卻（全島共用；2026-11-14 使用者要求）
@@ -5239,6 +5288,11 @@ function tblView(t, cid, jp = MARY_JP_SEED) {
     return v;
   }
   if (t.game === "claw") { if (t.g && playing) v.cm = { t0: t.g.t0 }; return v; }   // 夾娃娃機：t0 換了＝換人坐下，客戶端重新擺娃娃
+  if (t.game === "pusher") {   // 推幣機：伺服器存的台面（t.pm 由 getTable 掛上）與自己的籌碼餘額
+    const me = t.seats.find(x => x.cid === cid);
+    if (t.g && playing) v.ps = { t0: t.g.t0, f: t.pm ? t.pm.f : [], tm: t.pm ? t.pm.tm : 0, ...(me ? { chips: me.chips || 0 } : {}) };
+    return v;
+  }
   if (t.game === "planet") return plView(t, cid, v);   // 星球合成：兩台機台、單人或對戰（phase 依「我自己是不是正在玩」）
   if (t.game === "g2048") {   // 2048：分數／離開；進行中附上 seed（新方塊用）、開始時間與伺服器時間
     t.seats.forEach((s, k) => Object.assign(v.seats[k], { sc: s.sc || 0, left: !!s.left }));
@@ -6569,6 +6623,7 @@ export class Island {
       else tblLeave(t, m.cid);
     }
     this.tables.set(tid, t);
+    if (game === "pusher") t.pm = await this.psMachine(tid);
     await this.gbReady();
     this.gbAttach(t);
     if (held) { await this.saveTable(t); await this.holdArm(tid, nowH); }
@@ -6615,12 +6670,12 @@ export class Island {
     if (t) this.gbAttach(t);
   }
   async saveTable(t) {
-    const dogs = t.dogs;   // 榜的本體在 gbdog，牌桌存檔不帶這份畫面（刪桌不會把榜清掉）
-    delete t.dogs;
+    const dogs = t.dogs, pm = t.pm;   // 榜的本體在 gbdog、推幣機的台面在 pusher:<桌 id>，牌桌存檔不帶（刪桌不會清掉）
+    delete t.dogs; delete t.pm;
     try {
       if (!t.seats.length && !t.specs.length) { this.tables.delete(t.id); await this.state.storage.delete("table:" + t.id); }
       else await this.state.storage.put("table:" + t.id, t);
-    } finally { if (dogs) t.dogs = dogs; }
+    } finally { if (dogs) t.dogs = dogs; if (pm) t.pm = pm; }
   }
   sendToId(cid, msg) {
     const data = JSON.stringify(msg);
@@ -6757,6 +6812,7 @@ export class Island {
     const seatBefore = t.seats.find(x => x.cid === cid) || t.specs.find(x => x.cid === cid);
     const cr = tblLeave(t, cid);
     await this.gbLeavePot(t, cr, seatBefore);   // 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
+    await this.psLeft(t, cr);
     this.log("game", "leave", {
       ...seatActor(seatBefore),
       table: t.id,
@@ -6798,6 +6854,7 @@ export class Island {
     const seatBefore = t.seats.find(x => x.cid === att.id) || t.specs.find(x => x.cid === att.id);
     const cr = tblLeave(t, att.id);
     await this.gbLeavePot(t, cr, seatBefore, att);   // 離座領回的獎池／未轉完的免費遊戲，或下注階段退回的注
+    await this.psLeft(t, cr);
     this.log("game", "leave", {
       ...(seatBefore ? seatActor(seatBefore) : attActor(att)),
       table: tid,
@@ -7426,6 +7483,72 @@ export class Island {
     return r;
   }
   // 小瑪莉：座位補上籌碼餘額（登入者讀 Registry；訪客用 client 帶上來的本機餘額，session 內以機台為準）
+  // ---- 推幣機（規則見 ps* 函式上方的說明）----
+  async psMachine(tid) {
+    if (!this.pushers) this.pushers = new Map();
+    if (!this.pushers.has(tid)) {
+      const raw = await this.state.storage.get("pusher:" + tid);
+      if (!this.pushers.has(tid)) this.pushers.set(tid, psNorm(raw));
+    }
+    return this.pushers.get(tid);
+  }
+  async psSave(tid, m) {
+    m.savedAt = Date.now();
+    try { await this.state.storage.put("pusher:" + tid, m); }
+    catch (e) { this.log("err", "storage_error", { key: "pusher:" + tid, err: String(e) }); }
+  }
+  async psChips(s, delta) {   // 扣（負）或入帳（正）：成功回 true。一枚一次，不寫籌碼日誌（太密），離座時記總帳
+    if (s.uid) {
+      const r = await this.registryCall("/chips", delta < 0 ? { uid: s.uid, spend: -delta } : { uid: s.uid, add: delta });
+      if (!r || r.ok === false) return false;
+      s.chips = r.chips;
+    } else {
+      if (delta < 0 && (s.chips || 0) < -delta) return false;
+      s.chips = Math.min(CHIPS_MAX, (s.chips || 0) + delta);
+    }
+    return true;
+  }
+  async psMsg(t, cid, msg) {
+    const [role, i] = tblFind(t, cid);
+    if (role !== "seat" || t.phase !== "playing" || !t.g) return;
+    const s = t.seats[i], g = t.g, m = await this.psMachine(t.id);
+    t.pm = m;
+    if (msg.a === "pdrop") {
+      const no = text => this.sendToId(cid, { t: "tps", k: "no", text });
+      if (!m.led || Date.now() - g.dropAt < PS_CD_MS) return no("");
+      g.dropAt = Date.now();
+      if (!(await this.psChips(s, -PS_PRICE))) return no("籌碼不夠了");
+      if (!t.seats.includes(s) || t.g !== g) { await this.psChips(s, PS_PRICE); return; }   // 等扣款期間座位沒了
+      s.spent = (s.spent || 0) + PS_PRICE;
+      const r = psDrop(m);
+      this.sendToId(cid, { t: "tps", k: "drop", kind: r.kind, gift: r.gift, chips: s.chips });
+      await this.psSave(t.id, m);
+      await this.saveTable(t);
+      return;
+    }
+    // psync：回報掉出去的幣與目前台面
+    if (!psFieldOk(msg.f) || !mzInt(msg.tm, 0, 3600)) return;
+    let pay = 0;
+    if (!m.led) { if (!msg.f.length) return; m.led = psCount(msg.f); }
+    else pay = psClaim(m, msg.w, msg.l);
+    m.f = msg.f; m.tm = msg.tm;
+    for (const x of t.specs) if (x.cid != null) this.sendToId(x.cid, { t: "tps", k: "snap", f: m.f, tm: m.tm });
+    if (pay > 0) {
+      await this.psChips(s, pay);
+      s.paid = (s.paid || 0) + pay;
+      this.sendToId(cid, { t: "tps", k: "pay", pay, chips: s.chips });
+      await this.psSave(t.id, m);
+      await this.saveTable(t);
+    } else if (Date.now() - (m.savedAt || 0) >= PS_SAVE_MS) await this.psSave(t.id, m);
+  }
+  async psLeft(t, cr) {   // 離座：台面存檔、記這一輪的總帳與賭狗榜
+    if (!cr || !cr.psNet) return;
+    const { uid, name, spent, paid } = cr.psNet, m = await this.psMachine(t.id);
+    await this.psSave(t.id, m);
+    if (!spent && !paid) return;
+    this.log("chips", "pusher_session", { uid, name, table: t.id, spent, paid, bank: m.bank });
+    await this.gbApply(t.id, { uid, name }, paid - spent);
+  }
   async maInitChips(t, cid, localChips) {
     const i = t.seats.findIndex(s => s.cid === cid);
     if (i < 0 || t.seats[i].chips != null) return;
@@ -7608,13 +7731,13 @@ export class Island {
   }
   async tableMsg(ws, att, msg) {
     const now = Date.now(), a = msg.a;
-    if (a === "pos" || a === "word" || a === "tb" || a === "ms" || a === "mp" || a === "hp" || a === "hs" || a === "pbs" || a === "brs" || a === "zms" || a === "cms" || a === "bus" || a === "tfs" || a === "pls" || a === "cws") {   // 躲彈幕的位置回報、英文打字競賽的分數回報、豆豆迷宮的快照／幽靈位置：自己的限流，不影響 hit／finish 等操作
+    if (a === "pos" || a === "word" || a === "tb" || a === "ms" || a === "mp" || a === "hp" || a === "hs" || a === "pbs" || a === "brs" || a === "zms" || a === "cms" || a === "bus" || a === "tfs" || a === "pls" || a === "cws" || a === "psync") {   // 躲彈幕的位置回報、英文打字競賽的分數回報、豆豆迷宮的快照／幽靈位置：自己的限流，不影響 hit／finish 等操作
       if (now - (this.lastTblPos.get(ws) || 0) < TBL_POS_CD_MS) return;
       this.lastTblPos.set(ws, now);
     } else if (a === "typ" || a === "sync") {   // 英文打字競賽的打字進度（只轉發給觀戰者）、見習驅魔師的每秒對時：自己的限流
       if (now - (this.lastTblTyp.get(ws) || 0) < TBL_TYP_CD_MS) return;
       this.lastTblTyp.set(ws, now);
-    } else if (a === "kill" || a === "boss" || a === "clr") {   // 見習驅魔師的擊殺／打 Boss、俄羅斯方塊的消行：不限流（兩次之間本來就隔著一筆畫，限流反而會吃掉擊殺）
+    } else if (a === "kill" || a === "boss" || a === "clr" || a === "pdrop") {   // 推幣機的投幣自己有冷卻（PS_CD_MS），不跟「離開」搶限流；見習驅魔師的擊殺／打 Boss、俄羅斯方塊的消行：不限流（兩次之間本來就隔著一筆畫，限流反而會吃掉擊殺）
     } else {
       if (now - (this.lastTbl.get(ws) || 0) < TBL_CD_MS) return;
       this.lastTbl.set(ws, now);
@@ -7702,7 +7825,7 @@ export class Island {
       const wantRole = msg.role === "spec" ? "spec" : "seat";
       if (CAB_GAMES[game]) arJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, msg.cab, tblRk(msg.rk));   // 俄羅斯方塊：坐哪一台由 cab 決定
       else tblJoin(t, att.id, pname, wantRole, att.user ? att.user.id : null, tblRk(msg.rk));
-      if (game === "mary" || game === "slots" || game === "fishslots" || game === "sethslots" || game === "journeyslots") await this.maInitChips(t, att.id, msg.chips);
+      if (game === "mary" || game === "pusher" || game === "slots" || game === "fishslots" || game === "sethslots" || game === "journeyslots") await this.maInitChips(t, att.id, msg.chips);
       else if (CASINO_GAMES.has(game)) await this.bjAfterSeat(t, att.id, msg.chips);   // 21 點：入座帶籌碼、第一個人入座就開桌
       else if (game === "mahjong") {   // 麻將：入座帶島上籌碼；開局由桌長開始、空位補電腦
         await this.maInitChips(t, att.id, msg.chips);
@@ -7764,6 +7887,7 @@ export class Island {
       for (const [cid, m] of brRelay(t, att.id, msg)) this.sendToId(cid, m);
       return;
     }
+    if (t.game === "pusher" && (a === "pdrop" || a === "psync")) { await this.psMsg(t, att.id, msg); return; }   // 推幣機：扣款／入帳／台面（自己存檔，不通知整個畫面）
     if (t.game === "claw" && a === "cgot") {   // 夾娃娃機：這一次夾到幾隻（稱號戰績）
       const gs = cmGot(t, att.id, msg);
       if (gs && att.user) {
@@ -7926,7 +8050,7 @@ export class Island {
     else if (t.game === "kingdom" && KG_MSGS.has(a)) { if (!kgAct(t, att.id, msg, now)) return; }   // 列島建國：拿資源／保留／建造／交易／封鎖／跳過
     else if (t.game === "intel" && IT_MSGS.has(a)) itMsg(t, att.id, msg, now);   // 秘藥情報戰：投遞／收下／轉手／行動牌／逾時
     else if (a === "ready") tblReady(t, att.id, msg.v);
-    else if (a === "sit") { tblSit(t, att.id); if (t.game === "mary" || t.game === "slots" || t.game === "fishslots" || t.game === "sethslots" || t.game === "journeyslots") await this.maInitChips(t, att.id, msg.chips); else if (CASINO_GAMES.has(t.game)) await this.bjAfterSeat(t, att.id, msg.chips); else if (t.game === "mahjong") { await this.maInitChips(t, att.id, msg.chips); mjAttachLook(t, att.id, att, msg.look); mjEnsureOpts(t).host = mjHostIdx(t); } if (SINGLE_AUTO_GAMES.has(t.game)) this.singleAutoStart(t, att.id); }   // 單人機台入座就開局   // 小瑪莉／麻將：觀戰轉入座也要補上籌碼
+    else if (a === "sit") { tblSit(t, att.id); if (t.game === "mary" || t.game === "pusher" || t.game === "slots" || t.game === "fishslots" || t.game === "sethslots" || t.game === "journeyslots") await this.maInitChips(t, att.id, msg.chips); else if (CASINO_GAMES.has(t.game)) await this.bjAfterSeat(t, att.id, msg.chips); else if (t.game === "mahjong") { await this.maInitChips(t, att.id, msg.chips); mjAttachLook(t, att.id, att, msg.look); mjEnsureOpts(t).host = mjHostIdx(t); } if (SINGLE_AUTO_GAMES.has(t.game)) this.singleAutoStart(t, att.id); }   // 單人機台入座就開局   // 小瑪莉／麻將：觀戰轉入座也要補上籌碼
     else if (a === "stand") tblStand(t, att.id);
     else if (a === "draw") { if (t.game === "uno") unDraw(t, att.id, now); else omDraw(t, att.id, msg.idx); }   // UNO：抽牌；抽鬼牌：抽對方的牌
     else if (a === "shuffle") omShuffle(t, att.id);

@@ -2176,7 +2176,9 @@ TABLES_BY_TERRAIN = {
               # 夾娃娃機（2026-12-11：原本是固定小物件，改成單人機台才能觀戰、上大螢幕）
               dict(id="t28", game="claw", cell=[61, 14], w=3, h=3.5),
               # 日式夾娃娃機（2026-12-15）：放在扭蛋機原本的位置；遊戲同夾娃娃機，machine＝claw.json 的機台、title＝顯示名稱
-              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[64.5, 14], w=3, h=3.5)],
+              dict(id="t29", game="claw", machine="claw_jp", title="日式夾娃娃機", img="table_claw_jp.png", cell=[64.5, 14], w=3, h=3.5),
+              # 推幣機（2026-12-15，使用者要求：新機台都放和平島左下角）：單人、可觀戰、花籌碼；物理在 client/js/pusher.js
+              dict(id="t31", game="pusher", cell=[34, 49], w=3, h=3.5)],
 }
 
 # 和平島的固定小物件（不是遊戲桌、不是可擺設的家具）：地形 → [物件]。kind＝互動種類（drink 喝飲料／food 吃點心，客戶端 useProp）、
@@ -3389,6 +3391,40 @@ def claw_machine(kind="bear"):
             else: cv.vline(bx, 41, 44, ink); cv.set(bx - 1, 42, ink); cv.set(bx + 1, 42, ink)
     cv.rect(4, 47, 43, 53, shade(c, .85)); cv.rect(6, 48, 18, 53, ink); cv.hline(6, 18, 48, yel)   # 下半身：取物口、投幣口
     cv.rect(33, 48, 38, 52, ink); cv.vline(35, 49, 51, yel); cv.rect(1, 54, 46, 55, dark)
+    cv.outline()
+    return cv
+
+def pusher_machine():
+    """推幣機（48×56，畫 scale 2＝3×3.5 格；2026-12-15，使用者看預覽選定）：青綠外殼、金幣招牌、玻璃窗裡的推板與幣堆、紅色投幣鈕。"""
+    cv = Canvas(48, 56)
+    ink, white, yel = hx("#12141c"), hx("#e8eef8"), hx("#ffd76a")
+    c = hx("#2f9f96"); dark, lite = hx("#1d6a68"), hx("#6fd6c6")
+    cv.rect(2, 2, 45, 55, c); cv.rect(2, 2, 4, 55, dark); cv.rect(43, 2, 45, 55, dark)
+    cv.rect(5, 3, 42, 11, hx("#2a2438"))
+    for x in range(7, 42, 5):
+        cv.set(x, 4, yel); cv.set(x, 10, hx("#ff8fb0"))
+    for x in (17, 24, 31):
+        cv.ellipse(x, 7, 2.5, 2.5, hx("#e9b73a")); cv.set(x, 6, hx("#ffe58a"))
+    cv.rect(5, 13, 42, 38, ink); cv.rect(6, 14, 41, 37, hx("#1c2030"))
+    cv.hline(10, 37, 16, hx("#8d97ac")); cv.rect(27, 15, 31, 18, hx("#c9d2e4"))
+    cv.rect(11, 20, 36, 24, hx("#5c4d86"))
+    for x in range(12, 36, 4):
+        cv.hline(x, x + 2, 21 + (x % 8 == 0), hx("#e9b73a"))
+    cv.rect(10, 25, 37, 26, hx("#c9d2e4")); cv.hline(10, 37, 27, hx("#8d97ac"))
+    for y in range(28, 36):
+        cv.hline(10 - (y - 28) // 3, 37 + (y - 28) // 3, y, hx("#3b3150"))
+    for y in range(29, 36, 2):
+        for x in range(10 + (y % 4 == 1) * 2, 37, 4):
+            cv.hline(x, x + 2, y, hx("#e9b73a")); cv.set(x + 1, y - 1, hx("#ffe58a"))
+    cv.ellipse(18, 30, 2, 2, hx("#4f8fd0")); cv.ellipse(30, 32, 2, 2, hx("#e0699b"))
+    cv.hline(8, 39, 36, hx("#cfe6ff"))
+    cv.rect(2, 39, 45, 46, lite); cv.hline(2, 45, 39, white)
+    cv.rect(9, 41, 19, 44, ink); cv.vline(12, 42, 43, yel); cv.hline(14, 17, 42, yel)
+    cv.ellipse(34, 43, 4, 2, hx("#e83a3a"))
+    cv.rect(5, 48, 42, 53, shade(c, .85)); cv.rect(15, 49, 32, 53, ink); cv.hline(15, 32, 49, yel)
+    for x in (19, 23, 28):
+        cv.hline(x, x + 2, 52, hx("#e9b73a"))
+    cv.rect(2, 54, 45, 55, dark)
     cv.outline()
     return cv
 
@@ -4783,6 +4819,7 @@ def main():
     save(table_zuma(), "table_zuma.png", "games")
     save(claw_machine(), "table_claw.png", "games")
     save(claw_machine("gift"), "table_claw_jp.png", "games")
+    save(pusher_machine(), "table_pusher.png", "games")
     save(table_bubble(), "table_bubble.png", "games")
     save(table_g2048(), "table_g2048.png", "games")
     save(table_crowd(), "table_crowd.png", "games")
