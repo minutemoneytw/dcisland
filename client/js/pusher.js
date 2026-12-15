@@ -172,6 +172,10 @@ export function paint(g, img, sc) {   // sc＝{ F, aim, fx, tray }
   g.fillStyle = '#8d97ac'; g.fillRect(left, face + 6, w, DECK_H - 6);
   g.fillStyle = '#f4f7ff'; for (let x = left + 4; x < left + w - 6; x += 12) g.fillRect(x, face + 2, 6, 2);
   g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(left, face + DECK_H, w, 3);
+  // 前緣、出幣盤：先畫，幣再蓋上去（快掉下去的幣要壓在線與黑底上面，不能被切掉下半）
+  const front = sy(F0);
+  g.fillStyle = '#cfe6ff'; g.fillRect(sx(-HW, F0), front, sx(HW, F0) - sx(-HW, F0), 2);
+  g.fillStyle = '#0b0b10'; g.fillRect(8, front + 2, VW - 16, VH - front - 2);
   // 幣：下層 → 推板上，各自由後往前
   const draw = c => stamp(g, img, c.kind, sx(c.x, c.y), sy(c.y) - (c.deck ? DECK_H : 0) - c.layer * 3 - c.air);
   const order = (a, b) => a.layer - b.layer || a.y - b.y;
@@ -186,10 +190,6 @@ export function paint(g, img, sc) {   // sc＝{ F, aim, fx, tray }
   g.fillStyle = '#c9d2e4'; g.fillRect(ax - 7, 5, 14, 8);
   g.fillStyle = '#12141c'; g.fillRect(ax - 5, 13, 10, 2);
   g.fillStyle = 'rgba(255,229,138,.25)'; for (let y = 18; y < sy(DROP_Y) - DECK_H; y += 5) g.fillRect(ax, y, 1, 2);
-  // 前緣、出幣盤
-  const front = sy(F0);
-  g.fillStyle = '#cfe6ff'; g.fillRect(sx(-HW, F0), front, sx(HW, F0) - sx(-HW, F0), 2);
-  g.fillStyle = '#0b0b10'; g.fillRect(8, front + 2, VW - 16, VH - front - 2);
   for (const t of sc.tray) stamp(g, img, t.kind, t.x, t.y);
   for (const f of sc.fx) stamp(g, img, f.kind, f.x, f.y);
 }
