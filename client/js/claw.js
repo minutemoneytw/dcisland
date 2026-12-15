@@ -47,7 +47,7 @@ const BEAR = geo({
 const HOLDS = new Set(['頭', '身體']);
 const jp = () => M?.style === 'jp';
 
-let bears = [], view = 'front', fails = 0, got = [], total = 0;
+let bears = [], view = 'front', fails = 0, got = [], total = 0, coins = 0;   // coins：這一局（入座到離開）投了幾次幣
 const claw = { x: HOME.x, z: HOME.z, y: TOP, open: IDLE_OPEN, st: 'idle', t: 0, time: 0, held: null, slipAt: null, strong: false };
 const keys = { l: false, r: false, u: false };
 const say = t => { if (ui) ui.msg.textContent = t || ''; };
@@ -177,12 +177,14 @@ function step(dt) {
 }
 
 // ---- 爪子 ----
+const showCoins = () => { if (ui?.coins) ui.coins.textContent = `這局已投 ${coins} 幣`; };
 function insertCoin() {
   if (claw.st !== 'idle') return;
   const c = deps?.canPlay ? deps.canPlay(M) : { ok: true };
   if (!c?.ok) { say(c?.reason || '現在不能玩'); return; }
   if (empty()) { say(emptyMsg()); return; }   // 玩家離開前不補（使用者定 2026-12-12）：夾光就是清台
   claw.st = 'aim'; claw.time = ROUND_S; got = []; claw.axis = 0; claw.pressing = false;
+  coins++; showCoins();
   claw.strong = !jp() && fails >= PITY;   // 日式機沒有保底
   say(claw.strong ? '這次爪力特別強！' : jp() ? '按住「→」決定左右，放開就定住' : '移動爪子，切到左側或右側對準前後');
   sfx([[520, 0, .05], [780, .06, .08]]);
@@ -454,6 +456,7 @@ function build() {
   ui.cv = el('canvas', 'cl-cv'); ui.cv.width = VW * SCALE; ui.cv.height = VH * SCALE; ui.cv.style.setProperty('--ar', String(VW / VH)); ui.g = ui.cv.getContext('2d');
   ui.result = el('div', 'cl-result hidden'); ui.wrap.append(ui.cv, ui.result);
   ui.msg = el('div', 'cl-msg');
+  ui.coins = el('div', 'cl-coins');
   ui.viewRow = el('div', 'cl-views');
   Object.entries(VIEW_NAMES).forEach(([k, name], i) => { const b = el('button', 'ff-btn small', `${name}（${i + 1}）`); b.onclick = () => { b.blur(); setView(k); }; ui.views[k] = b; ui.viewRow.appendChild(b); });
   ui.ctl = el('div', 'cl-ctl');
@@ -521,7 +524,7 @@ export function mount(box, d) {
   if (k !== key) {
     key = k; ui.result.classList.add('hidden');
     Object.assign(claw, { x: homeOf().x, z: homeOf().z, y: TOP, open: IDLE_OPEN, st: 'idle', held: null, time: 0, axis: 0, pressing: false });
-    keys.l = keys.r = false; fails = 0; total = 0; got = []; last = 0; acc = 0;
+    keys.l = keys.r = false; fails = 0; total = 0; coins = 0; got = []; last = 0; acc = 0; showCoins();
     spec = emptyScene();
     if (seat()) { newPile(); say('按「投幣」開始'); } else say('觀戰中');
     setView('front');
@@ -530,7 +533,8 @@ export function mount(box, d) {
     ui.hint.textContent = !seat() ? '1／2／3 或 V 換視角' : jp() ? `投幣後按住「→」往右、放開定住，再按住「↑」往裡、放開就下爪（各一次，限 ${ROUND_S} 秒）。爪子抬不起整盒：抬一端、轉、推，讓它從竿子間掉下去。　→／D、↑／W　1／2／3 或 V 換視角　空白 投幣` : `投幣後 ${ROUND_S} 秒內可以隨意換視角、移動爪子；要抓到頭或身體才夾得起來。← → 移動　1／2／3 或 V 換視角　空白／↓ 投幣、下爪`;
   }
   ui.ctl.classList.toggle('hidden', !seat());
-  box.append(ui.wrap, ui.msg, ui.viewRow, ui.ctl, ui.hint);
+  ui.coins.classList.toggle('hidden', !seat());
+  box.append(ui.wrap, ui.msg, ui.coins, ui.viewRow, ui.ctl, ui.hint);
   if (!raf) raf = requestAnimationFrame(loop);
 }
 export function stop() { key = ''; keys.l = keys.r = false; claw.st = 'idle'; claw.held = null; ui?.wrap.remove(); }

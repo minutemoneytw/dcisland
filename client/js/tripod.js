@@ -3,7 +3,7 @@
 // deps：canPlay(M) → {ok, reason}（按「投幣」時問）、grant(M, prize)（掉下去一個呼叫一次）、sfx(list)、exit()、report(n, clear)、t0、role。
 // 禮盒與托盤是 3D 剛體（位置式解算 XPBD），畫面只用 2D 圖：世界座標 X 右、Y 上、Z 朝玩家，投影 sx＝64＋x、sy＝105＋z×0.48－y。
 // 目前只有單機玩法，還沒有牌桌、觀戰與轉播。
-let M = null, deps = null, ui = null, sheet = null, raf = 0, loading = null, key = '';
+let M = null, deps = null, ui = null, sheet = null, raf = 0, loading = null, key = '', coins = 0;   // coins：這一局（入座到離開）投了幾次幣
 
 const VW = 128, VH = 150, SCALE = 4, CX = 64, CY = 105, TILT = .48;
 const RING = 56, LAMPS = 24, LAMP_HZ = 20, WAIT_S = 20;   // 燈圈半徑、燈數、每秒走幾顆（每收一根再快 20%；2026-12-15 使用者要求加快，原本 8）、不按的話幾秒後算沒中
@@ -61,6 +61,7 @@ let boxes = [], gone = [], tilt = 0, plateDrop = 0, clock = 0;
 const state = { st: 'idle', lamp: 0, t: 0, wait: 0, hit: -1, got: [], total: 0 };
 const left = () => RODS.filter((_, i) => !gone[i]).length;
 const say = t => { if (ui) ui.msg.textContent = t || ''; };
+const showCoins = () => { if (ui?.coins) ui.coins.textContent = `這局已投 ${coins} 幣`; };
 const sfx = list => deps?.sfx?.(list);
 
 // 托盤的法線與支點：少一根＝繞另外兩個支點的連線往缺口傾；只剩一根＝掛在那根上大幅傾斜
@@ -136,6 +137,7 @@ function insertCoin() {
   if (!c?.ok) { say(c?.reason || '現在不能玩'); return; }
   if (!boxes.length || !left()) { say('獎品拿光了！離開再入座就會重擺'); return; }
   Object.assign(state, { st: 'run', t: 0, wait: WAIT_S, got: [], hit: -1, lamp: Math.floor(Math.random() * LAMPS) });
+  coins++; showCoins();
   say('燈走到竿子那顆的瞬間按下去');
   sfx([[520, 0, .05], [780, .06, .08]]);
 }
@@ -284,6 +286,7 @@ function build() {
   ui.cv = el('canvas', 'cl-cv'); ui.cv.width = VW * SCALE; ui.cv.height = VH * SCALE; ui.cv.style.setProperty('--ar', String(VW / VH)); ui.g = ui.cv.getContext('2d');
   ui.result = el('div', 'cl-result hidden'); ui.wrap.append(ui.cv, ui.result);
   ui.msg = el('div', 'cl-msg');
+  ui.coins = el('div', 'cl-coins');
   ui.ctl = el('div', 'cl-ctl');
   ui.go = el('button', 'ff-btn cl-go', '投幣');
   ui.go.addEventListener('pointerdown', e => { e.preventDefault(); main(); });   // 要準的遊戲：按下去就算，不等放開
@@ -311,8 +314,8 @@ export function mount(box, d) {
   deps = d;
   if (!ui) build();
   const k = `${d.t0}:${d.role}`;
-  if (k !== key) { key = k; reset(); ui.result.classList.add('hidden'); say('按「投幣」開始'); last = 0; acc = 0; }
-  box.append(ui.wrap, ui.msg, ui.ctl, ui.hint);
+  if (k !== key) { key = k; coins = 0; showCoins(); reset(); ui.result.classList.add('hidden'); say('按「投幣」開始'); last = 0; acc = 0; }
+  box.append(ui.wrap, ui.msg, ui.coins, ui.ctl, ui.hint);
   if (!raf) raf = requestAnimationFrame(loop);
 }
 export function stop() { key = ''; state.st = 'idle'; ui?.wrap.remove(); }
