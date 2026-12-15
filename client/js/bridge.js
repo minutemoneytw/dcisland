@@ -381,7 +381,10 @@ export function paint(g, sc, tex, scale, label) {
     const items = [];
     if (box) items.push({ d: dep(box.x[0]), f: () => drawBox(g, view, box, tex) });
     items.push({ d: dep(c.x), f: () => drawClaw(g, view, c, 'hub') });
-    [-1, 1].forEach((sd, k) => items.push({ d: dep(c.x + sd * 6), f: () => drawClaw(g, view, c, k) }));
+    [-1, 1].forEach((sd, k) => {   // 爪臂的位置用實際各點的平均（張開時離爪座遠得多），才排得出「左爪臂＜盒子＜右爪臂」
+      const ax = ARM.reduce((n, p) => n + armPoint(sd, c.arms[k], p)[0], 0) / ARM.length;
+      items.push({ d: dep(c.x + ax), f: () => drawClaw(g, view, c, k) });
+    });
     if (sc.aim) items.push({ d: dep(c.x) + .1, f: shadow });
     const cuts = [...new Set([0, W, ...items.map(o => clamp(unDep(o.d), 0, W))])].sort((p, q) => p - q);
     for (const z of RODS) for (let i = 0; i + 1 < cuts.length; i++) items.push({ d: dep((cuts[i] + cuts[i + 1]) / 2), f: () => rodPart(g, view, z, cuts[i], cuts[i + 1]) });
