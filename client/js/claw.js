@@ -276,7 +276,7 @@ function finish() {
   }
   fails = 0; total += got.length;
   const notes = [], clear = !jp() && !bears.length ? 1 : 0;   // 日式機只有一盒，不算「清台」
-  try { deps?.report?.(got.length, clear, jp() ? 'bridge' : undefined, coins);   // 日式機一局只有一盒，coins＝這盒花了幾幣 } catch (e) { console.warn('claw report:', e); }
+  try { deps?.report?.(got.length, clear, jp() ? 'bridge' : undefined, coins); } catch (e) { console.warn('claw report:', e); }   // 日式機一局只有一盒，coins＝這盒花了幾幣
   if (clear) notes.push('清台成功！');
   for (const prize of got) {
     try { const info = deps?.grant?.(M, prize) || {}; if (info.note) notes.push(info.note); } catch (e) { console.warn('claw grant:', e); }
