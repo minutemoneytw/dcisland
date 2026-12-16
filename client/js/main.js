@@ -19155,6 +19155,7 @@ function autoAttack() {
   } finally { quiet = false; }
 }
 canvas.addEventListener('mousedown', e => {
+  if (!S.players[0]) return;   // 還在載入、角色還沒建立就點了畫面
   if (S.confirmOpen || S.helpOpen || S.btyOpen || S.phOpen || S.obOpen || S.barOpen || S.btyOpen || S.skillOpen || S.scrPickOpen || S.listOpen || S.dexOpen || S.titleOpen || S.tableOpen) return;
   if (S.mode === 'decor' && S.decorTab === 'floor' && (e.button === 0 || e.button === 2)) {   // 地板模式：長按左鍵鋪、長按右鍵拆
     if (S.players[0].dead) { toast('你在墓碑裡動不了', 1400); return; }
