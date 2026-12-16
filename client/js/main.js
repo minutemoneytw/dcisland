@@ -13170,6 +13170,7 @@ function plMerge(B, a, b) {   // 兩顆同級碰在一起：合成下一級（�
   const ra = PL_RAD[a.k] ** 2, rb = PL_RAD[b.k] ** 2, x = (a.x * ra + b.x * rb) / (ra + rb), y = (a.y * ra + b.y * rb) / (ra + rb);
   B.bodies = B.bodies.filter(o => o !== a && o !== b);
   if (a.k >= 11) {
+    if (B.role === 'seat') { S.net?.tbl?.({ a: 'plvd' }); if (!xpServer()) gstatsLocalApply('planet', { add: { void: 1 }, max: {}, min: {} }); }   // 稱號「歸於虛無」
     B.score += PL_BH_BONUS; B.fx.push({ x, y, k: 11, t: 0, big: 1 }); plNote(B, `黑洞互相吞噬，變回隕石！＋${PL_BH_BONUS}`);
     const m = { k: 1, x, y, vx: 0, vy: 0, a: Math.random() * Math.PI * 2, w: 0, age: Math.max(a.age, b.age), pop: 1 };
     B.bodies.push(m); plBlast(B, x, y, PL_RAD[11], 520, m); return;
@@ -15982,9 +15983,10 @@ function openGachaProp(pr) {
 // **之後要補的就是這兩個掛鉤**：clawCanPlay(M)＝能不能玩一次（貨幣／次數）、clawGrant(M, prize)＝夾到獎品之後怎麼發（背包／衣櫥、同步伺服器）。目前都是空的。
 const clawCanPlay = M => ({ ok: true });
 const clawGrant = (M, prize) => ({});
-function clawReport(n, clr, m) {   // 夾到娃娃的戰績（稱號）：登入者由伺服器記，訪客本機累加。m＝機台種類：'bridge'＝渡橋台、'rod'＝收竿機（各記自己的鍵），沒帶＝泰迪熊機
-  S.net?.tbl?.({ a: 'cgot', n, clr, ...(m ? { m } : {}) });
-  if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, ...(m ? { [m]: n } : { caught: n, clear: clr }) }, max: {}, min: {} });
+function clawReport(n, clr, m, coins) {   // 夾到娃娃的戰績（稱號）：登入者由伺服器記，訪客本機累加。m＝機台種類：'bridge'＝渡橋台、'rod'＝收竿機（各記自己的鍵），沒帶＝泰迪熊機
+  const bc = m === 'bridge' && coins > 0 ? Math.min(999, coins) : 0;   // 渡橋台：這個盒子花了幾幣
+  S.net?.tbl?.({ a: 'cgot', n, clr, ...(m ? { m } : {}), ...(bc ? { c: bc } : {}) });
+  if (!xpServer()) gstatsLocalApply('claw', { add: { p: 1, ...(m ? { [m]: n } : { caught: n, clear: clr }) }, max: {}, min: bc ? { bcoin: bc } : {} });
 }
 function barberReport(cut) {   // 剪刀機每剪一次的戰績（稱號）：cut＝剪斷了沒
   S.net?.tbl?.({ a: 'bbres', cut: cut ? 1 : 0 });

@@ -3998,7 +3998,7 @@ function cmGot(t, cid, msg) {   // 回戰績增量；不合格回 null
   const now = Date.now();
   if (now - (t.g.gotAt || 0) < CM_GOT_CD_MS) return null;
   t.g.gotAt = now;
-  if (msg.m === "bridge") return gsMk({ bridge: msg.n });   // 機台種類（2026-12-15）：bridge＝渡橋台（推下盒子）、rod＝收竿機（掉下獎品），各自記自己的戰績；沒帶＝泰迪熊機
+  if (msg.m === "bridge") return gsMk({ bridge: msg.n }, {}, mzInt(msg.c, 1, 999) ? { bcoin: msg.c } : {});   // c＝這個盒子花了幾幣（稱號「渡橋達人」），取最小值   // 機台種類（2026-12-15）：bridge＝渡橋台（推下盒子）、rod＝收竿機（掉下獎品），各自記自己的戰績；沒帶＝泰迪熊機
   if (msg.m === "rod") return gsMk({ rod: msg.n });
   return gsMk({ caught: msg.n, clear: msg.clr });
 }
@@ -5126,6 +5126,14 @@ function plLeave(t, i) {
   }
 }
 // 回 [畫面有變要通知, 額外要送的訊息 [[cid, msg]…]]
+function plVoid(t, cid) {   // 星球合成：兩顆黑洞互相抵銷（plvd，稱號用）；回戰績增量（不加局數），不合格回 null。與 tools/dev_server.py 的 pl_void 同一套
+  const [role, i] = tblFind(t, cid);
+  if (t.game !== "planet" || role !== "seat" || !arPlaying(t, t.seats[i])) return null;
+  const s = t.seats[i], now = Date.now();
+  if (now - (s.voidAt || 0) < 3000) return null;
+  s.voidAt = now;
+  return { add: { void: 1 }, max: {}, min: {} };
+}
 function plMsg(t, cid, msg, now) {
   const [role, i] = tblFind(t, cid), a = msg.a;
   if (t.game !== "planet" || role !== "seat") return [false, []];
@@ -7940,6 +7948,11 @@ export class Island {
     if (t.game === "claw" && a === "cms") {   // 夾娃娃機：快照轉給觀戰者與大螢幕（不存檔、不通知畫面）
       const d = cmRelay(t, att.id, msg);
       if (d) { for (const m of t.specs) if (m.cid != null) this.sendToId(m.cid, d); this.scrFwd(terr, t, { ...d, w: "tcl", t: "sttm" }); }
+      return;
+    }
+    if (t.game === "planet" && a === "plvd") {   // 星球合成：黑洞抵銷（稱號戰績）
+      const gs = plVoid(t, att.id);
+      if (gs && att.user) await this.gstatPush(att.user.id, "planet", gs);
       return;
     }
     if (t.game === "barber" && a === "bbres") {   // 剪刀機：這一剪的結果（稱號戰績）

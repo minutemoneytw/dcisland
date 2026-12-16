@@ -5954,7 +5954,8 @@ def cm_got(t, cid, msg):
     t["g"]["got_at"] = now
     m = msg.get("m")   # 機台種類（2026-12-15）：bridge＝渡橋台（推下盒子）、rod＝收竿機（掉下獎品），各自記自己的戰績；沒帶＝泰迪熊機
     if m == "bridge":
-        return gs_mk({"bridge": n})
+        c = msg.get("c")   # 這個盒子花了幾幣（稱號「渡橋達人」）；取最小值
+        return gs_mk({"bridge": n}, {}, {"bcoin": c} if _mz_int(c, 1, 999) else {})
     if m == "rod":
         return gs_mk({"rod": n})
     return gs_mk({"caught": n, "clear": clr})
@@ -8008,6 +8009,17 @@ def pl_leave(t, i):
         if g and s["cab"] in g["no"]:
             g["no"].remove(s["cab"])
         tbl_log(t, f"{s['name']} 離開了 {s['cab'] + 1} 號機")
+
+def pl_void(t, cid):
+    """星球合成：兩顆黑洞互相抵銷（plvd，稱號用）；回戰績增量（不加局數），不合格回 None。與 worker 的 plVoid 同一套。"""
+    role, i = tbl_find(t, cid)
+    if t["game"] != "planet" or role != "seat" or not ar_playing(t, t["seats"][i]):
+        return None
+    s, now = t["seats"][i], time.time()
+    if now - s.get("void_at", 0) < 3:
+        return None
+    s["void_at"] = now
+    return {"add": {"void": 1}, "max": {}, "min": {}}
 
 def pl_msg(t, cid, msg, now):
     """回 (畫面有變要通知, 額外要送的訊息 [(cid, msg)…])。"""
@@ -11052,6 +11064,11 @@ class Room:
                         out = [(m["cid"], d) for m in t["specs"] if m.get("cid") is not None]
                         self._scr_fwd(terr, t, {**d, "w": "tcl", "t": "sttm"}, out)
                     return out, None, None
+                if t["game"] == "planet" and a == "plvd":   # 星球合成：黑洞抵銷（稱號戰績）
+                    gs = pl_void(t, cid)
+                    if gs:
+                        self._gs_pending.append((cid, "planet", gs))
+                    return [], None, None
                 if t["game"] == "barber" and a == "bbres":   # 剪刀機：這一剪的結果（稱號戰績）
                     gs = bb_res(t, cid, msg)
                     if gs:

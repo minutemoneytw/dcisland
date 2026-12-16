@@ -1077,6 +1077,30 @@
    "cat": "game"
   },
   {
+   "id": "pl_bh",
+   "name": "奇點誕生",
+   "desc": "星球合成第一次合成出黑洞",
+   "cond": {
+    "type": "stat",
+    "game": "planet",
+    "key": "tier",
+    "n": 11
+   },
+   "cat": "game"
+  },
+  {
+   "id": "pl_void",
+   "name": "歸於虛無",
+   "desc": "星球合成第一次讓兩個黑洞互相抵銷",
+   "cond": {
+    "type": "stat",
+    "game": "planet",
+    "key": "void",
+    "n": 1
+   },
+   "cat": "game"
+  },
+  {
    "id": "bt_first",
    "name": "出牌有道",
    "desc": "大老二獲勝 1 場",
@@ -1209,6 +1233,54 @@
    "cat": "game"
   },
   {
+   "id": "zm_new",
+   "name": "吐珠新手",
+   "desc": "祖馬單局分數達 3,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "zuma",
+    "key": "best",
+    "n": 3000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "zm_20k",
+   "name": "連珠高手",
+   "desc": "祖馬單局分數達 20,000 分",
+   "cond": {
+    "type": "stat",
+    "game": "zuma",
+    "key": "best",
+    "n": 20000
+   },
+   "cat": "game"
+  },
+  {
+   "id": "zm_lv5",
+   "name": "螺旋行者",
+   "desc": "祖馬抵達第 5 關",
+   "cond": {
+    "type": "stat",
+    "game": "zuma",
+    "key": "lv",
+    "n": 5
+   },
+   "cat": "game"
+  },
+  {
+   "id": "zm_lv10",
+   "name": "祖馬傳人",
+   "desc": "祖馬抵達第 10 關",
+   "cond": {
+    "type": "stat",
+    "game": "zuma",
+    "key": "lv",
+    "n": 10
+   },
+   "cat": "game"
+  },
+  {
    "id": "cw_new",
    "name": "衝鋒陷陣",
    "desc": "人海衝鋒單局分數達 1,000 分",
@@ -1294,13 +1366,26 @@
   },
   {
    "id": "br_1",
-   "name": "橋上初體驗",
+   "name": "渡橋新手",
    "desc": "渡橋台把盒子推下橋 1 次",
    "cond": {
     "type": "stat",
     "game": "claw",
     "key": "bridge",
     "n": 1
+   },
+   "cat": "game"
+  },
+  {
+   "id": "br_fast",
+   "name": "渡橋達人",
+   "desc": "渡橋台用 20 幣以內把盒子推下橋",
+   "cond": {
+    "type": "stat",
+    "game": "claw",
+    "key": "bcoin",
+    "n": 20,
+    "op": "le"
    },
    "cat": "game"
   },

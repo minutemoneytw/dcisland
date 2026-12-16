@@ -5,7 +5,7 @@
 //   deps.sfx(list)             提示音（可省略）
 //   deps.send(snap)            玩的人每 0.1 秒送一次畫面快照（伺服器轉給觀戰者與大螢幕）
 //   deps.exit()                結果卡的「離開」
-//   deps.report(n, clear, m)   這一次投幣夾到 n 隻、clear＝1 表示整台夾光（稱號戰績）
+//   deps.report(n, clear, m, coins)   這一次投幣夾到 n 隻、clear＝1 表示整台夾光（稱號戰績）
 // 想法：娃娃在 3D 座標裡做物理，畫面只用 2D 圖——正面畫 (x, y)、左右兩側畫 (z, y)，依娃娃朝向挑四面圖其中一張。
 // 世界座標：X 右、Y 上、Z 朝正面玩家（z=0 最裡面、z=D 最靠玻璃）。長度單位＝娃娃圖的 1 像素。
 // 每隻熊＝一組球形質點（頭、耳、身體、手、腳），質點兩兩固定距離（剛體），用 Verlet 積分：所以會堆疊、滾落、被抓住時繞著抓點擺盪。
@@ -276,7 +276,7 @@ function finish() {
   }
   fails = 0; total += got.length;
   const notes = [], clear = !jp() && !bears.length ? 1 : 0;   // 日式機只有一盒，不算「清台」
-  try { deps?.report?.(got.length, clear, jp() ? 'bridge' : undefined); } catch (e) { console.warn('claw report:', e); }
+  try { deps?.report?.(got.length, clear, jp() ? 'bridge' : undefined, coins);   // 日式機一局只有一盒，coins＝這盒花了幾幣 } catch (e) { console.warn('claw report:', e); }
   if (clear) notes.push('清台成功！');
   for (const prize of got) {
     try { const info = deps?.grant?.(M, prize) || {}; if (info.note) notes.push(info.note); } catch (e) { console.warn('claw grant:', e); }
